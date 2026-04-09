@@ -42,3 +42,6 @@ yarn-error.log*
 
 # secrets ( pem keys and stuff)
 secrets
+
+# personal docs
+docs/personal/
