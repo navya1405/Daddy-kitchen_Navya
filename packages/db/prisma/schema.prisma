@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StaffRole {
+  country_super_admin
+  branch_admin
+}
+
+enum OrderStatus {
+  placed
+  preparing
+  ready
+  completed
+}
+
+model Branch {
+  id          String      @id @default(uuid()) @db.Uuid
+  code        String      @unique
+  name        String
+  city        String
+  address     String
+  kdsPinHash  String      @map("kds_pin_hash")
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  kitchens    Kitchen[]
+  categories  MenuCategory[]
+  menuItems   MenuItem[]
+  staffUsers  StaffUser[]
+  orders      Order[]
+  orderItems  OrderItem[]
+
+  @@map("branches")
+}
+
+model Kitchen {
+  id         String         @id @default(uuid()) @db.Uuid
+  branchId   String         @map("branch_id") @db.Uuid
+  name       String
+  slug       String
+  sortOrder  Int            @default(0) @map("sort_order")
+  isActive   Boolean        @default(true) @map("is_active")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+  branch     Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  categories MenuCategory[]
+  menuItems  MenuItem[]
+  orderItems OrderItem[]
+
+  @@unique([branchId, slug])
+  @@map("kitchens")
+}
+
+model MenuCategory {
+  id         String     @id @default(uuid()) @db.Uuid
+  branchId   String     @map("branch_id") @db.Uuid
+  kitchenId  String     @map("kitchen_id") @db.Uuid
+  name       String
+  slug       String
+  sortOrder  Int        @default(0) @map("sort_order")
+  isActive   Boolean    @default(true) @map("is_active")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  branch     Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  kitchen    Kitchen    @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  menuItems  MenuItem[]
+
+  @@unique([branchId, kitchenId, slug])
+  @@index([branchId])
+  @@index([kitchenId])
+  @@map("menu_categories")
+}
+
+model MenuItem {
+  id             String      @id @default(uuid()) @db.Uuid
+  branchId       String      @map("branch_id") @db.Uuid
+  kitchenId      String      @map("kitchen_id") @db.Uuid
+  categoryId     String      @map("category_id") @db.Uuid
+  name           String
+  slug           String
+  description    String?
+  priceMinor     Int         @map("price_minor")
+  currency       String
+  isAvailable    Boolean     @default(true) @map("is_available")
+  sortOrder      Int         @default(0) @map("sort_order")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+  branch         Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  kitchen        Kitchen     @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  category       MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems     OrderItem[]
+
+  @@unique([branchId, kitchenId, slug])
+  @@index([branchId])
+  @@index([kitchenId])
+  @@index([categoryId])
+  @@map("menu_items")
+}
+
+model StaffUser {
+  id            String     @id @default(uuid()) @db.Uuid
+  email         String     @unique
+  displayName   String     @map("display_name")
+  passwordHash  String     @map("password_hash")
+  role          StaffRole
+  branchId      String?    @map("branch_id") @db.Uuid
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  branch        Branch?    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  statusChanges OrderStatusHistory[]
+
+  @@index([role])
+  @@index([branchId])
+  @@map("staff_users")
+}
+
+model Order {
+  id              String              @id @default(uuid()) @db.Uuid
+  orderNumber     String              @unique @map("order_number")
+  branchId        String              @map("branch_id") @db.Uuid
+  status          OrderStatus         @default(placed)
+  guestName       String              @map("guest_name")
+  guestPhone      String              @map("guest_phone")
+  guestEmail      String?             @map("guest_email")
+  currency        String
+  taxLabel        String              @map("tax_label")
+  paymentProvider String              @map("payment_provider")
+  subtotalMinor   Int                 @map("subtotal_minor")
+  taxMinor        Int                 @map("tax_minor")
+  totalMinor      Int                 @map("total_minor")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+  branch          Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  items           OrderItem[]
+  statusHistory   OrderStatusHistory[]
+
+  @@index([branchId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id               String      @id @default(uuid()) @db.Uuid
+  orderId          String      @map("order_id") @db.Uuid
+  branchId         String      @map("branch_id") @db.Uuid
+  kitchenId        String      @map("kitchen_id") @db.Uuid
+  menuItemId       String      @map("menu_item_id") @db.Uuid
+  menuItemName     String      @map("menu_item_name")
+  quantity         Int
+  unitPriceMinor   Int         @map("unit_price_minor")
+  lineTotalMinor   Int         @map("line_total_minor")
+  status           OrderStatus @default(placed)
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  order            Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  branch           Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  kitchen          Kitchen     @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  menuItem         MenuItem    @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([branchId])
+  @@index([kitchenId])
+  @@index([menuItemId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id              String      @id @default(uuid()) @db.Uuid
+  orderId         String      @map("order_id") @db.Uuid
+  status          OrderStatus
+  changedByUserId String?     @map("changed_by_user_id") @db.Uuid
+  note            String?
+  createdAt       DateTime    @default(now()) @map("created_at")
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedByUser   StaffUser?  @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([createdAt])
+  @@map("order_status_history")
+}

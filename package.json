@@ -1,0 +1,32 @@
+{
+  "name": "daddys-kitchen",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@repo/web",
+    "dev:api": "turbo run dev --filter=@repo/api",
+    "lint": "turbo run lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,md,css,prisma}\"",
+    "typecheck": "turbo run typecheck",
+    "check-types": "turbo run typecheck",
+    "db:generate": "turbo run db:generate --filter=@repo/db",
+    "db:migrate": "turbo run db:migrate --filter=@repo/db",
+    "db:migrate:deploy": "turbo run db:migrate:deploy --filter=@repo/db",
+    "db:push": "turbo run db:push --filter=@repo/db",
+    "db:seed": "turbo run db:seed --filter=@repo/db",
+    "db:studio": "pnpm --filter @repo/db db:studio",
+    "phase7:host-check": "pnpm --filter @repo/api exec tsx ../../scripts/check-host-market.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "dotenv-cli": "^8.0.0",
+    "prettier": "^3.7.4",
+    "turbo": "^2.8.20",
+    "typescript": "5.9.2"
+  },
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20"
+  }
+}
