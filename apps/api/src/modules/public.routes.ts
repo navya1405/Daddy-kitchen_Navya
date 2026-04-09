@@ -2,11 +2,9 @@ import { Router, type Router as ExpressRouter } from "express";
 import { z } from "zod";
 
 import { prisma } from "@repo/db";
-import {
-  createApiError,
-  createApiSuccess,
-  v0GuestOrderRequestSchema,
-} from "@repo/shared";
+import { createApiError, createApiSuccess } from "@repo/shared";
+
+import { getBranchCodePrefix, isBranchCodeForMarket } from "../lib/market.js";
 
 const publicParamsSchema = z.object({
   branchCode: z.string().min(3).max(32),
@@ -16,29 +14,14 @@ const orderParamsSchema = z.object({
   orderNumber: z.string().min(5).max(64),
 });
 
-const marketTaxRate = {
-  UK: 0.2,
-  IN: 0.05,
-} as const;
-
-const marketBranchCodePrefix = {
-  UK: "uk-",
-  IN: "in-",
-} as const;
-
-function isBranchCodeForMarket(branchCode: string, market: "UK" | "IN") {
-  return branchCode.startsWith(marketBranchCodePrefix[market]);
-}
-
 export const publicRouter: ExpressRouter = Router();
 
 publicRouter.get("/public/branches", async (req, res) => {
-  const branchPrefix = marketBranchCodePrefix[req.context.market.market];
   const branches = await prisma.branch.findMany({
     where: {
       isActive: true,
       code: {
-        startsWith: branchPrefix,
+        startsWith: getBranchCodePrefix(req.context.market.market),
       },
     },
     orderBy: { code: "asc" },
@@ -64,20 +47,40 @@ publicRouter.get("/public/branches/:branchCode/menu", async (req, res) => {
     return;
   }
 
-  const branch = await prisma.branch.findUnique({
-    where: { code: branchCode },
-    include: {
+  const branch = await prisma.branch.findFirst({
+    where: {
+      code: branchCode,
+      isActive: true,
+    },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      city: true,
       kitchens: {
         where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
-        include: {
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          slug: true,
           categories: {
             where: { isActive: true },
-            orderBy: { sortOrder: "asc" },
-            include: {
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+            select: {
+              id: true,
+              name: true,
+              slug: true,
               menuItems: {
                 where: { isAvailable: true },
-                orderBy: { sortOrder: "asc" },
+                orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+                select: {
+                  id: true,
+                  name: true,
+                  description: true,
+                  priceMinor: true,
+                  currency: true,
+                },
               },
             },
           },
@@ -86,7 +89,7 @@ publicRouter.get("/public/branches/:branchCode/menu", async (req, res) => {
     },
   });
 
-  if (!branch || !branch.isActive) {
+  if (!branch) {
     res
       .status(404)
       .json(createApiError("BRANCH_NOT_FOUND", "Branch not found."));
@@ -107,171 +110,6 @@ publicRouter.get("/public/branches/:branchCode/menu", async (req, res) => {
         taxMode: req.context.market.taxMode,
         paymentProvider: req.context.market.paymentProvider,
       },
-    }),
-  );
-});
-
-publicRouter.post("/public/orders", async (req, res) => {
-  const payload = v0GuestOrderRequestSchema.parse(req.body);
-
-  if (!isBranchCodeForMarket(payload.branchCode, req.context.market.market)) {
-    res
-      .status(422)
-      .json(
-        createApiError(
-          "INVALID_BRANCH_MARKET",
-          "Selected branch does not belong to the active market.",
-        ),
-      );
-    return;
-  }
-
-  const branch = await prisma.branch.findUnique({
-    where: { code: payload.branchCode },
-    select: { id: true, code: true, isActive: true },
-  });
-
-  if (!branch || !branch.isActive) {
-    res
-      .status(404)
-      .json(createApiError("BRANCH_NOT_FOUND", "Branch not found."));
-    return;
-  }
-
-  const itemIds = payload.items.map((item) => item.menuItemId);
-  const menuItems = await prisma.menuItem.findMany({
-    where: {
-      id: { in: itemIds },
-      branchId: branch.id,
-      isAvailable: true,
-    },
-    select: {
-      id: true,
-      name: true,
-      kitchenId: true,
-      priceMinor: true,
-      currency: true,
-    },
-  });
-
-  if (menuItems.length !== itemIds.length) {
-    res
-      .status(422)
-      .json(
-        createApiError(
-          "INVALID_MENU_ITEMS",
-          "One or more menu items are invalid for this branch.",
-        ),
-      );
-    return;
-  }
-
-  const itemById = new Map(menuItems.map((item) => [item.id, item]));
-  const quantitiesByItemId = new Map<string, number>();
-  for (const item of payload.items) {
-    const previous = quantitiesByItemId.get(item.menuItemId) ?? 0;
-    quantitiesByItemId.set(item.menuItemId, previous + item.quantity);
-  }
-
-  let subtotalMinor = 0;
-  const orderItemsToCreate: Array<{
-    branchId: string;
-    kitchenId: string;
-    menuItemId: string;
-    menuItemName: string;
-    quantity: number;
-    unitPriceMinor: number;
-    lineTotalMinor: number;
-  }> = [];
-
-  for (const [menuItemId, quantity] of quantitiesByItemId.entries()) {
-    const menuItem = itemById.get(menuItemId);
-    if (!menuItem) {
-      res
-        .status(422)
-        .json(
-          createApiError(
-            "INVALID_MENU_ITEMS",
-            "One or more menu items are invalid for this branch.",
-          ),
-        );
-      return;
-    }
-
-    const lineTotalMinor = menuItem.priceMinor * quantity;
-    subtotalMinor += lineTotalMinor;
-    orderItemsToCreate.push({
-      branchId: branch.id,
-      kitchenId: menuItem.kitchenId,
-      menuItemId: menuItem.id,
-      menuItemName: menuItem.name,
-      quantity,
-      unitPriceMinor: menuItem.priceMinor,
-      lineTotalMinor,
-    });
-  }
-
-  const taxMinor = Math.round(
-    subtotalMinor * marketTaxRate[req.context.market.market],
-  );
-  const totalMinor = subtotalMinor + taxMinor;
-  const orderNumber = `DK-${req.context.market.market}-${Date.now().toString().slice(-8)}`;
-
-  const createdOrder = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.create({
-      data: {
-        orderNumber,
-        branchId: branch.id,
-        guestName: payload.guestName,
-        guestPhone: payload.guestPhone,
-        guestEmail: payload.guestEmail,
-        currency: req.context.market.currency,
-        taxLabel: req.context.market.taxMode,
-        paymentProvider: req.context.market.paymentProvider,
-        subtotalMinor,
-        taxMinor,
-        totalMinor,
-      },
-      select: {
-        id: true,
-        orderNumber: true,
-        status: true,
-        currency: true,
-        subtotalMinor: true,
-        taxMinor: true,
-        totalMinor: true,
-        createdAt: true,
-      },
-    });
-
-    await tx.orderItem.createMany({
-      data: orderItemsToCreate.map((item) => ({
-        ...item,
-        orderId: order.id,
-      })),
-    });
-
-    await tx.orderStatusHistory.create({
-      data: {
-        orderId: order.id,
-        status: "placed",
-        note: "Order created through public guest checkout.",
-      },
-    });
-
-    return order;
-  });
-
-  res.status(201).json(
-    createApiSuccess({
-      order: createdOrder,
-      branch: {
-        id: branch.id,
-        code: branch.code,
-      },
-      kitchensInvolved: [
-        ...new Set(orderItemsToCreate.map((item) => item.kitchenId)),
-      ],
     }),
   );
 });

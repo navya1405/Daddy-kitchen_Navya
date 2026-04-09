@@ -24,22 +24,11 @@ export type KdsSession = {
   };
 };
 
-export type KdsQueueItem = {
-  id: string;
-  menuItemId: string;
-  menuItemName: string;
-  quantity: number;
-  status: OrderStatus;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export type KdsQueueKitchen = {
   id: string;
   name: string;
   status: OrderStatus;
   itemCount: number;
-  items: KdsQueueItem[];
 };
 
 export type KdsQueueOrder = {
@@ -58,7 +47,7 @@ export type KdsQueue = {
     id: string;
     code: string;
     name: string;
-  } | null;
+  };
   generatedAt: string;
   orders: KdsQueueOrder[];
 };
@@ -120,38 +109,5 @@ export async function getKdsQueue(runtime: KdsRuntimeConfig, token: string) {
       Authorization: `Bearer ${token}`,
       "x-dk-market": runtime.market.market,
     },
-  });
-}
-
-export async function updateKdsOrderItemStatus(
-  runtime: KdsRuntimeConfig,
-  token: string,
-  orderItemId: string,
-  input: {
-    status: Extract<OrderStatus, "preparing" | "ready" | "completed">;
-    note?: string;
-  },
-) {
-  return request<{
-    orderItem: {
-      id: string;
-      orderId: string;
-      status: OrderStatus;
-      updatedAt: string;
-    };
-    order: {
-      id: string;
-      orderNumber: string;
-      status: OrderStatus;
-      updatedAt: string;
-    };
-  }>(runtime, `/kds/order-items/${orderItemId}/status`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      "x-dk-market": runtime.market.market,
-    },
-    body: JSON.stringify(input),
   });
 }

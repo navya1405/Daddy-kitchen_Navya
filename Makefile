@@ -25,21 +25,33 @@ ENV_FILE := env/.env.$(STAGE).$(MARKET)
 BUILD_STAGE := $(if $(STAGE_INPUT),$(STAGE),production)
 BUILD_ENV_FILE := env/.env.$(BUILD_STAGE).$(MARKET)
 
-.PHONY: dev dev-web dev-api build lint typecheck db-generate db-migrate db-migrate-deploy db-push db-seed db-studio phase7-db-verify phase7-host-check help uk in india development staging production prod
+.PHONY: help dev dev-web dev-api build lint typecheck format db-generate db-migrate db-migrate-deploy db-push db-seed db-studio uk in india development staging production prod
 
 help:
-	@printf "Available commands:\n"
+	@printf "Daddy's Kitchen make targets\n\n"
+	@printf "Usage:\n"
+	@printf "  make <command> [market] [stage]\n\n"
+	@printf "Markets:\n"
+	@printf "  uk | in | india\n\n"
+	@printf "Stages:\n"
+	@printf "  development | staging | production\n"
+	@printf "  aliases: dev -> development, prod -> production\n\n"
+	@printf "App commands:\n"
 	@printf "  make dev uk\n"
-	@printf "  make dev in\n"
 	@printf "  make dev-web uk\n"
 	@printf "  make dev-api in\n"
+	@printf "  make build uk production\n\n"
+	@printf "Database commands:\n"
 	@printf "  make db-generate uk\n"
+	@printf "  make db-migrate uk\n"
 	@printf "  make db-migrate-deploy uk\n"
 	@printf "  make db-push uk\n"
-	@printf "  make phase7-db-verify uk\n"
-	@printf "  make phase7-host-check\n"
+	@printf "  make db-seed uk\n"
+	@printf "  make db-studio uk\n\n"
+	@printf "Quality commands:\n"
 	@printf "  make lint\n"
 	@printf "  make typecheck\n"
+	@printf "  make format\n"
 
 ensure-env:
 	@if [ ! -f "$(ENV_FILE)" ]; then \
@@ -83,19 +95,14 @@ db-seed: ensure-env
 db-studio: ensure-env
 	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:studio
 
-phase7-db-verify: ensure-env
-	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:generate
-	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:migrate:deploy
-	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:seed
-
-phase7-host-check:
-	pnpm exec dotenv -e env/.env.development.uk -- pnpm phase7:host-check
-
 lint:
 	pnpm lint
 
 typecheck:
 	pnpm typecheck
+
+format:
+	pnpm format
 
 uk in india development staging production prod:
 	@:

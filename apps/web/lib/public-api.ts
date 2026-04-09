@@ -94,8 +94,8 @@ export type {
   OrderDetails,
 };
 
-export function getPublicApiBaseUrl(runtime: AppRuntimeConfig): string {
-  return `${runtime.publicApiUrl}${runtime.apiBasePath}`;
+function getPublicApiUrl(runtime: AppRuntimeConfig, path: string) {
+  return `${runtime.publicApiUrl}${runtime.apiBasePath}${path}`;
 }
 
 function createPublicApiRequestOptions(runtime: AppRuntimeConfig): RequestInit {
@@ -120,7 +120,7 @@ export async function fetchActiveBranches(
   runtime: AppRuntimeConfig,
 ): Promise<Branch[]> {
   const response = await fetch(
-    `${getPublicApiBaseUrl(runtime)}/public/branches`,
+    getPublicApiUrl(runtime, "/public/branches"),
     createPublicApiRequestOptions(runtime),
   );
   const payload = await readApiResponse<{ branches: Branch[] }>(response);
@@ -132,7 +132,10 @@ export async function fetchBranchMenu(
   branchCode: string,
 ): Promise<BranchMenu | null> {
   const response = await fetch(
-    `${getPublicApiBaseUrl(runtime)}/public/branches/${encodeURIComponent(branchCode)}/menu`,
+    getPublicApiUrl(
+      runtime,
+      `/public/branches/${encodeURIComponent(branchCode)}/menu`,
+    ),
     createPublicApiRequestOptions(runtime),
   );
 
@@ -148,7 +151,10 @@ export async function fetchOrderDetails(
   orderNumber: string,
 ): Promise<OrderDetails | null> {
   const response = await fetch(
-    `${getPublicApiBaseUrl(runtime)}/public/orders/${encodeURIComponent(orderNumber)}`,
+    getPublicApiUrl(
+      runtime,
+      `/public/orders/${encodeURIComponent(orderNumber)}`,
+    ),
     createPublicApiRequestOptions(runtime),
   );
 

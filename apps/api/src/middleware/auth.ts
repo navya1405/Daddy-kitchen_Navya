@@ -35,6 +35,25 @@ function reject(
   res.status(status).json(createApiError(code, message));
 }
 
+function enforceMarketScope(req: Request, res: Response): boolean {
+  if (!req.auth) {
+    reject(res, "UNAUTHORIZED", "Authentication is required.");
+    return false;
+  }
+
+  if (req.auth.market !== req.context.market.market) {
+    reject(
+      res,
+      "TOKEN_MARKET_MISMATCH",
+      "Authenticated session does not match the active market.",
+      403,
+    );
+    return false;
+  }
+
+  return true;
+}
+
 export function requireAdminAuth(
   req: Request,
   res: Response,
@@ -53,6 +72,11 @@ export function requireAdminAuth(
   }
 
   req.auth = payload;
+
+  if (!enforceMarketScope(req, res)) {
+    return;
+  }
+
   next();
 }
 
@@ -74,6 +98,11 @@ export function requireKdsAuth(
   }
 
   req.auth = payload;
+
+  if (!enforceMarketScope(req, res)) {
+    return;
+  }
+
   next();
 }
 

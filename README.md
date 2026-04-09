@@ -2,6 +2,11 @@
 
 Turborepo workspace for the Daddy's Kitchen platform.
 
+## Requirements
+
+- Node.js 20+
+- `pnpm` 9
+
 ## Apps
 
 - `apps/web` - Next.js customer, admin, and KDS frontend
@@ -19,25 +24,42 @@ Turborepo workspace for the Daddy's Kitchen platform.
 
 ```bash
 pnpm install
+cp env/.env.development.uk.example env/.env.development.uk
+# fill in the real values for your local environment
+make db-generate uk
+make db-migrate-deploy uk
+make db-seed uk
 make dev uk
 ```
+
+Use the matching `env/.env.<stage>.<market>.example` file for the market you want to run, then switch `uk` to `in` in the commands above when needed.
 
 ## Useful Commands
 
 ```bash
+make help
 make dev uk
 make dev in
 make dev-api uk
 make dev-web in
+make build uk production
 make db-generate uk
+make db-migrate uk
 make db-migrate-deploy uk
+make db-seed uk
+make db-studio uk
 make db-push uk
-make phase7-db-verify uk
 make lint
 make typecheck
+make format
 ```
 
 Create local env files from the tracked examples in `env/` before running market-specific commands.
+
+## Docs
+
+- `docs/repo-cleanup.md` is the active cleanup plan
+- `docs/README.md` explains which docs are active versus archived local references
 
 ## Deployment Proof Utilities
 
