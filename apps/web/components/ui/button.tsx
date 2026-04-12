@@ -5,21 +5,21 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding text-[0.74rem] font-bold whitespace-nowrap uppercase tracking-[0.18em] transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-full border bg-clip-padding text-[0.74rem] font-bold whitespace-nowrap uppercase tracking-[0.18em] transition-[background-color,border-color,color,box-shadow,transform] outline-none select-none focus-visible:border-ring focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "border-primary bg-accent text-primary-foreground hover:bg-primary",
+          "border-primary bg-accent text-primary-foreground shadow-[0_14px_28px_rgb(255_102_0_/_0.18)] hover:-translate-y-0.5 hover:bg-primary hover:shadow-[0_18px_34px_rgb(255_102_0_/_0.22)]",
         outline:
-          "border-input bg-transparent text-foreground hover:bg-surface-highest",
+          "border-input bg-background text-foreground shadow-[0_8px_20px_rgb(16_24_40_/_0.06)] hover:bg-surface-highest",
         secondary:
-          "border-border bg-secondary text-secondary-foreground hover:bg-surface-highest",
+          "border-border bg-secondary text-secondary-foreground shadow-[0_8px_20px_rgb(16_24_40_/_0.05)] hover:bg-surface-highest",
         ghost:
           "border-transparent bg-transparent text-foreground hover:border-border hover:bg-secondary",
         destructive:
-          "border-accent bg-transparent text-accent hover:bg-accent hover:text-primary-foreground",
-        link: "editorial-link h-auto border-transparent bg-transparent px-0 py-0 text-foreground hover:text-primary",
+          "border-accent bg-transparent text-accent shadow-[0_8px_20px_rgb(16_24_40_/_0.04)] hover:bg-accent hover:text-primary-foreground",
+        link: "editorial-link h-auto rounded-none border-transparent bg-transparent px-0 py-0 text-foreground shadow-none hover:text-primary",
       },
       size: {
         default:

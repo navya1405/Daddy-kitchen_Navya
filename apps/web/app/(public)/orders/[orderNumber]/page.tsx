@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check, ChefHat, Clock, PartyPopper, UtensilsCrossed } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -20,6 +19,22 @@ type OrderConfirmationPageProps = {
   }>;
 };
 
+const STATUS_STEPS = ["placed", "preparing", "ready", "completed"] as const;
+
+const STATUS_CONFIG = {
+  placed: { label: "Order Placed", color: "text-orange-700", bg: "bg-orange-100" },
+  preparing: { label: "Preparing", color: "text-amber-700", bg: "bg-amber-100" },
+  ready: { label: "Ready", color: "text-green-700", bg: "bg-green-100" },
+  completed: { label: "Completed", color: "text-slate-700", bg: "bg-slate-100" },
+};
+
+const STEP_ICONS = {
+  placed: Clock,
+  preparing: ChefHat,
+  ready: UtensilsCrossed,
+  completed: Check,
+};
+
 export default async function OrderConfirmationPage({
   params,
 }: OrderConfirmationPageProps) {
@@ -31,139 +46,162 @@ export default async function OrderConfirmationPage({
     notFound();
   }
 
+  const { order, branch, items } = orderDetails;
+  const locale = runtime.market.locale;
+  const statusConfig = STATUS_CONFIG[order.status];
+  const currentStepIndex = STATUS_STEPS.indexOf(order.status);
+
+  const fmt = (minor: number) => formatMoney(minor, order.currency, locale);
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[96rem] flex-col gap-4 px-4 py-4 sm:px-5 md:px-8 md:py-8 lg:px-12">
-      <section className="home-shell grid gap-5 px-5 py-6 md:grid-cols-[1.08fr_0.92fr] md:px-8 md:py-8 lg:px-12 lg:py-10">
-        <div className="grid gap-4">
-          <div className="flex flex-wrap gap-2.5">
-            <Badge>{orderDetails.order.orderNumber}</Badge>
-            <Badge variant="secondary">{orderDetails.order.currency}</Badge>
-            <Badge variant="outline">{orderDetails.order.status}</Badge>
+    <div className="mx-auto max-w-4xl px-4 py-6">
+      {/* ── Order Confirmation Header ── */}
+      <div className="mb-8">
+        {order.status === "placed" && (
+          <div className="mb-3 flex items-center gap-2 text-2xl font-semibold">
+            <PartyPopper className="size-7 text-orange-500" />
+            <span>Order Confirmed!</span>
           </div>
-          <div className="grid gap-3">
-            <p className="editorial-label">Order shell</p>
-            <h1 className="text-4xl leading-[0.92] sm:text-5xl md:text-6xl">
-              Public order status placeholder
-            </h1>
-            <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
-              This route keeps real order data wired in, but strips the UI down
-              to a shell so confirmation, tracking, and support screens can be
-              designed from scratch.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href={`/branches/${orderDetails.branch.code}`}>
-                Back to branch shell
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/">Open public home</Link>
-            </Button>
-          </div>
+        )}
+
+        <p className="text-muted-foreground">Hi, {order.guestName}!</p>
+
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            #{order.orderNumber}
+          </h1>
+          <span
+            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${statusConfig.bg} ${statusConfig.color}`}
+          >
+            {statusConfig.label}
+          </span>
         </div>
 
-        <Card className="warm-panel px-4 py-4 sm:px-5 sm:py-5">
-          <CardHeader className="gap-3 border-b border-b-border pb-4">
-            <p className="editorial-label">Live order data</p>
-            <CardTitle className="text-2xl">Current snapshot</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-0 px-0 py-0">
-            {[
-              ["Branch", orderDetails.branch.name],
-              ["Guest", orderDetails.order.guestName],
-              ["Items", String(orderDetails.items.length)],
-              [
-                "Total",
-                formatMoney(
-                  orderDetails.order.totalMinor,
-                  orderDetails.order.currency,
-                  runtime.market.locale,
-                ),
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="border-b border-b-border py-3 last:border-b-0"
-              >
-                <p className="editorial-label">{label}</p>
-                <p className="text-base">{value}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </section>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {branch.name}, {branch.city}
+        </p>
+      </div>
 
-      <section className="grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
-        <Card className="home-shell px-5 py-6 md:px-8 md:py-8">
-          <CardHeader className="gap-3 px-0 pb-0">
-            <p className="editorial-label">Included items</p>
-            <CardTitle className="text-3xl leading-[0.95] sm:text-4xl">
-              Keep the receipt data visible
-            </CardTitle>
-            <CardDescription>
-              Real order items remain available so the next confirmation and
-              tracking screens can work against existing API data.
-            </CardDescription>
+      {/* ── Status Timeline ── */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="text-lg">Order Status</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-start justify-between">
+            {STATUS_STEPS.map((step, index) => {
+              const Icon = STEP_ICONS[step];
+              const isActive = index <= currentStepIndex;
+              const isCurrent = index === currentStepIndex;
+
+              return (
+                <div key={step} className="flex flex-1 flex-col items-center">
+                  <div className="relative flex w-full items-center">
+                    {index > 0 && (
+                      <div
+                        className={`absolute left-0 right-1/2 top-1/2 h-0.5 -translate-y-1/2 ${
+                          index <= currentStepIndex
+                            ? "bg-orange-500"
+                            : "bg-muted"
+                        }`}
+                      />
+                    )}
+                    {index < STATUS_STEPS.length - 1 && (
+                      <div
+                        className={`absolute left-1/2 right-0 top-1/2 h-0.5 -translate-y-1/2 ${
+                          index < currentStepIndex
+                            ? "bg-orange-500"
+                            : "bg-muted"
+                        }`}
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 mx-auto flex size-10 items-center justify-center rounded-full border-2 ${
+                        isCurrent
+                          ? "border-orange-500 bg-orange-500 text-white"
+                          : isActive
+                            ? "border-orange-500 bg-orange-50 text-orange-600"
+                            : "border-muted bg-background text-muted-foreground"
+                      }`}
+                    >
+                      <Icon className="size-4" />
+                    </div>
+                  </div>
+                  <span
+                    className={`mt-2 text-center text-xs font-medium ${
+                      isActive ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    {STATUS_CONFIG[step].label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 md:grid-cols-[1fr_auto]">
+        {/* ── Order Items ── */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Your Order</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 px-0 pt-5">
-            {orderDetails.items.map((item) => (
-              <div
-                key={item.id}
-                className="border border-border bg-card px-4 py-4"
-              >
-                <p className="text-base font-medium">{item.menuItemName}</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {item.kitchen.name} / Qty {item.quantity}
-                </p>
-              </div>
-            ))}
+          <CardContent>
+            <div className="divide-y divide-border">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start justify-between py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <p className="font-medium">{item.menuItemName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {item.kitchen.name} &middot; Qty {item.quantity}
+                    </p>
+                  </div>
+                  <p className="text-sm font-medium">
+                    {fmt(item.lineTotalMinor)}
+                  </p>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="home-shell px-5 py-6 md:px-8 md:py-8">
-          <CardHeader className="gap-3 px-0 pb-0">
-            <p className="editorial-label">Suggested screen slots</p>
-            <CardTitle className="text-3xl leading-[0.95] sm:text-4xl">
-              Rebuild the order journey here
-            </CardTitle>
-            <CardDescription>
-              The route is intentionally small now, but it already exposes
-              enough data to support confirmation and status UI work.
-            </CardDescription>
+        {/* ── Order Summary ── */}
+        <Card className="h-fit md:w-64">
+          <CardHeader>
+            <CardTitle className="text-lg">Summary</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 px-0 pt-5">
-            {[
-              {
-                title: "Status timeline",
-                description:
-                  "Placeholder for progress steps, kitchen updates, and readiness states.",
-              },
-              {
-                title: "Receipt details",
-                description:
-                  "Reserved area for totals, taxes, and payment summary components.",
-              },
-              {
-                title: "Support actions",
-                description:
-                  "Future spot for reorder, contact, issue reporting, or branch help actions.",
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="border border-border bg-card px-4 py-4"
-              >
-                <p className="editorial-label">Placeholder</p>
-                <p className="mt-2 text-lg font-medium">{item.title}</p>
-                <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                  {item.description}
-                </p>
+          <CardContent>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Subtotal</dt>
+                <dd>{fmt(order.subtotalMinor)}</dd>
               </div>
-            ))}
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">{order.taxLabel}</dt>
+                <dd>{fmt(order.taxMinor)}</dd>
+              </div>
+              <div className="flex justify-between border-t border-border pt-2 font-semibold">
+                <dt>Total</dt>
+                <dd>{fmt(order.totalMinor)}</dd>
+              </div>
+            </dl>
           </CardContent>
         </Card>
-      </section>
-    </main>
+      </div>
+
+      {/* ── Actions ── */}
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Button asChild>
+          <Link href={`/branches/${branch.code}`}>Back to Menu</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/">Track Another Order</Link>
+        </Button>
+      </div>
+    </div>
   );
 }

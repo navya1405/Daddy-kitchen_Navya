@@ -1,5 +1,13 @@
 import Link from "next/link";
 
+import {
+  ArrowRight,
+  ChefHat,
+  Clock3,
+  ShoppingCart,
+  UtensilsCrossed,
+} from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,154 +17,306 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { fetchActiveBranches } from "@/lib/public-api";
+import { formatMoney } from "@/lib/money";
+import {
+  fetchActiveBranches,
+  fetchBranchMenu,
+  type Branch,
+  type BranchMenu,
+} from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
-function formatPaymentProviderLabel(paymentProvider: "stripe" | "razorpay") {
-  return paymentProvider === "stripe" ? "Stripe" : "Razorpay";
+type KitchenTile = {
+  branch: BranchMenu["branch"];
+  kitchen: BranchMenu["kitchens"][number];
+};
+
+type FeaturedDish = {
+  branch: BranchMenu["branch"];
+  kitchen: BranchMenu["kitchens"][number];
+  category: BranchMenu["kitchens"][number]["categories"][number];
+  item: BranchMenu["kitchens"][number]["categories"][number]["menuItems"][number];
+};
+
+function flattenKitchenTiles(branchMenus: BranchMenu[]) {
+  return branchMenus.flatMap((branchMenu) =>
+    branchMenu.kitchens.map((kitchen) => ({
+      branch: branchMenu.branch,
+      kitchen,
+    })),
+  );
+}
+
+function flattenFeaturedDishes(branchMenus: BranchMenu[]) {
+  return branchMenus.flatMap((branchMenu) =>
+    branchMenu.kitchens.flatMap((kitchen) =>
+      kitchen.categories.flatMap((category) =>
+        category.menuItems.map((item) => ({
+          branch: branchMenu.branch,
+          kitchen,
+          category,
+          item,
+        })),
+      ),
+    ),
+  );
+}
+
+function uniqueCategoryNames(branchMenus: BranchMenu[]) {
+  return Array.from(
+    new Set(
+      branchMenus.flatMap((branchMenu) =>
+        branchMenu.kitchens.flatMap((kitchen) =>
+          kitchen.categories.map((category) => category.name),
+        ),
+      ),
+    ),
+  );
+}
+
+function getItemCount(tile: KitchenTile) {
+  return tile.kitchen.categories.reduce(
+    (sum, cat) => sum + cat.menuItems.length,
+    0,
+  );
 }
 
 export default async function PublicHomePage() {
   const runtime = await getRequestRuntimeConfig();
   const branches = await fetchActiveBranches(runtime);
+  const branchMenus = (
+    await Promise.all(
+      branches
+        .slice(0, 4)
+        .map((branch) => fetchBranchMenu(runtime, branch.code)),
+    )
+  ).filter((branchMenu): branchMenu is BranchMenu => branchMenu !== null);
+
+  const kitchenTiles = flattenKitchenTiles(branchMenus).slice(0, 4);
+  const featuredDishes = flattenFeaturedDishes(branchMenus).slice(0, 6);
+  const categories = uniqueCategoryNames(branchMenus).slice(0, 8);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[96rem] flex-col gap-4 px-4 py-4 sm:px-5 md:px-8 md:py-8 lg:px-12">
-      <section className="home-shell grid gap-6 px-5 py-6 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:py-8 lg:px-12 lg:py-10">
-        <div className="grid gap-5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge>{runtime.market.market}</Badge>
-            <Badge variant="secondary">{runtime.market.currency}</Badge>
-            <Badge variant="outline">Frontend shell</Badge>
-          </div>
-          <div className="grid gap-3">
-            <p className="editorial-label">Phase 2</p>
-            <h1 className="max-w-3xl text-4xl leading-[0.92] sm:text-5xl md:text-6xl">
-              Public, admin, and kitchen areas are now reduced to clean route
-              shells.
-            </h1>
-            <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
-              This home route keeps market-aware runtime behavior and seeded
-              branch discovery, but removes the heavy ordering prototype so
-              frontend work can start from a much smaller surface area.
+    <>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-400 to-amber-400 px-4 py-16 sm:py-20 md:py-24">
+        <div className="absolute inset-y-0 right-[-6rem] w-64 rounded-full bg-white/10 blur-3xl" />
+        <div className="absolute bottom-[-4rem] left-[-2rem] size-56 rounded-full bg-white/10" />
+        <div className="relative mx-auto max-w-7xl">
+          <div className="max-w-2xl">
+            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-white/80">
+              Fresh today
             </p>
-          </div>
-        </div>
-
-        <Card className="warm-panel px-4 py-4 sm:px-5 sm:py-5">
-          <CardHeader className="gap-3 border-b border-b-border pb-4">
-            <p className="editorial-label">Runtime context</p>
-            <CardTitle className="text-2xl">Current market settings</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-0 px-0 py-0">
-            {[
-              ["Market", runtime.market.market],
-              ["Currency", runtime.market.currency],
-              ["Tax label", runtime.market.taxMode],
-              [
-                "Payment provider",
-                formatPaymentProviderLabel(runtime.market.paymentProvider),
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="border-b border-b-border py-3 last:border-b-0"
+            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl">
+              Gonna Be a Good Day!
+            </h1>
+            <p className="mt-4 max-w-lg text-base leading-7 text-white/90 sm:text-lg sm:leading-8">
+              Multiple kitchens, one order. Fresh meals delivered to your door
+              with free delivery and 10% cashback on pickup.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button
+                className="bg-white text-orange-600 shadow-lg hover:bg-white/90"
+                asChild
               >
-                <p className="editorial-label">{label}</p>
-                <p className="text-base">{value}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-3">
-        {[
-          {
-            title: "Public routes",
-            description:
-              "Landing area for branch browsing, menu layouts, cart work, and future customer screens.",
-            href: "/",
-            cta: "Open public shell",
-          },
-          {
-            title: "Admin routes",
-            description:
-              "Seeded staff login plus a role-aware placeholder shell for admin screen work.",
-            href: "/admin",
-            cta: "Open admin shell",
-          },
-          {
-            title: "KDS routes",
-            description:
-              "Branch PIN login plus a queue snapshot shell for kitchen display workflows.",
-            href: "/kds",
-            cta: "Open KDS shell",
-          },
-        ].map((area) => (
-          <Card
-            key={area.title}
-            className="home-shell px-5 py-6 md:px-6 md:py-6"
-          >
-            <CardHeader className="gap-3 px-0 pb-0">
-              <p className="editorial-label">Route area</p>
-              <CardTitle className="text-3xl leading-[0.95]">
-                {area.title}
-              </CardTitle>
-              <CardDescription>{area.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="px-0 pt-5">
-              <Button asChild>
-                <Link href={area.href}>{area.cta}</Link>
+                <Link
+                  href={
+                    branches[0] ? `/branches/${branches[0].code}` : "/search"
+                  }
+                >
+                  Order Now
+                </Link>
               </Button>
-            </CardContent>
-          </Card>
-        ))}
+              <Button
+                variant="outline"
+                className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+                asChild
+              >
+                <Link href="/search">Browse Menu</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section className="home-shell px-5 py-6 md:px-8 md:py-8 lg:px-12 lg:py-10">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <div>
-            <p className="editorial-label">Branch shells</p>
-            <h2 className="text-3xl leading-[0.95] sm:text-4xl">
-              Start public screen work by branch
-            </h2>
-          </div>
-          <Badge variant="outline">{branches.length} active branches</Badge>
+      {/* Kitchens */}
+      <section className="mx-auto max-w-7xl px-4 py-12 md:py-16">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            Our Kitchens
+          </h2>
+          <Button variant="link" asChild>
+            <Link href="/search">
+              View all
+              <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {branches.length === 0 ? (
-            <p className="col-span-full border border-dashed border-border p-4 text-sm leading-7 text-muted-foreground">
-              No active branches are available for this market yet.
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {kitchenTiles.length === 0 ? (
+            <p className="col-span-full rounded-2xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
+              Kitchens will appear here soon.
             </p>
           ) : (
-            branches.map((branch) => (
-              <Card key={branch.id} className="px-4 py-4">
-                <CardHeader className="gap-2 px-0 pb-3">
-                  <Badge variant="secondary" className="w-fit">
-                    {branch.code}
-                  </Badge>
-                  <CardTitle className="text-2xl leading-tight">
-                    {branch.name}
+            kitchenTiles.map((tile) => (
+              <Link
+                key={`${tile.branch.code}-${tile.kitchen.id}`}
+                href={`/branches/${tile.branch.code}`}
+                className="block"
+              >
+                <Card className="rounded-2xl border border-border shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+                  <CardContent className="px-5 py-5">
+                    <div className="mb-4 grid size-12 place-items-center rounded-xl bg-orange-50 text-orange-500">
+                      <ChefHat className="size-6" />
+                    </div>
+                    <p className="text-lg font-semibold text-foreground">
+                      {tile.kitchen.name}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {getItemCount(tile)} items available
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Promo Banners */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            {
+              label: "Ramadan Specials",
+              title: "Curated evening platters",
+              tone: "bg-[linear-gradient(180deg,#5a2d0c,#8f4d17)] text-white",
+            },
+            {
+              label: "BUY 1 GET 1",
+              title: "Wood Fire weekend bundle",
+              tone: "bg-[linear-gradient(180deg,#7a1014,#c33a1d)] text-white",
+            },
+            {
+              label: "Chef Drop",
+              title: "Wrap Co. late-night pickup",
+              tone: "bg-[linear-gradient(180deg,#462255,#6f3b83)] text-white",
+            },
+          ].map((promo) => (
+            <article
+              key={promo.title}
+              className={`${promo.tone} overflow-hidden rounded-2xl px-5 py-6 shadow-lg`}
+            >
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">
+                {promo.label}
+              </p>
+              <h3 className="mt-3 max-w-[15rem] text-2xl font-semibold leading-tight tracking-tight">
+                {promo.title}
+              </h3>
+              <Button
+                variant="secondary"
+                className="mt-6 bg-white text-foreground shadow-none"
+              >
+                Explore
+              </Button>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Browse by Category */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
+        <h2 className="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">
+          Browse by Category
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          {categories.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Categories coming soon.
+            </p>
+          ) : (
+            categories.map((category) => (
+              <Link key={category} href={`/search?q=${encodeURIComponent(category)}`}>
+                <Badge
+                  variant="outline"
+                  className="cursor-pointer rounded-full px-4 py-2 text-sm transition-colors hover:bg-orange-50 hover:border-orange-300"
+                >
+                  {category}
+                </Badge>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Popular Dishes */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
+        <h2 className="mb-8 text-3xl font-bold tracking-tight sm:text-4xl">
+          Popular Dishes
+        </h2>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {featuredDishes.length === 0 ? (
+            <p className="col-span-full rounded-2xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
+              Featured dishes will show here soon.
+            </p>
+          ) : (
+            featuredDishes.map((featuredDish) => (
+              <Card
+                key={featuredDish.item.id}
+                className="rounded-2xl border border-border"
+              >
+                <CardHeader className="gap-2 px-5 pb-0 pt-5">
+                  <CardTitle className="text-xl leading-tight">
+                    {featuredDish.item.name}
                   </CardTitle>
-                  <p className="text-sm text-muted-foreground">{branch.city}</p>
+                  <CardDescription className="line-clamp-2">
+                    {featuredDish.item.description ||
+                      `Fresh from ${featuredDish.kitchen.name}.`}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-4 px-0 pb-0">
-                  <p className="text-sm leading-7 text-muted-foreground">
-                    {branch.address}
-                  </p>
-                  <Button asChild>
-                    <Link href={`/branches/${branch.code}`}>
-                      Open branch shell
-                    </Link>
-                  </Button>
+                <CardContent className="grid gap-4 px-5 pt-4 pb-5">
+                  <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <UtensilsCrossed className="size-3.5" />
+                      {featuredDish.kitchen.name}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock3 className="size-3.5" />
+                      20–30 min
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xl font-semibold text-foreground">
+                      {formatMoney(
+                        featuredDish.item.priceMinor,
+                        featuredDish.item.currency,
+                        runtime.market.locale,
+                      )}
+                    </p>
+                    <Button size="sm" asChild>
+                      <Link href={`/branches/${featuredDish.branch.code}`}>
+                        <ShoppingCart className="mr-1.5 size-4" />
+                        Add to Cart
+                      </Link>
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))
           )}
         </div>
       </section>
-    </main>
+
+      {/* Bottom Brand Banner */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
+        <div className="overflow-hidden rounded-2xl bg-[#141414] px-6 py-10 text-center">
+          <p className="text-[clamp(1.5rem,6vw,3.5rem)] font-extrabold uppercase tracking-[0.1em] text-white/15">
+            Daddy&apos;s Kitchen
+          </p>
+        </div>
+      </section>
+    </>
   );
 }

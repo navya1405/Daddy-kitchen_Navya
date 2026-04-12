@@ -1,4 +1,4 @@
-import { AdminDashboard } from "@/components/admin-dashboard";
+import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 export default async function AdminPage() {

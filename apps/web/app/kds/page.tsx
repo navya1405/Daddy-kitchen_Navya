@@ -1,4 +1,4 @@
-import { KdsDashboard } from "@/components/kds-dashboard";
+import { KdsDashboard } from "@/components/kds/kds-dashboard";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 export default async function KdsPage() {

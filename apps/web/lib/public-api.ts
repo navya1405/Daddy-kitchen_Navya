@@ -89,6 +89,7 @@ export type {
   Branch,
   BranchMenu,
   Kitchen,
+  MarketSnapshot,
   MenuCategory,
   MenuItem,
   OrderDetails,
