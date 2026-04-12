@@ -1,0 +1,17 @@
+enum Market {
+  UK
+  IN
+}
+
+enum OutletStatus {
+  active
+  launching
+  pilot
+}
+
+enum MembershipRole {
+  super_admin
+  outlet_admin
+  delivery_staff
+  kitchen_staff
+}

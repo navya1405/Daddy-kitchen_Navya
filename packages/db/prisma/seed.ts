@@ -1,5 +1,4 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { createHash } from "node:crypto";
 
 import { PrismaClient } from "../generated/client.js";
 
@@ -22,65 +21,33 @@ const kitchenNames = [
   "Indian Kitchen",
 ] as const;
 
-const marketBranchSeeds = {
+const marketOutletSeeds = {
   UK: [
     {
-      code: "uk-br1",
+      code: "uk-outlet-1",
       name: "Daddy's Kitchen London Central",
       city: "London",
       address: "22 Baker Street, London",
-      kdsPin: "1111",
     },
     {
-      code: "uk-br2",
+      code: "uk-outlet-2",
       name: "Daddy's Kitchen Birmingham",
       city: "Birmingham",
       address: "48 New Street, Birmingham",
-      kdsPin: "2222",
-    },
-    {
-      code: "uk-br3",
-      name: "Daddy's Kitchen Manchester",
-      city: "Manchester",
-      address: "15 Market Street, Manchester",
-      kdsPin: "3333",
-    },
-    {
-      code: "uk-br4",
-      name: "Daddy's Kitchen Leeds",
-      city: "Leeds",
-      address: "10 Park Row, Leeds",
-      kdsPin: "4444",
     },
   ],
   IN: [
     {
-      code: "in-br1",
+      code: "in-outlet-1",
       name: "Daddy's Kitchen Bengaluru",
       city: "Bengaluru",
       address: "12 MG Road, Bengaluru",
-      kdsPin: "1111",
     },
     {
-      code: "in-br2",
-      name: "Daddy's Kitchen Mumbai",
-      city: "Mumbai",
-      address: "18 Linking Road, Mumbai",
-      kdsPin: "2222",
-    },
-    {
-      code: "in-br3",
-      name: "Daddy's Kitchen Hyderabad",
-      city: "Hyderabad",
-      address: "9 Jubilee Hills, Hyderabad",
-      kdsPin: "3333",
-    },
-    {
-      code: "in-br4",
-      name: "Daddy's Kitchen Chennai",
-      city: "Chennai",
-      address: "27 Anna Salai, Chennai",
-      kdsPin: "4444",
+      code: "in-outlet-2",
+      name: "Daddy's Kitchen Kochi",
+      city: "Kochi",
+      address: "18 MG Road, Kochi",
     },
   ],
 } as const;
@@ -89,40 +56,44 @@ const kitchenMenus = {
   "Bites Kitchen": {
     categories: ["Street Bites", "Loaded Snacks"],
     items: [
-      { category: "Street Bites", name: "Crispy Chicken Pops", basePrice: 550 },
+      {
+        category: "Street Bites",
+        name: "Crispy Chicken Pops",
+        priceMinor: 550,
+      },
       {
         category: "Loaded Snacks",
         name: "Cheesy Loaded Fries",
-        basePrice: 620,
+        priceMinor: 620,
       },
     ],
   },
   "Treat Kitchen": {
     categories: ["Desserts", "Milkshakes"],
     items: [
-      { category: "Desserts", name: "Chocolate Fudge Slice", basePrice: 480 },
-      { category: "Milkshakes", name: "Vanilla Cookie Shake", basePrice: 520 },
+      { category: "Desserts", name: "Chocolate Fudge Slice", priceMinor: 480 },
+      { category: "Milkshakes", name: "Vanilla Cookie Shake", priceMinor: 520 },
     ],
   },
   "Diet Kitchen": {
     categories: ["Lean Meals", "Protein Bowls"],
     items: [
-      { category: "Lean Meals", name: "Grilled Herb Chicken", basePrice: 780 },
+      { category: "Lean Meals", name: "Grilled Herb Chicken", priceMinor: 780 },
       {
         category: "Protein Bowls",
         name: "Quinoa Protein Bowl",
-        basePrice: 740,
+        priceMinor: 740,
       },
     ],
   },
   "Bowls Kitchen": {
     categories: ["Rice Bowls", "Noodle Bowls"],
     items: [
-      { category: "Rice Bowls", name: "Smoky BBQ Rice Bowl", basePrice: 700 },
+      { category: "Rice Bowls", name: "Smoky BBQ Rice Bowl", priceMinor: 700 },
       {
         category: "Noodle Bowls",
         name: "Teriyaki Noodle Bowl",
-        basePrice: 720,
+        priceMinor: 720,
       },
     ],
   },
@@ -132,38 +103,23 @@ const kitchenMenus = {
       {
         category: "Family Platters",
         name: "Family Feast Platter",
-        basePrice: 1200,
+        priceMinor: 1200,
       },
       {
         category: "Weekend Specials",
         name: "Sunday Roast Box",
-        basePrice: 980,
+        priceMinor: 980,
       },
     ],
   },
   "Indian Kitchen": {
     categories: ["Curries", "Tandoor"],
     items: [
-      { category: "Curries", name: "Butter Chicken Masala", basePrice: 760 },
-      { category: "Tandoor", name: "Paneer Tikka Platter", basePrice: 690 },
+      { category: "Curries", name: "Butter Chicken Masala", priceMinor: 760 },
+      { category: "Tandoor", name: "Paneer Tikka Platter", priceMinor: 690 },
     ],
   },
 } as const;
-
-const marketAdminSeed = {
-  UK: {
-    superAdminEmail: "superadmin.uk@demo.daddys",
-    superAdminName: "UK Super Admin",
-  },
-  IN: {
-    superAdminEmail: "superadmin.in@demo.daddys",
-    superAdminName: "IN Super Admin",
-  },
-} as const;
-
-function hashValue(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
-}
 
 function slugify(value: string): string {
   return value
@@ -181,58 +137,28 @@ function getMarket(): "UK" | "IN" {
   throw new Error("APP_MARKET must be set to UK or IN before running seed.");
 }
 
-function getMarketPricing(market: "UK" | "IN"): {
-  currency: "GBP" | "INR";
-  multiplier: number;
-} {
-  if (market === "UK") {
-    return { currency: "GBP", multiplier: 1 };
-  }
-
-  return { currency: "INR", multiplier: 100 };
-}
-
 async function main() {
   const market = getMarket();
-  const branches = marketBranchSeeds[market];
-  const marketAdmins = marketAdminSeed[market];
-  const pricing = getMarketPricing(market);
-  const adminPasswordHash = hashValue("Demo@1234");
+  const outlets = marketOutletSeeds[market];
 
-  for (const branchSeed of branches) {
-    const branch = await prisma.branch.upsert({
-      where: { code: branchSeed.code },
+  for (const outletSeed of outlets) {
+    const outlet = await prisma.outlet.upsert({
+      where: { code: outletSeed.code },
       update: {
-        name: branchSeed.name,
-        city: branchSeed.city,
-        address: branchSeed.address,
-        kdsPinHash: hashValue(branchSeed.kdsPin),
+        name: outletSeed.name,
+        market,
+        status: "active",
+        city: outletSeed.city,
+        address: outletSeed.address,
+        isActive: true,
       },
       create: {
-        code: branchSeed.code,
-        name: branchSeed.name,
-        city: branchSeed.city,
-        address: branchSeed.address,
-        kdsPinHash: hashValue(branchSeed.kdsPin),
-      },
-    });
-
-    await prisma.staffUser.upsert({
-      where: {
-        email: `admin.${branchSeed.code.replace(/-/g, ".")}@demo.daddys`,
-      },
-      update: {
-        displayName: `Admin ${branchSeed.code.toUpperCase()}`,
-        role: "branch_admin",
-        branchId: branch.id,
-        passwordHash: adminPasswordHash,
-      },
-      create: {
-        email: `admin.${branchSeed.code.replace(/-/g, ".")}@demo.daddys`,
-        displayName: `Admin ${branchSeed.code.toUpperCase()}`,
-        role: "branch_admin",
-        branchId: branch.id,
-        passwordHash: adminPasswordHash,
+        code: outletSeed.code,
+        name: outletSeed.name,
+        market,
+        status: "active",
+        city: outletSeed.city,
+        address: outletSeed.address,
       },
     });
 
@@ -240,8 +166,8 @@ async function main() {
       const kitchenSlug = slugify(kitchenName);
       const kitchen = await prisma.kitchen.upsert({
         where: {
-          branchId_slug: {
-            branchId: branch.id,
+          outletId_slug: {
+            outletId: outlet.id,
             slug: kitchenSlug,
           },
         },
@@ -251,11 +177,10 @@ async function main() {
           isActive: true,
         },
         create: {
-          branchId: branch.id,
+          outletId: outlet.id,
           name: kitchenName,
           slug: kitchenSlug,
           sortOrder: kitchenIndex,
-          isActive: true,
         },
       });
 
@@ -267,10 +192,9 @@ async function main() {
         categoryName,
       ] of menuConfig.categories.entries()) {
         const categorySlug = slugify(categoryName);
-        const category = await prisma.menuCategory.upsert({
+        const category = await prisma.category.upsert({
           where: {
-            branchId_kitchenId_slug: {
-              branchId: branch.id,
+            kitchenId_slug: {
               kitchenId: kitchen.id,
               slug: categorySlug,
             },
@@ -281,12 +205,10 @@ async function main() {
             isActive: true,
           },
           create: {
-            branchId: branch.id,
             kitchenId: kitchen.id,
             name: categoryName,
             slug: categorySlug,
             sortOrder: categoryIndex,
-            isActive: true,
           },
         });
 
@@ -294,9 +216,7 @@ async function main() {
       }
 
       for (const [itemIndex, item] of menuConfig.items.entries()) {
-        const itemSlug = slugify(item.name);
         const categoryId = categoryIdByName.get(item.category);
-
         if (!categoryId) {
           throw new Error(
             `Missing category '${item.category}' for '${kitchenName}'.`,
@@ -305,31 +225,26 @@ async function main() {
 
         await prisma.menuItem.upsert({
           where: {
-            branchId_kitchenId_slug: {
-              branchId: branch.id,
+            kitchenId_slug: {
               kitchenId: kitchen.id,
-              slug: itemSlug,
+              slug: slugify(item.name),
             },
           },
           update: {
             categoryId,
             name: item.name,
             description: `${item.name} from ${kitchenName}`,
-            priceMinor: item.basePrice * pricing.multiplier,
-            currency: pricing.currency,
+            priceMinor: item.priceMinor,
             isAvailable: true,
             sortOrder: itemIndex,
           },
           create: {
-            branchId: branch.id,
             kitchenId: kitchen.id,
             categoryId,
             name: item.name,
-            slug: itemSlug,
+            slug: slugify(item.name),
             description: `${item.name} from ${kitchenName}`,
-            priceMinor: item.basePrice * pricing.multiplier,
-            currency: pricing.currency,
-            isAvailable: true,
+            priceMinor: item.priceMinor,
             sortOrder: itemIndex,
           },
         });
@@ -337,24 +252,10 @@ async function main() {
     }
   }
 
-  await prisma.staffUser.upsert({
-    where: { email: marketAdmins.superAdminEmail },
-    update: {
-      displayName: marketAdmins.superAdminName,
-      role: "country_super_admin",
-      branchId: null,
-      passwordHash: adminPasswordHash,
-    },
-    create: {
-      email: marketAdmins.superAdminEmail,
-      displayName: marketAdmins.superAdminName,
-      role: "country_super_admin",
-      branchId: null,
-      passwordHash: adminPasswordHash,
-    },
-  });
-
   console.log(`Seed complete for market ${market}.`);
+  console.log(
+    "Auth users are intentionally not seeded. Create them through Better Auth flows.",
+  );
 }
 
 main()

@@ -12,6 +12,7 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  LOG_LEVEL: z.string().default("info"),
   APP_STAGE: AppStageSchema.default("development"),
   APP_MARKET: MarketSchema.default("UK"),
   DEFAULT_MARKET: MarketSchema.default("UK"),
@@ -32,20 +33,11 @@ const envSchema = z.object({
     .url()
     .default("http://in.daddyskitchen.localhost:3000"),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  BETTER_AUTH_URL: z.string().url().optional(),
   JWT_ACCESS_SECRET: z.string().min(1, "JWT_ACCESS_SECRET is required"),
-  JWT_REFRESH_SECRET: z.string().min(1, "JWT_REFRESH_SECRET is required"),
   AUTH_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(480),
   KDS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(240),
-  GOOGLE_MAPS_API_KEY: z.string().default(""),
-  STRIPE_SECRET_KEY: z.string().default(""),
-  STRIPE_WEBHOOK_SECRET: z.string().default(""),
-  RAZORPAY_KEY_ID: z.string().default(""),
-  RAZORPAY_KEY_SECRET: z.string().default(""),
-  TWILIO_ACCOUNT_SID: z.string().default(""),
-  TWILIO_AUTH_TOKEN: z.string().default(""),
-  SENDGRID_API_KEY: z.string().default(""),
-  S3_BUCKET: z.string().default(""),
-  AWS_REGION: z.string().default(""),
 });
 
 export type ParsedEnv = z.infer<typeof envSchema>;

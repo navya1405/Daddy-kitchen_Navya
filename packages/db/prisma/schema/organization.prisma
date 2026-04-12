@@ -1,0 +1,53 @@
+model Outlet {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique
+  name        String
+  market      Market
+  status      OutletStatus     @default(active)
+  city        String?
+  address     String?
+  isActive    Boolean          @default(true) @map("is_active")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  kitchens    Kitchen[]
+  memberships UserMembership[]
+
+  @@index([market])
+  @@map("outlets")
+}
+
+model Kitchen {
+  id         String     @id @default(uuid()) @db.Uuid
+  outletId   String     @map("outlet_id") @db.Uuid
+  name       String
+  slug       String
+  sortOrder  Int        @default(0) @map("sort_order")
+  isActive   Boolean    @default(true) @map("is_active")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  outlet     Outlet     @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  categories Category[]
+  menuItems  MenuItem[]
+
+  @@unique([outletId, slug])
+  @@index([outletId])
+  @@map("kitchens")
+}
+
+model UserMembership {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  outletId  String?        @map("outlet_id") @db.Uuid
+  role      MembershipRole
+  isActive  Boolean        @default(true) @map("is_active")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outlet    Outlet?        @relation(fields: [outletId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role, outletId])
+  @@index([userId])
+  @@index([outletId])
+  @@index([role])
+  @@map("user_memberships")
+}
