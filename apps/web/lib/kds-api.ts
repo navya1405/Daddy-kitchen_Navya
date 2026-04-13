@@ -1,5 +1,7 @@
 import type { AppRuntimeConfig } from "@repo/config";
-import type { ApiError, ApiSuccess, OrderStatus } from "@repo/shared";
+import type { OrderStatus } from "@repo/shared";
+
+import { fetchActiveBranches } from "@/lib/public-api";
 
 type KdsRuntimeConfig = Pick<
   AppRuntimeConfig,
@@ -52,62 +54,116 @@ export type KdsQueue = {
   orders: KdsQueueOrder[];
 };
 
-function getApiUrl(runtime: KdsRuntimeConfig, path: string) {
-  return `${runtime.publicApiUrl}${runtime.apiBasePath}${path}`;
-}
-
-async function request<T>(
-  runtime: KdsRuntimeConfig,
-  path: string,
-  init?: RequestInit,
-): Promise<T> {
-  const response = await fetch(getApiUrl(runtime, path), init);
-  const json = (await response.json()) as ApiSuccess<T> | ApiError;
-
-  if (!response.ok) {
-    const error = "error" in json ? json.error : null;
-    throw new Error(error?.message ?? "Request failed.");
-  }
-
-  return (json as ApiSuccess<T>).data;
+function createMockToken(branchCode: string) {
+  return `mock-kds:${branchCode}`;
 }
 
 export async function getKdsBranches(
   runtime: KdsRuntimeConfig,
 ): Promise<KdsBranch[]> {
-  const payload = await request<{ branches: KdsBranch[] }>(
-    runtime,
-    "/public/branches",
-    {
-      headers: {
-        "x-dk-market": runtime.market.market,
-      },
-    },
-  );
-
-  return payload.branches;
+  return fetchActiveBranches(runtime);
 }
 
 export async function createKdsSession(
   runtime: KdsRuntimeConfig,
   input: { branchCode: string; pin: string },
 ) {
-  return request<KdsSession>(runtime, "/kds/session", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-dk-market": runtime.market.market,
+  const branches = await getKdsBranches(runtime);
+  const branch = branches.find((entry) => entry.code === input.branchCode);
+
+  if (!branch) {
+    throw new Error("Branch not found.");
+  }
+
+  if (input.pin.trim().length < 4) {
+    throw new Error("Enter a valid branch PIN.");
+  }
+
+  return {
+    accessToken: createMockToken(branch.code),
+    tokenType: "Bearer",
+    branch: {
+      id: branch.id,
+      code: branch.code,
+      name: branch.name,
     },
-    body: JSON.stringify(input),
-  });
+  } satisfies KdsSession;
 }
 
 export async function getKdsQueue(runtime: KdsRuntimeConfig, token: string) {
-  return request<KdsQueue>(runtime, "/kds/orders", {
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "x-dk-market": runtime.market.market,
+  const branchCode = token.replace("mock-kds:", "");
+  const branches = await getKdsBranches(runtime);
+  const branch = branches.find((entry) => entry.code === branchCode);
+
+  if (!branch) {
+    throw new Error("Unable to restore the KDS shell.");
+  }
+
+  return {
+    branch: {
+      id: branch.id,
+      code: branch.code,
+      name: branch.name,
     },
-  });
+    generatedAt: new Date().toISOString(),
+    orders: [
+      {
+        id: `${branch.code}-order-1`,
+        orderNumber: `DK-${branch.code.toUpperCase()}-A1`,
+        status: "placed",
+        guestName: "Guest 01",
+        createdAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
+        itemCount: 3,
+        kitchens: [
+          {
+            id: `${branch.code}-bites`,
+            name: "Bites Kitchen",
+            status: "placed",
+            itemCount: 2,
+          },
+          {
+            id: `${branch.code}-bowls`,
+            name: "Bowls Kitchen",
+            status: "preparing",
+            itemCount: 1,
+          },
+        ],
+      },
+      {
+        id: `${branch.code}-order-2`,
+        orderNumber: `DK-${branch.code.toUpperCase()}-B2`,
+        status: "preparing",
+        guestName: "Guest 02",
+        createdAt: new Date(Date.now() - 1000 * 60 * 24).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
+        itemCount: 4,
+        kitchens: [
+          {
+            id: `${branch.code}-indian`,
+            name: "Indian Kitchen",
+            status: "preparing",
+            itemCount: 4,
+          },
+        ],
+      },
+      {
+        id: `${branch.code}-order-3`,
+        orderNumber: `DK-${branch.code.toUpperCase()}-C3`,
+        status: "ready",
+        guestName: "Guest 03",
+        createdAt: new Date(Date.now() - 1000 * 60 * 31).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
+        itemCount: 2,
+        kitchens: [
+          {
+            id: `${branch.code}-bites`,
+            name: "Bites Kitchen",
+            status: "ready",
+            itemCount: 2,
+          },
+        ],
+      },
+    ],
+  } satisfies KdsQueue;
 }

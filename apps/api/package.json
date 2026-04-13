@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@repo/config": "workspace:*",
-    "@repo/db": "workspace:*",
     "@repo/shared": "workspace:*",
     "cors": "^2.8.5",
     "express": "^5.1.0",

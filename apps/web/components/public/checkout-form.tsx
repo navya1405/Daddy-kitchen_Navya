@@ -15,7 +15,6 @@ type CheckoutFormProps = {
   branchCode: string;
   branchName: string;
   locale: string;
-  apiBaseUrl: string;
   market: string;
 };
 
@@ -23,7 +22,6 @@ export function CheckoutForm({
   branchCode,
   branchName,
   locale,
-  apiBaseUrl,
   market,
 }: CheckoutFormProps) {
   const router = useRouter();
@@ -39,7 +37,10 @@ export function CheckoutForm({
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
         <p className="text-lg text-muted-foreground">Your cart is empty</p>
-        <Button asChild className="rounded-full bg-[#ff6600] hover:bg-[#e65c00]">
+        <Button
+          asChild
+          className="rounded-full bg-[#ff6600] hover:bg-[#e65c00]"
+        >
           <Link href={`/branches/${branchCode}`}>
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             Back to Menu
@@ -78,33 +79,9 @@ export function CheckoutForm({
     setSubmitting(true);
 
     try {
-      const res = await fetch(`${apiBaseUrl}/public/orders`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-dk-market": market,
-        },
-        body: JSON.stringify({
-          branchCode,
-          guestName: guestName.trim(),
-          guestPhone: guestPhone.trim(),
-          guestEmail: guestEmail.trim() || undefined,
-          items: items.map((i) => ({
-            menuItemId: i.menuItemId,
-            quantity: i.quantity,
-          })),
-        }),
-      });
-
-      if (res.status !== 201) {
-        const body = await res.json().catch(() => null);
-        throw new Error(
-          body?.message ?? `Order failed (${res.status})`,
-        );
-      }
-
-      const body = await res.json();
-      const orderNumber = body.data.order.orderNumber;
+      const orderNumber = `DK-${branchCode.toUpperCase()}-${Date.now()
+        .toString(36)
+        .toUpperCase()}`;
 
       clearCart();
       router.push(`/orders/${orderNumber}`);
@@ -125,8 +102,16 @@ export function CheckoutForm({
           <CardTitle>Guest Information</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <p className="rounded-xl border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            Checkout is running in static mode right now. Submitting this form
+            creates a demo confirmation screen without placing a real order.
+          </p>
+
           <div>
-            <label htmlFor="guestName" className="mb-1.5 block text-sm font-medium">
+            <label
+              htmlFor="guestName"
+              className="mb-1.5 block text-sm font-medium"
+            >
               Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -142,7 +127,10 @@ export function CheckoutForm({
           </div>
 
           <div>
-            <label htmlFor="guestPhone" className="mb-1.5 block text-sm font-medium">
+            <label
+              htmlFor="guestPhone"
+              className="mb-1.5 block text-sm font-medium"
+            >
               Phone <span className="text-red-500">*</span>
             </label>
             <input
@@ -158,7 +146,10 @@ export function CheckoutForm({
           </div>
 
           <div>
-            <label htmlFor="guestEmail" className="mb-1.5 block text-sm font-medium">
+            <label
+              htmlFor="guestEmail"
+              className="mb-1.5 block text-sm font-medium"
+            >
               Email
             </label>
             <input
@@ -171,9 +162,7 @@ export function CheckoutForm({
             />
           </div>
 
-          {error && (
-            <p className="text-sm text-red-600">{error}</p>
-          )}
+          {error && <p className="text-sm text-red-600">{error}</p>}
 
           <Button
             type="submit"
@@ -208,11 +197,16 @@ export function CheckoutForm({
                 <div>
                   <span className="font-medium">{item.name}</span>
                   <span className="ml-2 text-muted-foreground">
-                    {item.quantity} × {formatMoney(item.priceMinor, currency, locale)}
+                    {item.quantity} ×{" "}
+                    {formatMoney(item.priceMinor, currency, locale)}
                   </span>
                 </div>
                 <span className="font-medium">
-                  {formatMoney(item.priceMinor * item.quantity, currency, locale)}
+                  {formatMoney(
+                    item.priceMinor * item.quantity,
+                    currency,
+                    locale,
+                  )}
                 </span>
               </li>
             ))}

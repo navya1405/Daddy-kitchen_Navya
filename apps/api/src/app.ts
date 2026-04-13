@@ -7,10 +7,7 @@ import { readEnv } from "@repo/config";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestContextMiddleware } from "./middleware/request-context.js";
 import { logger } from "./lib/logger.js";
-import { adminRouter } from "./modules/admin.routes.js";
 import { healthRouter } from "./modules/health.routes.js";
-import { kdsRouter } from "./modules/kds.routes.js";
-import { publicRouter } from "./modules/public.routes.js";
 
 const env = readEnv();
 
@@ -29,9 +26,6 @@ export function createApp(): Express {
   app.use(requestContextMiddleware);
 
   app.use(env.API_BASE_PATH, healthRouter);
-  app.use(env.API_BASE_PATH, publicRouter);
-  app.use(env.API_BASE_PATH, adminRouter);
-  app.use(env.API_BASE_PATH, kdsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

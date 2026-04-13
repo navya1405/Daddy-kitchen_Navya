@@ -20,8 +20,6 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
     notFound();
   }
 
-  const apiBaseUrl = runtime.publicApiUrl + runtime.apiBasePath;
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <Button variant="ghost" size="sm" asChild className="mb-4">
@@ -35,7 +33,6 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
         branchCode={branchCode}
         branchName={branchMenu.branch.name}
         locale={runtime.market.locale}
-        apiBaseUrl={apiBaseUrl}
         market={runtime.market.market}
       />
     </div>
