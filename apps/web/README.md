@@ -1,6 +1,6 @@
 # Web App
 
-`apps/web` is the Next.js frontend for the Daddy's Kitchen monorepo.
+`apps/web` is the Next.js frontend for the Daddy's Cloud Kitchen monorepo.
 
 Run it from the repository root so the shared env and workspace commands stay consistent:
 

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, ChefHat, Clock, PartyPopper, UtensilsCrossed } from "lucide-react";
+import {
+  Check,
+  ChefHat,
+  Clock,
+  PartyPopper,
+  UtensilsCrossed,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import { fetchOrderDetails } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
@@ -22,10 +23,22 @@ type OrderConfirmationPageProps = {
 const STATUS_STEPS = ["placed", "preparing", "ready", "completed"] as const;
 
 const STATUS_CONFIG = {
-  placed: { label: "Order Placed", color: "text-orange-700", bg: "bg-orange-100" },
-  preparing: { label: "Preparing", color: "text-amber-700", bg: "bg-amber-100" },
+  placed: {
+    label: "Order Placed",
+    color: "text-orange-700",
+    bg: "bg-orange-100",
+  },
+  preparing: {
+    label: "Preparing",
+    color: "text-amber-700",
+    bg: "bg-amber-100",
+  },
   ready: { label: "Ready", color: "text-green-700", bg: "bg-green-100" },
-  completed: { label: "Completed", color: "text-slate-700", bg: "bg-slate-100" },
+  completed: {
+    label: "Completed",
+    color: "text-slate-700",
+    bg: "bg-slate-100",
+  },
 };
 
 const STEP_ICONS = {
@@ -46,7 +59,7 @@ export default async function OrderConfirmationPage({
     notFound();
   }
 
-  const { order, branch, items } = orderDetails;
+  const { order, outlet, items } = orderDetails;
   const locale = runtime.market.locale;
   const statusConfig = STATUS_CONFIG[order.status];
   const currentStepIndex = STATUS_STEPS.indexOf(order.status);
@@ -78,7 +91,7 @@ export default async function OrderConfirmationPage({
         </div>
 
         <p className="mt-1 text-sm text-muted-foreground">
-          {branch.name}, {branch.city}
+          {outlet.name}, {outlet.city}
         </p>
       </div>
 
@@ -196,7 +209,7 @@ export default async function OrderConfirmationPage({
       {/* ── Actions ── */}
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Button asChild>
-          <Link href={`/branches/${branch.code}`}>Back to Menu</Link>
+          <Link href={`/outlets/${outlet.code}`}>Back to Menu</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href="/">Track Another Order</Link>

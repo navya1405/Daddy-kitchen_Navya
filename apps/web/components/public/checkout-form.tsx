@@ -9,23 +9,22 @@ import { useCart } from "@/components/public/cart-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
 type CheckoutFormProps = {
-  branchCode: string;
-  branchName: string;
+  outletCode: string;
+  outletName: string;
   locale: string;
   market: string;
 };
 
 export function CheckoutForm({
-  branchCode,
-  branchName,
+  outletCode,
+  outletName,
   locale,
   market,
 }: CheckoutFormProps) {
   const router = useRouter();
-  const { items, branchCode: cartBranch, clearCart } = useCart();
+  const { items, outletCode: cartOutlet, clearCart } = useCart();
 
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -33,7 +32,7 @@ export function CheckoutForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!items.length || cartBranch !== branchCode) {
+  if (!items.length || cartOutlet !== outletCode) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
         <p className="text-lg text-muted-foreground">Your cart is empty</p>
@@ -41,7 +40,7 @@ export function CheckoutForm({
           asChild
           className="rounded-full bg-[#ff6600] hover:bg-[#e65c00]"
         >
-          <Link href={`/branches/${branchCode}`}>
+          <Link href={`/outlets/${outletCode}`}>
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             Back to Menu
           </Link>
@@ -79,7 +78,7 @@ export function CheckoutForm({
     setSubmitting(true);
 
     try {
-      const orderNumber = `DK-${branchCode.toUpperCase()}-${Date.now()
+      const orderNumber = `DK-${outletCode.toUpperCase()}-${Date.now()
         .toString(36)
         .toUpperCase()}`;
 
@@ -185,7 +184,7 @@ export function CheckoutForm({
       <Card className="h-fit rounded-2xl">
         <CardHeader>
           <CardTitle>Order Summary</CardTitle>
-          <p className="text-sm text-muted-foreground">{branchName}</p>
+          <p className="text-sm text-muted-foreground">{outletName}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <ul className="divide-y">

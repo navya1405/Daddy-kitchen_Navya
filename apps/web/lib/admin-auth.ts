@@ -26,6 +26,7 @@ export type AdminAuthState = {
     isActive: boolean;
   }>;
   hasAdminAccess: boolean;
+  hasSuperAdminAccess: boolean;
   isGlobalAdmin: boolean;
 };
 
@@ -87,6 +88,9 @@ export async function readAdminAuthState(
     (membership) =>
       membership.role === "super_admin" && membership.outletId === null,
   );
+  const hasSuperAdminAccess = adminMemberships.some(
+    (membership) => membership.role === "super_admin",
+  );
 
   const accessibleOutlets = isGlobalAdmin
     ? await prisma.outlet.findMany({
@@ -126,6 +130,7 @@ export async function readAdminAuthState(
     memberships,
     accessibleOutlets,
     hasAdminAccess: adminMemberships.length > 0,
+    hasSuperAdminAccess,
     isGlobalAdmin,
   };
 }

@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import {
-  fetchActiveBranches,
-  fetchBranchMenu,
-  type BranchMenu,
+  fetchActiveOutlets,
+  fetchOutletMenu,
+  type OutletMenu,
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
@@ -26,17 +26,17 @@ type SearchPageProps = {
 };
 
 type SearchResult = {
-  branch: BranchMenu["branch"];
-  kitchen: BranchMenu["kitchens"][number];
-  category: BranchMenu["kitchens"][number]["categories"][number];
-  item: BranchMenu["kitchens"][number]["categories"][number]["menuItems"][number];
+  outlet: OutletMenu["outlet"];
+  kitchen: OutletMenu["kitchens"][number];
+  category: OutletMenu["kitchens"][number]["categories"][number];
+  item: OutletMenu["kitchens"][number]["categories"][number]["menuItems"][number];
 };
 
-function uniqueCategoryNames(branchMenus: BranchMenu[]) {
+function uniqueCategoryNames(outletMenus: OutletMenu[]) {
   return Array.from(
     new Set(
-      branchMenus.flatMap((branchMenu) =>
-        branchMenu.kitchens.flatMap((kitchen) =>
+      outletMenus.flatMap((outletMenu) =>
+        outletMenu.kitchens.flatMap((kitchen) =>
           kitchen.categories.map((category) => category.name),
         ),
       ),
@@ -44,12 +44,12 @@ function uniqueCategoryNames(branchMenus: BranchMenu[]) {
   );
 }
 
-function collectResults(branchMenus: BranchMenu[]) {
-  return branchMenus.flatMap((branchMenu) =>
-    branchMenu.kitchens.flatMap((kitchen) =>
+function collectResults(outletMenus: OutletMenu[]) {
+  return outletMenus.flatMap((outletMenu) =>
+    outletMenu.kitchens.flatMap((kitchen) =>
       kitchen.categories.flatMap((category) =>
         category.menuItems.map((item) => ({
-          branch: branchMenu.branch,
+          outlet: outletMenu.outlet,
           kitchen,
           category,
           item,
@@ -65,8 +65,8 @@ function matchesQuery(result: SearchResult, query: string) {
     result.item.description || "",
     result.kitchen.name,
     result.category.name,
-    result.branch.name,
-    result.branch.city,
+    result.outlet.name,
+    result.outlet.city,
   ]
     .join(" ")
     .toLowerCase();
@@ -77,17 +77,17 @@ function matchesQuery(result: SearchResult, query: string) {
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const { q = "" } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
-  const branches = await fetchActiveBranches(runtime);
-  const branchMenus = (
+  const outlets = await fetchActiveOutlets(runtime);
+  const outletMenus = (
     await Promise.all(
-      branches
+      outlets
         .slice(0, 6)
-        .map((branch) => fetchBranchMenu(runtime, branch.code)),
+        .map((outlet) => fetchOutletMenu(runtime, outlet.code)),
     )
-  ).filter((branchMenu): branchMenu is BranchMenu => branchMenu !== null);
+  ).filter((outletMenu): outletMenu is OutletMenu => outletMenu !== null);
 
-  const categories = uniqueCategoryNames(branchMenus).slice(0, 8);
-  const allResults = collectResults(branchMenus);
+  const categories = uniqueCategoryNames(outletMenus).slice(0, 8);
+  const allResults = collectResults(outletMenus);
   const filteredResults = q
     ? allResults.filter((result) => matchesQuery(result, q))
     : allResults;
@@ -199,12 +199,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       from {result.kitchen.name}
                     </p>
                   </div>
-                  <Button
-                    size="sm"
-                    className="shrink-0 rounded-full"
-                    asChild
-                  >
-                    <Link href={`/branches/${result.branch.code}`}>
+                  <Button size="sm" className="shrink-0 rounded-full" asChild>
+                    <Link href={`/outlets/${result.outlet.code}`}>
                       View Menu
                     </Link>
                   </Button>

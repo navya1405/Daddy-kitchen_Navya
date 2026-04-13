@@ -1,6 +1,8 @@
 import { PrismaPg } from "@prisma/adapter-pg";
+import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { betterAuth } from "better-auth";
 
-import { PrismaClient } from "../generated/client.js";
+import { PrismaClient } from "../dist/client.js";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -10,6 +12,23 @@ if (!connectionString) {
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
+});
+
+const auth = betterAuth({
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+  advanced: {
+    database: {
+      generateId: "uuid",
+    },
+  },
+  secret: process.env.BETTER_AUTH_SECRET ?? process.env.JWT_ACCESS_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL ?? process.env.PUBLIC_APP_URL,
+  basePath: "/api/auth",
+  emailAndPassword: {
+    enabled: true,
+  },
 });
 
 const kitchenNames = [
@@ -121,6 +140,28 @@ const kitchenMenus = {
   },
 } as const;
 
+const seededPassword = "something";
+
+const seededAuthUsers = {
+  superAdmin: {
+    name: "Daddy's Kitchen Super Admin",
+    email: "superadmin@daddyskitchen.com",
+    password: seededPassword,
+  },
+  outletAdminByMarket: {
+    UK: {
+      name: "Daddy's Kitchen UK Outlet Admin",
+      email: "uk-admin@daddyskitchen.com",
+      password: seededPassword,
+    },
+    IN: {
+      name: "Daddy's Kitchen IN Outlet Admin",
+      email: "in-admin@daddyskitchen.com",
+      password: seededPassword,
+    },
+  },
+} as const;
+
 function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -137,9 +178,41 @@ function getMarket(): "UK" | "IN" {
   throw new Error("APP_MARKET must be set to UK or IN before running seed.");
 }
 
+async function ensureAuthUser(seedUser: {
+  name: string;
+  email: string;
+  password: string;
+}) {
+  const existingUser = await prisma.user.findUnique({
+    where: { email: seedUser.email },
+    select: { id: true },
+  });
+
+  if (existingUser) {
+    await prisma.user.update({
+      where: { id: existingUser.id },
+      data: { name: seedUser.name },
+    });
+
+    return existingUser;
+  }
+
+  const result = await auth.api.signUpEmail({
+    body: {
+      name: seedUser.name,
+      email: seedUser.email,
+      password: seedUser.password,
+    },
+  });
+
+  return result.user;
+}
+
 async function main() {
   const market = getMarket();
   const outlets = marketOutletSeeds[market];
+  let firstOutletId: string | null = null;
+  let firstOutletCode: string | null = null;
 
   for (const outletSeed of outlets) {
     const outlet = await prisma.outlet.upsert({
@@ -161,6 +234,11 @@ async function main() {
         address: outletSeed.address,
       },
     });
+
+    if (!firstOutletId) {
+      firstOutletId = outlet.id;
+      firstOutletCode = outlet.code;
+    }
 
     for (const [kitchenIndex, kitchenName] of kitchenNames.entries()) {
       const kitchenSlug = slugify(kitchenName);
@@ -252,9 +330,67 @@ async function main() {
     }
   }
 
+  if (!firstOutletId) {
+    throw new Error(`No outlet was seeded for market ${market}.`);
+  }
+
+  if (!firstOutletCode) {
+    throw new Error(`No outlet code was resolved for market ${market}.`);
+  }
+
+  const superAdminUser = await ensureAuthUser(seededAuthUsers.superAdmin);
+  const outletAdminUser = await ensureAuthUser(
+    seededAuthUsers.outletAdminByMarket[market],
+  );
+
+  const existingSuperAdminMembership = await prisma.userMembership.findFirst({
+    where: {
+      userId: superAdminUser.id,
+      role: "super_admin",
+      outletId: null,
+    },
+    select: { id: true },
+  });
+
+  if (existingSuperAdminMembership) {
+    await prisma.userMembership.update({
+      where: { id: existingSuperAdminMembership.id },
+      data: { isActive: true },
+    });
+  } else {
+    await prisma.userMembership.create({
+      data: {
+        userId: superAdminUser.id,
+        role: "super_admin",
+      },
+    });
+  }
+
+  await prisma.userMembership.upsert({
+    where: {
+      userId_role_outletId: {
+        userId: outletAdminUser.id,
+        role: "outlet_admin",
+        outletId: firstOutletId,
+      },
+    },
+    update: {
+      isActive: true,
+    },
+    create: {
+      userId: outletAdminUser.id,
+      outletId: firstOutletId,
+      role: "outlet_admin",
+    },
+  });
+
   console.log(`Seed complete for market ${market}.`);
+  console.log("Seeded auth credentials:");
   console.log(
-    "Auth users are intentionally not seeded. Create them through Better Auth flows.",
+    `- super admin: ${seededAuthUsers.superAdmin.email} / ${seededAuthUsers.superAdmin.password}`,
+  );
+  console.log(
+    `- outlet admin (${firstOutletCode} only): ${seededAuthUsers.outletAdminByMarket[market].email} / ${seededAuthUsers.outletAdminByMarket[market].password}`,
   );
 }
 

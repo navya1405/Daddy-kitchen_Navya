@@ -9,7 +9,7 @@ import {
   PublicPageShell,
   PublicSectionHeader,
 } from "@/components/public/public-shell";
-import type { Branch } from "@/lib/public-api";
+import type { Outlet } from "@/lib/public-api";
 import type { AppRuntimeConfig } from "@repo/config";
 
 function formatPaymentProviderLabel(paymentProvider: "stripe" | "razorpay") {
@@ -18,10 +18,10 @@ function formatPaymentProviderLabel(paymentProvider: "stripe" | "razorpay") {
 
 type DevRouteOverviewProps = {
   runtime: AppRuntimeConfig;
-  branches: Branch[];
+  outlets: Outlet[];
 };
 
-function DevRouteOverview({ runtime, branches }: DevRouteOverviewProps) {
+function DevRouteOverview({ runtime, outlets }: DevRouteOverviewProps) {
   return (
     <PublicPageShell>
       <PublicHero
@@ -36,7 +36,7 @@ function DevRouteOverview({ runtime, branches }: DevRouteOverviewProps) {
         }
         eyebrow="Guest ordering"
         title="Bright public route shells are ready for the first customer-facing rebuild."
-        description="This internal page keeps the live market context and seeded branch discovery visible while customer-facing work continues on the real landing page and transaction flow."
+        description="This internal page keeps the live market context and seeded outlet discovery visible while customer-facing work continues on the real landing page and transaction flow."
         aside={
           <PublicDetailCard
             eyebrow="Runtime context"
@@ -61,7 +61,7 @@ function DevRouteOverview({ runtime, branches }: DevRouteOverviewProps) {
           {
             title: "Public routes",
             description:
-              "Landing area for branch browsing, menu layouts, cart work, and guest ordering screens.",
+              "Landing area for outlet browsing, menu layouts, cart work, and guest ordering screens.",
             href: "/",
             cta: "Open customer home",
           },
@@ -73,9 +73,23 @@ function DevRouteOverview({ runtime, branches }: DevRouteOverviewProps) {
             cta: "Open admin shell",
           },
           {
+            title: "Superadmin routes",
+            description:
+              "Separate super admin gate backed by membership-aware protected API checks.",
+            href: "/superadmin",
+            cta: "Open superadmin shell",
+          },
+          {
+            title: "Account routes",
+            description:
+              "Customer login, registration, and a signed-in account snapshot from the API.",
+            href: "/account",
+            cta: "Open account shell",
+          },
+          {
             title: "KDS routes",
             description:
-              "Branch PIN login plus a queue snapshot shell for kitchen display workflows.",
+              "Outlet PIN login plus a queue snapshot shell for kitchen display workflows.",
             href: "/kds",
             cta: "Open KDS shell",
           },
@@ -96,41 +110,41 @@ function DevRouteOverview({ runtime, branches }: DevRouteOverviewProps) {
 
       <section className="public-section-card px-5 py-6 md:px-8 md:py-8 lg:px-10 lg:py-10">
         <PublicSectionHeader
-          eyebrow="Branch shells"
+          eyebrow="Outlet shells"
           title="Internal route shortcuts"
-          description="This developer route keeps the branch shortcuts visible while the real customer home moves back to the root route."
+          description="This developer route keeps the outlet shortcuts visible while the real customer home moves back to the root route."
           action={
             <PublicInfoPill variant="outline">
-              {branches.length} active branches
+              {outlets.length} active outlets
             </PublicInfoPill>
           }
         />
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {branches.length === 0 ? (
+          {outlets.length === 0 ? (
             <p className="col-span-full border border-dashed border-border p-4 text-sm leading-7 text-muted-foreground">
-              No active branches are available for this market yet.
+              No active outlets are available for this market yet.
             </p>
           ) : (
-            branches.map((branch) => (
+            outlets.map((outlet) => (
               <PublicFeatureCard
-                key={branch.id}
-                eyebrow="Branch"
-                title={branch.name}
-                description={branch.address}
+                key={outlet.id}
+                eyebrow="Outlet"
+                title={outlet.name}
+                description={outlet.address}
                 badge={
                   <PublicInfoPill variant="secondary">
-                    {branch.code}
+                    {outlet.code}
                   </PublicInfoPill>
                 }
                 action={
                   <div className="grid gap-4">
                     <p className="text-sm font-medium text-muted-foreground">
-                      {branch.city}
+                      {outlet.city}
                     </p>
                     <Button asChild>
-                      <Link href={`/branches/${branch.code}`}>
-                        Open branch shell
+                      <Link href={`/outlets/${outlet.code}`}>
+                        Open outlet shell
                       </Link>
                     </Button>
                   </div>

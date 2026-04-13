@@ -11,8 +11,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "^1.6.2",
     "@repo/config": "workspace:*",
+    "@repo/db": "workspace:^",
     "@repo/shared": "workspace:*",
+    "better-auth": "^1.6.2",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "pino": "^10.1.0",

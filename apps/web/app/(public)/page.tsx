@@ -19,40 +19,39 @@ import {
 } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import {
-  fetchActiveBranches,
-  fetchBranchMenu,
-  type Branch,
-  type BranchMenu,
+  fetchActiveOutlets,
+  fetchOutletMenu,
+  type OutletMenu,
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type KitchenTile = {
-  branch: BranchMenu["branch"];
-  kitchen: BranchMenu["kitchens"][number];
+  outlet: OutletMenu["outlet"];
+  kitchen: OutletMenu["kitchens"][number];
 };
 
 type FeaturedDish = {
-  branch: BranchMenu["branch"];
-  kitchen: BranchMenu["kitchens"][number];
-  category: BranchMenu["kitchens"][number]["categories"][number];
-  item: BranchMenu["kitchens"][number]["categories"][number]["menuItems"][number];
+  outlet: OutletMenu["outlet"];
+  kitchen: OutletMenu["kitchens"][number];
+  category: OutletMenu["kitchens"][number]["categories"][number];
+  item: OutletMenu["kitchens"][number]["categories"][number]["menuItems"][number];
 };
 
-function flattenKitchenTiles(branchMenus: BranchMenu[]) {
-  return branchMenus.flatMap((branchMenu) =>
-    branchMenu.kitchens.map((kitchen) => ({
-      branch: branchMenu.branch,
+function flattenKitchenTiles(outletMenus: OutletMenu[]) {
+  return outletMenus.flatMap((outletMenu) =>
+    outletMenu.kitchens.map((kitchen) => ({
+      outlet: outletMenu.outlet,
       kitchen,
     })),
   );
 }
 
-function flattenFeaturedDishes(branchMenus: BranchMenu[]) {
-  return branchMenus.flatMap((branchMenu) =>
-    branchMenu.kitchens.flatMap((kitchen) =>
+function flattenFeaturedDishes(outletMenus: OutletMenu[]): FeaturedDish[] {
+  return outletMenus.flatMap((outletMenu) =>
+    outletMenu.kitchens.flatMap((kitchen) =>
       kitchen.categories.flatMap((category) =>
         category.menuItems.map((item) => ({
-          branch: branchMenu.branch,
+          outlet: outletMenu.outlet,
           kitchen,
           category,
           item,
@@ -62,11 +61,11 @@ function flattenFeaturedDishes(branchMenus: BranchMenu[]) {
   );
 }
 
-function uniqueCategoryNames(branchMenus: BranchMenu[]) {
+function uniqueCategoryNames(outletMenus: OutletMenu[]) {
   return Array.from(
     new Set(
-      branchMenus.flatMap((branchMenu) =>
-        branchMenu.kitchens.flatMap((kitchen) =>
+      outletMenus.flatMap((outletMenu) =>
+        outletMenu.kitchens.flatMap((kitchen) =>
           kitchen.categories.map((category) => category.name),
         ),
       ),
@@ -83,18 +82,18 @@ function getItemCount(tile: KitchenTile) {
 
 export default async function PublicHomePage() {
   const runtime = await getRequestRuntimeConfig();
-  const branches = await fetchActiveBranches(runtime);
-  const branchMenus = (
+  const outlets = await fetchActiveOutlets(runtime);
+  const outletMenus = (
     await Promise.all(
-      branches
+      outlets
         .slice(0, 4)
-        .map((branch) => fetchBranchMenu(runtime, branch.code)),
+        .map((outlet) => fetchOutletMenu(runtime, outlet.code)),
     )
-  ).filter((branchMenu): branchMenu is BranchMenu => branchMenu !== null);
+  ).filter((outletMenu): outletMenu is OutletMenu => outletMenu !== null);
 
-  const kitchenTiles = flattenKitchenTiles(branchMenus).slice(0, 4);
-  const featuredDishes = flattenFeaturedDishes(branchMenus).slice(0, 6);
-  const categories = uniqueCategoryNames(branchMenus).slice(0, 8);
+  const kitchenTiles = flattenKitchenTiles(outletMenus).slice(0, 4);
+  const featuredDishes = flattenFeaturedDishes(outletMenus).slice(0, 6);
+  const categories = uniqueCategoryNames(outletMenus).slice(0, 8);
 
   return (
     <>
@@ -120,9 +119,7 @@ export default async function PublicHomePage() {
                 asChild
               >
                 <Link
-                  href={
-                    branches[0] ? `/branches/${branches[0].code}` : "/search"
-                  }
+                  href={outlets[0] ? `/outlets/${outlets[0].code}` : "/search"}
                 >
                   Order Now
                 </Link>
@@ -161,8 +158,8 @@ export default async function PublicHomePage() {
           ) : (
             kitchenTiles.map((tile) => (
               <Link
-                key={`${tile.branch.code}-${tile.kitchen.id}`}
-                href={`/branches/${tile.branch.code}`}
+                key={`${tile.outlet.code}-${tile.kitchen.id}`}
+                href={`/outlets/${tile.outlet.code}`}
                 className="block"
               >
                 <Card className="rounded-2xl border border-border shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
@@ -237,7 +234,10 @@ export default async function PublicHomePage() {
             </p>
           ) : (
             categories.map((category) => (
-              <Link key={category} href={`/search?q=${encodeURIComponent(category)}`}>
+              <Link
+                key={category}
+                href={`/search?q=${encodeURIComponent(category)}`}
+              >
                 <Badge
                   variant="outline"
                   className="cursor-pointer rounded-full px-4 py-2 text-sm transition-colors hover:bg-orange-50 hover:border-orange-300"
@@ -296,7 +296,7 @@ export default async function PublicHomePage() {
                       )}
                     </p>
                     <Button size="sm" asChild>
-                      <Link href={`/branches/${featuredDish.branch.code}`}>
+                      <Link href={`/outlets/${featuredDish.outlet.code}`}>
                         <ShoppingCart className="mr-1.5 size-4" />
                         Add to Cart
                       </Link>
@@ -313,7 +313,7 @@ export default async function PublicHomePage() {
       <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
         <div className="overflow-hidden rounded-2xl bg-[#141414] px-6 py-10 text-center">
           <p className="text-[clamp(1.5rem,6vw,3.5rem)] font-extrabold uppercase tracking-[0.1em] text-white/15">
-            Daddy&apos;s Kitchen
+            Daddy&apos;s Cloud Kitchen
           </p>
         </div>
       </section>

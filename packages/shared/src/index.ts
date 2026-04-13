@@ -5,32 +5,26 @@ export const appStages = ["development", "staging", "production"] as const;
 export const paymentProviders = ["stripe", "razorpay"] as const;
 export const taxModes = ["VAT", "GST"] as const;
 export const addressCodeModes = ["postcode", "pincode"] as const;
-export const staffRoles = ["country_super_admin", "branch_admin"] as const;
 export const orderStatuses = [
   "placed",
   "preparing",
   "ready",
   "completed",
 ] as const;
-export const authTokenTypes = ["admin", "kds"] as const;
 
 export type Market = (typeof markets)[number];
 export type AppStage = (typeof appStages)[number];
 export type PaymentProvider = (typeof paymentProviders)[number];
 export type TaxMode = (typeof taxModes)[number];
 export type AddressCodeMode = (typeof addressCodeModes)[number];
-export type StaffRole = (typeof staffRoles)[number];
 export type OrderStatus = (typeof orderStatuses)[number];
-export type AuthTokenType = (typeof authTokenTypes)[number];
 
 export const MarketSchema = z.enum(markets);
 export const AppStageSchema = z.enum(appStages);
 export const PaymentProviderSchema = z.enum(paymentProviders);
 export const TaxModeSchema = z.enum(taxModes);
 export const AddressCodeModeSchema = z.enum(addressCodeModes);
-export const StaffRoleSchema = z.enum(staffRoles);
 export const OrderStatusSchema = z.enum(orderStatuses);
-export const AuthTokenTypeSchema = z.enum(authTokenTypes);
 
 export const marketDefaults = {
   UK: {
@@ -74,22 +68,6 @@ export type ApiError = {
   };
 };
 
-export type AuthUser = {
-  id: string;
-  email?: string;
-  displayName?: string;
-  role?: StaffRole;
-  branchId?: string | null;
-  branchCode?: string | null;
-  branchName?: string | null;
-};
-
-export type ApiSuccessWithAuth<T> = ApiSuccess<T> & {
-  auth?: {
-    user: AuthUser;
-  };
-};
-
 export const apiErrorSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -104,6 +82,64 @@ export const healthStatusSchema = z.object({
   market: MarketSchema,
   stage: AppStageSchema,
   timestamp: z.string(),
+});
+
+export const authMembershipRoleSchema = z.enum([
+  "super_admin",
+  "outlet_admin",
+  "delivery_staff",
+  "kitchen_staff",
+]);
+
+export const authorizedOutletSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  city: z.string().nullable(),
+});
+
+export const protectedAccountDataSchema = z.object({
+  message: z.string(),
+  market: MarketSchema,
+  user: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.email(),
+  }),
+  memberships: z.array(
+    z.object({
+      id: z.uuid(),
+      role: authMembershipRoleSchema,
+      outletCode: z.string().nullable(),
+      outletName: z.string().nullable(),
+    }),
+  ),
+});
+
+export const protectedAdminDataSchema = z.object({
+  message: z.string(),
+  market: MarketSchema,
+  role: z.enum(["outlet_admin", "super_admin"]),
+  user: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.email(),
+  }),
+  accessibleOutlets: z.array(authorizedOutletSchema),
+  permissions: z.array(z.string()),
+});
+
+export const protectedSuperAdminDataSchema = z.object({
+  message: z.string(),
+  market: MarketSchema,
+  role: z.literal("super_admin"),
+  user: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.email(),
+  }),
+  accessibleOutlets: z.array(authorizedOutletSchema),
+  controls: z.array(z.string()),
 });
 
 export const v0AdminLoginRequestSchema = z.object({
@@ -199,19 +235,14 @@ export const v0KdsUpdateOrderItemStatusSchema = z.object({
   note: z.string().trim().max(240).optional(),
 });
 
-export const v0AuthTokenPayloadSchema = z.object({
-  sub: z.uuid(),
-  tokenType: AuthTokenTypeSchema,
-  role: StaffRoleSchema.optional(),
-  branchId: z.uuid().nullable().optional(),
-  market: MarketSchema,
-  exp: z.int().positive(),
-});
-
-export type V0AuthTokenPayload = z.infer<typeof v0AuthTokenPayloadSchema>;
 export type V0AdminLoginRequest = z.infer<typeof v0AdminLoginRequestSchema>;
 export type V0GuestOrderRequest = z.infer<typeof v0GuestOrderRequestSchema>;
 export type V0KdsSessionRequest = z.infer<typeof v0KdsSessionRequestSchema>;
+export type ProtectedAccountData = z.infer<typeof protectedAccountDataSchema>;
+export type ProtectedAdminData = z.infer<typeof protectedAdminDataSchema>;
+export type ProtectedSuperAdminData = z.infer<
+  typeof protectedSuperAdminDataSchema
+>;
 
 export const regionCookieName = "dk_region";
 export const marketCookieName = "dk_market";

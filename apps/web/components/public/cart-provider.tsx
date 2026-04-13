@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 type CartItem = {
   menuItemId: string;
@@ -13,21 +21,25 @@ type CartItem = {
 };
 
 type CartState = {
-  branchCode: string;
-  branchName: string;
+  outletCode: string;
+  outletName: string;
   items: CartItem[];
 };
 
 type CartContextValue = {
   items: CartItem[];
-  branchCode: string | null;
-  branchName: string | null;
+  outletCode: string | null;
+  outletName: string | null;
   itemCount: number;
   subtotalMinor: number;
   lastAddedItem: CartItem | null;
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
-  addItem: (branchCode: string, branchName: string, item: Omit<CartItem, "quantity">) => void;
+  addItem: (
+    outletCode: string,
+    outletName: string,
+    item: Omit<CartItem, "quantity">,
+  ) => void;
   removeItem: (menuItemId: string) => void;
   updateQuantity: (menuItemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -79,15 +91,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart]);
 
   const addItem = useCallback(
-    (branchCode: string, branchName: string, item: Omit<CartItem, "quantity">) => {
+    (
+      outletCode: string,
+      outletName: string,
+      item: Omit<CartItem, "quantity">,
+    ) => {
       const cartItem: CartItem = { ...item, quantity: 1 };
       setCart((prev) => {
-        if (!prev || prev.branchCode !== branchCode) {
+        if (!prev || prev.outletCode !== outletCode) {
           setLastAddedItem(cartItem);
-          return { branchCode, branchName, items: [cartItem] };
+          return { outletCode, outletName, items: [cartItem] };
         }
 
-        const existing = prev.items.find((i) => i.menuItemId === item.menuItemId);
+        const existing = prev.items.find(
+          (i) => i.menuItemId === item.menuItemId,
+        );
         if (existing) {
           const updated = { ...existing, quantity: existing.quantity + 1 };
           setLastAddedItem(updated);
@@ -125,7 +143,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return {
         ...prev,
-        items: prev.items.map((i) => (i.menuItemId === menuItemId ? { ...i, quantity } : i)),
+        items: prev.items.map((i) =>
+          i.menuItemId === menuItemId ? { ...i, quantity } : i,
+        ),
       };
     });
   }, []);
@@ -135,9 +155,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     saveCart(null);
   }, []);
 
-  const items = cart?.items ?? [];
+  const items = useMemo(() => cart?.items ?? [], [cart?.items]);
 
-  const itemCount = useMemo(() => items.reduce((sum, i) => sum + i.quantity, 0), [items]);
+  const itemCount = useMemo(
+    () => items.reduce((sum, i) => sum + i.quantity, 0),
+    [items],
+  );
 
   const subtotalMinor = useMemo(
     () => items.reduce((sum, i) => sum + i.priceMinor * i.quantity, 0),
@@ -147,8 +170,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo<CartContextValue>(
     () => ({
       items,
-      branchCode: cart?.branchCode ?? null,
-      branchName: cart?.branchName ?? null,
+      outletCode: cart?.outletCode ?? null,
+      outletName: cart?.outletName ?? null,
       itemCount,
       subtotalMinor,
       lastAddedItem,
@@ -159,7 +182,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       clearCart,
     }),
-    [items, cart?.branchCode, cart?.branchName, itemCount, subtotalMinor, lastAddedItem, sheetOpen, addItem, removeItem, updateQuantity, clearCart],
+    [
+      items,
+      cart?.outletCode,
+      cart?.outletName,
+      itemCount,
+      subtotalMinor,
+      lastAddedItem,
+      sheetOpen,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearCart,
+    ],
   );
 
   return <CartContext value={value}>{children}</CartContext>;

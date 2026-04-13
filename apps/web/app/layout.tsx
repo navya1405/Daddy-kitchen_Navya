@@ -10,8 +10,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Daddy's Kitchen",
-  description: "Multi-brand ordering platform for Daddy's Kitchen.",
+  title: "Daddy's Cloud Kitchen",
+  description: "Multi-brand ordering platform for Daddy's Cloud Kitchen.",
 };
 
 export default function RootLayout({

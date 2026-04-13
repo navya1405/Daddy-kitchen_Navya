@@ -2,12 +2,12 @@
 
 import { ShoppingCart } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/public/cart-provider";
+import { Button } from "@/components/ui/button";
 
 type AddToCartButtonProps = {
-  branchCode: string;
-  branchName: string;
+  outletCode: string;
+  outletName: string;
   menuItemId: string;
   name: string;
   priceMinor: number;
@@ -19,8 +19,8 @@ type AddToCartButtonProps = {
 };
 
 export function AddToCartButton({
-  branchCode,
-  branchName,
+  outletCode,
+  outletName,
   menuItemId,
   name,
   priceMinor,
@@ -37,7 +37,7 @@ export function AddToCartButton({
       variant={variant}
       size={size}
       onClick={() =>
-        addItem(branchCode, branchName, {
+        addItem(outletCode, outletName, {
           menuItemId,
           name,
           priceMinor,
@@ -47,7 +47,8 @@ export function AddToCartButton({
         })
       }
     >
-      Add to Cart
+      <ShoppingCart className="size-4" />
+      Add to cart
     </Button>
   );
 }

@@ -11,14 +11,14 @@ import {
 } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import type {
-  BranchMenu,
   Kitchen,
   MenuCategory,
   MenuItem,
+  OutletMenu,
 } from "@/lib/public-api";
 
-type BranchMenuExplorerProps = {
-  branchMenu: BranchMenu;
+type OutletMenuExplorerProps = {
+  outletMenu: OutletMenu;
   locale: string;
 };
 
@@ -42,14 +42,14 @@ function getCategoryAnchor(kitchen: Kitchen, category: MenuCategory) {
   return `${getKitchenAnchor(kitchen)}-${slugify(category.slug || category.name)}`;
 }
 
-function collectCategories(branchMenu: BranchMenu): KitchenCategory[] {
-  return branchMenu.kitchens.flatMap((kitchen) =>
+function collectCategories(outletMenu: OutletMenu): KitchenCategory[] {
+  return outletMenu.kitchens.flatMap((kitchen) =>
     kitchen.categories.map((category) => ({ kitchen, category })),
   );
 }
 
-function collectMenuItems(branchMenu: BranchMenu) {
-  return collectCategories(branchMenu).flatMap(({ kitchen, category }) =>
+function collectMenuItems(outletMenu: OutletMenu) {
+  return collectCategories(outletMenu).flatMap(({ kitchen, category }) =>
     category.menuItems.map((item) => ({ kitchen, category, item })),
   );
 }
@@ -58,8 +58,8 @@ function formatItemPrice(item: MenuItem, locale: string) {
   return formatMoney(item.priceMinor, item.currency, locale);
 }
 
-function getFromLabel(branchMenu: BranchMenu, locale: string) {
-  const items = collectMenuItems(branchMenu);
+function getFromLabel(outletMenu: OutletMenu, locale: string) {
+  const items = collectMenuItems(outletMenu);
   const firstItem = items[0];
 
   if (!firstItem) {
@@ -70,31 +70,29 @@ function getFromLabel(branchMenu: BranchMenu, locale: string) {
   return formatMoney(lowestPrice, firstItem.item.currency, locale);
 }
 
-function MenuOverview({ branchMenu, locale }: BranchMenuExplorerProps) {
-  const allItems = collectMenuItems(branchMenu);
-  const fromLabel = getFromLabel(branchMenu, locale);
+function MenuOverview({ outletMenu, locale }: OutletMenuExplorerProps) {
+  const allItems = collectMenuItems(outletMenu);
+  const fromLabel = getFromLabel(outletMenu, locale);
 
   return (
     <section className="rounded-2xl border border-border bg-card px-5 py-5 md:px-8 md:py-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <p className="text-sm font-medium text-muted-foreground">
-          {branchMenu.kitchens.length} kitchen
-          {branchMenu.kitchens.length === 1 ? "" : "s"} • {allItems.length} dish
+          {outletMenu.kitchens.length} kitchen
+          {outletMenu.kitchens.length === 1 ? "" : "s"} • {allItems.length} dish
           {allItems.length === 1 ? "" : "es"}
           {fromLabel ? ` • Menu from ${fromLabel}` : ""}
         </p>
 
         <div className="flex flex-wrap gap-2">
-          {branchMenu.kitchens.map((kitchen) => (
+          {outletMenu.kitchens.map((kitchen) => (
             <Badge
               key={kitchen.id}
               variant="secondary"
               className="rounded-full"
               asChild
             >
-              <Link href={`#${getKitchenAnchor(kitchen)}`}>
-                {kitchen.name}
-              </Link>
+              <Link href={`#${getKitchenAnchor(kitchen)}`}>{kitchen.name}</Link>
             </Badge>
           ))}
         </div>
@@ -103,8 +101,8 @@ function MenuOverview({ branchMenu, locale }: BranchMenuExplorerProps) {
   );
 }
 
-function PopularPicks({ branchMenu, locale }: BranchMenuExplorerProps) {
-  const picks = collectCategories(branchMenu)
+function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
+  const picks = collectCategories(outletMenu)
     .flatMap(({ kitchen, category }) =>
       category.menuItems
         .slice(0, 1)
@@ -128,7 +126,7 @@ function PopularPicks({ branchMenu, locale }: BranchMenuExplorerProps) {
                 {item.name}
               </CardTitle>
               <CardDescription className="line-clamp-2">
-                {item.description || "A popular dish from this branch."}
+                {item.description || "A popular dish from this outlet."}
               </CardDescription>
               <p className="text-xs text-muted-foreground">{kitchen.name}</p>
             </CardHeader>
@@ -137,8 +135,8 @@ function PopularPicks({ branchMenu, locale }: BranchMenuExplorerProps) {
                 {formatItemPrice(item, locale)}
               </p>
               <AddToCartButton
-                branchCode={branchMenu.branch.code}
-                branchName={branchMenu.branch.name}
+                outletCode={outletMenu.outlet.code}
+                outletName={outletMenu.outlet.name}
                 menuItemId={item.id}
                 name={item.name}
                 priceMinor={item.priceMinor}
@@ -157,19 +155,16 @@ function PopularPicks({ branchMenu, locale }: BranchMenuExplorerProps) {
 function KitchenMenuSection({
   kitchen,
   locale,
-  branchCode,
-  branchName,
+  outletCode,
+  outletName,
 }: {
   kitchen: Kitchen;
   locale: string;
-  branchCode: string;
-  branchName: string;
+  outletCode: string;
+  outletName: string;
 }) {
   return (
-    <section
-      id={getKitchenAnchor(kitchen)}
-      className="scroll-mt-6"
-    >
+    <section id={getKitchenAnchor(kitchen)} className="scroll-mt-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-3xl font-semibold tracking-tight">
           {kitchen.name}
@@ -228,8 +223,8 @@ function KitchenMenuSection({
                         {formatItemPrice(item, locale)}
                       </p>
                       <AddToCartButton
-                        branchCode={branchCode}
-                        branchName={branchName}
+                        outletCode={outletCode}
+                        outletName={outletName}
                         menuItemId={item.id}
                         name={item.name}
                         priceMinor={item.priceMinor}
@@ -250,22 +245,22 @@ function KitchenMenuSection({
   );
 }
 
-function BranchMenuExplorer({ branchMenu, locale }: BranchMenuExplorerProps) {
+function OutletMenuExplorer({ outletMenu, locale }: OutletMenuExplorerProps) {
   return (
     <div className="grid gap-6">
-      <MenuOverview branchMenu={branchMenu} locale={locale} />
-      <PopularPicks branchMenu={branchMenu} locale={locale} />
-      {branchMenu.kitchens.map((kitchen) => (
+      <MenuOverview outletMenu={outletMenu} locale={locale} />
+      <PopularPicks outletMenu={outletMenu} locale={locale} />
+      {outletMenu.kitchens.map((kitchen) => (
         <KitchenMenuSection
           key={kitchen.id}
           kitchen={kitchen}
           locale={locale}
-          branchCode={branchMenu.branch.code}
-          branchName={branchMenu.branch.name}
+          outletCode={outletMenu.outlet.code}
+          outletName={outletMenu.outlet.name}
         />
       ))}
     </div>
   );
 }
 
-export { BranchMenuExplorer };
+export { OutletMenuExplorer };

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": false,
+    "noEmit": false,
+    "rootDir": "generated"
+  },
+  "include": ["generated/**/*.ts"],
+  "exclude": []
+}

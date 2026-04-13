@@ -27,6 +27,11 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  advanced: {
+    database: {
+      generateId: "uuid",
+    },
+  },
   secret: env.BETTER_AUTH_SECRET ?? env.JWT_ACCESS_SECRET,
   baseURL: env.BETTER_AUTH_URL ?? env.PUBLIC_APP_URL,
   basePath: "/api/auth",

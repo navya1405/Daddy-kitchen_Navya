@@ -2,15 +2,15 @@ import Link from "next/link";
 import { ArrowLeft, Clock, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import { BranchMenuExplorer } from "@/components/public/branch-menu-explorer";
+import { OutletMenuExplorer } from "@/components/public/outlet-menu-explorer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { fetchBranchMenu } from "@/lib/public-api";
+import { fetchOutletMenu } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
-type BranchMenuPageProps = {
+type OutletMenuPageProps = {
   params: Promise<{
-    branchCode: string;
+    outletCode: string;
   }>;
 };
 
@@ -21,16 +21,16 @@ function slugify(value: string) {
     .replace(/(^-|-$)/g, "");
 }
 
-export default async function BranchMenuPage({ params }: BranchMenuPageProps) {
-  const { branchCode } = await params;
+export default async function OutletMenuPage({ params }: OutletMenuPageProps) {
+  const { outletCode } = await params;
   const runtime = await getRequestRuntimeConfig();
-  const branchMenu = await fetchBranchMenu(runtime, branchCode);
+  const outletMenu = await fetchOutletMenu(runtime, outletCode);
 
-  if (!branchMenu) {
+  if (!outletMenu) {
     notFound();
   }
 
-  const { branch, kitchens } = branchMenu;
+  const { outlet, kitchens } = outletMenu;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
@@ -42,16 +42,16 @@ export default async function BranchMenuPage({ params }: BranchMenuPageProps) {
         </Link>
       </Button>
 
-      {/* Branch Hero */}
+      {/* Outlet Hero */}
       <section className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          {branch.name}
+          {outlet.name}
         </h1>
 
         <div className="mt-2 flex items-center gap-3 text-muted-foreground">
           <span className="inline-flex items-center gap-1 text-sm">
             <MapPin className="h-4 w-4" />
-            {branch.city}
+            {outlet.city}
           </span>
           <span className="inline-flex items-center gap-1 text-sm">
             <Clock className="h-4 w-4" />
@@ -86,8 +86,8 @@ export default async function BranchMenuPage({ params }: BranchMenuPageProps) {
       )}
 
       {/* Menu */}
-      <BranchMenuExplorer
-        branchMenu={branchMenu}
+      <OutletMenuExplorer
+        outletMenu={outletMenu}
         locale={runtime.market.locale}
       />
     </div>

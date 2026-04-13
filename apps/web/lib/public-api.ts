@@ -2,7 +2,7 @@ import type { AppRuntimeConfig } from "@repo/config";
 
 type PublicRuntimeConfig = Pick<AppRuntimeConfig, "market">;
 
-type Branch = {
+type Outlet = {
   id: string;
   code: string;
   name: string;
@@ -38,8 +38,8 @@ type Kitchen = {
   categories: MenuCategory[];
 };
 
-type BranchMenu = {
-  branch: {
+type OutletMenu = {
+  outlet: {
     id: string;
     code: string;
     name: string;
@@ -63,7 +63,7 @@ type OrderDetails = {
     totalMinor: number;
     createdAt: string;
   };
-  branch: {
+  outlet: {
     id: string;
     code: string;
     name: string;
@@ -84,8 +84,8 @@ type OrderDetails = {
 };
 
 export type {
-  Branch,
-  BranchMenu,
+  Outlet,
+  OutletMenu,
   Kitchen,
   MarketSnapshot,
   MenuCategory,
@@ -93,19 +93,19 @@ export type {
   OrderDetails,
 };
 
-const branchCatalog = {
+const outletCatalog = {
   UK: [
     {
       id: "uk-outlet-1",
       code: "uk-outlet-1",
-      name: "Daddy's Kitchen London Central",
+      name: "London Outlet",
       city: "London",
       address: "22 Baker Street, London",
     },
     {
       id: "uk-outlet-2",
       code: "uk-outlet-2",
-      name: "Daddy's Kitchen Birmingham",
+      name: "Birmingham Outlet",
       city: "Birmingham",
       address: "48 New Street, Birmingham",
     },
@@ -114,19 +114,19 @@ const branchCatalog = {
     {
       id: "in-outlet-1",
       code: "in-outlet-1",
-      name: "Daddy's Kitchen Bengaluru",
+      name: "Bengaluru Outlet",
       city: "Bengaluru",
       address: "12 MG Road, Bengaluru",
     },
     {
       id: "in-outlet-2",
       code: "in-outlet-2",
-      name: "Daddy's Kitchen Kochi",
+      name: "Kochi Outlet",
       city: "Kochi",
       address: "18 MG Road, Kochi",
     },
   ],
-} satisfies Record<"UK" | "IN", Branch[]>;
+} satisfies Record<"UK" | "IN", Outlet[]>;
 
 const kitchenCatalog = [
   {
@@ -248,28 +248,28 @@ const kitchenCatalog = [
   },
 ] as const;
 
-function createBranchMenu(
+function createOutletMenu(
   runtime: PublicRuntimeConfig,
-  branch: Branch,
-): BranchMenu {
+  outlet: Outlet,
+): OutletMenu {
   return {
-    branch: {
-      id: branch.id,
-      code: branch.code,
-      name: branch.name,
-      city: branch.city,
+    outlet: {
+      id: outlet.id,
+      code: outlet.code,
+      name: outlet.name,
+      city: outlet.city,
     },
     kitchens: kitchenCatalog.map((kitchen) => ({
-      id: `${branch.code}-${kitchen.id}`,
+      id: `${outlet.code}-${kitchen.id}`,
       name: kitchen.name,
       slug: kitchen.slug,
       categories: kitchen.categories.map((category) => ({
-        id: `${branch.code}-${category.id}`,
+        id: `${outlet.code}-${category.id}`,
         name: category.name,
         slug: category.slug,
         menuItems: category.items.map(
           ([itemId, name, description, priceMinor]) => ({
-            id: `${branch.code}-${itemId}`,
+            id: `${outlet.code}-${itemId}`,
             name,
             description,
             priceMinor,
@@ -286,8 +286,8 @@ function createBranchMenu(
   };
 }
 
-function getBranchesForRuntime(runtime: PublicRuntimeConfig): Branch[] {
-  return branchCatalog[runtime.market.market];
+function getOutletsForRuntime(runtime: PublicRuntimeConfig): Outlet[] {
+  return outletCatalog[runtime.market.market];
 }
 
 function hashString(value: string): number {
@@ -297,25 +297,25 @@ function hashString(value: string): number {
   );
 }
 
-export async function fetchActiveBranches(
+export async function fetchActiveOutlets(
   runtime: PublicRuntimeConfig,
-): Promise<Branch[]> {
-  return getBranchesForRuntime(runtime);
+): Promise<Outlet[]> {
+  return getOutletsForRuntime(runtime);
 }
 
-export async function fetchBranchMenu(
+export async function fetchOutletMenu(
   runtime: PublicRuntimeConfig,
-  branchCode: string,
-): Promise<BranchMenu | null> {
-  const branch = getBranchesForRuntime(runtime).find(
-    (entry) => entry.code === branchCode,
+  outletCode: string,
+): Promise<OutletMenu | null> {
+  const outlet = getOutletsForRuntime(runtime).find(
+    (entry) => entry.code === outletCode,
   );
 
-  if (!branch) {
+  if (!outlet) {
     return null;
   }
 
-  return createBranchMenu(runtime, branch);
+  return createOutletMenu(runtime, outlet);
 }
 
 export async function fetchOrderDetails(
@@ -326,17 +326,17 @@ export async function fetchOrderDetails(
     return null;
   }
 
-  const branches = getBranchesForRuntime(runtime);
-  const branch =
-    branches.find((entry) => orderNumber.includes(entry.code.toUpperCase())) ??
-    branches[0];
+  const outlets = getOutletsForRuntime(runtime);
+  const outlet =
+    outlets.find((entry) => orderNumber.includes(entry.code.toUpperCase())) ??
+    outlets[0];
 
-  if (!branch) {
+  if (!outlet) {
     return null;
   }
 
-  const branchMenu = createBranchMenu(runtime, branch);
-  const items = branchMenu.kitchens
+  const outletMenu = createOutletMenu(runtime, outlet);
+  const items = outletMenu.kitchens
     .flatMap((kitchen) =>
       kitchen.categories.flatMap((category) =>
         category.menuItems.slice(0, 1).map((item, index) => ({
@@ -378,11 +378,11 @@ export async function fetchOrderDetails(
       totalMinor: subtotalMinor + taxMinor,
       createdAt: new Date().toISOString(),
     },
-    branch: {
-      id: branch.id,
-      code: branch.code,
-      name: branch.name,
-      city: branch.city,
+    outlet: {
+      id: outlet.id,
+      code: outlet.code,
+      name: outlet.name,
+      city: outlet.city,
     },
     kitchensInvolved: Array.from(
       new Map(items.map((item) => [item.kitchen.id, item.kitchen])).values(),

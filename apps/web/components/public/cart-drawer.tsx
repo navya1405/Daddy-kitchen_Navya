@@ -23,8 +23,8 @@ type CartBottomSheetProps = {
 export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   const {
     items,
-    branchCode,
-    branchName,
+    outletCode,
+    outletName,
     itemCount,
     subtotalMinor,
     lastAddedItem,
@@ -125,9 +125,9 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
               <h2 className="text-sm font-bold uppercase tracking-[0.18em]">
                 Your Cart
               </h2>
-              {branchName && (
+              {outletName && (
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {branchName}
+                  {outletName}
                 </p>
               )}
             </div>
@@ -219,7 +219,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
             </div>
             <Button asChild className="w-full" size="lg">
               <Link
-                href={`/branches/${branchCode}/checkout`}
+                href={`/outlets/${outletCode}/checkout`}
                 onClick={() => setExpanded(false)}
               >
                 Proceed to Checkout

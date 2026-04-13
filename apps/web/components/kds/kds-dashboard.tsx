@@ -10,15 +10,9 @@ import {
 } from "react";
 
 import type { AppRuntimeConfig } from "@repo/config";
+import type { OrderStatus } from "@repo/shared";
 
-import {
-  createKdsSession,
-  getKdsBranches,
-  getKdsQueue,
-  type KdsBranch,
-  type KdsQueue,
-  type KdsSession,
-} from "@/lib/kds-api";
+import { fetchActiveOutlets } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +29,169 @@ const sessionStorageKey = "dk-kds-session";
 type KdsDashboardProps = {
   runtime: Pick<AppRuntimeConfig, "publicApiUrl" | "apiBasePath" | "market">;
 };
+
+type KdsOutlet = {
+  id: string;
+  code: string;
+  name: string;
+  city?: string;
+  address?: string;
+};
+
+type KdsSession = {
+  accessToken: string;
+  tokenType: string;
+  outlet: {
+    id: string;
+    code: string;
+    name: string;
+  };
+};
+
+type KdsQueueKitchen = {
+  id: string;
+  name: string;
+  status: OrderStatus;
+  itemCount: number;
+};
+
+type KdsQueueOrder = {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  guestName: string;
+  createdAt: string;
+  updatedAt: string;
+  itemCount: number;
+  kitchens: KdsQueueKitchen[];
+};
+
+type KdsQueue = {
+  outlet: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  generatedAt: string;
+  orders: KdsQueueOrder[];
+};
+
+function createMockToken(outletCode: string) {
+  return `mock-kds:${outletCode}`;
+}
+
+async function getKdsOutlets(
+  runtime: KdsDashboardProps["runtime"],
+): Promise<KdsOutlet[]> {
+  return fetchActiveOutlets(runtime);
+}
+
+async function createKdsSession(
+  runtime: KdsDashboardProps["runtime"],
+  input: { outletCode: string; pin: string },
+) {
+  const outlets = await getKdsOutlets(runtime);
+  const outlet = outlets.find((entry) => entry.code === input.outletCode);
+
+  if (!outlet) {
+    throw new Error("Outlet not found.");
+  }
+
+  if (input.pin.trim().length < 4) {
+    throw new Error("Enter a valid outlet PIN.");
+  }
+
+  return {
+    accessToken: createMockToken(outlet.code),
+    tokenType: "Bearer",
+    outlet: {
+      id: outlet.id,
+      code: outlet.code,
+      name: outlet.name,
+    },
+  } satisfies KdsSession;
+}
+
+async function getKdsQueue(
+  runtime: KdsDashboardProps["runtime"],
+  token: string,
+) {
+  const outletCode = token.replace("mock-kds:", "");
+  const outlets = await getKdsOutlets(runtime);
+  const outlet = outlets.find((entry) => entry.code === outletCode);
+
+  if (!outlet) {
+    throw new Error("Unable to restore the KDS shell.");
+  }
+
+  return {
+    outlet: {
+      id: outlet.id,
+      code: outlet.code,
+      name: outlet.name,
+    },
+    generatedAt: new Date().toISOString(),
+    orders: [
+      {
+        id: `${outlet.code}-order-1`,
+        orderNumber: `DK-${outlet.code.toUpperCase()}-A1`,
+        status: "placed",
+        guestName: "Guest 01",
+        createdAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
+        itemCount: 3,
+        kitchens: [
+          {
+            id: `${outlet.code}-bites`,
+            name: "Bites Kitchen",
+            status: "placed",
+            itemCount: 2,
+          },
+          {
+            id: `${outlet.code}-bowls`,
+            name: "Bowls Kitchen",
+            status: "preparing",
+            itemCount: 1,
+          },
+        ],
+      },
+      {
+        id: `${outlet.code}-order-2`,
+        orderNumber: `DK-${outlet.code.toUpperCase()}-B2`,
+        status: "preparing",
+        guestName: "Guest 02",
+        createdAt: new Date(Date.now() - 1000 * 60 * 24).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
+        itemCount: 4,
+        kitchens: [
+          {
+            id: `${outlet.code}-indian`,
+            name: "Indian Kitchen",
+            status: "preparing",
+            itemCount: 4,
+          },
+        ],
+      },
+      {
+        id: `${outlet.code}-order-3`,
+        orderNumber: `DK-${outlet.code.toUpperCase()}-C3`,
+        status: "ready",
+        guestName: "Guest 03",
+        createdAt: new Date(Date.now() - 1000 * 60 * 31).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 2).toISOString(),
+        itemCount: 2,
+        kitchens: [
+          {
+            id: `${outlet.code}-bites`,
+            name: "Bites Kitchen",
+            status: "ready",
+            itemCount: 2,
+          },
+        ],
+      },
+    ],
+  } satisfies KdsQueue;
+}
 
 function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -60,21 +217,9 @@ function SelectInput(props: SelectHTMLAttributes<HTMLSelectElement>) {
   );
 }
 
-function getDemoPin(branchCode: string) {
-  const match = branchCode.match(/br(\d+)$/i);
-
-  if (!match) {
-    return null;
-  }
-
-  const digits = match[1];
-
-  if (!digits) {
-    return null;
-  }
-
-  const digit = digits.slice(-1);
-  return digit.repeat(4);
+function getDemoPin(outletCode: string) {
+  const lastChar = outletCode.at(-1);
+  return lastChar ? lastChar.repeat(4) : "1111";
 }
 
 function formatDateTime(value: string) {
@@ -85,7 +230,7 @@ function formatDateTime(value: string) {
 }
 
 export function KdsDashboard({ runtime }: KdsDashboardProps) {
-  const [branches, setBranches] = useState<KdsBranch[]>([]);
+  const [outlets, setOutlets] = useState<KdsOutlet[]>([]);
   const [session, setSession] = useState<KdsSession | null>(null);
   const [queue, setQueue] = useState<KdsQueue | null>(null);
   const [isBooting, setIsBooting] = useState(true);
@@ -93,7 +238,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [form, setForm] = useState({
-    branchCode: "",
+    outletCode: "",
     pin: "",
   });
 
@@ -115,17 +260,17 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
 
     async function boot() {
       try {
-        const nextBranches = await getKdsBranches(runtime);
+        const nextOutlets = await getKdsOutlets(runtime);
 
         if (!isCancelled) {
-          setBranches(nextBranches);
+          setOutlets(nextOutlets);
           setForm((current) => ({
             ...current,
-            branchCode: nextBranches.some(
-              (branch) => branch.code === current.branchCode,
+            outletCode: nextOutlets.some(
+              (outlet) => outlet.code === current.outletCode,
             )
-              ? current.branchCode
-              : (nextBranches[0]?.code ?? ""),
+              ? current.outletCode
+              : (nextOutlets[0]?.code ?? ""),
           }));
         }
 
@@ -184,7 +329,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
       );
       setSession(nextSession);
       setQueue(nextQueue);
-      setMessage("Kitchen shell opened for the selected branch.");
+      setMessage("Kitchen shell opened for the selected outlet.");
     } catch (loginError) {
       setError(
         loginError instanceof Error
@@ -231,7 +376,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
             <Badge>KDS</Badge>
             <CardTitle>Loading kitchen shell</CardTitle>
             <CardDescription>
-              Restoring branch-scoped queue access for the active market.
+              Restoring outlet-scoped queue access for the active market.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -253,11 +398,11 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
               <div className="grid gap-3">
                 <p className="editorial-label">Phase 2</p>
                 <p className="text-3xl leading-tight md:text-4xl">
-                  Keep branch sign-in working, but strip the kitchen display
+                  Keep outlet sign-in working, but strip the kitchen display
                   down to a shell that frontend can reshape later.
                 </p>
                 <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
-                  This KDS route now focuses on branch selection, seeded PIN
+                  This KDS route now focuses on outlet selection, seeded PIN
                   access, and a small queue snapshot. The large prototype queue
                   surface is no longer in the way.
                 </p>
@@ -266,7 +411,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
 
             <div className="grid gap-0 border-t border-t-border">
               {[
-                "Market-aware branch list",
+                "Market-aware outlet list",
                 "Seeded four-digit PIN login",
                 "Lightweight shell after session restore",
               ].map((item) => (
@@ -286,26 +431,26 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
                 Kitchen sign in
               </CardTitle>
               <CardDescription>
-                Choose a branch in the current market and unlock the shell with
+                Choose an outlet in the current market and unlock the shell with
                 the seeded 4-digit PIN.
               </CardDescription>
             </CardHeader>
 
             <CardContent className="grid gap-6">
               <div className="grid gap-3 border border-border bg-surface-high px-4 py-4">
-                <p className="editorial-label">Demo branch PINs</p>
+                <p className="editorial-label">Demo outlet PINs</p>
                 <div className="grid gap-2 text-sm text-muted-foreground">
-                  {branches.length === 0 ? (
-                    <p>No active branches are available for this market yet.</p>
+                  {outlets.length === 0 ? (
+                    <p>No active outlets are available for this market yet.</p>
                   ) : (
-                    branches.map((branch) => (
+                    outlets.map((outlet) => (
                       <div
-                        key={branch.id}
+                        key={outlet.id}
                         className="flex items-center justify-between gap-3"
                       >
-                        <span>{branch.code}</span>
+                        <span>{outlet.code}</span>
                         <span className="font-medium text-foreground">
-                          {getDemoPin(branch.code) ?? "Seeded PIN"}
+                          {getDemoPin(outlet.code)}
                         </span>
                       </div>
                     ))
@@ -315,19 +460,19 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
 
               <form className="grid gap-5" onSubmit={handleLogin}>
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Branch</span>
+                  <span className="editorial-label">Outlet</span>
                   <SelectInput
-                    value={form.branchCode}
+                    value={form.outletCode}
                     onChange={(event) =>
                       setForm((current) => ({
                         ...current,
-                        branchCode: event.target.value,
+                        outletCode: event.target.value,
                       }))
                     }
                   >
-                    {branches.map((branch) => (
-                      <option key={branch.id} value={branch.code}>
-                        {branch.name} ({branch.code})
+                    {outlets.map((outlet) => (
+                      <option key={outlet.id} value={outlet.code}>
+                        {outlet.name} ({outlet.code})
                       </option>
                     ))}
                   </SelectInput>
@@ -364,7 +509,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <Button
-                    disabled={isBusy || branches.length === 0}
+                    disabled={isBusy || outlets.length === 0}
                     type="submit"
                   >
                     {isBusy ? "Opening shell" : "Open kitchen shell"}
@@ -386,14 +531,14 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
       <section className="home-shell grid gap-5 px-6 py-7 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:py-8 lg:px-12 lg:py-10">
         <div className="grid gap-4">
           <div className="flex flex-wrap gap-2">
-            <Badge>{session.branch.code}</Badge>
+            <Badge>{session.outlet.code}</Badge>
             <Badge variant="secondary">{runtime.market.market}</Badge>
             <Badge variant="outline">KDS shell</Badge>
           </div>
           <div className="grid gap-3">
             <p className="editorial-label">Kitchen display</p>
             <h1 className="text-4xl leading-[0.92] sm:text-5xl md:text-6xl">
-              {session.branch.name}
+              {session.outlet.name}
             </h1>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
               The live queue prototype has been reduced to a small operational
@@ -429,7 +574,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
           </CardHeader>
           <CardContent className="grid gap-0 px-0 py-0">
             {[
-              ["Branch", session.branch.name],
+              ["Outlet", session.outlet.name],
               ["Open orders", String(activeOrderCount)],
               ["Queued items", String(activeItemCount)],
               [
@@ -471,17 +616,17 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
               <div>
                 <p className="editorial-label">Live context</p>
                 <CardTitle className="text-3xl leading-[0.95] sm:text-4xl">
-                  Keep branch routing visible
+                  Keep outlet routing visible
                 </CardTitle>
               </div>
             </div>
           </CardHeader>
           <CardContent className="grid gap-3 px-0 pt-5">
             <div className="border border-border bg-card px-4 py-4">
-              <p className="editorial-label">Session branch</p>
-              <p className="mt-2 text-lg font-medium">{session.branch.code}</p>
+              <p className="editorial-label">Session outlet</p>
+              <p className="mt-2 text-lg font-medium">{session.outlet.code}</p>
               <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                The shell stays pinned to one branch, which keeps future kitchen
+                The shell stays pinned to one outlet, which keeps future kitchen
                 views aligned with the backend session contract.
               </p>
             </div>
@@ -551,7 +696,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
           </CardHeader>
           <CardContent className="px-0 pt-3 text-sm leading-7 text-muted-foreground">
             The shell still fetches a lightweight queue snapshot so KDS screens
-            can be designed against live branch data.
+            can be designed against live outlet data.
           </CardContent>
         </Card>
 
@@ -561,7 +706,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
             <CardTitle>Route area preserved</CardTitle>
           </CardHeader>
           <CardContent className="px-0 pt-3 text-sm leading-7 text-muted-foreground">
-            ` /kds ` remains the stable entry point for branch-specific kitchen
+            `/kds` remains the stable entry point for outlet-specific kitchen
             display work.
           </CardContent>
         </Card>
