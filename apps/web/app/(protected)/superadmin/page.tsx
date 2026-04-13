@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { SuperadminDashboard } from "@/components/superadmin/superadmin-dashboard";
 import { readAdminAuthState } from "@/lib/admin-auth";
@@ -13,10 +14,21 @@ export default async function SuperadminPage() {
   const session = await auth.api.getSession({
     headers: requestHeaders,
   });
-  const adminState = session
-    ? await readAdminAuthState(session.user.id, runtime.market.market)
-    : null;
-  const protectedResponse = adminState?.hasSuperAdminAccess
+
+  if (!session) {
+    redirect("/login");
+  }
+
+  const adminState = await readAdminAuthState(
+    session.user.id,
+    runtime.market.market,
+  );
+
+  if (!adminState) {
+    redirect("/login");
+  }
+
+  const protectedResponse = adminState.hasSuperAdminAccess
     ? await fetchAuthorizedApi({
         path: "/superadmin/dashboard",
         schema: protectedSuperAdminDataSchema,
@@ -27,7 +39,7 @@ export default async function SuperadminPage() {
     <SuperadminDashboard
       authState={adminState}
       errorMessage={
-        adminState && !adminState.hasSuperAdminAccess
+        !adminState.hasSuperAdminAccess
           ? "This user is authenticated, but the active market does not expose a super_admin membership yet."
           : protectedResponse && protectedResponse.status !== "ok"
             ? protectedResponse.message

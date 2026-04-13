@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { readAdminAuthState } from "@/lib/admin-auth";
@@ -13,10 +14,21 @@ export default async function AdminPage() {
   const session = await auth.api.getSession({
     headers: requestHeaders,
   });
-  const adminState = session
-    ? await readAdminAuthState(session.user.id, runtime.market.market)
-    : null;
-  const protectedResponse = adminState?.hasAdminAccess
+
+  if (!session) {
+    redirect("/login");
+  }
+
+  const adminState = await readAdminAuthState(
+    session.user.id,
+    runtime.market.market,
+  );
+
+  if (!adminState) {
+    redirect("/login");
+  }
+
+  const protectedResponse = adminState.hasAdminAccess
     ? await fetchAuthorizedApi({
         path: "/admin/dashboard",
         schema: protectedAdminDataSchema,

@@ -7,7 +7,6 @@ import { startTransition, useState } from "react";
 import type { AdminAuthState } from "@/lib/admin-auth";
 import { authClient } from "@/lib/auth-client";
 import type { Market, ProtectedSuperAdminData } from "@repo/shared";
-import { SimpleLogin } from "@/components/auth/simple-login";
 import { OutletsManager } from "@/components/superadmin/outlets-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,7 @@ import {
 
 type SuperadminDashboardProps = {
   market: Market;
-  authState: AdminAuthState | null;
+  authState: AdminAuthState;
   protectedData: ProtectedSuperAdminData | null;
   errorMessage: string | null;
 };
@@ -35,8 +34,6 @@ export function SuperadminDashboard({
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
 
-  const isSignedIn = authState !== null;
-
   function refreshAdminPage() {
     startTransition(() => {
       router.refresh();
@@ -48,20 +45,6 @@ export function SuperadminDashboard({
     await authClient.signOut();
     refreshAdminPage();
     setIsBusy(false);
-  }
-
-  if (!isSignedIn) {
-    return (
-      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-4 py-8">
-        <SimpleLogin
-          areaLabel="Superadmin"
-          marketLabel={market}
-          callbackURL="/superadmin"
-          title="Superadmin sign in"
-          description="Sign in to access market control operations."
-        />
-      </main>
-    );
   }
 
   return (

@@ -7,7 +7,6 @@ import { startTransition, useState } from "react";
 import type { AdminAuthState } from "@/lib/admin-auth";
 import { authClient } from "@/lib/auth-client";
 import type { ProtectedAdminData } from "@repo/shared";
-import { SimpleLogin } from "@/components/auth/simple-login";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +20,7 @@ type AdminRuntimeConfig = {
 
 type AdminDashboardProps = {
   runtime: AdminRuntimeConfig;
-  initialAuthState: AdminAuthState | null;
+  initialAuthState: AdminAuthState;
   protectedData: ProtectedAdminData | null;
   protectedErrorMessage: string | null;
 };
@@ -53,20 +52,6 @@ export function AdminDashboard({
     await authClient.signOut();
     refreshAdminPage();
     setIsBusy(false);
-  }
-
-  if (!initialAuthState) {
-    return (
-      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-4 py-8">
-        <SimpleLogin
-          areaLabel="Admin"
-          marketLabel={runtime.market}
-          callbackURL="/admin"
-          title="Admin sign in"
-          description="Sign in to access your administrative dashboard."
-        />
-      </main>
-    );
   }
 
   return (
@@ -137,13 +122,20 @@ export function AdminDashboard({
             ) : (
               <div className="grid gap-4">
                 {initialAuthState.accessibleOutlets.map((outlet) => (
-                  <div key={outlet.id} className="grid gap-1 border-b border-border pb-3 last:border-0 last:pb-0">
+                  <div
+                    key={outlet.id}
+                    className="grid gap-1 border-b border-border pb-3 last:border-0 last:pb-0"
+                  >
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{outlet.name}</span>
-                      <Badge variant="secondary" className="text-xs">{outlet.code}</Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        {outlet.code}
+                      </Badge>
                     </div>
                     {outlet.city && (
-                      <p className="text-sm text-muted-foreground">{outlet.city}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {outlet.city}
+                      </p>
                     )}
                   </div>
                 ))}
@@ -164,7 +156,9 @@ export function AdminDashboard({
                 <p className="font-medium">{protectedData.message}</p>
                 <div className="flex flex-wrap gap-2">
                   {protectedData.permissions.map((perm) => (
-                     <Badge key={perm} variant="outline">{perm}</Badge>
+                    <Badge key={perm} variant="outline">
+                      {perm}
+                    </Badge>
                   ))}
                 </div>
               </div>

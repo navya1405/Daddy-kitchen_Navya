@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight, LogOut, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -27,6 +28,7 @@ type EmailAuthPanelProps = {
   areaLabel: string;
   marketLabel: string;
   signedIn: boolean;
+  mode?: AuthMode;
   callbackURL: string;
   title: string;
   description: string;
@@ -50,6 +52,7 @@ export function EmailAuthPanel({
   areaLabel,
   marketLabel,
   signedIn,
+  mode = "sign-in",
   callbackURL,
   title,
   description,
@@ -57,7 +60,6 @@ export function EmailAuthPanel({
   authenticatedDescription,
 }: EmailAuthPanelProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<AuthMode>("sign-in");
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signInForm, setSignInForm] = useState({
@@ -168,22 +170,26 @@ export function EmailAuthPanel({
           <>
             <div className="flex flex-wrap gap-3">
               <Button
-                onClick={() => setMode("sign-in")}
                 size="sm"
                 type="button"
                 variant={mode === "sign-in" ? "default" : "outline"}
+                asChild
               >
-                <ArrowRight className="size-4" />
-                Sign in
+                <Link href="/login">
+                  <ArrowRight className="size-4" />
+                  Sign in
+                </Link>
               </Button>
               <Button
-                onClick={() => setMode("sign-up")}
                 size="sm"
                 type="button"
                 variant={mode === "sign-up" ? "default" : "outline"}
+                asChild
               >
-                <UserPlus className="size-4" />
-                Create account
+                <Link href="/signup">
+                  <UserPlus className="size-4" />
+                  Create account
+                </Link>
               </Button>
             </div>
 
