@@ -142,102 +142,6 @@ export const protectedSuperAdminDataSchema = z.object({
   controls: z.array(z.string()),
 });
 
-export const v0AdminLoginRequestSchema = z.object({
-  email: z.email().transform((value) => value.toLowerCase()),
-  password: z.string().min(8),
-});
-
-export const v0KdsSessionRequestSchema = z.object({
-  branchCode: z.string().min(3).max(32),
-  pin: z.string().regex(/^\d{4}$/),
-});
-
-export const v0GuestOrderItemInputSchema = z.object({
-  menuItemId: z.uuid(),
-  quantity: z.int().min(1).max(20),
-});
-
-export const v0GuestOrderRequestSchema = z.object({
-  branchCode: z.string().min(3).max(32),
-  guestName: z.string().trim().min(2).max(80),
-  guestPhone: z.string().trim().min(6).max(20),
-  guestEmail: z.email().optional(),
-  items: z.array(v0GuestOrderItemInputSchema).min(1).max(30),
-});
-
-export const v0AdminSetMenuItemAvailabilitySchema = z.object({
-  isAvailable: z.boolean(),
-});
-
-export const v0AdminSetKitchenActiveSchema = z.object({
-  isActive: z.boolean(),
-});
-
-export const v0AdminCreateMenuCategorySchema = z.object({
-  kitchenId: z.uuid(),
-  name: z.string().trim().min(2).max(80),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(80)
-    .regex(/^[a-z0-9-]+$/, {
-      message: "Slug must use lowercase letters, numbers, and hyphens only.",
-    }),
-  sortOrder: z.int().min(0).max(999).default(0),
-  isActive: z.boolean().default(true),
-});
-
-export const v0AdminUpdateMenuCategorySchema = v0AdminCreateMenuCategorySchema
-  .omit({
-    kitchenId: true,
-  })
-  .partial()
-  .refine((value) => Object.keys(value).length > 0, {
-    message: "At least one category field must be updated.",
-  });
-
-export const v0AdminCreateMenuItemSchema = z.object({
-  kitchenId: z.uuid(),
-  categoryId: z.uuid(),
-  name: z.string().trim().min(2).max(120),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(120)
-    .regex(/^[a-z0-9-]+$/, {
-      message: "Slug must use lowercase letters, numbers, and hyphens only.",
-    }),
-  description: z.string().trim().max(500).optional(),
-  priceMinor: z.int().min(1).max(1_000_000),
-  sortOrder: z.int().min(0).max(999).default(0),
-  isAvailable: z.boolean().default(true),
-});
-
-export const v0AdminUpdateMenuItemSchema = v0AdminCreateMenuItemSchema
-  .omit({
-    kitchenId: true,
-  })
-  .partial()
-  .refine((value) => Object.keys(value).length > 0, {
-    message: "At least one menu item field must be updated.",
-  });
-
-export const v0AdminUpdateBranchPinSchema = z.object({
-  pin: z.string().regex(/^\d{4}$/),
-});
-
-export const v0KdsUpdateOrderItemStatusSchema = z.object({
-  status: OrderStatusSchema.refine((value) => value !== "placed", {
-    message: "KDS can only move items to preparing, ready, or completed.",
-  }),
-  note: z.string().trim().max(240).optional(),
-});
-
-export type V0AdminLoginRequest = z.infer<typeof v0AdminLoginRequestSchema>;
-export type V0GuestOrderRequest = z.infer<typeof v0GuestOrderRequestSchema>;
-export type V0KdsSessionRequest = z.infer<typeof v0KdsSessionRequestSchema>;
 export type ProtectedAccountData = z.infer<typeof protectedAccountDataSchema>;
 export type ProtectedAdminData = z.infer<typeof protectedAdminDataSchema>;
 export type ProtectedSuperAdminData = z.infer<
@@ -272,3 +176,24 @@ export function normalizeMarketInput(value: string): Market | null {
   const normalized = value.trim().toUpperCase();
   return normalized === "UK" || normalized === "IN" ? normalized : null;
 }
+
+export {
+  AdminCreateOutletSchema,
+  AdminUpdateOutletSchema,
+  AdminGrantOutletAccessSchema,
+  adminCreateOutletSchema,
+  adminUpdateOutletSchema,
+  adminGrantOutletAccessSchema,
+  OutletDtoSchema,
+  outletDtoSchema,
+  BasicUserDtoSchema,
+  basicUserDtoSchema,
+  OutletMembershipDtoSchema,
+  outletMembershipDtoSchema,
+  type AdminCreateOutletInput,
+  type AdminUpdateOutletInput,
+  type AdminGrantOutletAccessInput,
+  type OutletDto,
+  type BasicUserDto,
+  type OutletMembershipDto,
+} from "./schemas/organization";
