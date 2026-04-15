@@ -1,37 +1,61 @@
 model Category {
-  id         String     @id @default(uuid()) @db.Uuid
-  kitchenId   String     @map("kitchen_id") @db.Uuid
-  name       String
-  slug       String
-  sortOrder  Int        @default(0) @map("sort_order")
-  isActive   Boolean    @default(true) @map("is_active")
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
-  kitchen    Kitchen    @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
-  menuItems  MenuItem[]
+  id          String      @id @default(uuid()) @db.Uuid
+  kitchenId   String      @map("kitchen_id") @db.Uuid
+  brandId     String      @map("brand_id") @db.Uuid
+  name        String
+  slug        String
+  description String?
+  sortOrder   Int         @default(0) @map("sort_order")
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  kitchen     Kitchen     @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  brand       Brand       @relation(fields: [brandId], references: [id])
+  menuItems   MenuItem[]
+  orderItems  OrderItem[]
 
   @@unique([kitchenId, slug])
+  @@index([brandId])
   @@index([kitchenId])
   @@map("categories")
 }
 
 model MenuItem {
-  id          String    @id @default(uuid()) @db.Uuid
-  kitchenId   String    @map("kitchen_id") @db.Uuid
-  categoryId  String    @map("category_id") @db.Uuid
-  name        String
-  slug        String
-  description String?
-  priceMinor  Int       @map("price_minor")
-  isAvailable Boolean   @default(true) @map("is_available")
-  sortOrder   Int       @default(0) @map("sort_order")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  kitchen     Kitchen   @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
-  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  id                String           @id @default(uuid()) @db.Uuid
+  kitchenId         String           @map("kitchen_id") @db.Uuid
+  brandId           String           @map("brand_id") @db.Uuid
+  categoryId        String           @map("category_id") @db.Uuid
+  sku               String?
+  name              String
+  slug              String
+  description       String?
+  imageUrl          String?          @map("image_url")
+  priceMinor        Int              @map("price_minor")
+  compareAtMinor    Int?             @map("compare_at_minor")
+  currencyCode      String           @map("currency_code")
+  foodType          MenuItemFoodType @map("food_type")
+  calories          Int?
+  allergens         String[]         @default([])
+  dietaryTags       String[]         @default([]) @map("dietary_tags")
+  isActive          Boolean          @default(true) @map("is_active")
+  isAvailable       Boolean          @default(true) @map("is_available")
+  isPreOrderOnly    Boolean          @default(false) @map("is_pre_order_only")
+  preOrderMode      PreOrderMode?    @map("pre_order_mode")
+  availableFromDate DateTime?        @map("available_from_date") @db.Date
+  availableToDate   DateTime?        @map("available_to_date") @db.Date
+  sortOrder         Int              @default(0) @map("sort_order")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  kitchen           Kitchen          @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  brand             Brand            @relation(fields: [brandId], references: [id])
+  category          Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  preOrderSlotItems PreOrderSlotItem[]
+  orderItems        OrderItem[]
+  feedbackItems     CustomerFeedbackItem[]
 
   @@unique([kitchenId, slug])
   @@index([kitchenId])
+  @@index([brandId])
   @@index([categoryId])
   @@map("menu_items")
 }

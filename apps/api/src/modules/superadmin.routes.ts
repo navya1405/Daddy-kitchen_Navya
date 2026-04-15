@@ -61,7 +61,7 @@ function toOutletMembershipDto(membership: {
   id: string;
   userId: string;
   outletId: string | null;
-  role: "super_admin" | "outlet_admin" | "delivery_staff" | "kitchen_staff";
+  role: OutletMembershipDto["role"];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

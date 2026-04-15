@@ -1,0 +1,143 @@
+model DeliveryAssignment {
+  id               String         @id @default(uuid()) @db.Uuid
+  orderId          String         @unique @map("order_id") @db.Uuid
+  outletId         String         @map("outlet_id") @db.Uuid
+  partnerUserId    String?        @map("partner_user_id") @db.Uuid
+  assignedByUserId String?        @map("assigned_by_user_id") @db.Uuid
+  status           DeliveryStatus @default(pending)
+  notes            String?
+  assignedAt       DateTime?      @map("assigned_at")
+  acceptedAt       DateTime?      @map("accepted_at")
+  pickedUpAt       DateTime?      @map("picked_up_at")
+  deliveredAt      DateTime?      @map("delivered_at")
+  failedAt         DateTime?      @map("failed_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+  order            Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  outlet           Outlet         @relation(fields: [outletId], references: [id])
+  partnerUser      User?          @relation("DeliveryPartnerAssignments", fields: [partnerUserId], references: [id], onDelete: SetNull)
+  assignedByUser   User?          @relation("DeliveryAssignmentAssigner", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([outletId, status])
+  @@index([partnerUserId])
+  @@index([assignedByUserId])
+  @@map("delivery_assignments")
+}
+
+model Notification {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String?             @map("user_id") @db.Uuid
+  orderId      String?             @map("order_id") @db.Uuid
+  channel      NotificationChannel
+  templateKey  String              @map("template_key")
+  recipient    String
+  subject      String?
+  status       NotificationStatus  @default(pending)
+  payload      Json?
+  errorMessage String?             @map("error_message")
+  sentAt       DateTime?           @map("sent_at")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  user         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order        Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([orderId])
+  @@index([status, channel])
+  @@map("notifications")
+}
+
+model CustomerFeedback {
+  id         String          @id @default(uuid()) @db.Uuid
+  orderId    String          @map("order_id") @db.Uuid
+  userId     String?         @map("user_id") @db.Uuid
+  outletId   String          @map("outlet_id") @db.Uuid
+  brandId    String          @map("brand_id") @db.Uuid
+  rating     Int
+  reviewText String?         @map("review_text")
+  status     FeedbackStatus  @default(pending)
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+  order      Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  outlet     Outlet          @relation(fields: [outletId], references: [id])
+  brand      Brand           @relation(fields: [brandId], references: [id])
+  items      CustomerFeedbackItem[]
+  replies    FeedbackReply[]
+
+  @@unique([orderId, brandId])
+  @@index([userId])
+  @@index([outletId])
+  @@index([brandId])
+  @@map("customer_feedback")
+}
+
+model CustomerFeedbackItem {
+  id             String           @id @default(uuid()) @db.Uuid
+  feedbackId     String           @map("feedback_id") @db.Uuid
+  orderItemId    String?          @map("order_item_id") @db.Uuid
+  menuItemId     String?          @map("menu_item_id") @db.Uuid
+  rating         Int
+  reviewText     String?          @map("review_text")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  feedback       CustomerFeedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  orderItem      OrderItem?       @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  menuItem       MenuItem?        @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([feedbackId, createdAt])
+  @@index([orderItemId])
+  @@index([menuItemId])
+  @@map("customer_feedback_items")
+}
+
+model FeedbackReply {
+  id         String           @id @default(uuid()) @db.Uuid
+  feedbackId String           @map("feedback_id") @db.Uuid
+  userId     String?          @map("user_id") @db.Uuid
+  message    String
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+  feedback   CustomerFeedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  user       User?            @relation("FeedbackReplyAuthor", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([feedbackId, createdAt])
+  @@index([userId])
+  @@map("feedback_replies")
+}
+
+model PlatformConfig {
+  id              String   @id @default(uuid()) @db.Uuid
+  key             String   @unique
+  description     String?
+  value           Json
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  updatedByUser   User?    @relation("PlatformConfigUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([updatedByUserId])
+  @@map("platform_configs")
+}
+
+model AuditLog {
+  id          String         @id @default(uuid()) @db.Uuid
+  actorUserId String?        @map("actor_user_id") @db.Uuid
+  actorType   AuditActorType @default(user) @map("actor_type")
+  outletId    String?        @map("outlet_id") @db.Uuid
+  market      Market?
+  module      String
+  action      String
+  entityType  String?        @map("entity_type")
+  entityId    String?        @map("entity_id")
+  requestId   String?        @map("request_id")
+  payload     Json?
+  createdAt   DateTime       @default(now()) @map("created_at")
+  actorUser   User?          @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  outlet      Outlet?        @relation(fields: [outletId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([outletId])
+  @@index([module, createdAt])
+  @@map("audit_logs")
+}

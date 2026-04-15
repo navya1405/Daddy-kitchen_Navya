@@ -3,9 +3,13 @@ import { z } from "zod";
 const marketSchema = z.enum(["UK", "IN"]);
 const membershipRoleSchema = z.enum([
   "super_admin",
+  "owner",
   "outlet_admin",
+  "restaurant_manager",
+  "kitchen_manager",
   "delivery_staff",
   "kitchen_staff",
+  "reports_viewer",
 ]);
 
 export const AdminCreateOutletSchema = z.object({

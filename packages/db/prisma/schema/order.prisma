@@ -1,0 +1,202 @@
+model Order {
+  id                    String              @id @default(uuid()) @db.Uuid
+  publicId              String              @unique @default(cuid()) @map("public_id")
+  userId                String?             @map("user_id") @db.Uuid
+  outletId              String              @map("outlet_id") @db.Uuid
+  promoCodeId           String?             @map("promo_code_id") @db.Uuid
+  deliveryZoneId        String?             @map("delivery_zone_id") @db.Uuid
+  savedAddressId        String?             @map("saved_address_id") @db.Uuid
+  market                Market
+  source                OrderSource         @default(customer_web)
+  status                OrderStatus         @default(placed)
+  fulfillmentType       FulfillmentType     @map("fulfillment_type")
+  isGuest               Boolean             @default(false) @map("is_guest")
+  currencyCode          String              @map("currency_code")
+  customerName          String              @map("customer_name")
+  customerEmail         String?             @map("customer_email")
+  customerPhone         String?             @map("customer_phone")
+  customerNote          String?             @map("customer_note")
+  internalNote          String?             @map("internal_note")
+  customerRegionCode    String?             @map("customer_region_code")
+  customerRegionLabel   String?             @map("customer_region_label")
+  deliveryRecipient     String?             @map("delivery_recipient")
+  deliveryPhone         String?             @map("delivery_phone")
+  addressLine1          String?             @map("address_line_1")
+  addressLine2          String?             @map("address_line_2")
+  locality              String?
+  city                  String?
+  state                 String?
+  countryCode           String?             @map("country_code")
+  postalCode            String?             @map("postal_code")
+  latitude              Decimal?            @db.Decimal(9, 6)
+  longitude             Decimal?            @db.Decimal(9, 6)
+  deliveryInstructions  String?             @map("delivery_instructions")
+  scheduledFor          DateTime?           @map("scheduled_for")
+  subtotalMinor         Int                 @map("subtotal_minor")
+  deliveryFeeMinor      Int                 @default(0) @map("delivery_fee_minor")
+  taxMinor              Int                 @default(0) @map("tax_minor")
+  discountMinor         Int                 @default(0) @map("discount_minor")
+  giftCardMinor         Int                 @default(0) @map("gift_card_minor")
+  totalMinor            Int                 @map("total_minor")
+  paidMinor             Int                 @default(0) @map("paid_minor")
+  balanceDueMinor       Int                 @default(0) @map("balance_due_minor")
+  placedAt              DateTime            @default(now()) @map("placed_at")
+  confirmedAt           DateTime?           @map("confirmed_at")
+  readyAt               DateTime?           @map("ready_at")
+  completedAt           DateTime?           @map("completed_at")
+  cancelledAt           DateTime?           @map("cancelled_at")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
+  user                  User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  outlet                Outlet              @relation(fields: [outletId], references: [id])
+  promoCode             PromoCode?          @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  deliveryZone          DeliveryZone?       @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  savedAddress          SavedAddress?       @relation(fields: [savedAddressId], references: [id], onDelete: SetNull)
+  items                 OrderItem[]
+  statusLogs            OrderStatusLog[]
+  preOrder              PreOrder?
+  amendments            OrderAmendment[]
+  payments              Payment[]
+  refunds               Refund[]
+  promoUsage            PromoUsage?
+  deliveryAssignment    DeliveryAssignment?
+  notifications         Notification[]
+  customerFeedback      CustomerFeedback[]
+  giftCardLedgerEntries GiftCardLedger[]
+
+  @@index([userId])
+  @@index([outletId, placedAt])
+  @@index([status])
+  @@index([market])
+  @@index([fulfillmentType])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String    @id @default(uuid()) @db.Uuid
+  orderId        String    @map("order_id") @db.Uuid
+  menuItemId     String?   @map("menu_item_id") @db.Uuid
+  categoryId     String?   @map("category_id") @db.Uuid
+  brandId        String    @map("brand_id") @db.Uuid
+  kitchenId      String?   @map("kitchen_id") @db.Uuid
+  sku            String?
+  brandName      String    @map("brand_name")
+  categoryName   String?   @map("category_name")
+  itemName       String    @map("item_name")
+  description    String?
+  quantity       Int
+  unitPriceMinor Int       @map("unit_price_minor")
+  lineTotalMinor Int       @map("line_total_minor")
+  note           String?
+  sortOrder      Int       @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem       MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  category       Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand          Brand     @relation(fields: [brandId], references: [id])
+  kitchen        Kitchen?  @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  feedbackItems  CustomerFeedbackItem[]
+
+  @@index([orderId])
+  @@index([brandId])
+  @@index([menuItemId])
+  @@map("order_items")
+}
+
+model OrderStatusLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  orderId     String      @map("order_id") @db.Uuid
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  status      OrderStatus
+  note        String?
+  metadata    Json?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorUser   User?       @relation("OrderStatusLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@index([actorUserId])
+  @@map("order_status_logs")
+}
+
+model PreOrder {
+  id                String       @id @default(uuid()) @db.Uuid
+  orderId           String       @unique @map("order_id") @db.Uuid
+  slotId            String?      @map("slot_id") @db.Uuid
+  mode              PreOrderMode
+  fulfillmentDate   DateTime     @map("fulfillment_date") @db.Date
+  advanceDueMinor   Int          @default(0) @map("advance_due_minor")
+  amendmentCutoffAt DateTime?    @map("amendment_cutoff_at")
+  reconfirmedAt     DateTime?    @map("reconfirmed_at")
+  cancelledAt       DateTime?    @map("cancelled_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  order             Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  slot              PreOrderSlot?  @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  @@index([fulfillmentDate])
+  @@index([slotId])
+  @@map("pre_orders")
+}
+
+model PreOrderSlot {
+  id                      String               @id @default(uuid()) @db.Uuid
+  outletId                String               @map("outlet_id") @db.Uuid
+  kitchenId               String?              @map("kitchen_id") @db.Uuid
+  code                    String
+  name                    String
+  fulfillmentDate         DateTime             @map("fulfillment_date") @db.Date
+  orderCutoffAt           DateTime?            @map("order_cutoff_at")
+  amendmentCutoffAt       DateTime?            @map("amendment_cutoff_at")
+  cancellationWindowHours Int?                 @map("cancellation_window_hours")
+  advanceCapacity         Int?                 @map("advance_capacity")
+  payLaterCapacity        Int?                 @map("pay_later_capacity")
+  isActive                Boolean              @default(true) @map("is_active")
+  createdAt               DateTime             @default(now()) @map("created_at")
+  updatedAt               DateTime             @updatedAt @map("updated_at")
+  outlet                  Outlet               @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  kitchen                 Kitchen?             @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  items                   PreOrderSlotItem[]
+  preOrders               PreOrder[]
+
+  @@unique([outletId, code])
+  @@index([outletId, fulfillmentDate])
+  @@index([kitchenId, fulfillmentDate])
+  @@map("pre_order_slots")
+}
+
+model PreOrderSlotItem {
+  id                 String               @id @default(uuid()) @db.Uuid
+  slotId             String               @map("slot_id") @db.Uuid
+  menuItemId         String               @map("menu_item_id") @db.Uuid
+  mode               PreOrderMode
+  depositType        PreOrderDepositType? @map("deposit_type")
+  depositValueMinor  Int?                 @map("deposit_value_minor")
+  depositBasisPoints Int?                 @map("deposit_basis_points")
+  isActive           Boolean              @default(true) @map("is_active")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+  slot               PreOrderSlot         @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  menuItem           MenuItem             @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, menuItemId])
+  @@index([menuItemId])
+  @@map("pre_order_slot_items")
+}
+
+model OrderAmendment {
+  id                     String   @id @default(uuid()) @db.Uuid
+  orderId                String   @map("order_id") @db.Uuid
+  amendedByUserId        String?  @map("amended_by_user_id") @db.Uuid
+  reason                 String?
+  previousTotalMinor     Int      @map("previous_total_minor")
+  newTotalMinor          Int      @map("new_total_minor")
+  paymentAdjustmentMinor Int      @map("payment_adjustment_minor")
+  createdAt              DateTime @default(now()) @map("created_at")
+  order                  Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amendedByUser          User?    @relation("OrderAmendmentActor", fields: [amendedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@index([amendedByUserId])
+  @@map("order_amendments")
+}

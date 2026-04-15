@@ -1,37 +1,110 @@
+model Brand {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique
+  slug             String             @unique
+  name             String
+  description      String?
+  logoUrl          String?            @map("logo_url")
+  sortOrder        Int                @default(0) @map("sort_order")
+  isActive         Boolean            @default(true) @map("is_active")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  kitchens         Kitchen[]
+  categories       Category[]
+  menuItems        MenuItem[]
+  orderItems       OrderItem[]
+  promoCodes       PromoCode[]
+  customerFeedback CustomerFeedback[]
+
+  @@map("brands")
+}
+
 model Outlet {
-  id          String           @id @default(uuid()) @db.Uuid
-  code        String           @unique
-  name        String
-  market      Market
-  status      OutletStatus     @default(active)
-  city        String?
-  address     String?
-  isActive    Boolean          @default(true) @map("is_active")
-  createdAt   DateTime         @default(now()) @map("created_at")
-  updatedAt   DateTime         @updatedAt @map("updated_at")
-  kitchens    Kitchen[]
-  memberships UserMembership[]
+  id                      String               @id @default(uuid()) @db.Uuid
+  code                    String               @unique
+  name                    String
+  market                  Market
+  status                  OutletStatus         @default(active)
+  city                    String?
+  address                 String?
+  postalCode              String?              @map("postal_code")
+  phone                   String?
+  email                   String?
+  timezone                String?
+  latitude                Decimal?             @db.Decimal(9, 6)
+  longitude               Decimal?             @db.Decimal(9, 6)
+  defaultDeliveryRadiusKm Decimal?             @map("default_delivery_radius_km") @db.Decimal(6, 2)
+  operatingHours          Json?                @map("operating_hours")
+  isActive                Boolean              @default(true) @map("is_active")
+  createdAt               DateTime             @default(now()) @map("created_at")
+  updatedAt               DateTime             @updatedAt @map("updated_at")
+  kitchens                Kitchen[]
+  deliveryZones           DeliveryZone[]
+  memberships             UserMembership[]
+  orders                  Order[]
+  preOrderSlots           PreOrderSlot[]
+  promoCodes              PromoCode[]
+  customerFeedback        CustomerFeedback[]
+  deliveryAssignments     DeliveryAssignment[]
+  auditLogs               AuditLog[]
 
   @@index([market])
+  @@index([status])
   @@map("outlets")
 }
 
 model Kitchen {
-  id         String     @id @default(uuid()) @db.Uuid
-  outletId   String     @map("outlet_id") @db.Uuid
-  name       String
-  slug       String
-  sortOrder  Int        @default(0) @map("sort_order")
-  isActive   Boolean    @default(true) @map("is_active")
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
-  outlet     Outlet     @relation(fields: [outletId], references: [id], onDelete: Cascade)
-  categories Category[]
-  menuItems  MenuItem[]
+  id                  String      @id @default(uuid()) @db.Uuid
+  outletId            String      @map("outlet_id") @db.Uuid
+  brandId             String      @map("brand_id") @db.Uuid
+  name                String
+  slug                String
+  stationCode         String?     @map("station_code")
+  sortOrder           Int         @default(0) @map("sort_order")
+  prepLeadTimeMinutes Int?        @map("prep_lead_time_minutes")
+  acceptsInstant      Boolean     @default(true) @map("accepts_instant")
+  acceptsPreOrders    Boolean     @default(true) @map("accepts_pre_orders")
+  operatingHours      Json?       @map("operating_hours")
+  isActive            Boolean     @default(true) @map("is_active")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+  outlet              Outlet      @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  brand               Brand       @relation(fields: [brandId], references: [id])
+  categories          Category[]
+  menuItems           MenuItem[]
+  preOrderSlots       PreOrderSlot[]
+  orderItems          OrderItem[]
 
+  @@unique([outletId, brandId])
   @@unique([outletId, slug])
-  @@index([outletId])
+  @@index([brandId])
   @@map("kitchens")
+}
+
+model DeliveryZone {
+  id                String           @id @default(uuid()) @db.Uuid
+  outletId          String           @map("outlet_id") @db.Uuid
+  market            Market
+  type              DeliveryZoneType
+  code              String
+  name              String
+  radiusKm          Decimal?         @map("radius_km") @db.Decimal(6, 2)
+  polygon           Json?
+  feeMinor          Int              @default(0) @map("fee_minor")
+  minimumOrderMinor Int              @default(0) @map("minimum_order_minor")
+  estimatedMinutes  Int?             @map("estimated_minutes")
+  sortOrder         Int              @default(0) @map("sort_order")
+  isDefault         Boolean          @default(false) @map("is_default")
+  isActive          Boolean          @default(true) @map("is_active")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  outlet            Outlet           @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  orders            Order[]
+
+  @@unique([outletId, code])
+  @@index([market, code])
+  @@index([outletId, isActive])
+  @@map("delivery_zones")
 }
 
 model UserMembership {

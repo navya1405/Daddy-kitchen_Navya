@@ -11,7 +11,154 @@ enum OutletStatus {
 
 enum MembershipRole {
   super_admin
+  owner
   outlet_admin
+  restaurant_manager
+  kitchen_manager
   delivery_staff
   kitchen_staff
+  reports_viewer
+}
+
+enum FulfillmentType {
+  delivery
+  pickup
+  walk_in
+}
+
+enum OrderSource {
+  customer_web
+  admin_portal
+  counter
+  manual
+}
+
+enum OrderStatus {
+  placed
+  confirmed
+  amended
+  preparing
+  ready
+  dispatched
+  delivered
+  collected
+  completed
+  cancelled
+  refunded
+}
+
+enum PreOrderMode {
+  advance
+  pay_later
+  both
+}
+
+enum PreOrderDepositType {
+  fixed_amount
+  percentage
+}
+
+enum PaymentType {
+  full
+  advance
+  remaining
+  amendment
+  gift_card
+  complimentary
+}
+
+enum PaymentStatus {
+  pending
+  completed
+  failed
+  refunded
+}
+
+enum RefundStatus {
+  pending
+  completed
+  failed
+}
+
+enum PromoCodeType {
+  promo
+  corporate
+}
+
+enum PromoDiscountType {
+  fixed_amount
+  percentage
+  free_delivery
+}
+
+enum GiftCardStatus {
+  active
+  exhausted
+  expired
+  cancelled
+}
+
+enum GiftCardLedgerEntryType {
+  purchase
+  redemption
+  refund
+  adjustment
+  complimentary
+}
+
+enum DeliveryStatus {
+  pending
+  assigned
+  accepted
+  picked_up
+  en_route
+  delivered
+  failed
+  cancelled
+}
+
+enum DeliveryZoneType {
+  postal_code
+  radius
+  polygon
+}
+
+enum NotificationChannel {
+  email
+  sms
+  push
+  in_app
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  failed
+  cancelled
+}
+
+enum FeedbackStatus {
+  pending
+  responded
+  hidden
+}
+
+enum AuditActorType {
+  user
+  system
+}
+
+enum DeliveryVehicleType {
+  bicycle
+  scooter
+  motorcycle
+  car
+  van
+  on_foot
+}
+
+enum MenuItemFoodType {
+  veg
+  contains_egg
+  non_veg
 }

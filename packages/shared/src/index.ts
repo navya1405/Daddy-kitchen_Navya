@@ -86,9 +86,13 @@ export const healthStatusSchema = z.object({
 
 export const authMembershipRoleSchema = z.enum([
   "super_admin",
+  "owner",
   "outlet_admin",
+  "restaurant_manager",
+  "kitchen_manager",
   "delivery_staff",
   "kitchen_staff",
+  "reports_viewer",
 ]);
 
 export const authorizedOutletSchema = z.object({
@@ -196,4 +200,4 @@ export {
   type OutletDto,
   type BasicUserDto,
   type OutletMembershipDto,
-} from "./schemas/organization";
+} from "./schemas/organization.js";

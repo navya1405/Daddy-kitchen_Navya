@@ -1,0 +1,145 @@
+model Payment {
+  id                String           @id @default(uuid()) @db.Uuid
+  orderId           String           @map("order_id") @db.Uuid
+  type              PaymentType
+  status            PaymentStatus    @default(pending)
+  gateway           String
+  amountMinor       Int              @map("amount_minor")
+  currencyCode      String           @map("currency_code")
+  gatewayReference  String?          @map("gateway_reference")
+  externalReference String?          @map("external_reference")
+  failureCode       String?          @map("failure_code")
+  failureMessage    String?          @map("failure_message")
+  metadata          Json?
+  paidAt            DateTime?        @map("paid_at")
+  refundedAt        DateTime?        @map("refunded_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  order             Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds           Refund[]
+  giftCardEntries   GiftCardLedger[]
+
+  @@index([orderId, createdAt])
+  @@index([status])
+  @@map("payments")
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  orderId          String       @map("order_id") @db.Uuid
+  createdByUserId  String?      @map("created_by_user_id") @db.Uuid
+  status           RefundStatus @default(pending)
+  amountMinor      Int          @map("amount_minor")
+  reason           String?
+  gatewayReference String?      @map("gateway_reference")
+  processedAt      DateTime?    @map("processed_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  payment          Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdByUser    User?        @relation("RefundCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+  @@index([orderId])
+  @@index([createdByUserId])
+  @@map("refunds")
+}
+
+model GiftCard {
+  id                  String           @id @default(uuid()) @db.Uuid
+  code                String           @unique
+  purchaserUserId     String?          @map("purchaser_user_id") @db.Uuid
+  recipientName       String?          @map("recipient_name")
+  recipientEmail      String?          @map("recipient_email")
+  initialBalanceMinor Int              @map("initial_balance_minor")
+  currentBalanceMinor Int              @map("current_balance_minor")
+  currencyCode        String           @map("currency_code")
+  market              Market
+  status              GiftCardStatus   @default(active)
+  expiresAt           DateTime?        @map("expires_at")
+  purchasedAt         DateTime         @default(now()) @map("purchased_at")
+  activatedAt         DateTime?        @map("activated_at")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+  purchaserUser       User?            @relation("GiftCardPurchaser", fields: [purchaserUserId], references: [id], onDelete: SetNull)
+  ledgerEntries       GiftCardLedger[]
+
+  @@index([purchaserUserId])
+  @@index([market, status])
+  @@map("gift_cards")
+}
+
+model GiftCardLedger {
+  id                String                  @id @default(uuid()) @db.Uuid
+  giftCardId        String                  @map("gift_card_id") @db.Uuid
+  orderId           String?                 @map("order_id") @db.Uuid
+  paymentId         String?                 @map("payment_id") @db.Uuid
+  actorUserId       String?                 @map("actor_user_id") @db.Uuid
+  entryType         GiftCardLedgerEntryType @map("entry_type")
+  amountMinor       Int                     @map("amount_minor")
+  balanceAfterMinor Int                     @map("balance_after_minor")
+  note              String?
+  metadata          Json?
+  createdAt         DateTime                @default(now()) @map("created_at")
+  giftCard          GiftCard                @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  order             Order?                  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  payment           Payment?                @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  actorUser         User?                   @relation("GiftCardLedgerActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([giftCardId, createdAt])
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([actorUserId])
+  @@map("gift_card_ledger")
+}
+
+model PromoCode {
+  id                    String            @id @default(uuid()) @db.Uuid
+  code                  String            @unique
+  type                  PromoCodeType
+  name                  String
+  description           String?
+  organizationName      String?           @map("organization_name")
+  discountType          PromoDiscountType @map("discount_type")
+  amountMinor           Int?              @map("amount_minor")
+  percentageBasisPoints Int?              @map("percentage_basis_points")
+  maxDiscountMinor      Int?              @map("max_discount_minor")
+  minimumOrderMinor     Int?              @map("minimum_order_minor")
+  usageLimit            Int?              @map("usage_limit")
+  perUserLimit          Int?              @map("per_user_limit")
+  market                Market?
+  outletId              String?           @map("outlet_id") @db.Uuid
+  brandId               String?           @map("brand_id") @db.Uuid
+  validFrom             DateTime          @map("valid_from")
+  validTo               DateTime?         @map("valid_to")
+  isActive              Boolean           @default(true) @map("is_active")
+  metadata              Json?
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+  outlet                Outlet?           @relation(fields: [outletId], references: [id], onDelete: SetNull)
+  brand                 Brand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  orders                Order[]
+  usages                PromoUsage[]
+
+  @@index([market, isActive])
+  @@index([outletId])
+  @@index([brandId])
+  @@map("promo_codes")
+}
+
+model PromoUsage {
+  id            String    @id @default(uuid()) @db.Uuid
+  promoCodeId   String    @map("promo_code_id") @db.Uuid
+  userId        String?   @map("user_id") @db.Uuid
+  orderId       String    @unique @map("order_id") @db.Uuid
+  discountMinor Int       @map("discount_minor")
+  usedAt        DateTime  @default(now()) @map("used_at")
+  promoCode     PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([promoCodeId])
+  @@index([userId])
+  @@map("promo_usages")
+}

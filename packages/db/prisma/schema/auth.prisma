@@ -1,14 +1,32 @@
 model User {
-  id            String           @id @default(uuid()) @db.Uuid
-  name          String
-  email         String           @unique
-  emailVerified Boolean          @default(false) @map("email_verified")
-  image         String?
-  createdAt     DateTime         @default(now()) @map("created_at")
-  updatedAt     DateTime         @updatedAt @map("updated_at")
-  sessions      Session[]
-  accounts      Account[]
-  memberships   UserMembership[]
+  id                     String                  @id @default(uuid()) @db.Uuid
+  name                   String
+  email                  String                  @unique
+  emailVerified          Boolean                 @default(false) @map("email_verified")
+  image                  String?
+  createdAt              DateTime                @default(now()) @map("created_at")
+  updatedAt              DateTime                @updatedAt @map("updated_at")
+  sessions               Session[]
+  accounts               Account[]
+  memberships            UserMembership[]
+  customerProfile        CustomerProfile?
+  staffProfile           StaffProfile?
+  deliveryPartnerProfile DeliveryPartnerProfile?
+  savedAddresses         SavedAddress[]
+  orders                 Order[]
+  orderStatusLogs        OrderStatusLog[]        @relation("OrderStatusLogActor")
+  orderAmendments        OrderAmendment[]        @relation("OrderAmendmentActor")
+  refundsCreated         Refund[]                @relation("RefundCreatedBy")
+  giftCardsPurchased     GiftCard[]              @relation("GiftCardPurchaser")
+  giftCardLedgerEntries  GiftCardLedger[]        @relation("GiftCardLedgerActor")
+  promoUsages            PromoUsage[]
+  deliveryAssignments    DeliveryAssignment[]    @relation("DeliveryPartnerAssignments")
+  deliveryAssignedBy     DeliveryAssignment[]    @relation("DeliveryAssignmentAssigner")
+  notifications          Notification[]
+  customerFeedback       CustomerFeedback[]
+  feedbackReplies        FeedbackReply[]         @relation("FeedbackReplyAuthor")
+  auditLogs              AuditLog[]              @relation("AuditLogActor")
+  platformConfigsUpdated PlatformConfig[]        @relation("PlatformConfigUpdatedBy")
 
   @@map("users")
 }
