@@ -1,50 +1,30 @@
 import cors from "cors";
 import express, { type Express } from "express";
-import { pinoHttp } from "pino-http";
 
-import { readEnv } from "@repo/config";
-
-import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
-import { requestContextMiddleware } from "./middleware/request-context.js";
-import { protectedRouter } from "./modules/protected.routes.js";
-import { logger } from "./lib/logger.js";
-import { healthRouter } from "./modules/health.routes.js";
-import { adminRouter } from "./modules/admin.routes.js";
-import { superAdminRouter } from "./modules/superadmin.routes.js";
-
-const env = readEnv();
-
-function collectCorsOrigins() {
-  return Array.from(
-    new Set(
-      [
-        env.PUBLIC_APP_URL,
-        env.UK_PUBLIC_URL,
-        env.IN_PUBLIC_URL,
-        env.BETTER_AUTH_URL,
-      ].filter((value): value is string => Boolean(value)),
-    ),
-  );
-}
+import { readApiConfig } from "@/config/api-config.js";
+import { errorHandler } from "@/middleware/error-handler.js";
+import { notFoundHandler } from "@/middleware/not-found.js";
+import { requestLoggerMiddleware } from "@/middleware/request-logger.js";
+import { requestContextMiddleware } from "@/middleware/request-context.js";
+import { accountRouter } from "@/modules/account/account.routes.js";
+import { adminRouter } from "@/modules/admin/admin.routes.js";
+import { healthRouter } from "@/modules/health/health.routes.js";
+import { superAdminRouter } from "@/modules/superadmin/superadmin.routes.js";
 
 export function createApp(): Express {
+  const config = readApiConfig();
   const app = express();
 
   app.disable("x-powered-by");
-  app.use(
-    pinoHttp({
-      logger,
-      genReqId: () => crypto.randomUUID(),
-    }),
-  );
-  app.use(cors({ origin: collectCorsOrigins(), credentials: true }));
+  app.use(requestLoggerMiddleware);
+  app.use(cors({ origin: config.corsOrigins, credentials: true }));
   app.use(express.json());
   app.use(requestContextMiddleware);
 
-  app.use(env.API_BASE_PATH, healthRouter);
-  app.use(env.API_BASE_PATH, protectedRouter);
-  app.use(env.API_BASE_PATH, adminRouter);
-  app.use(env.API_BASE_PATH,superAdminRouter)
+  app.use(config.apiBasePath, healthRouter);
+  app.use(config.apiBasePath, accountRouter);
+  app.use(config.apiBasePath, adminRouter);
+  app.use(config.apiBasePath, superAdminRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
 

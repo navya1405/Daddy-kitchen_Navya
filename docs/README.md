@@ -4,7 +4,8 @@ Tracked docs in this directory are the current source of truth for repository cl
 
 ## Active Docs
 
-- `docs/repo-cleanup.md` - current cleanup plan for stabilizing the monorepo
+- `docs/architecture.md` - current architecture baseline, conventions, and build rules
+- `docs/module-resolution.md` - module resolution strategy and import rules for internal packages
 
 ## Archived Local Docs
 

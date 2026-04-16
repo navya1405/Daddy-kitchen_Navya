@@ -1,9 +1,9 @@
 import type { Market, MembershipRole } from "@repo/db";
 import { prisma } from "@repo/db";
-import { fromNodeHeaders } from "better-auth/node";
 import type { Request } from "express";
 
-import { auth } from "./auth.js";
+import { readRequestMarket } from "@/lib/request.js";
+import { readSessionFromRequest } from "@/modules/auth/auth.service.js";
 
 const adminRoles = new Set<MembershipRole>(["super_admin", "outlet_admin"]);
 
@@ -39,18 +39,13 @@ export type AuthorizationContext = {
 export async function readAuthorizationContext(
   request: Request,
 ): Promise<AuthorizationContext | null> {
-  const session = await auth.api.getSession({
-    headers: fromNodeHeaders(request.headers),
-  });
+  const session = await readSessionFromRequest(request);
 
   if (!session?.user) {
     return null;
   }
 
-  return readAuthorizationContextForUser(
-    session.user.id,
-    request.context.market.market,
-  );
+  return readAuthorizationContextForUser(session.user.id, readRequestMarket(request));
 }
 
 export async function readAuthorizationContextForUser(

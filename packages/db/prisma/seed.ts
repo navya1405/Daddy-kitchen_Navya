@@ -1,18 +1,9 @@
-import { PrismaPg } from "@prisma/adapter-pg";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 
-import { PrismaClient } from "../generated/client.js";
+import { createPrismaClient } from "../src/client";
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL is required to run Prisma seeds.");
-}
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString }),
-});
+const prisma = createPrismaClient();
 
 const auth = betterAuth({
   database: prismaAdapter(prisma, {

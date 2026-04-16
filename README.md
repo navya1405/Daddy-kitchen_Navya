@@ -20,6 +20,8 @@ Turborepo workspace for the Daddy's Kitchen platform.
 - `packages/eslint-config` - shared ESLint config
 - `packages/typescript-config` - shared TypeScript config
 
+All internal packages export raw TypeScript source with `moduleResolution: "Bundler"`. No `dist/` build step is required for development. See `docs/module-resolution.md` for details.
+
 ## Quick Start
 
 ```bash

@@ -200,4 +200,4 @@ export {
   type OutletDto,
   type BasicUserDto,
   type OutletMembershipDto,
-} from "./schemas/organization.js";
+} from "./schemas/organization";

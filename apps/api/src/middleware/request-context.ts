@@ -18,21 +18,12 @@ export type RequestContext = ReturnType<typeof getAppRuntimeConfig> & {
   requestId: string;
 };
 
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace Express {
-    interface Request {
-      context: RequestContext;
-    }
-  }
-}
-
 export function requestContextMiddleware(
   req: Request,
   _res: Response,
   next: NextFunction,
 ) {
-  const requestId = crypto.randomUUID();
+  const requestId = req.id ?? crypto.randomUUID();
   req.context = {
     ...getAppRuntimeConfig({
       host: req.headers.host ?? null,
@@ -40,5 +31,8 @@ export function requestContextMiddleware(
     }),
     requestId,
   };
+  req.requestLogger = req.requestLogger.child({
+    market: req.context.market.market,
+  });
   next();
 }

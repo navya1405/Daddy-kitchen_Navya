@@ -1,22 +1,26 @@
-import { readEnv } from "@repo/config";
-
-import { createApp } from "./app.js";
-import { logger } from "./lib/logger.js";
-
-const env = readEnv();
-const app = createApp();
+import { createApp } from "@/app.js";
+import { startServer as startHttpServer } from "@/bootstrap/start.js";
+import { readApiConfig } from "@/config/api-config.js";
+import { logger } from "@/lib/logger.js";
+import { registerShutdownHandlers } from "@/bootstrap/shutdown.js";
 
 async function startServer() {
-  app.listen(env.API_PORT, () => {
-    logger.info(
-      {
-        port: env.API_PORT,
-        stage: env.APP_STAGE,
-        market: env.APP_MARKET,
-      },
-      "API server started",
-    );
-  });
+  const config = readApiConfig();
+  const app = createApp();
+  const server = await startHttpServer(app, config);
+
+  registerShutdownHandlers(server);
 }
 
-void startServer();
+void startServer().catch((error) => {
+  const config = readApiConfig();
+  logger.error(
+    {
+      event: "server.start_failed",
+      port: config.apiPort,
+      err: error,
+    },
+    "server.start_failed",
+  );
+  process.exit(1);
+});
