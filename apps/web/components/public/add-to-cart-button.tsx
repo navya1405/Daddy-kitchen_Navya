@@ -2,7 +2,7 @@
 
 import { ShoppingCart } from "lucide-react";
 
-import { useCart } from "@/components/public/cart-provider";
+import { useCartStore } from "@/stores/cart";
 import { Button } from "@/components/ui/button";
 
 type AddToCartButtonProps = {
@@ -30,7 +30,7 @@ export function AddToCartButton({
   variant = "default",
   size = "sm",
 }: AddToCartButtonProps) {
-  const { addItem } = useCart();
+  const addItem = useCartStore((s) => s.addItem);
 
   return (
     <Button

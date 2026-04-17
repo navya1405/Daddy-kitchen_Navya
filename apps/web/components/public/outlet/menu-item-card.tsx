@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { useCart } from "@/components/public/cart-provider";
+import { useCartStore } from "@/stores/cart";
 
 import type { EnrichedMenuItem } from "./types";
 
@@ -26,7 +26,10 @@ export function MenuItemCard({
   outletName,
   onOpenDetail,
 }: MenuItemCardProps) {
-  const { addItem, items, outletCode: cartOutletCode, updateQuantity } = useCart();
+  const addItem = useCartStore((s) => s.addItem);
+  const items = useCartStore((s) => s.items);
+  const cartOutletCode = useCartStore((s) => s.outletCode);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
   const quantity =
     cartOutletCode === outletCode
       ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0

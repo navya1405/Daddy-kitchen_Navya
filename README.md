@@ -60,8 +60,11 @@ Create local env files from the tracked examples in `env/` before running market
 
 ## Docs
 
+- `docs/frontend.md` is the authoritative guide for the Next.js web app (`apps/web`) — setup, architecture, auth, data fetching, state, and component recipes
 - `docs/backend.md` explains how the Express API is structured, starts, and handles requests
-- `docs/repo-cleanup.md` is the active cleanup plan
+- `docs/architecture.md` captures the cross-cutting repo conventions
+- `docs/module-resolution.md` explains the workspace's source-export import strategy
+- `AGENTS.md` is the short-form contributor cheatsheet (AI and human)
 - `docs/README.md` explains which docs are active versus archived local references
 
 ## Deployment Proof Utilities

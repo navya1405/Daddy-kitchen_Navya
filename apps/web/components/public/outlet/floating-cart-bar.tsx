@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 
-import { useCart } from "@/components/public/cart-provider";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
+import {
+  useCartItemCount,
+  useCartStore,
+  useCartSubtotalMinor,
+} from "@/stores/cart";
 
 type FloatingCartBarProps = {
   outletCode: string;
@@ -16,8 +20,11 @@ export function FloatingCartBar({
   outletCode,
   locale,
 }: FloatingCartBarProps) {
-  const { itemCount, items, outletCode: cartOutletCode, setSheetOpen, subtotalMinor } =
-    useCart();
+  const items = useCartStore((s) => s.items);
+  const cartOutletCode = useCartStore((s) => s.outletCode);
+  const setSheetOpen = useCartStore((s) => s.setSheetOpen);
+  const itemCount = useCartItemCount();
+  const subtotalMinor = useCartSubtotalMinor();
 
   if (cartOutletCode !== outletCode || itemCount === 0) {
     return null;

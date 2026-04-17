@@ -3,10 +3,12 @@
 import { ShoppingBag } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/components/public/cart-provider";
+import { useCartItemCount, useCartStore } from "@/stores/cart";
 
 export function HeaderCartButton() {
-  const { itemCount, setSheetOpen, sheetOpen } = useCart();
+  const itemCount = useCartItemCount();
+  const sheetOpen = useCartStore((s) => s.sheetOpen);
+  const setSheetOpen = useCartStore((s) => s.setSheetOpen);
 
   return (
     <Button

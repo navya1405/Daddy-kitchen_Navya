@@ -13,7 +13,11 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/components/public/cart-provider";
+import {
+  useCartItemCount,
+  useCartStore,
+  useCartSubtotalMinor,
+} from "@/stores/cart";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -23,18 +27,16 @@ type CartBottomSheetProps = {
 
 export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   const pathname = usePathname();
-  const {
-    items,
-    outletCode,
-    outletName,
-    itemCount,
-    subtotalMinor,
-    lastAddedItem,
-    sheetOpen: expanded,
-    setSheetOpen: setExpanded,
-    updateQuantity,
-    removeItem,
-  } = useCart();
+  const items = useCartStore((s) => s.items);
+  const outletCode = useCartStore((s) => s.outletCode);
+  const outletName = useCartStore((s) => s.outletName);
+  const lastAddedItem = useCartStore((s) => s.lastAddedItem);
+  const expanded = useCartStore((s) => s.sheetOpen);
+  const setExpanded = useCartStore((s) => s.setSheetOpen);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const itemCount = useCartItemCount();
+  const subtotalMinor = useCartSubtotalMinor();
   const currency = items[0]?.currency ?? "GBP";
   const otherItemCount = itemCount - (lastAddedItem?.quantity ?? 0);
   const isOutletPage = /^\/outlets\/[^/]+$/.test(pathname);

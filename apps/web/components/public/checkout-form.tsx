@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 
-import { useCart } from "@/components/public/cart-provider";
+import { useCartStore } from "@/stores/cart";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
@@ -24,7 +24,9 @@ export function CheckoutForm({
   market,
 }: CheckoutFormProps) {
   const router = useRouter();
-  const { items, outletCode: cartOutlet, clearCart } = useCart();
+  const items = useCartStore((s) => s.items);
+  const cartOutlet = useCartStore((s) => s.outletCode);
+  const clearCart = useCartStore((s) => s.clearCart);
 
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");

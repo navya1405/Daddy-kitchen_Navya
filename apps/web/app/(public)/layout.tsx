@@ -3,7 +3,6 @@ import Link from "next/link";
 import { MapPin, Search, User } from "lucide-react";
 
 import { CartBottomSheet } from "@/components/public/cart-drawer";
-import { CartProvider } from "@/components/public/cart-provider";
 import { HeaderCartButton } from "@/components/public/header-cart-button";
 import { Button } from "@/components/ui/button";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
@@ -32,7 +31,7 @@ export default async function PublicLayout({
   const market = runtime.market.market;
 
   return (
-    <CartProvider>
+    <>
       <div className="flex min-h-screen flex-col">
         {/* ── Header ── */}
         <header className="sticky top-0 z-50 border-b border-border/60 bg-white/95 shadow-[0_2px_12px_rgb(0_0_0_/_0.04)] backdrop-blur-md">
@@ -157,6 +156,6 @@ export default async function PublicLayout({
         </footer>
       </div>
       <CartBottomSheet locale={runtime.market.locale} />
-    </CartProvider>
+    </>
   );
 }

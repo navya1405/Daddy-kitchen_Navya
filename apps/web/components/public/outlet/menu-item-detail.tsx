@@ -2,7 +2,7 @@
 
 import { Flame, Leaf, Minus, Plus, Sparkles, Star } from "lucide-react";
 
-import { useCart } from "@/components/public/cart-provider";
+import { useCartStore } from "@/stores/cart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -34,7 +34,10 @@ export function MenuItemDetail({
   outletName,
   onOpenChange,
 }: MenuItemDetailProps) {
-  const { addItem, items, outletCode: cartOutletCode, updateQuantity } = useCart();
+  const addItem = useCartStore((s) => s.addItem);
+  const items = useCartStore((s) => s.items);
+  const cartOutletCode = useCartStore((s) => s.outletCode);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
 
   const quantity =
     item && cartOutletCode === outletCode

@@ -28,6 +28,7 @@ packages/db      → Prisma client, schema, seed
 
 - See `docs/architecture.md` for full conventions
 - See `docs/backend.md` for the current `apps/api` server setup, request flow, and backend module boundaries
+- See `docs/frontend.md` for `apps/web` structure, auth, data fetching, state, and component recipes — **read before changing anything in the web app**
 - API responses use `{ data }` / `{ error }` envelope from `@repo/shared`
 - Money in minor units (`priceMinor`)
 - camelCase in API payloads
