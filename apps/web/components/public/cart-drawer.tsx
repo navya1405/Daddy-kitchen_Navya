@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import {
   ChevronDown,
   ChevronUp,
@@ -21,6 +22,7 @@ type CartBottomSheetProps = {
 };
 
 export function CartBottomSheet({ locale }: CartBottomSheetProps) {
+  const pathname = usePathname();
   const {
     items,
     outletCode,
@@ -35,6 +37,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   } = useCart();
   const currency = items[0]?.currency ?? "GBP";
   const otherItemCount = itemCount - (lastAddedItem?.quantity ?? 0);
+  const isOutletPage = /^\/outlets\/[^/]+$/.test(pathname);
 
   useEffect(() => {
     if (expanded) {
@@ -48,6 +51,10 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   }, [expanded]);
 
   if (items.length === 0) {
+    return null;
+  }
+
+  if (isOutletPage && !expanded) {
     return null;
   }
 
@@ -68,49 +75,46 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
           expanded ? "max-h-[85vh]" : "max-h-[5.5rem]",
         )}
       >
-        {/* ── Minimized bar (always visible) ── */}
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          className="flex w-full items-center gap-3 px-4 py-3 sm:px-6"
-        >
-          {/* Drag handle */}
-          <div className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border" />
+        {!isOutletPage ? (
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            className="flex w-full items-center gap-3 px-4 py-3 sm:px-6"
+          >
+            <div className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border" />
 
-          {/* Item thumbnail */}
-          <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#fff6e9]">
-            <UtensilsCrossed className="size-5 text-[#ff6600]" />
-          </div>
+            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#fff6e9]">
+              <UtensilsCrossed className="size-5 text-[#ff6600]" />
+            </div>
 
-          {/* Item info */}
-          <div className="min-w-0 flex-1 text-left">
-            <p className="truncate text-sm font-semibold leading-tight">
-              {lastAddedItem?.name}
-              {lastAddedItem && lastAddedItem.quantity > 1 && (
-                <span className="ml-1 text-muted-foreground">
-                  ×{lastAddedItem.quantity}
-                </span>
+            <div className="min-w-0 flex-1 text-left">
+              <p className="truncate text-sm font-semibold leading-tight">
+                {lastAddedItem?.name}
+                {lastAddedItem && lastAddedItem.quantity > 1 && (
+                  <span className="ml-1 text-muted-foreground">
+                    ×{lastAddedItem.quantity}
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {otherItemCount > 0
+                  ? `+${otherItemCount} more item${otherItemCount === 1 ? "" : "s"}`
+                  : lastAddedItem?.kitchenName}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-base font-bold text-foreground">
+                {formatMoney(subtotalMinor, currency, locale)}
+              </span>
+              {expanded ? (
+                <ChevronDown className="size-4 text-muted-foreground" />
+              ) : (
+                <ChevronUp className="size-4 text-muted-foreground" />
               )}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {otherItemCount > 0
-                ? `+${otherItemCount} more item${otherItemCount === 1 ? "" : "s"}`
-                : lastAddedItem?.kitchenName}
-            </p>
-          </div>
-
-          {/* Total + expand chevron */}
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="text-base font-bold text-foreground">
-              {formatMoney(subtotalMinor, currency, locale)}
-            </span>
-            {expanded ? (
-              <ChevronDown className="size-4 text-muted-foreground" />
-            ) : (
-              <ChevronUp className="size-4 text-muted-foreground" />
-            )}
-          </div>
-        </button>
+            </div>
+          </button>
+        ) : null}
 
         {/* ── Expanded content ── */}
         <div

@@ -60,6 +60,7 @@ Create local env files from the tracked examples in `env/` before running market
 
 ## Docs
 
+- `docs/backend.md` explains how the Express API is structured, starts, and handles requests
 - `docs/repo-cleanup.md` is the active cleanup plan
 - `docs/README.md` explains which docs are active versus archived local references
 

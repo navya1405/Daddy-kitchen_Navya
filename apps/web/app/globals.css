@@ -2,10 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* ============================================
+   DADDY'S KITCHEN DESIGN SYSTEM
+   Clean, Warm, Confident
+   ============================================ */
+
 @theme inline {
-  --font-sans: var(--font-body);
-  --font-serif: var(--font-body);
-  --font-heading: var(--font-body);
+  /* Single font family - Plus Jakarta Sans */
+  --font-sans: var(--font-sans);
+
+  /* Core colors mapped to Tailwind */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -24,59 +30,104 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
-  --color-surface-low: var(--surface-low);
-  --color-surface-high: var(--surface-high);
-  --color-surface-highest: var(--surface-highest);
-  --color-outline-strong: var(--outline-strong);
-  --color-outline-ghost: var(--outline-ghost);
-  --radius-sm: 0.875rem;
-  --radius-md: 1rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 1.75rem;
-  --radius-3xl: 2rem;
-  --radius-4xl: 2.25rem;
+
+  /* Surface colors */
+  --color-surface-warm: var(--surface-warm);
+  --color-surface-cool: var(--surface-cool);
+
+  /* Border radius - slightly tighter for cleaner look */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Shadow scale - subtle and refined */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 8px rgb(0 0 0 / 0.06);
+  --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.08);
+  --shadow-xl: 0 12px 24px rgb(0 0 0 / 0.1);
+
+  /* Animation */
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* ============================================
+   COLOR PALETTE
+   Warm rust/terracotta - avoids Swiggy orange
+   ============================================ */
 
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #1f1f1f;
-  --card: #fff6e9;
-  --card-foreground: #1f1f1f;
-  --popover: #ffffff;
-  --popover-foreground: #1f1f1f;
-  --primary: #ff6600;
+
+  /* Base */
+  --background: #fafaf9;
+  --foreground: #1c1917;
+
+  /* Primary - Warm Orange (earthy, not Swiggy bright) */
+  --primary: #ea580c;
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #1f1f1f;
-  --muted: #f2f2f2;
-  --muted-foreground: #6b6b6b;
-  --accent: #ff6600;
+
+  /* Accent - Sage Green (fresh, natural) */
+  --accent: #4d7c0f;
   --accent-foreground: #ffffff;
-  --border: rgb(31 31 31 / 0.08);
-  --input: rgb(31 31 31 / 0.12);
-  --ring: rgb(255 102 0 / 0.18);
-  --destructive: #ff4d4f;
-  --surface-low: #ffffff;
-  --surface-high: #fff6e9;
-  --surface-highest: #f5f5f5;
-  --outline-strong: rgb(31 31 31 / 0.14);
-  --outline-ghost: rgb(31 31 31 / 0.06);
-  --sidebar: var(--surface-low);
+
+  /* Secondary */
+  --secondary: #f5f5f4;
+  --secondary-foreground: #1c1917;
+
+  /* Muted */
+  --muted: #f5f5f4;
+  --muted-foreground: #78716c;
+
+  /* Surfaces */
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --surface-warm: #fef7ed;
+  --surface-cool: #f0fdf4;
+
+  /* Borders & Inputs */
+  --border: #e7e5e4;
+  --input: #e7e5e4;
+  --ring: rgb(234 88 12 / 0.2);
+
+  /* Feedback */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --warning: #d97706;
+  --info: #0284c7;
+
+  /* Sidebar */
+  --sidebar: #ffffff;
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--accent);
-  --sidebar-primary-foreground: var(--accent-foreground);
-  --sidebar-accent: var(--surface-highest);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--muted);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --chart-1: #ff6600;
-  --chart-2: #ff8f47;
-  --chart-3: #ffb06d;
-  --chart-4: #ffd3ab;
-  --chart-5: #8c4f1e;
+
+  /* Charts */
+  --chart-1: #ea580c;
+  --chart-2: #f97316;
+  --chart-3: #fb923c;
+  --chart-4: #fdba74;
+  --chart-5: #4d7c0f;
 }
+
+/* ============================================
+   BASE STYLES
+   ============================================ */
 
 * {
   border-color: var(--border);
@@ -85,19 +136,15 @@
 html {
   scroll-behavior: smooth;
   background: var(--background);
-  color-scheme: light;
 }
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top, rgb(255 102 0 / 0.08), transparent 20%),
-    linear-gradient(var(--outline-ghost), var(--outline-ghost)) top/100% 1px
-      no-repeat,
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-body), sans-serif;
-  text-rendering: optimizeLegibility;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
@@ -106,13 +153,17 @@ a {
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
+
+/* ============================================
+   TYPOGRAPHY - Clean & Confident
+   ============================================ */
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
 
   html {
@@ -128,156 +179,121 @@ a {
     cursor: pointer;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-body), sans-serif;
+  /* All headings use the same font, differentiated by weight */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--foreground);
   }
 
+  h1 { font-size: 2.25rem; }
+  h2 { font-size: 1.75rem; }
+  h3 { font-size: 1.375rem; }
+  h4 { font-size: 1.125rem; font-weight: 600; }
+  h5 { font-size: 1rem; font-weight: 600; }
+  h6 { font-size: 0.875rem; font-weight: 600; }
+
   p {
-    text-wrap: pretty;
+    line-height: 1.6;
+  }
+
+  /* Responsive typography */
+  @media (min-width: 640px) {
+    h1 { font-size: 2.5rem; }
+    h2 { font-size: 2rem; }
+    h3 { font-size: 1.5rem; }
+  }
+
+  @media (min-width: 1024px) {
+    h1 { font-size: 3rem; }
+    h2 { font-size: 2.25rem; }
+    h3 { font-size: 1.75rem; }
   }
 }
 
+/* ============================================
+   UTILITY CLASSES - Minimal & Functional
+   ============================================ */
+
 @layer utilities {
-  .editorial-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--primary) 72%, #7a3f10 28%);
+  /* Text utilities */
+  .text-balance {
+    text-wrap: balance;
   }
 
-  .editorial-rule {
-    border-top: 1px solid var(--outline-ghost);
+  /* Surface variants */
+  .surface-warm {
+    background: var(--surface-warm);
   }
 
-  .editorial-frame {
-    border: 1px solid var(--outline-ghost);
+  .surface-cool {
+    background: var(--surface-cool);
   }
 
-  .editorial-strip {
-    background: color-mix(in srgb, var(--surface-high) 78%, white 22%);
-    border-top: 1px solid var(--outline-ghost);
-    border-bottom: 1px solid var(--outline-ghost);
+  /* Simple card styles */
+  .card-elevated {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
   }
 
-  .home-shell {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--outline-ghost);
-    border-radius: 1.75rem;
-    background:
-      radial-gradient(
-        circle at top right,
-        rgb(255 102 0 / 0.12),
-        transparent 22%
-      ),
-      linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.92)),
-      var(--surface-low);
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.85) inset,
-      0 16px 40px rgb(16 24 40 / 0.08);
+  .card-elevated:hover {
+    box-shadow: var(--shadow-md);
   }
 
-  .home-shell::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(var(--outline-ghost), var(--outline-ghost)),
-      linear-gradient(90deg, var(--outline-ghost), var(--outline-ghost));
-    background-size:
-      100% 1px,
-      1px 100%;
-    background-position:
-      top left,
-      top left;
-    background-repeat: no-repeat;
-    opacity: 0.45;
-  }
-
-  .warm-panel {
-    background:
-      radial-gradient(
-        circle at top right,
-        rgb(255 102 0 / 0.18),
-        transparent 34%
-      ),
-      linear-gradient(180deg, rgb(255 255 255 / 0.6), transparent 35%),
-      var(--card);
-  }
-
-  .public-page-shell {
+  /* Page container */
+  .page-container {
     margin-inline: auto;
-    display: flex;
-    min-height: 100vh;
     width: 100%;
-    max-width: 72rem;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1rem;
-  }
-
-  .public-section-card {
-    border: 1px solid var(--outline-ghost);
-    border-radius: 1.75rem;
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.9)),
-      var(--surface-low);
-    box-shadow: 0 14px 28px rgb(16 24 40 / 0.06);
-  }
-
-  .public-chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.625rem;
-  }
-
-  .public-panel-grid {
-    display: grid;
-    gap: 1rem;
+    max-width: 80rem;
+    padding-inline: 1rem;
   }
 
   @media (min-width: 640px) {
-    .public-page-shell {
-      gap: 1.5rem;
-      padding: 1.25rem;
+    .page-container {
+      padding-inline: 1.5rem;
     }
   }
 
-  @media (min-width: 768px) {
-    .public-page-shell {
-      padding: 1.5rem;
+  @media (min-width: 1024px) {
+    .page-container {
+      padding-inline: 2rem;
     }
   }
 
-  .editorial-link {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding-bottom: 0.35rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+  /* Animations - subtle */
+  .animate-in {
+    animation: animate-in var(--duration-normal) var(--ease-out);
   }
 
-  .editorial-link::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 1px;
-    background: currentColor;
-    opacity: 0.75;
+  @keyframes animate-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Interactive hover */
+  .hover-lift {
+    transition: transform var(--duration-fast) var(--ease-out),
+                box-shadow var(--duration-fast) var(--ease-out);
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* Focus ring */
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }
