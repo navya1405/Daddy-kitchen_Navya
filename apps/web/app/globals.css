@@ -195,6 +195,62 @@
 }
 
 /* ============================================
+   ADMIN THEME
+   Dark chrome sidebar, warm orange/coral primary, cream cards
+   ============================================ */
+
+[data-role="admin"],
+.theme-admin {
+  --background: #fff7f1;
+  --foreground: #1f1f1f;
+
+  --primary: #ea580c;
+  --primary-foreground: #ffffff;
+
+  --accent: #f97316;
+  --accent-foreground: #ffffff;
+
+  --secondary: #ffe9d8;
+  --secondary-foreground: #c2410c;
+
+  --muted: #fbe4d0;
+  --muted-foreground: #8a8480;
+
+  --card: #ffffff;
+  --card-foreground: #1f1f1f;
+  --popover: #ffffff;
+  --popover-foreground: #1f1f1f;
+
+  --border: #f3dcc6;
+  --input: #f3dcc6;
+  --ring: rgb(234 88 12 / 0.3);
+
+  --destructive: #cc4444;
+  --destructive-foreground: #ffffff;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --info: #0284c7;
+
+  --surface-warm: #fef1e3;
+  --surface-cool: #faf6f3;
+
+  --sidebar: #1f1f1f;
+  --sidebar-foreground: #a0a0a0;
+  --sidebar-primary: #ea580c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2a2a2a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #f97316;
+  --sidebar-ring: rgb(249 115 22 / 0.3);
+
+  --chart-1: #ea580c;
+  --chart-2: #f97316;
+  --chart-3: #fb923c;
+  --chart-4: #fdba74;
+  --chart-5: #a0a0a0;
+}
+
+/* ============================================
    BASE STYLES
    ============================================ */
 

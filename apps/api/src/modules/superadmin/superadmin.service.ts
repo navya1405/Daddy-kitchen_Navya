@@ -158,7 +158,38 @@ export async function createOutlet(
     data: toOutletCreateData(input, market),
   });
 
+  await provisionBrandKitchensForOutlet(outlet.id);
+
   return toOutletDto(outlet);
+}
+
+async function provisionBrandKitchensForOutlet(outletId: string) {
+  const brands = await prisma.brand.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+    select: { id: true, code: true, name: true, slug: true },
+  });
+
+  for (const [index, brand] of brands.entries()) {
+    const kitchenName = brand.name.endsWith("Kitchen")
+      ? brand.name
+      : `${brand.name} Kitchen`;
+
+    await prisma.kitchen.upsert({
+      where: {
+        outletId_brandId: { outletId, brandId: brand.id },
+      },
+      update: {},
+      create: {
+        outletId,
+        brandId: brand.id,
+        name: kitchenName,
+        slug: brand.slug,
+        stationCode: brand.code.toUpperCase().replace(/[^A-Z0-9]+/g, "_"),
+        sortOrder: index,
+      },
+    });
+  }
 }
 
 export async function updateOutlet(

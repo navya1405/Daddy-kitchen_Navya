@@ -1,0 +1,731 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  AlertCircle,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+
+import type {
+  KitchenDto,
+  Market,
+  MenuItemDto,
+  MenuItemStatusFilter,
+} from "@repo/shared";
+import { marketDefaults } from "@repo/shared";
+
+import {
+  CategoriesManager,
+} from "@/components/admin/categories-manager";
+import {
+  MenuItemForm,
+  type MenuItemFormPayload,
+} from "@/components/admin/menu-item-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useAdminKitchenCategories } from "@/hooks/admin/catalog/use-categories";
+import { useAdminKitchens } from "@/hooks/admin/catalog/use-kitchens";
+import {
+  useAdminMenuItems,
+  useCreateAdminMenuItem,
+  useDeleteAdminMenuItem,
+  useUpdateAdminMenuItem,
+  useUpdateAdminMenuItemPrice,
+  useUpdateAdminMenuItemStatus,
+} from "@/hooks/admin/catalog/use-menu-items";
+import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+type MenuManagerProps = {
+  market: Market;
+};
+
+const STATUS_FILTERS: Array<{ label: string; value: MenuItemStatusFilter }> = [
+  { label: "All Items", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+  { label: "Pre-Order Only", value: "pre_order_only" },
+];
+
+type EditState =
+  | { mode: "create"; kitchenId: string }
+  | { mode: "edit"; item: MenuItemDto; kitchenId: string }
+  | null;
+
+export function MenuManager({ market }: MenuManagerProps) {
+  const [selectedKitchenId, setSelectedKitchenId] = useState<string | null>(
+    null,
+  );
+  const [statusFilter, setStatusFilter] =
+    useState<MenuItemStatusFilter>("all");
+  const [search, setSearch] = useState("");
+  const [editState, setEditState] = useState<EditState>(null);
+  const [priceEdit, setPriceEdit] = useState<MenuItemDto | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MenuItemDto | null>(null);
+
+  const currency = marketDefaults[market].currency;
+  const locale = marketDefaults[market].locale;
+
+  const kitchensQuery = useAdminKitchens(market);
+  const kitchens = kitchensQuery.data ?? [];
+
+  const activeKitchenId = selectedKitchenId ?? kitchens[0]?.id ?? null;
+  const activeKitchen = useMemo(
+    () => kitchens.find((k) => k.id === activeKitchenId) ?? null,
+    [kitchens, activeKitchenId],
+  );
+
+  const categoriesQuery = useAdminKitchenCategories(market, activeKitchenId);
+  const categories = categoriesQuery.data ?? [];
+
+  const menuItemsQuery = useAdminMenuItems(market, {
+    kitchenId: activeKitchenId ?? undefined,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    search: search.trim() ? search.trim() : undefined,
+  });
+  const menuItems = menuItemsQuery.data ?? [];
+
+  const createMenuItem = useCreateAdminMenuItem(market);
+  const updateMenuItem = useUpdateAdminMenuItem(market);
+  const updateMenuItemPrice = useUpdateAdminMenuItemPrice(market);
+  const updateMenuItemStatus = useUpdateAdminMenuItemStatus(market);
+  const deleteMenuItem = useDeleteAdminMenuItem(market);
+
+  async function handleSubmitForm(payload: MenuItemFormPayload) {
+    if (editState?.mode === "create") {
+      await createMenuItem.mutateAsync({
+        kitchenId: editState.kitchenId,
+        categoryId: payload.categoryId,
+        name: payload.name,
+        description: payload.description,
+        priceMinor: payload.priceMinor,
+        foodType: payload.foodType,
+        allergens: payload.allergens,
+        isActive: payload.isActive,
+      });
+    } else if (editState?.mode === "edit") {
+      await updateMenuItem.mutateAsync({
+        id: editState.item.id,
+        data: {
+          categoryId: payload.categoryId,
+          name: payload.name,
+          description: payload.description,
+          priceMinor: payload.priceMinor,
+          foodType: payload.foodType,
+          allergens: payload.allergens,
+          isActive: payload.isActive,
+        },
+      });
+    }
+    setEditState(null);
+  }
+
+  async function handleQuickPrice(newPriceMajor: string) {
+    if (!priceEdit) return;
+    const cleaned = newPriceMajor.trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return;
+    await updateMenuItemPrice.mutateAsync({
+      id: priceEdit.id,
+      data: { priceMinor: Math.round(Number.parseFloat(cleaned) * 100) },
+    });
+    setPriceEdit(null);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    await deleteMenuItem.mutateAsync(deleteTarget.id);
+    setDeleteTarget(null);
+  }
+
+  return (
+    <section className="space-y-6">
+      <header className="space-y-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          Admin Console
+        </p>
+        <h1 className="text-2xl font-semibold text-foreground">
+          Menu Management
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Manage categories and menu items per brand kitchen.
+        </p>
+      </header>
+
+      {kitchensQuery.isPending ? (
+        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> Loading kitchens…
+        </div>
+      ) : kitchens.length === 0 ? (
+        <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+          No kitchens are provisioned for this outlet yet.
+        </div>
+      ) : (
+        <>
+          <BrandTabs
+            kitchens={kitchens}
+            activeId={activeKitchenId}
+            onSelect={setSelectedKitchenId}
+          />
+
+          {activeKitchen && (
+            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+              <div className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="relative w-full sm:max-w-sm">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search menu items…"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <Button
+                    className="gap-1"
+                    onClick={() =>
+                      setEditState({
+                        mode: "create",
+                        kitchenId: activeKitchen.id,
+                      })
+                    }
+                    disabled={categories.length === 0}
+                  >
+                    <Plus className="size-4" /> Add Menu Item
+                  </Button>
+                </div>
+
+                <StatusFilterTabs
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                />
+
+                <div className="overflow-hidden rounded-md border border-border bg-card">
+                  <div className="border-b border-border bg-surface-warm px-4 py-3">
+                    <p className="text-sm font-semibold text-foreground">
+                      Menu Items — {activeKitchen.name}
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {menuItems.length} item
+                        {menuItems.length === 1 ? "" : "s"}
+                      </span>
+                    </p>
+                  </div>
+
+                  {menuItemsQuery.isPending ? (
+                    <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin" /> Loading menu…
+                    </div>
+                  ) : menuItemsQuery.isError ? (
+                    <div className="flex items-center gap-2 p-6 text-sm text-destructive">
+                      <AlertCircle className="size-4" /> Failed to load menu.
+                    </div>
+                  ) : menuItems.length === 0 ? (
+                    <div className="p-10 text-center text-sm text-muted-foreground">
+                      No items match the current filter. Try clearing search or
+                      filters, or add your first item.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="hidden overflow-x-auto md:block">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Item</TableHead>
+                              <TableHead>Category</TableHead>
+                              <TableHead>Price</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead className="hidden lg:table-cell">
+                                Allergens
+                              </TableHead>
+                              <TableHead className="text-right">
+                                Actions
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {menuItems.map((item) => (
+                              <MenuItemRow
+                                key={item.id}
+                                item={item}
+                                currency={currency}
+                                locale={locale}
+                                onEdit={() =>
+                                  setEditState({
+                                    mode: "edit",
+                                    item,
+                                    kitchenId: activeKitchen.id,
+                                  })
+                                }
+                                onPriceEdit={() => setPriceEdit(item)}
+                                onDelete={() => setDeleteTarget(item)}
+                                onToggleStatus={() =>
+                                  updateMenuItemStatus.mutate({
+                                    id: item.id,
+                                    data: { isActive: !item.isActive },
+                                  })
+                                }
+                                isMutating={
+                                  updateMenuItemStatus.isPending &&
+                                  updateMenuItemStatus.variables?.id === item.id
+                                }
+                              />
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+
+                      <ul className="divide-y divide-border md:hidden">
+                        {menuItems.map((item) => (
+                          <MenuItemCard
+                            key={item.id}
+                            item={item}
+                            currency={currency}
+                            locale={locale}
+                            onEdit={() =>
+                              setEditState({
+                                mode: "edit",
+                                item,
+                                kitchenId: activeKitchen.id,
+                              })
+                            }
+                            onPriceEdit={() => setPriceEdit(item)}
+                            onDelete={() => setDeleteTarget(item)}
+                            onToggleStatus={() =>
+                              updateMenuItemStatus.mutate({
+                                id: item.id,
+                                data: { isActive: !item.isActive },
+                              })
+                            }
+                            isMutating={
+                              updateMenuItemStatus.isPending &&
+                              updateMenuItemStatus.variables?.id === item.id
+                            }
+                          />
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <aside className="space-y-4">
+                <CategoriesManager market={market} kitchen={activeKitchen} />
+              </aside>
+            </div>
+          )}
+        </>
+      )}
+
+      <Dialog
+        open={editState !== null}
+        onOpenChange={(next) => {
+          if (!next) setEditState(null);
+        }}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {editState?.mode === "edit" ? "Edit Menu Item" : "Add Menu Item"}
+            </DialogTitle>
+            <DialogDescription>
+              {activeKitchen?.name}
+            </DialogDescription>
+          </DialogHeader>
+          {editState !== null && activeKitchen && (
+            <MenuItemForm
+              key={editState.mode === "edit" ? editState.item.id : "new"}
+              categories={categories}
+              initialItem={
+                editState.mode === "edit" ? editState.item : null
+              }
+              currencyCode={currency}
+              onSubmit={handleSubmitForm}
+              onCancel={() => setEditState(null)}
+              isSubmitting={
+                createMenuItem.isPending || updateMenuItem.isPending
+              }
+              submitLabel={
+                editState.mode === "edit" ? "Save Changes" : "Save & Publish Item"
+              }
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={priceEdit !== null}
+        onOpenChange={(next) => {
+          if (!next) setPriceEdit(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {priceEdit ? `Update Price — ${priceEdit.name}` : "Update Price"}
+            </DialogTitle>
+          </DialogHeader>
+          {priceEdit && (
+            <QuickPriceForm
+              key={priceEdit.id}
+              currency={currency}
+              initialPriceMajor={(priceEdit.priceMinor / 100).toFixed(2)}
+              isSubmitting={updateMenuItemPrice.isPending}
+              onCancel={() => setPriceEdit(null)}
+              onSubmit={handleQuickPrice}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(next) => {
+          if (!next) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete menu item</DialogTitle>
+            <DialogDescription>
+              {deleteTarget
+                ? `Remove "${deleteTarget.name}" from this kitchen? This cannot be undone.`
+                : null}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDelete}
+              disabled={deleteMenuItem.isPending}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
+function BrandTabs({
+  kitchens,
+  activeId,
+  onSelect,
+}: {
+  kitchens: KitchenDto[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="-mx-1 flex flex-wrap gap-2 px-1">
+      {kitchens.map((kitchen) => {
+        const isActive = kitchen.id === activeId;
+        return (
+          <button
+            key={kitchen.id}
+            type="button"
+            onClick={() => onSelect(kitchen.id)}
+            className={cn(
+              "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+              isActive
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:bg-surface-warm",
+            )}
+          >
+            {kitchen.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function StatusFilterTabs({
+  value,
+  onChange,
+}: {
+  value: MenuItemStatusFilter;
+  onChange: (next: MenuItemStatusFilter) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {STATUS_FILTERS.map((filter) => {
+        const isActive = filter.value === value;
+        return (
+          <button
+            key={filter.value}
+            type="button"
+            onClick={() => onChange(filter.value)}
+            className={cn(
+              "rounded-md border px-3 py-1 text-xs font-medium transition-colors",
+              isActive
+                ? "border-foreground bg-foreground text-background"
+                : "border-border bg-card text-muted-foreground hover:bg-surface-warm",
+            )}
+          >
+            {filter.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function MenuItemRow({
+  item,
+  currency,
+  locale,
+  onEdit,
+  onPriceEdit,
+  onDelete,
+  onToggleStatus,
+  isMutating,
+}: {
+  item: MenuItemDto;
+  currency: string;
+  locale: string;
+  onEdit: () => void;
+  onPriceEdit: () => void;
+  onDelete: () => void;
+  onToggleStatus: () => void;
+  isMutating: boolean;
+}) {
+  return (
+    <TableRow>
+      <TableCell className="font-medium">{item.name}</TableCell>
+      <TableCell className="text-muted-foreground">
+        {item.categoryName}
+      </TableCell>
+      <TableCell>{formatMoney(item.priceMinor, currency, locale)}</TableCell>
+      <TableCell>
+        <button
+          type="button"
+          onClick={onToggleStatus}
+          disabled={isMutating}
+          className="cursor-pointer"
+          aria-label={item.isActive ? "Deactivate item" : "Activate item"}
+        >
+          <Badge
+            variant="outline"
+            className={cn(
+              "border-transparent",
+              item.isActive
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-rose-100 text-rose-700",
+            )}
+          >
+            {item.isActive ? "Active" : "Inactive"}
+          </Badge>
+        </button>
+      </TableCell>
+      <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
+        {item.allergens.length > 0 ? item.allergens.join(", ") : "—"}
+      </TableCell>
+      <TableCell className="text-right">
+        <div className="inline-flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onEdit}
+            className="gap-1"
+          >
+            <Pencil className="size-3.5" /> Edit
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onPriceEdit}
+            className="border-amber-400 text-amber-700 hover:bg-amber-50"
+          >
+            Price
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onDelete}
+            className="border-destructive/50 text-destructive hover:bg-destructive/10"
+            aria-label={`Delete ${item.name}`}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function MenuItemCard({
+  item,
+  currency,
+  locale,
+  onEdit,
+  onPriceEdit,
+  onDelete,
+  onToggleStatus,
+  isMutating,
+}: {
+  item: MenuItemDto;
+  currency: string;
+  locale: string;
+  onEdit: () => void;
+  onPriceEdit: () => void;
+  onDelete: () => void;
+  onToggleStatus: () => void;
+  isMutating: boolean;
+}) {
+  return (
+    <li className="space-y-3 px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-foreground">
+            {item.name}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {item.categoryName}
+          </p>
+        </div>
+        <p className="shrink-0 text-sm font-semibold text-foreground">
+          {formatMoney(item.priceMinor, currency, locale)}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onToggleStatus}
+          disabled={isMutating}
+          className="cursor-pointer"
+          aria-label={item.isActive ? "Deactivate item" : "Activate item"}
+        >
+          <Badge
+            variant="outline"
+            className={cn(
+              "border-transparent",
+              item.isActive
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-rose-100 text-rose-700",
+            )}
+          >
+            {item.isActive ? "Active" : "Inactive"}
+          </Badge>
+        </button>
+        {item.allergens.length > 0 && (
+          <p className="min-w-0 truncate text-xs text-muted-foreground">
+            {item.allergens.join(", ")}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onEdit}
+          className="flex-1 gap-1"
+        >
+          <Pencil className="size-3.5" /> Edit
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onPriceEdit}
+          className="flex-1 border-amber-400 text-amber-700 hover:bg-amber-50"
+        >
+          Price
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onDelete}
+          className="border-destructive/50 text-destructive hover:bg-destructive/10"
+          aria-label={`Delete ${item.name}`}
+        >
+          <Trash2 className="size-3.5" />
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function QuickPriceForm({
+  currency,
+  initialPriceMajor,
+  isSubmitting,
+  onSubmit,
+  onCancel,
+}: {
+  currency: string;
+  initialPriceMajor: string;
+  isSubmitting: boolean;
+  onSubmit: (value: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState(initialPriceMajor);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) {
+      setError("Enter a valid price (e.g. 14.50).");
+      return;
+    }
+    setError(null);
+    await onSubmit(value);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor="quick-price">New Price ({currency})</Label>
+        <Input
+          id="quick-price"
+          inputMode="decimal"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          autoFocus
+        />
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <div className="flex justify-end gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          Update Price
+        </Button>
+      </div>
+    </form>
+  );
+}

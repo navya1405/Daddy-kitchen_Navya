@@ -8,6 +8,7 @@ import {
   getAdminDashboardController,
   getAdminPingController,
 } from "@/modules/admin/admin.controller.js";
+import { catalogRouter } from "@/modules/admin/catalog/catalog.routes.js";
 
 export const adminRouter: ExpressRouter = Router();
 
@@ -15,3 +16,5 @@ adminRouter.use(attachAuthorizationContext, requireAdminAccess);
 
 adminRouter.get("/ping", getAdminPingController);
 adminRouter.get("/dashboard", getAdminDashboardController);
+
+adminRouter.use(catalogRouter);

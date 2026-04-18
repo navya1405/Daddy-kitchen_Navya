@@ -66,6 +66,7 @@ model Kitchen {
   acceptsInstant      Boolean        @default(true) @map("accepts_instant")
   acceptsPreOrders    Boolean        @default(true) @map("accepts_pre_orders")
   operatingHours      Json?          @map("operating_hours")
+  status              KitchenStatus  @default(open)
   isAcceptingOrders   Boolean        @default(true) @map("is_accepting_orders")
   isActive            Boolean        @default(true) @map("is_active")
   createdAt           DateTime       @default(now()) @map("created_at")
