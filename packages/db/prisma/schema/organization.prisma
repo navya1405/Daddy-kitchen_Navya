@@ -47,6 +47,7 @@ model Outlet {
   customerFeedback        CustomerFeedback[]
   deliveryAssignments     DeliveryAssignment[]
   auditLogs               AuditLog[]
+  giftCardsIssued         GiftCard[]           @relation("GiftCardIssuedAtOutlet")
 
   @@index([market])
   @@index([status])
@@ -54,22 +55,23 @@ model Outlet {
 }
 
 model Kitchen {
-  id                  String      @id @default(uuid()) @db.Uuid
-  outletId            String      @map("outlet_id") @db.Uuid
-  brandId             String      @map("brand_id") @db.Uuid
+  id                  String         @id @default(uuid()) @db.Uuid
+  outletId            String         @map("outlet_id") @db.Uuid
+  brandId             String         @map("brand_id") @db.Uuid
   name                String
   slug                String
-  stationCode         String?     @map("station_code")
-  sortOrder           Int         @default(0) @map("sort_order")
-  prepLeadTimeMinutes Int?        @map("prep_lead_time_minutes")
-  acceptsInstant      Boolean     @default(true) @map("accepts_instant")
-  acceptsPreOrders    Boolean     @default(true) @map("accepts_pre_orders")
-  operatingHours      Json?       @map("operating_hours")
-  isActive            Boolean     @default(true) @map("is_active")
-  createdAt           DateTime    @default(now()) @map("created_at")
-  updatedAt           DateTime    @updatedAt @map("updated_at")
-  outlet              Outlet      @relation(fields: [outletId], references: [id], onDelete: Cascade)
-  brand               Brand       @relation(fields: [brandId], references: [id])
+  stationCode         String?        @map("station_code")
+  sortOrder           Int            @default(0) @map("sort_order")
+  prepLeadTimeMinutes Int?           @map("prep_lead_time_minutes")
+  acceptsInstant      Boolean        @default(true) @map("accepts_instant")
+  acceptsPreOrders    Boolean        @default(true) @map("accepts_pre_orders")
+  operatingHours      Json?          @map("operating_hours")
+  isAcceptingOrders   Boolean        @default(true) @map("is_accepting_orders")
+  isActive            Boolean        @default(true) @map("is_active")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  outlet              Outlet         @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  brand               Brand          @relation(fields: [brandId], references: [id])
   categories          Category[]
   menuItems           MenuItem[]
   preOrderSlots       PreOrderSlot[]

@@ -47,6 +47,14 @@ enum OrderStatus {
   refunded
 }
 
+enum OrderItemStatus {
+  pending
+  preparing
+  ready
+  dispatched
+  cancelled
+}
+
 enum PreOrderMode {
   advance
   pay_later

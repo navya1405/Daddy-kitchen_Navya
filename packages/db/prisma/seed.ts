@@ -456,6 +456,9 @@ async function main() {
             foodType: item.foodType,
             isActive: true,
             isAvailable: true,
+            isDeliveryAvailable: true,
+            isPickupAvailable: true,
+            isWalkInAvailable: true,
             sortOrder: itemIndex,
           },
           create: {
@@ -468,6 +471,9 @@ async function main() {
             priceMinor: item.priceMinor,
             currencyCode,
             foodType: item.foodType,
+            isDeliveryAvailable: true,
+            isPickupAvailable: true,
+            isWalkInAvailable: true,
             sortOrder: itemIndex,
           },
         });
