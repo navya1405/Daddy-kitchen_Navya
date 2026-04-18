@@ -70,6 +70,40 @@ describe("superadmin routes", () => {
     expect(superAdminServiceMocks.createOutlet).not.toHaveBeenCalled();
   });
 
+  it("rejects invalid outlet email payloads", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/superadmin/outlets")
+      .set("x-dk-market", "IN")
+      .send({
+        code: "BOM-01",
+        name: "Mumbai Outlet",
+        email: "not-an-email",
+        isActive: true,
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(superAdminServiceMocks.createOutlet).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid outlet latitude payloads", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/superadmin/outlets")
+      .set("x-dk-market", "IN")
+      .send({
+        code: "BOM-01",
+        name: "Mumbai Outlet",
+        latitude: "twelve",
+        isActive: true,
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(superAdminServiceMocks.createOutlet).not.toHaveBeenCalled();
+  });
+
   it("returns a consistent outlet contract for successful outlet creation", async () => {
     const createdOutlet = {
       id: "44444444-4444-4444-4444-444444444444",
@@ -78,6 +112,16 @@ describe("superadmin routes", () => {
       market: "IN",
       city: "Mumbai",
       address: "Bandra West",
+      postalCode: "400050",
+      phone: "+91 98765 43210",
+      email: "mumbai.outlet@example.com",
+      timezone: "Asia/Kolkata",
+      latitude: 19.0596,
+      longitude: 72.8295,
+      defaultDeliveryRadiusKm: 7.5,
+      operatingHours: {
+        monday: [{ open: "09:00", close: "22:00" }],
+      },
       isActive: true,
       createdAt: "2026-04-16T00:00:00.000Z",
       updatedAt: "2026-04-16T00:00:00.000Z",
@@ -94,6 +138,16 @@ describe("superadmin routes", () => {
         name: "Mumbai Outlet",
         city: "Mumbai",
         address: "Bandra West",
+        postalCode: "400050",
+        phone: "+91 98765 43210",
+        email: "mumbai.outlet@example.com",
+        timezone: "Asia/Kolkata",
+        latitude: 19.0596,
+        longitude: 72.8295,
+        defaultDeliveryRadiusKm: 7.5,
+        operatingHours: {
+          monday: [{ open: "09:00", close: "22:00" }],
+        },
         isActive: true,
       });
 
@@ -106,8 +160,78 @@ describe("superadmin routes", () => {
       name: "Mumbai Outlet",
       city: "Mumbai",
       address: "Bandra West",
+      postalCode: "400050",
+      phone: "+91 98765 43210",
+      email: "mumbai.outlet@example.com",
+      timezone: "Asia/Kolkata",
+      latitude: 19.0596,
+      longitude: 72.8295,
+      defaultDeliveryRadiusKm: 7.5,
+      operatingHours: {
+        monday: [{ open: "09:00", close: "22:00" }],
+      },
       isActive: true,
     });
+  });
+
+  it("returns the expanded outlet contract for outlet updates", async () => {
+    const updatedOutlet = {
+      id: "44444444-4444-4444-8444-444444444444",
+      code: "BOM-01",
+      name: "Mumbai Flagship Outlet",
+      market: "IN",
+      city: "Mumbai",
+      address: "Bandra West",
+      postalCode: "400050",
+      phone: "+91 99887 76655",
+      email: "flagship@example.com",
+      timezone: "Asia/Kolkata",
+      latitude: 19.0596,
+      longitude: 72.8295,
+      defaultDeliveryRadiusKm: 10,
+      operatingHours: {
+        sunday: [{ open: "10:00", close: "20:00" }],
+      },
+      isActive: false,
+      createdAt: "2026-04-16T00:00:00.000Z",
+      updatedAt: "2026-04-17T00:00:00.000Z",
+    };
+
+    superAdminServiceMocks.updateOutlet.mockResolvedValue(updatedOutlet);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .put("/api/v1/superadmin/outlets/44444444-4444-4444-8444-444444444444")
+      .set("x-dk-market", "IN")
+      .send({
+        name: "Mumbai Flagship Outlet",
+        phone: "+91 99887 76655",
+        email: "flagship@example.com",
+        defaultDeliveryRadiusKm: 10,
+        operatingHours: {
+          sunday: [{ open: "10:00", close: "20:00" }],
+        },
+        isActive: false,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      data: updatedOutlet,
+    });
+    expect(superAdminServiceMocks.updateOutlet).toHaveBeenCalledWith(
+      "IN",
+      "44444444-4444-4444-8444-444444444444",
+      {
+        name: "Mumbai Flagship Outlet",
+        phone: "+91 99887 76655",
+        email: "flagship@example.com",
+        defaultDeliveryRadiusKm: 10,
+        operatingHours: {
+          sunday: [{ open: "10:00", close: "20:00" }],
+        },
+        isActive: false,
+      },
+    );
   });
 
   it("returns the expected DTO list for superadmin users", async () => {

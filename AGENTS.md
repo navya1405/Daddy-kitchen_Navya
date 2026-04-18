@@ -34,6 +34,7 @@ packages/db      → Prisma client, schema, seed
 - camelCase in API payloads
 - Prisma is DB source of truth — do not expose raw Prisma models in API responses
 - Auth lives in `apps/web` (Better Auth) — authorization lives in `apps/api` + DB
+- Role-scoped themes via `[data-role="<role>"]` blocks in `globals.css` + a per-role `layout.tsx` wrapper. See `docs/frontend.md` §4.1
 
 ## Before Making Changes
 

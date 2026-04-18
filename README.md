@@ -9,7 +9,7 @@ Turborepo workspace for the Daddy's Kitchen platform.
 
 ## Apps
 
-- `apps/web` - Next.js customer, admin, and KDS frontend
+- `apps/web` - Next.js customer, admin, superadmin, and KDS frontend
 - `apps/api` - Express API
 
 ## Packages

@@ -205,7 +205,7 @@ const brandCatalogs = {
   },
 } as const;
 
-const seededPassword = process.env.SEED_PASSWORD ?? "Password123!";
+const seededPassword = process.env.SEED_PASSWORD ?? "something";
 
 const seededAuthUsers = {
   superAdmin: {

@@ -1,5 +1,4 @@
-import type { Market } from "@repo/db";
-import { prisma } from "@repo/db";
+import { Prisma, prisma, type Market } from "@repo/db";
 import type {
   AdminCreateOutletInput,
   AdminGrantOutletAccessInput,
@@ -21,6 +20,14 @@ function toOutletDto(outlet: {
   market: Market;
   city: string | null;
   address: string | null;
+  postalCode: string | null;
+  phone: string | null;
+  email: string | null;
+  timezone: string | null;
+  latitude: { toNumber(): number } | null;
+  longitude: { toNumber(): number } | null;
+  defaultDeliveryRadiusKm: { toNumber(): number } | null;
+  operatingHours: unknown | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +39,14 @@ function toOutletDto(outlet: {
     market: outlet.market,
     city: outlet.city,
     address: outlet.address,
+    postalCode: outlet.postalCode,
+    phone: outlet.phone,
+    email: outlet.email,
+    timezone: outlet.timezone,
+    latitude: outlet.latitude?.toNumber() ?? null,
+    longitude: outlet.longitude?.toNumber() ?? null,
+    defaultDeliveryRadiusKm: outlet.defaultDeliveryRadiusKm?.toNumber() ?? null,
+    operatingHours: outlet.operatingHours,
     isActive: outlet.isActive,
     createdAt: outlet.createdAt.toISOString(),
     updatedAt: outlet.updatedAt.toISOString(),
@@ -55,6 +70,35 @@ function toOutletMembershipDto(membership: {
     isActive: membership.isActive,
     createdAt: membership.createdAt.toISOString(),
     updatedAt: membership.updatedAt.toISOString(),
+  };
+}
+
+function toPrismaOperatingHours(
+  value: unknown | null | undefined,
+): Prisma.InputJsonValue | Prisma.NullTypes.DbNull | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === null) {
+    return Prisma.DbNull;
+  }
+
+  return value as Prisma.InputJsonValue;
+}
+
+function toOutletCreateData(input: AdminCreateOutletInput, market: Market) {
+  return {
+    ...input,
+    market,
+    operatingHours: toPrismaOperatingHours(input.operatingHours),
+  };
+}
+
+function toOutletUpdateData(input: AdminUpdateOutletInput) {
+  return {
+    ...input,
+    operatingHours: toPrismaOperatingHours(input.operatingHours),
   };
 }
 
@@ -111,10 +155,7 @@ export async function createOutlet(
   }
 
   const outlet = await prisma.outlet.create({
-    data: {
-      ...input,
-      market,
-    },
+    data: toOutletCreateData(input, market),
   });
 
   return toOutletDto(outlet);
@@ -139,7 +180,7 @@ export async function updateOutlet(
 
   const updated = await prisma.outlet.update({
     where: { id: outletId },
-    data: input,
+    data: toOutletUpdateData(input),
   });
 
   return toOutletDto(updated);

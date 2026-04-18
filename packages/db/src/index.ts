@@ -11,5 +11,6 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export { createPrismaClient } from "./client";
+export { Prisma } from "@prisma/client";
 export type { PrismaClient } from "./client";
 export type * from "@prisma/client";
