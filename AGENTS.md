@@ -36,6 +36,13 @@ packages/db      → Prisma client, schema, seed
 - Auth lives in `apps/web` (Better Auth) — authorization lives in `apps/api` + DB
 - Role-scoped themes via `[data-role="<role>"]` blocks in `globals.css` + a per-role `layout.tsx` wrapper. See `docs/frontend.md` §4.1
 
+## Repo-Local Skills
+
+- Canonical repo-local skills live in `.agents/skills/`
+- Claude Code mirrors live in `.claude/skills/` and are refreshed with `pnpm skills:sync`
+- Cursor adapters live in `.cursor/rules/` and should point back to `.agents/skills/`
+- Prefer updating the canonical `.agents/skills/<name>/SKILL.md` first when refining a team workflow
+
 ## Before Making Changes
 
 - Run `turbo typecheck` to verify — must pass with zero errors
