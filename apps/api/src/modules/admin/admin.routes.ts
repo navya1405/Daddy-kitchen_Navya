@@ -13,5 +13,5 @@ export const adminRouter: ExpressRouter = Router();
 
 adminRouter.use(attachAuthorizationContext, requireAdminAccess);
 
-adminRouter.get("/admin/ping", getAdminPingController);
-adminRouter.get("/admin/dashboard", getAdminDashboardController);
+adminRouter.get("/ping", getAdminPingController);
+adminRouter.get("/dashboard", getAdminDashboardController);

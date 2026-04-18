@@ -10,4 +10,4 @@ export const accountRouter: ExpressRouter = Router();
 
 accountRouter.use(attachAuthorizationContext, requireSignedInUser);
 
-accountRouter.get("/account/me", getCurrentAccountController);
+accountRouter.get("/me", getCurrentAccountController);

@@ -26,20 +26,20 @@ export const superAdminRouter: ExpressRouter = Router();
 
 superAdminRouter.use(attachAuthorizationContext, requireSuperAdminAccess);
 
-superAdminRouter.get("/superadmin/ping", getSuperAdminPingController);
+superAdminRouter.get("/ping", getSuperAdminPingController);
 
-superAdminRouter.get("/superadmin/dashboard", getSuperAdminDashboardController);
+superAdminRouter.get("/dashboard", getSuperAdminDashboardController);
 
-superAdminRouter.get("/superadmin/outlets", listOutletsController);
+superAdminRouter.get("/outlets", listOutletsController);
 
 superAdminRouter.post(
-  "/superadmin/outlets",
+  "/outlets",
   validate({ body: AdminCreateOutletSchema }),
   createOutletController,
 );
 
 superAdminRouter.put(
-  "/superadmin/outlets/:id",
+  "/outlets/:id",
   validate({
     params: outletIdParamsSchema,
     body: AdminUpdateOutletSchema,
@@ -48,13 +48,13 @@ superAdminRouter.put(
 );
 
 superAdminRouter.delete(
-  "/superadmin/outlets/:id",
+  "/outlets/:id",
   validate({ params: outletIdParamsSchema }),
   deleteOutletController,
 );
 
 superAdminRouter.post(
-  "/superadmin/outlets/:id/admin",
+  "/outlets/:id/admin",
   validate({
     params: outletIdParamsSchema,
     body: AdminGrantOutletAccessSchema,
@@ -62,4 +62,4 @@ superAdminRouter.post(
   grantOutletAdminAccessController,
 );
 
-superAdminRouter.get("/superadmin/users", listUsersController);
+superAdminRouter.get("/users", listUsersController);

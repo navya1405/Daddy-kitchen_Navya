@@ -111,6 +111,34 @@ new components to keep visual language consistent.
 If you need a hex that is not in the token set, **add a token** in
 `globals.css` rather than scattering magic numbers.
 
+### 4.1 Role-scoped theming
+
+Different audiences get different chrome, same shadcn primitives.
+
+| Role | `data-role` | Source of tokens |
+| --- | --- | --- |
+| Public storefront / user | *(none — uses `:root`)* | default block in `globals.css` |
+| Superadmin | `superadmin` | `[data-role="superadmin"]` block |
+| Admin | *(pending)* | add `[data-role="admin"]` block when needed |
+| KDS | *(pending)* | add `[data-role="kds"]` block when needed |
+
+**Mechanism** — a per-role `layout.tsx` wraps `children` in
+`<div data-role="…">`. The CSS block under that selector overrides token
+values (`--primary`, `--sidebar`, etc.). shadcn primitives already read
+`var(--*)`, so they re-skin automatically. No component changes needed.
+
+**To add a new role theme:**
+
+1. Add a new `[data-role="<name>"] { … }` block to `globals.css` — override
+   only the tokens that differ from `:root`.
+2. Create `app/(protected)/<role>/layout.tsx` that wraps `children` in
+   `<div data-role="<name>" className="min-h-screen bg-background text-foreground">`.
+3. Build the page with token classes (`bg-sidebar`, `bg-card`,
+   `text-primary`, `bg-surface-warm`, etc.). Never hardcode hex.
+
+Every token consumed must also be mapped under `@theme inline` (top of
+`globals.css`) — that's what makes `bg-<token>` a real Tailwind class.
+
 ---
 
 ## 5. Components
