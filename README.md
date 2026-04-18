@@ -7,7 +7,7 @@ Turborepo workspace for the Daddy's Kitchen platform.
 - Node.js 20+
 - `pnpm` 9
 
-## Apps
+## Workspace
 
 - `apps/web` - Next.js customer, admin, superadmin, and KDS frontend
 - `apps/api` - Express API
@@ -37,7 +37,23 @@ make dev uk
 
 Use the matching `env/.env.<stage>.<market>.example` file for the market you want to run, then switch `uk` to `in` in the commands above when needed.
 
-## Prisma And Databases
+## Common Commands
+
+```bash
+make help
+make dev uk
+make dev in
+make dev-api uk
+make dev-web uk
+make typecheck
+make lint
+make db-generate uk
+make db-migrate uk MIGRATION_NAME=<name>
+make db-migrate-deploy in
+make db-seed uk
+```
+
+## Prisma
 
 This repo uses Prisma from `packages/db`.
 
@@ -46,110 +62,23 @@ This repo uses Prisma from `packages/db`.
 - Prisma client package: `@repo/db`
 - Env files: `env/.env.<stage>.<market>`
 
-There are two market databases in normal operation:
+Use repo `make` targets instead of raw Prisma commands so the right market DB is targeted.
 
-- `uk`
-- `in`
+Dual-DB rule for schema changes:
 
-Each `make` command loads the correct `DATABASE_URL` from the selected env file. Use repo `make` targets instead of raw Prisma commands so the right market DB is targeted.
+1. Edit schema under `packages/db/prisma/schema/`
+2. `make db-generate uk`
+3. `make db-migrate uk MIGRATION_NAME=<name>`
+4. `make db-migrate-deploy in`
+5. Reseed if needed
 
-### Command Reference
-
-```bash
-make db-generate uk
-make db-migrate uk MIGRATION_NAME=menu_item_fulfillment_flags
-make db-migrate-deploy uk
-make db-push uk
-make db-seed uk
-make db-studio uk
-```
-
-Commands also accept optional stage:
-
-```bash
-make db-migrate uk staging
-make db-migrate-deploy in production
-```
-
-What they do:
-
-- `make db-generate <market> [stage]`
-  regenerates Prisma client
-- `make db-migrate <market> [stage] MIGRATION_NAME=<name>`
-  runs `prisma migrate dev --name <name>`; creates new migration files and applies them to that DB
-- `make db-migrate-deploy <market> [stage]`
-  runs `prisma migrate deploy`; applies existing migrations only
-- `make db-push <market> [stage]`
-  runs `prisma db push`; use sparingly for throwaway sync, not normal tracked migrations
-- `make db-seed <market> [stage]`
-  seeds that market DB
-- `make db-studio <market> [stage]`
-  opens Prisma Studio for that market DB
-
-### Correct Dual-DB Migration Flow
-
-For schema changes, do not create separate migrations per market.
-
-1. Edit Prisma schema under `packages/db/prisma/schema/`.
-2. Regenerate client.
-3. Create migration once on one canonical DB, usually `uk` in development.
-4. Apply that same migration to the other market DB with `migrate deploy`.
-5. Reseed if needed.
-
-Example:
-
-```bash
-make db-generate uk
-make db-migrate uk MIGRATION_NAME=menu_item_fulfillment_flags
-make db-migrate-deploy in
-make db-seed uk
-make db-seed in
-```
-
-### Important Rules
-
-- Do not hand-write migration SQL for normal schema changes that Prisma can generate.
-- Do not use `db-push` as a substitute for proper tracked migrations.
-- If TypeScript errors mention missing Prisma fields after a schema change, run `make db-generate <market>` before debugging further.
-- If only seed logic changed and schema did not, you usually need `make db-seed <market>`, not `make db-migrate`.
-- `make db-migrate` is intentionally non-interactive in this repo. Always pass `MIGRATION_NAME=<name>`.
-- Use `make help` to see supported market/stage combinations.
-
-## Useful Commands
-
-```bash
-make help
-make dev uk
-make dev in
-make dev-api uk
-make dev-web in
-make build uk production
-make db-generate uk
-make db-migrate uk
-make db-migrate-deploy uk
-make db-seed uk
-make db-studio uk
-make db-push uk
-make lint
-make typecheck
-make format
-```
-
-Create local env files from the tracked examples in `env/` before running market-specific commands.
+Do not use `db-push` as a substitute for tracked migrations.
 
 ## Docs
 
-- `docs/frontend.md` is the authoritative guide for the Next.js web app (`apps/web`) — setup, architecture, auth, data fetching, state, and component recipes
-- `docs/backend.md` explains how the Express API is structured, starts, and handles requests
-- `docs/architecture.md` captures the cross-cutting repo conventions
-- `docs/module-resolution.md` explains the workspace's source-export import strategy
-- `AGENTS.md` is the short-form contributor cheatsheet (AI and human)
-- `docs/README.md` explains which docs are active versus archived local references
-
-## Deployment Proof Utilities
-
-- `infra/docker/Dockerfile.api` and `infra/docker/Dockerfile.web` build market deployments from the same codebase.
-- `infra/compose/docker-compose.uk.yml` runs UK deployment wiring.
-- `infra/compose/docker-compose.in.yml` runs India deployment wiring.
-- `bash infra/scripts/deploy-market.sh uk` (or `in`) builds and runs a market deployment.
-- `bash infra/scripts/smoke-market.sh uk` (or `in`) validates web/api health and host-based market detection.
+- `docs/README.md` - canonical docs map
+- `AGENTS.md` - short contributor and AI cheat sheet
+- `CLAUDE.md` - short Claude pointer
+- `docs/module-resolution.md` - import and package rules
+- `docs/frontend.md` - `apps/web` invariants
+- `docs/backend.md` - `apps/api` invariants

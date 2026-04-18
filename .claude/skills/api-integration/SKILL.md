@@ -9,6 +9,7 @@ Use this skill for frontend-to-backend integration work.
 
 - Frontend integration guide: `docs/frontend.md`
 - Backend structure: `docs/backend.md`
+- Docs index: `docs/README.md`
 - Shared contracts: `packages/shared/src/index.ts` and `packages/shared/src/schemas/**`
 - API modules: `apps/api/src/modules/**`
 - Web server helpers: `apps/web/lib/public-api.ts`, `apps/web/lib/protected-api.ts`
@@ -23,6 +24,16 @@ Use this skill for frontend-to-backend integration work.
 - keep server concerns on the server and interactive fetching in React Query
 - preserve the repo's `{ data }` / `{ error }` response envelope expectations
 - keep integration code easy to find and consistent with existing patterns
+
+Pairing guidance:
+
+- use `api-module-writer` when integration also needs new or changed backend routes, controllers, services, or schemas
+- use `api-test-writer` when the backend or shared contract change also needs new API tests
+- use `market-aware-prisma-change` when the integration depends on Prisma schema changes
+- use `prisma-cli` when Prisma command semantics or migration workflow details are the blocker
+- use `frontend-component-writer` when integration also needs normal UI work
+- use `frontend-design` when the UI surface is visually novel
+- use `shadcn` when the change needs new or updated primitives
 
 ## Where to look first
 

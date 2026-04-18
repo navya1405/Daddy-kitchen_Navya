@@ -1,15 +1,32 @@
-# Docs Status
+# Docs
 
-Tracked docs in this directory are the current source of truth for repository cleanup and setup.
+Keep docs lean. One fact, one home.
 
-## Active Docs
+## Canonical Docs
 
-- `docs/architecture.md` - current architecture baseline, conventions, and build rules
-- `docs/backend.md` - current `apps/api` structure, request flow, and backend runtime behavior
-- `docs/module-resolution.md` - module resolution strategy and import rules for internal packages
+- `../README.md` - repo setup and common commands
+- `../AGENTS.md` - short contributor and AI cheat sheet
+- `../CLAUDE.md` - short Claude pointer
+- `module-resolution.md` - import and package rules
+- `frontend.md` - `apps/web` invariants and key paths
+- `backend.md` - `apps/api` invariants and key paths
 
-## Archived Local Docs
+## Rules
 
-- `docs/personal/` is intentionally ignored in git
-- files under `docs/personal/` are local historical references, not active implementation guidance
-- if an archived note conflicts with the tracked README or tracked docs, follow the tracked files
+- Prefer short invariant-focused docs over long tutorials
+- Do not repeat the same rule in multiple files unless the duplicate is just a pointer
+- Update the nearest canonical doc when behavior changes
+- `docs/not/` is reference material, not current source of truth
+
+## Repo-Local Skills
+
+- `api-module-writer` - standard `apps/api` route, controller, service, and schema work
+- `api-test-writer` - Vitest and Supertest coverage for `apps/api`
+- `frontend-component-writer` - standard `apps/web` implementation work
+- `frontend-design` - distinctive or design-sensitive UI work
+- `shadcn` - primitives and `apps/web/components/ui` work
+- `api-integration` - frontend-to-backend wiring across `apps/web`, `apps/api`, and `@repo/shared`
+- `market-aware-prisma-change` - Prisma schema and migration work in the repo's UK/IN setup
+- `prisma-cli` - Prisma CLI reference for this repo, mapped onto `make` targets
+
+Canonical skills live in `.agents/skills/`. Claude mirrors are generated into `.claude/skills/` with `pnpm skills:sync`.

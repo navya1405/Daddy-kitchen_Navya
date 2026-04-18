@@ -8,7 +8,7 @@ Use this skill for distinctive UI work in `apps/web`.
 ## Repo context
 
 - Frontend guide: `docs/frontend.md`
-- Architecture guide: `docs/architecture.md`
+- Docs index: `docs/README.md`
 - Design tokens: `apps/web/app/globals.css`
 - Design-system page: `apps/web/app/dev/design-system/page.tsx`
 - shadcn config: `apps/web/components.json`
@@ -33,7 +33,7 @@ There are also role-scoped themes in `globals.css` such as `data-role="superadmi
 
 ## Workflow
 
-1. Read `docs/frontend.md` first, especially sections 3, 4, 5, 6, 9, and 10.
+1. Read `docs/frontend.md` first.
 2. Inspect nearby route, feature, and shared components so the new UI lands at the narrowest correct scope.
 3. Start from the existing design language:
    - use tokens from `globals.css`
@@ -42,7 +42,8 @@ There are also role-scoped themes in `globals.css` such as `data-role="superadmi
 4. Only add new tokens when the current system cannot express the design cleanly. If you add one, wire it through `@theme inline` and the relevant role block in `globals.css`.
 5. Default to server components. Opt into client components only for state, effects, browser APIs, or event handlers.
 6. If a new shared building block emerges, place it in `components/shared/` and consider adding it to `app/dev/design-system/page.tsx`.
-7. Verify type safety when the edit is substantial.
+7. If the task also changes API integration or shared DTO contracts, pair this skill with `api-integration`.
+8. Verify type safety when the edit is substantial.
 
 ## Local implementation rules
 

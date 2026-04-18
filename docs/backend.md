@@ -1,0 +1,98 @@
+# Backend Guide
+
+Read this before changing `apps/api`.
+
+## Purpose
+
+This doc keeps only the backend rules that define the current API shape and request flow.
+
+## Key Files
+
+- `apps/api/src/app.ts` - global Express middleware composition
+- `apps/api/src/routes.ts` - top-level route mounts under the API base path
+- `apps/api/src/server.ts` - app startup entrypoint
+- `apps/api/src/bootstrap/start.ts` - dependency verification and HTTP server startup
+- `apps/api/src/bootstrap/shutdown.ts` - graceful shutdown
+- `apps/api/src/bootstrap/dependencies.ts` - dependency state and DB probes
+- `apps/api/src/middleware/request-logger.ts` - request id and structured request logs
+- `apps/api/src/middleware/request-context.ts` - market/runtime context on `req.context`
+- `apps/api/src/middleware/rate-limit.ts` - base-path rate limiter
+- `apps/api/src/middleware/validate.ts` - Zod request validation
+- `apps/api/src/middleware/error-handler.ts` - API error normalization
+
+## Recommended Skills
+
+- `api-module-writer` for standard route, controller, service, and schema work in `apps/api`
+- `api-test-writer` for Vitest and Supertest coverage in `apps/api`
+- `market-aware-prisma-change` for Prisma schema and migration changes in the repo's dual-market setup
+- `prisma-cli` for Prisma command semantics and the repo's `make`-based Prisma workflow
+- `api-integration` when backend route, DTO, or schema changes also need `apps/web` wiring
+- `frontend-component-writer` when the backend change includes normal admin or superadmin UI updates
+- `frontend-design` when the backend change includes a design-sensitive UI surface
+- `shadcn` when the related UI work needs primitive updates in `apps/web/components/ui`
+
+## Request Pipeline
+
+`apps/api/src/app.ts` wires middleware in this order:
+
+1. `requestLoggerMiddleware`
+2. `cors(...)`
+3. `helmet()`
+4. `express.urlencoded(...)`
+5. `express.json()`
+6. `requestContextMiddleware`
+7. `config.apiBasePath` -> `apiRateLimiter` -> `apiRouter`
+8. `notFoundHandler`
+9. `errorHandler`
+
+Webhook routes that need raw-body signature verification should mount before `express.json()`.
+
+## Routing
+
+- `src/app.ts` owns global middleware only.
+- `src/routes.ts` owns mount points.
+- Feature route files define paths relative to their mount point.
+- Health routes are mounted at the root of `API_BASE_PATH`, so `/livez`, `/readyz`, and `/health` stay flat.
+
+Current top-level mounts:
+
+- `/` -> health
+- `/account` -> account module
+- `/admin` -> admin module
+- `/superadmin` -> superadmin module
+- `/example` -> example module
+
+## Service Boundaries
+
+- Routes apply auth and validation.
+- Controllers are thin HTTP adapters.
+- Prisma access stays in services, not controllers.
+- Use `req.context` for market-aware behavior.
+- Use `req.requestLogger` for request-scoped logging.
+- Read validated inputs through helpers in `apps/api/src/lib/request.ts`.
+- Prefer repo-local skills over generic Express playbooks when working on repeated backend workflows.
+
+## Auth And Responses
+
+- Main auth lives in `apps/web`; `apps/api` reads the session and enforces authorization.
+- Use `attachAuthorizationContext` plus the `require*Access` middleware helpers for protected routes.
+- Success responses use the shared `{ data }` envelope via `sendSuccess()`.
+- Errors use the shared `{ error }` envelope through `AppError` subclasses and the global error handler.
+
+## Health And Operations
+
+- Startup verifies required dependencies before listening.
+- Shutdown marks the server as stopping, closes HTTP traffic, and disconnects Prisma.
+- `/livez` is liveness.
+- `/readyz` returns `503` when required dependencies are not ready or the server is stopping.
+- `/health` is operator-facing status output.
+- Rate limiting is global under `API_BASE_PATH`: 15 minutes / 300 requests, with `/livez`, `/readyz`, and `/health` skipped.
+
+## Verification
+
+Prefer these checks after meaningful backend changes:
+
+```bash
+pnpm --filter @repo/api test
+pnpm --filter @repo/api typecheck
+```

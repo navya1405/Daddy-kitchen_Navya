@@ -1,0 +1,63 @@
+---
+name: api-module-writer
+description: Write or refactor feature modules in `apps/api` for this repo's Express backend. Use this skill whenever the task involves adding or changing route files, controllers, services, request schemas, authz guards, module mount points, or shared API response behavior in `apps/api`, especially for new endpoints or module-level refactors.
+---
+
+Use this skill for normal backend feature work in `apps/api`.
+
+## Repo context
+
+- Backend guide: `docs/backend.md`
+- Docs index: `docs/README.md`
+- Global app composition: `apps/api/src/app.ts`
+- API mount points: `apps/api/src/routes.ts`
+- Validation middleware: `apps/api/src/middleware/validate.ts`
+- Request helpers: `apps/api/src/lib/request.ts`
+- Response helper: `apps/api/src/lib/response.ts`
+- Error normalization: `apps/api/src/middleware/error-handler.ts`
+- Shared DTOs and envelopes: `packages/shared/src/index.ts`
+
+## What this skill should optimize for
+
+- small, module-scoped changes that match the current API shape
+- thin controllers and service-owned business logic
+- consistent authz, validation, and response envelopes
+- market-aware behavior through `req.context`
+- minimal drift from existing route and test patterns
+
+## Workflow
+
+1. Read `docs/backend.md` and a nearby module before changing structure.
+2. Keep feature code under `apps/api/src/modules/<feature>/`.
+3. Put top-level URL prefixes in `apps/api/src/routes.ts`, not in module route paths.
+4. Apply authz at the router level when the whole module shares the same guard.
+5. Define request contracts in `*.schemas.ts` and use `validate(...)` in the route file.
+6. Keep controllers thin:
+   - read market with `readRequestMarket(req)`
+   - read auth with `requireAuthorization(req)` when needed
+   - read parsed inputs with `requireValidatedBody`, `requireValidatedParams`, or `requireValidatedQuery`
+   - return through `sendSuccess(...)`
+7. Keep Prisma access in services, not controllers.
+8. Return DTOs or response-shaped objects, not raw Prisma models.
+9. Throw `AppError` subclasses for expected failures instead of building ad hoc error responses.
+10. If the endpoint changes shared contracts or web wiring, pair this skill with `api-integration`.
+11. If the module also needs tests, pair this skill with `api-test-writer`.
+12. If the work also changes Prisma schema or migrations, pair this skill with `market-aware-prisma-change` and `prisma-cli`.
+
+## Local implementation rules
+
+- API payloads use camelCase.
+- Success responses use the shared `{ data }` envelope.
+- Errors go through the global error pipeline and shared `{ error }` envelope.
+- Health routes stay flat under `API_BASE_PATH`.
+- Use `req.requestLogger` for request-scoped logging when extra logs are needed.
+- Prefer extensionless relative imports and workspace package imports by name.
+
+## Verification
+
+Prefer these checks after meaningful backend work:
+
+```bash
+pnpm --filter @repo/api test
+pnpm --filter @repo/api typecheck
+```

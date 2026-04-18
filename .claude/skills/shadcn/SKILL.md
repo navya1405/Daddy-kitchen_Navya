@@ -12,6 +12,7 @@ Use this skill for shadcn work in `apps/web`.
 - Primitive location: `apps/web/components/ui/`
 - Design tokens: `apps/web/app/globals.css`
 - Frontend guide: `docs/frontend.md`
+- Docs index: `docs/README.md`
 - Live reference page: `apps/web/app/dev/design-system/page.tsx`
 
 This repo already uses:
@@ -32,7 +33,7 @@ This repo already uses:
 
 ## Workflow
 
-1. Read `docs/frontend.md` sections 4, 5, and 10 before changing primitives if the task is not trivial.
+1. Read `docs/frontend.md` first if the task is not trivial.
 2. Inspect `apps/web/components.json` and an existing primitive in `apps/web/components/ui/` to match local conventions.
 3. If shadcn already provides the primitive, add or update it instead of creating a bespoke base component.
 4. After generation, make only the smallest repo-specific edits needed:
@@ -49,6 +50,7 @@ This repo already uses:
 - Do not add raw `.js` extensions to imports.
 - Do not scatter custom colors inside primitives; add or reuse tokens in `globals.css`.
 - Do not rewrite a primitive from scratch just to make a small style change.
+- If the task is mostly about standard UI implementation, pair with `frontend-component-writer`.
 - If a task is mostly about creating a distinctive page or feature surface, use the `frontend-design` skill alongside this one.
 
 ## Component placement

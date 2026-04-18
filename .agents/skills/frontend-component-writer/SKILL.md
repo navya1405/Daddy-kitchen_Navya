@@ -8,7 +8,7 @@ Use this skill for everyday frontend implementation in `apps/web`.
 ## Repo context
 
 - Frontend guide: `docs/frontend.md`
-- Architecture guide: `docs/architecture.md`
+- Docs index: `docs/README.md`
 - Design tokens: `apps/web/app/globals.css`
 - shadcn config: `apps/web/components.json`
 - Primitives: `apps/web/components/ui/`
@@ -38,7 +38,8 @@ This skill is for building production UI that is responsive, consistent, and eas
 4. Compose from existing primitives first: `Button`, `Card`, `Input`, `Dialog`, `Sheet`, `Tabs`, and other `components/ui/*` building blocks.
 5. If a primitive is missing, use the `shadcn` skill rather than hand-rolling the base control.
 6. If the UI surface is visually novel or highly brand-sensitive, pair this skill with `frontend-design`.
-7. Keep page files thin and move larger UI blocks into feature components as they grow.
+7. If the task also changes API routes, DTOs, or frontend-to-backend wiring, pair this skill with `api-integration`.
+8. Keep page files thin and move larger UI blocks into feature components as they grow.
 
 ## Local implementation rules
 
