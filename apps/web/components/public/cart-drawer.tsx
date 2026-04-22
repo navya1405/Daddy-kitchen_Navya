@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import {
   ChevronDown,
   ChevronUp,
@@ -13,7 +14,11 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/components/public/cart-provider";
+import {
+  useCartItemCount,
+  useCartStore,
+  useCartSubtotalMinor,
+} from "@/stores/cart";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +27,7 @@ type CartBottomSheetProps = {
 };
 
 export function CartBottomSheet({ locale }: CartBottomSheetProps) {
+<<<<<<< HEAD
   const {
     items,
     outletCode,
@@ -35,8 +41,22 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
     removeItem,
     dismissBottomDock,
   } = useCart();
+=======
+  const pathname = usePathname();
+  const items = useCartStore((s) => s.items);
+  const outletCode = useCartStore((s) => s.outletCode);
+  const outletName = useCartStore((s) => s.outletName);
+  const lastAddedItem = useCartStore((s) => s.lastAddedItem);
+  const expanded = useCartStore((s) => s.sheetOpen);
+  const setExpanded = useCartStore((s) => s.setSheetOpen);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const itemCount = useCartItemCount();
+  const subtotalMinor = useCartSubtotalMinor();
+>>>>>>> 379dcf464970e3e4aeca071707d099236cf329b4
   const currency = items[0]?.currency ?? "GBP";
   const otherItemCount = itemCount - (lastAddedItem?.quantity ?? 0);
+  const isOutletPage = /^\/outlets\/[^/]+$/.test(pathname);
 
   useEffect(() => {
     if (expanded) {
@@ -53,6 +73,10 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
     return null;
   }
 
+  if (isOutletPage && !expanded) {
+    return null;
+  }
+
   return (
     <>
       {expanded && (
@@ -62,8 +86,60 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
         />
       )}
 
+<<<<<<< HEAD
       {/* Floated above tab bar by parent layout; full width inside max-w-6xl shell */}
       <div className="w-full">
+=======
+      {/* Bottom Sheet */}
+      <div
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl bg-white shadow-[0_-8px_30px_rgb(0_0_0_/_0.12)] transition-[max-height] duration-300 ease-out",
+          expanded ? "max-h-[85vh]" : "max-h-[5.5rem]",
+        )}
+      >
+        {!isOutletPage ? (
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            className="flex w-full items-center gap-3 px-4 py-3 sm:px-6"
+          >
+            <div className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border" />
+
+            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#fff6e9]">
+              <UtensilsCrossed className="size-5 text-[#ff6600]" />
+            </div>
+
+            <div className="min-w-0 flex-1 text-left">
+              <p className="truncate text-sm font-semibold leading-tight">
+                {lastAddedItem?.name}
+                {lastAddedItem && lastAddedItem.quantity > 1 && (
+                  <span className="ml-1 text-muted-foreground">
+                    ×{lastAddedItem.quantity}
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {otherItemCount > 0
+                  ? `+${otherItemCount} more item${otherItemCount === 1 ? "" : "s"}`
+                  : lastAddedItem?.kitchenName}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-base font-bold text-foreground">
+                {formatMoney(subtotalMinor, currency, locale)}
+              </span>
+              {expanded ? (
+                <ChevronDown className="size-4 text-muted-foreground" />
+              ) : (
+                <ChevronUp className="size-4 text-muted-foreground" />
+              )}
+            </div>
+          </button>
+        ) : null}
+
+        {/* ── Expanded content ── */}
+>>>>>>> 379dcf464970e3e4aeca071707d099236cf329b4
         <div
           className={cn(
             "flex w-full flex-col rounded-2xl border border-white/25 bg-[#FF7D29] transition-[max-height] duration-300 ease-out",

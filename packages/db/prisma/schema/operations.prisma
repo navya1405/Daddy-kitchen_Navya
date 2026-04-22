@@ -48,20 +48,20 @@ model Notification {
 }
 
 model CustomerFeedback {
-  id         String          @id @default(uuid()) @db.Uuid
-  orderId    String          @map("order_id") @db.Uuid
-  userId     String?         @map("user_id") @db.Uuid
-  outletId   String          @map("outlet_id") @db.Uuid
-  brandId    String          @map("brand_id") @db.Uuid
+  id         String                 @id @default(uuid()) @db.Uuid
+  orderId    String                 @map("order_id") @db.Uuid
+  userId     String?                @map("user_id") @db.Uuid
+  outletId   String                 @map("outlet_id") @db.Uuid
+  brandId    String                 @map("brand_id") @db.Uuid
   rating     Int
-  reviewText String?         @map("review_text")
-  status     FeedbackStatus  @default(pending)
-  createdAt  DateTime        @default(now()) @map("created_at")
-  updatedAt  DateTime        @updatedAt @map("updated_at")
-  order      Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  outlet     Outlet          @relation(fields: [outletId], references: [id])
-  brand      Brand           @relation(fields: [brandId], references: [id])
+  reviewText String?                @map("review_text")
+  status     FeedbackStatus         @default(pending)
+  createdAt  DateTime               @default(now()) @map("created_at")
+  updatedAt  DateTime               @updatedAt @map("updated_at")
+  order      Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user       User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  outlet     Outlet                 @relation(fields: [outletId], references: [id])
+  brand      Brand                  @relation(fields: [brandId], references: [id])
   items      CustomerFeedbackItem[]
   replies    FeedbackReply[]
 
@@ -73,17 +73,17 @@ model CustomerFeedback {
 }
 
 model CustomerFeedbackItem {
-  id             String           @id @default(uuid()) @db.Uuid
-  feedbackId     String           @map("feedback_id") @db.Uuid
-  orderItemId    String?          @map("order_item_id") @db.Uuid
-  menuItemId     String?          @map("menu_item_id") @db.Uuid
-  rating         Int
-  reviewText     String?          @map("review_text")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
-  feedback       CustomerFeedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
-  orderItem      OrderItem?       @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
-  menuItem       MenuItem?        @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  id          String           @id @default(uuid()) @db.Uuid
+  feedbackId  String           @map("feedback_id") @db.Uuid
+  orderItemId String?          @map("order_item_id") @db.Uuid
+  menuItemId  String?          @map("menu_item_id") @db.Uuid
+  rating      Int
+  reviewText  String?          @map("review_text")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  feedback    CustomerFeedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem?       @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  menuItem    MenuItem?        @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
 
   @@index([feedbackId, createdAt])
   @@index([orderItemId])

@@ -1,0 +1,66 @@
+# Agents Guide
+
+Short contributor and AI cheat sheet for this repo.
+
+## Read Order
+
+- `README.md` for setup and commands
+- `docs/README.md` for canonical docs
+- `docs/module-resolution.md` for import rules
+- `docs/frontend.md` before changing `apps/web`
+- `docs/backend.md` before changing `apps/api`
+
+## Workspace
+
+```text
+apps/web          Next.js app
+apps/api          Express API
+packages/shared   shared DTOs, types, Zod schemas
+packages/config   env parsing and runtime config
+packages/db       Prisma schema, client, migrations, seed
+```
+
+## Hard Rules
+
+- Run `pnpm exec turbo typecheck` or relevant package typecheck before done
+- Internal packages export raw `.ts` source with `moduleResolution: "Bundler"`
+- Use extensionless relative imports; never add `.js` in source-exported packages
+- Import workspace packages by name, never by relative path across package boundaries
+- Do not create `dist/` output for `@repo/shared`, `@repo/config`, or `@repo/db`
+- API payloads use camelCase and the `{ data }` / `{ error }` envelope from `@repo/shared`
+- Money stays in minor units (`priceMinor`); use `formatMoney()` in web UI
+- Auth lives in `apps/web`; authorization lives in `apps/api` plus DB
+- Do not expose raw Prisma models from API responses
+- Web design tokens and role themes live in `apps/web/app/globals.css`
+
+## Prisma Workflow
+
+- Prisma schema lives under `packages/db/prisma/schema/`
+- Always use repo `make` targets, not ad hoc Prisma commands
+- Generate client: `make db-generate <market> [stage]`
+- Create migration once on canonical DB: `make db-migrate uk [stage] MIGRATION_NAME=<name>`
+- Apply existing migration to second DB: `make db-migrate-deploy in [stage]`
+- Seed when needed: `make db-seed <market> [stage]`
+- If Prisma types changed, regenerate client before debugging TS errors
+
+## API Notes
+
+- `apps/api/src/app.ts` owns global middleware only
+- `apps/api/src/routes.ts` owns module mount points
+- `apps/api/src/server.ts` and `apps/api/src/bootstrap/*` own startup and shutdown
+- Keep Prisma access in services, not controllers
+- Use `req.context` for market-aware behavior and `req.requestLogger` for request-scoped logs
+
+## Repo-Local Skills
+
+- Canonical repo-local skills live in `.agents/skills/`
+- Claude mirrors live in `.claude/skills/` and can be refreshed with `pnpm skills:sync`
+- Cursor adapters live in `.cursor/rules/` and should point back to `.agents/skills/`
+- `api-module-writer` for normal `apps/api` endpoint and module work
+- `api-test-writer` for Vitest and Supertest coverage in `apps/api`
+- `frontend-component-writer` for normal `apps/web` implementation
+- `frontend-design` for design-sensitive UI work
+- `shadcn` for `components/ui` and primitive work
+- `api-integration` for `apps/web` <-> `apps/api` wiring and shared contracts
+- `market-aware-prisma-change` for Prisma schema and migration changes in the dual-market setup
+- `prisma-cli` for repo-local Prisma CLI workflow mapped from Prisma's official skill

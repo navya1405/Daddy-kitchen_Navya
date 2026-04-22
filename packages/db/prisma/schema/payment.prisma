@@ -50,6 +50,7 @@ model GiftCard {
   id                  String           @id @default(uuid()) @db.Uuid
   code                String           @unique
   purchaserUserId     String?          @map("purchaser_user_id") @db.Uuid
+  issuedAtOutletId    String?          @map("issued_at_outlet_id") @db.Uuid
   recipientName       String?          @map("recipient_name")
   recipientEmail      String?          @map("recipient_email")
   initialBalanceMinor Int              @map("initial_balance_minor")
@@ -63,9 +64,11 @@ model GiftCard {
   createdAt           DateTime         @default(now()) @map("created_at")
   updatedAt           DateTime         @updatedAt @map("updated_at")
   purchaserUser       User?            @relation("GiftCardPurchaser", fields: [purchaserUserId], references: [id], onDelete: SetNull)
+  issuedAtOutlet      Outlet?          @relation("GiftCardIssuedAtOutlet", fields: [issuedAtOutletId], references: [id], onDelete: SetNull)
   ledgerEntries       GiftCardLedger[]
 
   @@index([purchaserUserId])
+  @@index([issuedAtOutletId])
   @@index([market, status])
   @@map("gift_cards")
 }

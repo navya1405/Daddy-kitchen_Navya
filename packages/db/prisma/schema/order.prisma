@@ -73,28 +73,32 @@ model Order {
 }
 
 model OrderItem {
-  id             String    @id @default(uuid()) @db.Uuid
-  orderId        String    @map("order_id") @db.Uuid
-  menuItemId     String?   @map("menu_item_id") @db.Uuid
-  categoryId     String?   @map("category_id") @db.Uuid
-  brandId        String    @map("brand_id") @db.Uuid
-  kitchenId      String?   @map("kitchen_id") @db.Uuid
+  id             String                 @id @default(uuid()) @db.Uuid
+  orderId        String                 @map("order_id") @db.Uuid
+  menuItemId     String?                @map("menu_item_id") @db.Uuid
+  categoryId     String?                @map("category_id") @db.Uuid
+  brandId        String                 @map("brand_id") @db.Uuid
+  kitchenId      String?                @map("kitchen_id") @db.Uuid
   sku            String?
-  brandName      String    @map("brand_name")
-  categoryName   String?   @map("category_name")
-  itemName       String    @map("item_name")
+  brandName      String                 @map("brand_name")
+  categoryName   String?                @map("category_name")
+  itemName       String                 @map("item_name")
   description    String?
   quantity       Int
-  unitPriceMinor Int       @map("unit_price_minor")
-  lineTotalMinor Int       @map("line_total_minor")
+  unitPriceMinor Int                    @map("unit_price_minor")
+  lineTotalMinor Int                    @map("line_total_minor")
   note           String?
-  sortOrder      Int       @default(0) @map("sort_order")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  menuItem       MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
-  category       Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  brand          Brand     @relation(fields: [brandId], references: [id])
-  kitchen        Kitchen?  @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  sortOrder      Int                    @default(0) @map("sort_order")
+  status         OrderItemStatus        @default(pending)
+  preparedAt     DateTime?              @map("prepared_at")
+  readyAt        DateTime?              @map("ready_at")
+  dispatchedAt   DateTime?              @map("dispatched_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  order          Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem       MenuItem?              @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  category       Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand          Brand                  @relation(fields: [brandId], references: [id])
+  kitchen        Kitchen?               @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
   feedbackItems  CustomerFeedbackItem[]
 
   @@index([orderId])
@@ -120,19 +124,19 @@ model OrderStatusLog {
 }
 
 model PreOrder {
-  id                String       @id @default(uuid()) @db.Uuid
-  orderId           String       @unique @map("order_id") @db.Uuid
-  slotId            String?      @map("slot_id") @db.Uuid
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @unique @map("order_id") @db.Uuid
+  slotId            String?       @map("slot_id") @db.Uuid
   mode              PreOrderMode
-  fulfillmentDate   DateTime     @map("fulfillment_date") @db.Date
-  advanceDueMinor   Int          @default(0) @map("advance_due_minor")
-  amendmentCutoffAt DateTime?    @map("amendment_cutoff_at")
-  reconfirmedAt     DateTime?    @map("reconfirmed_at")
-  cancelledAt       DateTime?    @map("cancelled_at")
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
-  order             Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  slot              PreOrderSlot?  @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  fulfillmentDate   DateTime      @map("fulfillment_date") @db.Date
+  advanceDueMinor   Int           @default(0) @map("advance_due_minor")
+  amendmentCutoffAt DateTime?     @map("amendment_cutoff_at")
+  reconfirmedAt     DateTime?     @map("reconfirmed_at")
+  cancelledAt       DateTime?     @map("cancelled_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  slot              PreOrderSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
 
   @@index([fulfillmentDate])
   @@index([slotId])
@@ -140,22 +144,22 @@ model PreOrder {
 }
 
 model PreOrderSlot {
-  id                      String               @id @default(uuid()) @db.Uuid
-  outletId                String               @map("outlet_id") @db.Uuid
-  kitchenId               String?              @map("kitchen_id") @db.Uuid
+  id                      String             @id @default(uuid()) @db.Uuid
+  outletId                String             @map("outlet_id") @db.Uuid
+  kitchenId               String?            @map("kitchen_id") @db.Uuid
   code                    String
   name                    String
-  fulfillmentDate         DateTime             @map("fulfillment_date") @db.Date
-  orderCutoffAt           DateTime?            @map("order_cutoff_at")
-  amendmentCutoffAt       DateTime?            @map("amendment_cutoff_at")
-  cancellationWindowHours Int?                 @map("cancellation_window_hours")
-  advanceCapacity         Int?                 @map("advance_capacity")
-  payLaterCapacity        Int?                 @map("pay_later_capacity")
-  isActive                Boolean              @default(true) @map("is_active")
-  createdAt               DateTime             @default(now()) @map("created_at")
-  updatedAt               DateTime             @updatedAt @map("updated_at")
-  outlet                  Outlet               @relation(fields: [outletId], references: [id], onDelete: Cascade)
-  kitchen                 Kitchen?             @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  fulfillmentDate         DateTime           @map("fulfillment_date") @db.Date
+  orderCutoffAt           DateTime?          @map("order_cutoff_at")
+  amendmentCutoffAt       DateTime?          @map("amendment_cutoff_at")
+  cancellationWindowHours Int?               @map("cancellation_window_hours")
+  advanceCapacity         Int?               @map("advance_capacity")
+  payLaterCapacity        Int?               @map("pay_later_capacity")
+  isActive                Boolean            @default(true) @map("is_active")
+  createdAt               DateTime           @default(now()) @map("created_at")
+  updatedAt               DateTime           @updatedAt @map("updated_at")
+  outlet                  Outlet             @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  kitchen                 Kitchen?           @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
   items                   PreOrderSlotItem[]
   preOrders               PreOrder[]
 

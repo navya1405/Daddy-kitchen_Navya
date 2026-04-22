@@ -12,6 +12,11 @@ const membershipRoleSchema = z.enum([
   "reports_viewer",
 ]);
 
+const optionalNullableTrimmedString = (max: number) =>
+  z.string().trim().max(max).nullable().optional();
+
+const optionalNullableNumber = z.number().finite().nullable().optional();
+
 export const AdminCreateOutletSchema = z.object({
   code: z
     .string()
@@ -22,8 +27,16 @@ export const AdminCreateOutletSchema = z.object({
       message: "Code must use uppercase letters, numbers, and hyphens only.",
     }),
   name: z.string().trim().min(2).max(80),
-  city: z.string().trim().max(80).nullable().optional(),
-  address: z.string().trim().max(255).nullable().optional(),
+  city: optionalNullableTrimmedString(80),
+  address: optionalNullableTrimmedString(255),
+  postalCode: optionalNullableTrimmedString(32),
+  phone: optionalNullableTrimmedString(32),
+  email: z.string().trim().email().nullable().optional(),
+  timezone: optionalNullableTrimmedString(80),
+  latitude: optionalNullableNumber,
+  longitude: optionalNullableNumber,
+  defaultDeliveryRadiusKm: z.number().finite().min(0).nullable().optional(),
+  operatingHours: z.unknown().nullable().optional(),
   isActive: z.boolean(),
 });
 
@@ -56,6 +69,14 @@ export const OutletDtoSchema = z.object({
   market: marketSchema,
   city: z.string().nullable(),
   address: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().email().nullable(),
+  timezone: z.string().nullable(),
+  latitude: z.number().finite().nullable(),
+  longitude: z.number().finite().nullable(),
+  defaultDeliveryRadiusKm: z.number().finite().nullable(),
+  operatingHours: z.unknown().nullable(),
   isActive: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),

@@ -8,6 +8,7 @@
     "dev:api": "turbo run dev --filter=@repo/api",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,md,css,prisma}\"",
+    "skills:sync": "bash ./scripts/sync-agent-skills.sh",
     "typecheck": "turbo run typecheck",
     "check-types": "turbo run typecheck",
     "db:generate": "turbo run db:generate --filter=@repo/db",

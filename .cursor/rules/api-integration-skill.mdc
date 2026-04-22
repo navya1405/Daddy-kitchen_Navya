@@ -1,0 +1,6 @@
+---
+description: Use when wiring apps/web to apps/api using shared schemas and existing frontend integration layers.
+alwaysApply: false
+---
+
+If the task involves integrating backend routes into the frontend, finding shared DTOs/schemas, or choosing between server helpers and React Query, read and follow `.agents/skills/api-integration/SKILL.md`.

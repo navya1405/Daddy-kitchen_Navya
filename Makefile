@@ -24,6 +24,7 @@ endif
 ENV_FILE := env/.env.$(STAGE).$(MARKET)
 BUILD_STAGE := $(if $(STAGE_INPUT),$(STAGE),production)
 BUILD_ENV_FILE := env/.env.$(BUILD_STAGE).$(MARKET)
+MIGRATION_NAME ?=
 
 .PHONY: help dev dev-web dev-api build lint typecheck format db-generate db-migrate db-migrate-deploy db-push db-seed db-studio uk in india development staging production prod
 
@@ -32,22 +33,39 @@ help:
 	@printf "Usage:\n"
 	@printf "  make <command> [market] [stage]\n\n"
 	@printf "Markets:\n"
-	@printf "  uk | in | india\n\n"
+	@printf "  uk\n"
+	@printf "  in\n"
+	@printf "  india (alias for in)\n\n"
 	@printf "Stages:\n"
-	@printf "  development | staging | production\n"
-	@printf "  aliases: dev -> development, prod -> production\n\n"
+	@printf "  development\n"
+	@printf "  staging\n"
+	@printf "  production\n"
+	@printf "  dev (alias for development)\n"
+	@printf "  prod (alias for production)\n\n"
+	@printf "Supported pattern:\n"
+	@printf "  Every app/database command below accepts any market and stage combination.\n"
+	@printf "  Example: make <command> uk staging\n"
+	@printf "  Example: make <command> in production\n"
+	@printf "  Example: make <command> india dev\n\n"
 	@printf "App commands:\n"
 	@printf "  make dev uk\n"
+	@printf "  make dev in\n"
 	@printf "  make dev-web uk\n"
 	@printf "  make dev-api in\n"
 	@printf "  make build uk production\n\n"
 	@printf "Database commands:\n"
 	@printf "  make db-generate uk\n"
+	@printf "  make db-generate in\n"
 	@printf "  make db-migrate uk\n"
+	@printf "  make db-migrate in\n"
 	@printf "  make db-migrate-deploy uk\n"
+	@printf "  make db-migrate-deploy in\n"
 	@printf "  make db-push uk\n"
+	@printf "  make db-push in\n"
 	@printf "  make db-seed uk\n"
+	@printf "  make db-seed in\n"
 	@printf "  make db-studio uk\n\n"
+	@printf "  make db-studio in\n\n"
 	@printf "Quality commands:\n"
 	@printf "  make lint\n"
 	@printf "  make typecheck\n"
@@ -81,7 +99,12 @@ db-generate: ensure-env
 	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:generate
 
 db-migrate: ensure-env
-	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:migrate
+	@if [ -z "$(MIGRATION_NAME)" ]; then \
+	  printf "MIGRATION_NAME is required for non-interactive prisma migrate dev.\n"; \
+	  printf "Example: make db-migrate uk MIGRATION_NAME=menu_item_fulfillment_flags\n"; \
+	  exit 1; \
+	fi
+	pnpm exec dotenv -e $(ENV_FILE) -- pnpm --filter @repo/db exec prisma migrate dev --name "$(MIGRATION_NAME)"
 
 db-migrate-deploy: ensure-env
 	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:migrate:deploy

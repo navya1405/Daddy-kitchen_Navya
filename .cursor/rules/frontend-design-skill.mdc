@@ -1,0 +1,6 @@
+---
+description: Use when designing polished frontend surfaces in apps/web where visual quality matters.
+alwaysApply: false
+---
+
+If the task is about creating or refreshing a user-facing surface in `apps/web` and design quality matters, read and follow `.agents/skills/frontend-design/SKILL.md`.

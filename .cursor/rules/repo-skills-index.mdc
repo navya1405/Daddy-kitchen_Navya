@@ -1,0 +1,15 @@
+---
+description: Route Cursor to the repo's canonical task skills when work matches them.
+alwaysApply: true
+---
+
+This repo keeps canonical task-specific skills in `.agents/skills/`.
+
+When the user's task matches one of these workflows, read the corresponding `SKILL.md` and follow it in addition to `AGENTS.md`:
+
+- `shadcn` -> `.agents/skills/shadcn/SKILL.md`
+- `frontend-design` -> `.agents/skills/frontend-design/SKILL.md`
+- `frontend-component-writer` -> `.agents/skills/frontend-component-writer/SKILL.md`
+- `api-integration` -> `.agents/skills/api-integration/SKILL.md`
+
+Use `AGENTS.md` for always-on repo rules. Use `.agents/skills/*` for task-specific workflows.

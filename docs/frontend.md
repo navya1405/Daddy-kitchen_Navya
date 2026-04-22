@@ -1,0 +1,78 @@
+# Frontend Guide
+
+Read this before changing `apps/web`.
+
+## Purpose
+
+This doc keeps only the frontend rules that are easy to break and worth keeping current.
+
+## Key Files
+
+- `apps/web/app/globals.css` - design tokens and role themes
+- `apps/web/middleware.ts` - optimistic auth gate for selected routes
+- `apps/web/lib/auth.ts` - Better Auth server setup
+- `apps/web/lib/auth-client.ts` - Better Auth client
+- `apps/web/hooks/use-auth.ts` - client session hook
+- `apps/web/lib/public-api.ts` - public server-side data helpers
+- `apps/web/lib/protected-api.ts` - protected server-side API helper
+- `apps/web/lib/api/client.ts` - client-side API client
+- `apps/web/providers/query-provider.tsx` - React Query provider
+- `apps/web/stores/cart.ts` - cart store
+- `apps/web/components.json` - shadcn registry config
+
+## Recommended Skills
+
+- `frontend-component-writer` for normal pages, components, forms, and responsive UI work
+- `frontend-design` for visually novel or brand-sensitive surfaces
+- `shadcn` for primitives, `components/ui`, and `components.json` changes
+- `api-integration` when the frontend change also wires data to `apps/api` or `@repo/shared`
+- `api-module-writer` when the frontend task also requires a new or changed backend endpoint in `apps/api`
+- `market-aware-prisma-change` when the change also needs Prisma schema or migration work
+
+## Hard Rules
+
+- Default to server components. Add `"use client"` only for state, effects, handlers, or browser APIs.
+- Keep page files thin: fetch data, handle redirects, compose UI.
+- Put components at the narrowest scope first. Promote to shared only after a second real caller.
+- Use shadcn primitives for base controls. Do not hand-roll primitives that already exist.
+- Use `lucide-react` for icons.
+- Use `cn()` from `@/lib/utils` for class composition.
+- Money stays in minor units. Format with `formatMoney()`.
+
+## Auth
+
+- Better Auth lives in `apps/web`.
+- `apps/web/middleware.ts` is optimistic only. It checks for a session cookie and redirects signed-out users away from protected routes.
+- Protected server components must still call `auth.api.getSession({ headers })`. Middleware is not a security boundary.
+- `useAuth()` is for client UI state only. Do not use it as the authoritative gate for protected data.
+
+## Data Fetching
+
+- Public server-rendered data currently comes from `apps/web/lib/public-api.ts`.
+- Protected server-rendered data should go through `fetchAuthorizedApi()` in `apps/web/lib/protected-api.ts`.
+- Client-side API work should go through `apps/web/lib/api/client.ts` and feature services.
+- Validate API payloads with Zod where contracts matter.
+- Keep server data in server fetches or React Query. Do not mirror it into Zustand just to render it.
+
+## State Ownership
+
+- React Query is for server state.
+- Zustand is for client-only app state.
+- Local component state stays local.
+- `apps/web/stores/cart.ts` is the single source of truth for cart state. Do not add a parallel cart store or bring back a `CartProvider`.
+
+## Styling
+
+- Use tokens from `apps/web/app/globals.css`. Do not hardcode random hex values in components.
+- Role-scoped themes also live in `globals.css` through `[data-role="..."]` blocks.
+- If a missing token is needed, add it to `globals.css` and wire it through `@theme inline`.
+- Use `apps/web/app/dev/design-system/page.tsx` as the live visual reference when updating shared UI.
+
+## Verification
+
+Prefer these checks after meaningful frontend changes:
+
+```bash
+pnpm --filter @repo/web typecheck
+pnpm --filter @repo/web lint
+```

@@ -1,18 +1,9 @@
-import { PrismaPg } from "@prisma/adapter-pg";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 
-import { PrismaClient } from "../generated/client.js";
+import { createPrismaClient } from "../src/client";
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL is required to run Prisma seeds.");
-}
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString }),
-});
+const prisma = createPrismaClient();
 
 const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -214,7 +205,7 @@ const brandCatalogs = {
   },
 } as const;
 
-const seededPassword = process.env.SEED_PASSWORD ?? "Password123!";
+const seededPassword = process.env.SEED_PASSWORD ?? "something";
 
 const seededAuthUsers = {
   superAdmin: {
@@ -465,6 +456,9 @@ async function main() {
             foodType: item.foodType,
             isActive: true,
             isAvailable: true,
+            isDeliveryAvailable: true,
+            isPickupAvailable: true,
+            isWalkInAvailable: true,
             sortOrder: itemIndex,
           },
           create: {
@@ -477,6 +471,9 @@ async function main() {
             priceMinor: item.priceMinor,
             currencyCode,
             foodType: item.foodType,
+            isDeliveryAvailable: true,
+            isPickupAvailable: true,
+            isWalkInAvailable: true,
             sortOrder: itemIndex,
           },
         });

@@ -9,6 +9,12 @@ enum OutletStatus {
   pilot
 }
 
+enum KitchenStatus {
+  open
+  closed
+  pre_order_only
+}
+
 enum MembershipRole {
   super_admin
   owner
@@ -45,6 +51,14 @@ enum OrderStatus {
   completed
   cancelled
   refunded
+}
+
+enum OrderItemStatus {
+  pending
+  preparing
+  ready
+  dispatched
+  cancelled
 }
 
 enum PreOrderMode {
