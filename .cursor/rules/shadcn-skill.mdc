@@ -1,6 +1,0 @@
----
-description: Use when working with shadcn primitives, components/ui, or components.json in apps/web.
-alwaysApply: false
----
-
-If the task involves `apps/web/components/ui`, `apps/web/components.json`, or adding/fixing a shadcn primitive, read and follow `.agents/skills/shadcn/SKILL.md`.

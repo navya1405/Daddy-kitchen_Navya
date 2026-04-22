@@ -54,8 +54,8 @@ packages/db       Prisma schema, client, migrations, seed
 ## Repo-Local Skills
 
 - Canonical repo-local skills live in `.agents/skills/`
+- Compatible agents such as Cursor can load `.agents/skills/` directly
 - Claude mirrors live in `.claude/skills/` and can be refreshed with `pnpm skills:sync`
-- Cursor adapters live in `.cursor/rules/` and should point back to `.agents/skills/`
 - `api-module-writer` for normal `apps/api` endpoint and module work
 - `api-test-writer` for Vitest and Supertest coverage in `apps/api`
 - `frontend-component-writer` for normal `apps/web` implementation

@@ -1,6 +1,0 @@
----
-description: Use when building maintainable responsive frontend components or pages in apps/web.
-alwaysApply: false
----
-
-If the task is to build or update frontend UI in `apps/web`, especially responsive components, pages, dashboards, or forms, read and follow `.agents/skills/frontend-component-writer/SKILL.md`.

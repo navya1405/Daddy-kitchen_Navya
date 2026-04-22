@@ -82,3 +82,5 @@ Do not use `db-push` as a substitute for tracked migrations.
 - `docs/module-resolution.md` - import and package rules
 - `docs/frontend.md` - `apps/web` invariants
 - `docs/backend.md` - `apps/api` invariants
+
+Project skills live in `.agents/skills/`.

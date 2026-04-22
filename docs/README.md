@@ -29,4 +29,6 @@ Keep docs lean. One fact, one home.
 - `market-aware-prisma-change` - Prisma schema and migration work in the repo's UK/IN setup
 - `prisma-cli` - Prisma CLI reference for this repo, mapped onto `make` targets
 
-Canonical skills live in `.agents/skills/`. Claude mirrors are generated into `.claude/skills/` with `pnpm skills:sync`.
+Canonical project skills live in `.agents/skills/`.
+
+Compatible agents such as Cursor can discover those skills directly. `.claude/skills/` is a generated compatibility mirror refreshed with `pnpm skills:sync`.
