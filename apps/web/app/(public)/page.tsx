@@ -1,322 +1,87 @@
 import Link from "next/link";
 
-import {
-  ArrowRight,
-  ChefHat,
-  Clock3,
-  ShoppingCart,
-  UtensilsCrossed,
-} from "lucide-react";
+import { ChevronRight, Zap } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { HomeHero } from "@/components/public/home-hero";
+import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
+import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { formatMoney } from "@/lib/money";
-import {
-  fetchActiveOutlets,
-  fetchOutletMenu,
-  type OutletMenu,
-} from "@/lib/public-api";
+import { SHOWCASE_KITCHENS } from "@/lib/home-showcase";
+import { fetchActiveOutlets } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
-type KitchenTile = {
-  outlet: OutletMenu["outlet"];
-  kitchen: OutletMenu["kitchens"][number];
-};
-
-type FeaturedDish = {
-  outlet: OutletMenu["outlet"];
-  kitchen: OutletMenu["kitchens"][number];
-  category: OutletMenu["kitchens"][number]["categories"][number];
-  item: OutletMenu["kitchens"][number]["categories"][number]["menuItems"][number];
-};
-
-function flattenKitchenTiles(outletMenus: OutletMenu[]) {
-  return outletMenus.flatMap((outletMenu) =>
-    outletMenu.kitchens.map((kitchen) => ({
-      outlet: outletMenu.outlet,
-      kitchen,
-    })),
+function resolveKitchenHref(
+  kitchenName: string,
+  outlets: { name: string; code: string }[],
+): string {
+  const match = outlets.find(
+    (o) => o.name.toLowerCase() === kitchenName.toLowerCase(),
   );
-}
-
-function flattenFeaturedDishes(outletMenus: OutletMenu[]): FeaturedDish[] {
-  return outletMenus.flatMap((outletMenu) =>
-    outletMenu.kitchens.flatMap((kitchen) =>
-      kitchen.categories.flatMap((category) =>
-        category.menuItems.map((item) => ({
-          outlet: outletMenu.outlet,
-          kitchen,
-          category,
-          item,
-        })),
-      ),
-    ),
-  );
-}
-
-function uniqueCategoryNames(outletMenus: OutletMenu[]) {
-  return Array.from(
-    new Set(
-      outletMenus.flatMap((outletMenu) =>
-        outletMenu.kitchens.flatMap((kitchen) =>
-          kitchen.categories.map((category) => category.name),
-        ),
-      ),
-    ),
-  );
-}
-
-function getItemCount(tile: KitchenTile) {
-  return tile.kitchen.categories.reduce(
-    (sum, cat) => sum + cat.menuItems.length,
-    0,
-  );
+  if (match) return `/outlets/${match.code}`;
+  return `/search?q=${encodeURIComponent(kitchenName)}`;
 }
 
 export default async function PublicHomePage() {
   const runtime = await getRequestRuntimeConfig();
   const outlets = await fetchActiveOutlets(runtime);
-  const outletMenus = (
-    await Promise.all(
-      outlets
-        .slice(0, 4)
-        .map((outlet) => fetchOutletMenu(runtime, outlet.code)),
-    )
-  ).filter((outletMenu): outletMenu is OutletMenu => outletMenu !== null);
-
-  const kitchenTiles = flattenKitchenTiles(outletMenus).slice(0, 4);
-  const featuredDishes = flattenFeaturedDishes(outletMenus).slice(0, 6);
-  const categories = uniqueCategoryNames(outletMenus).slice(0, 8);
 
   return (
-    <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-400 to-amber-400 px-4 py-16 sm:py-20 md:py-24">
-        <div className="absolute inset-y-0 right-[-6rem] w-64 rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute bottom-[-4rem] left-[-2rem] size-56 rounded-full bg-white/10" />
-        <div className="relative mx-auto max-w-7xl">
-          <div className="max-w-2xl">
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-white/80">
-              Fresh today
-            </p>
-            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl">
-              Gonna Be a Good Day!
-            </h1>
-            <p className="mt-4 max-w-lg text-base leading-7 text-white/90 sm:text-lg sm:leading-8">
-              Multiple kitchens, one order. Fresh meals delivered to your door
-              with free delivery and 10% cashback on pickup.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button
-                className="bg-white text-orange-600 shadow-lg hover:bg-white/90"
-                asChild
-              >
-                <Link
-                  href={outlets[0] ? `/outlets/${outlets[0].code}` : "/search"}
-                >
-                  Order Now
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                className="border-white/40 bg-white/10 text-white hover:bg-white/20"
-                asChild
-              >
-                <Link href="/search">Browse Menu</Link>
-              </Button>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 sm:px-6">
+      <HomeHero
+        orderHref={
+          outlets[0] ? `/outlets/${outlets[0].code}` : "/search"
+        }
+      />
+
+      {/* Kitchens */}
+      <section className="mt-7 rounded-xl border border-[#ffd4b8] bg-[#fffaf7] sm:mt-8">
+        <div className="rounded-[0.6875rem] bg-white px-4 py-5 sm:px-6 sm:py-6">
+          <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0 space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffc999] bg-[#fff3e8] px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-[#c94f00]">
+                <Zap className="size-3 text-[#FF7D29]" strokeWidth={2.5} />
+                Curated for you
+              </span>
+              <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+                <h2 className="text-[1.5rem] font-extrabold leading-none tracking-[-0.03em] text-[#9a3412] sm:text-[1.625rem]">
+                  Kitchens near you
+                </h2>
+                <span className="mb-0.5 inline-flex items-center rounded-full border border-[#ffb885] bg-[#fff7ed] px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-[#ea580c]">
+                  6 brands
+                </span>
+              </div>
+              <p className="max-w-lg text-[0.8125rem] leading-relaxed text-[#c2410c]/90 sm:text-[0.84375rem]">
+                Pick a virtual kitchen — each one is crafted for speed, taste,
+                and everyday cravings.
+              </p>
             </div>
+            <Button
+              variant="outline"
+              asChild
+              className="h-10 shrink-0 gap-2 self-start rounded-full border-[#ffb885] bg-white px-1.5 pl-4 text-[0.8125rem] font-semibold text-[#c2410c] transition hover:border-[#FF7D29] hover:bg-[#fff7ed] hover:text-[#9a3412]"
+            >
+              <Link href="/search">
+                See all
+                <span className="grid size-8 place-items-center rounded-full bg-[#FF7D29] text-white">
+                  <ChevronRight className="size-4" strokeWidth={2.5} />
+                </span>
+              </Link>
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+            {SHOWCASE_KITCHENS.map((kitchen) => (
+              <KitchenShowcaseCard
+                key={kitchen.slug}
+                kitchen={kitchen}
+                href={resolveKitchenHref(kitchen.name, outlets)}
+              />
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Kitchens */}
-      <section className="mx-auto max-w-7xl px-4 py-12 md:py-16">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Our Kitchens
-          </h2>
-          <Button variant="link" asChild>
-            <Link href="/search">
-              View all
-              <ArrowRight data-icon="inline-end" />
-            </Link>
-          </Button>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kitchenTiles.length === 0 ? (
-            <p className="col-span-full rounded-2xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
-              Kitchens will appear here soon.
-            </p>
-          ) : (
-            kitchenTiles.map((tile) => (
-              <Link
-                key={`${tile.outlet.code}-${tile.kitchen.id}`}
-                href={`/outlets/${tile.outlet.code}`}
-                className="block"
-              >
-                <Card className="rounded-2xl border border-border shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-                  <CardContent className="px-5 py-5">
-                    <div className="mb-4 grid size-12 place-items-center rounded-xl bg-orange-50 text-orange-500">
-                      <ChefHat className="size-6" />
-                    </div>
-                    <p className="text-lg font-semibold text-foreground">
-                      {tile.kitchen.name}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {getItemCount(tile)} items available
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))
-          )}
-        </div>
-      </section>
-
-      {/* Promo Banners */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
-        <div className="grid gap-4 md:grid-cols-3">
-          {[
-            {
-              label: "Ramadan Specials",
-              title: "Curated evening platters",
-              tone: "bg-[linear-gradient(180deg,#5a2d0c,#8f4d17)] text-white",
-            },
-            {
-              label: "BUY 1 GET 1",
-              title: "Wood Fire weekend bundle",
-              tone: "bg-[linear-gradient(180deg,#7a1014,#c33a1d)] text-white",
-            },
-            {
-              label: "Chef Drop",
-              title: "Wrap Co. late-night pickup",
-              tone: "bg-[linear-gradient(180deg,#462255,#6f3b83)] text-white",
-            },
-          ].map((promo) => (
-            <article
-              key={promo.title}
-              className={`${promo.tone} overflow-hidden rounded-2xl px-5 py-6 shadow-lg`}
-            >
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">
-                {promo.label}
-              </p>
-              <h3 className="mt-3 max-w-[15rem] text-2xl font-semibold leading-tight tracking-tight">
-                {promo.title}
-              </h3>
-              <Button
-                variant="secondary"
-                className="mt-6 bg-white text-foreground shadow-none"
-              >
-                Explore
-              </Button>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Browse by Category */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
-        <h2 className="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">
-          Browse by Category
-        </h2>
-        <div className="flex flex-wrap gap-3">
-          {categories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Categories coming soon.
-            </p>
-          ) : (
-            categories.map((category) => (
-              <Link
-                key={category}
-                href={`/search?q=${encodeURIComponent(category)}`}
-              >
-                <Badge
-                  variant="outline"
-                  className="cursor-pointer rounded-full px-4 py-2 text-sm transition-colors hover:bg-orange-50 hover:border-orange-300"
-                >
-                  {category}
-                </Badge>
-              </Link>
-            ))
-          )}
-        </div>
-      </section>
-
-      {/* Popular Dishes */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
-        <h2 className="mb-8 text-3xl font-bold tracking-tight sm:text-4xl">
-          Popular Dishes
-        </h2>
-
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {featuredDishes.length === 0 ? (
-            <p className="col-span-full rounded-2xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
-              Featured dishes will show here soon.
-            </p>
-          ) : (
-            featuredDishes.map((featuredDish) => (
-              <Card
-                key={featuredDish.item.id}
-                className="rounded-2xl border border-border"
-              >
-                <CardHeader className="gap-2 px-5 pb-0 pt-5">
-                  <CardTitle className="text-xl leading-tight">
-                    {featuredDish.item.name}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2">
-                    {featuredDish.item.description ||
-                      `Fresh from ${featuredDish.kitchen.name}.`}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4 px-5 pt-4 pb-5">
-                  <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <UtensilsCrossed className="size-3.5" />
-                      {featuredDish.kitchen.name}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock3 className="size-3.5" />
-                      20–30 min
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xl font-semibold text-foreground">
-                      {formatMoney(
-                        featuredDish.item.priceMinor,
-                        featuredDish.item.currency,
-                        runtime.market.locale,
-                      )}
-                    </p>
-                    <Button size="sm" asChild>
-                      <Link href={`/outlets/${featuredDish.outlet.code}`}>
-                        <ShoppingCart className="mr-1.5 size-4" />
-                        Add to Cart
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </div>
-      </section>
-
-      {/* Bottom Brand Banner */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 md:pb-16">
-        <div className="overflow-hidden rounded-2xl bg-[#141414] px-6 py-10 text-center">
-          <p className="text-[clamp(1.5rem,6vw,3.5rem)] font-extrabold uppercase tracking-[0.1em] text-white/15">
-            Daddy&apos;s Cloud Kitchen
-          </p>
-        </div>
-      </section>
-    </>
+      <HomeOffersCarousel />
+    </div>
   );
 }

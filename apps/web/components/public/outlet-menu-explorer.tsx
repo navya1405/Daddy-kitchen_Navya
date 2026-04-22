@@ -1,30 +1,15 @@
 import Link from "next/link";
 
-import { AddToCartButton } from "@/components/public/add-to-cart-button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { formatMoney } from "@/lib/money";
+import { MenuDishCard } from "@/components/public/menu-dish-card";
 import type {
   Kitchen,
   MenuCategory,
-  MenuItem,
   OutletMenu,
 } from "@/lib/public-api";
 
 type OutletMenuExplorerProps = {
   outletMenu: OutletMenu;
   locale: string;
-};
-
-type KitchenCategory = {
-  kitchen: Kitchen;
-  category: MenuCategory;
 };
 
 function slugify(value: string) {
@@ -42,62 +27,9 @@ function getCategoryAnchor(kitchen: Kitchen, category: MenuCategory) {
   return `${getKitchenAnchor(kitchen)}-${slugify(category.slug || category.name)}`;
 }
 
-function collectCategories(outletMenu: OutletMenu): KitchenCategory[] {
+function collectCategories(outletMenu: OutletMenu) {
   return outletMenu.kitchens.flatMap((kitchen) =>
     kitchen.categories.map((category) => ({ kitchen, category })),
-  );
-}
-
-function collectMenuItems(outletMenu: OutletMenu) {
-  return collectCategories(outletMenu).flatMap(({ kitchen, category }) =>
-    category.menuItems.map((item) => ({ kitchen, category, item })),
-  );
-}
-
-function formatItemPrice(item: MenuItem, locale: string) {
-  return formatMoney(item.priceMinor, item.currency, locale);
-}
-
-function getFromLabel(outletMenu: OutletMenu, locale: string) {
-  const items = collectMenuItems(outletMenu);
-  const firstItem = items[0];
-
-  if (!firstItem) {
-    return null;
-  }
-
-  const lowestPrice = Math.min(...items.map(({ item }) => item.priceMinor));
-  return formatMoney(lowestPrice, firstItem.item.currency, locale);
-}
-
-function MenuOverview({ outletMenu, locale }: OutletMenuExplorerProps) {
-  const allItems = collectMenuItems(outletMenu);
-  const fromLabel = getFromLabel(outletMenu, locale);
-
-  return (
-    <section className="rounded-2xl border border-border bg-card px-5 py-5 md:px-8 md:py-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="text-sm font-medium text-muted-foreground">
-          {outletMenu.kitchens.length} kitchen
-          {outletMenu.kitchens.length === 1 ? "" : "s"} • {allItems.length} dish
-          {allItems.length === 1 ? "" : "es"}
-          {fromLabel ? ` • Menu from ${fromLabel}` : ""}
-        </p>
-
-        <div className="flex flex-wrap gap-2">
-          {outletMenu.kitchens.map((kitchen) => (
-            <Badge
-              key={kitchen.id}
-              variant="secondary"
-              className="rounded-full"
-              asChild
-            >
-              <Link href={`#${getKitchenAnchor(kitchen)}`}>{kitchen.name}</Link>
-            </Badge>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -115,37 +47,28 @@ function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
   }
 
   return (
-    <section className="grid gap-5">
-      <h2 className="text-2xl font-semibold tracking-tight">Popular picks</h2>
+    <section className="grid gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-200 pb-2">
+        <div className="flex items-end gap-2">
+          <h2 className="text-lg font-extrabold tracking-tight text-neutral-900 sm:text-xl">
+            Popular picks
+          </h2>
+          <span className="mb-0.5 text-[0.6rem] font-black uppercase tracking-[0.18em] text-[#FF7D29]">
+            For you
+          </span>
+        </div>
+      </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-col gap-3">
         {picks.map(({ kitchen, item }) => (
-          <Card key={item.id} className="rounded-2xl border border-border">
-            <CardHeader className="gap-2 px-5 pb-0 pt-5">
-              <CardTitle className="text-lg leading-tight">
-                {item.name}
-              </CardTitle>
-              <CardDescription className="line-clamp-2">
-                {item.description || "A popular dish from this outlet."}
-              </CardDescription>
-              <p className="text-xs text-muted-foreground">{kitchen.name}</p>
-            </CardHeader>
-            <CardContent className="flex items-center justify-between gap-3 px-5 pb-5 pt-4">
-              <p className="text-lg font-semibold">
-                {formatItemPrice(item, locale)}
-              </p>
-              <AddToCartButton
-                outletCode={outletMenu.outlet.code}
-                outletName={outletMenu.outlet.name}
-                menuItemId={item.id}
-                name={item.name}
-                priceMinor={item.priceMinor}
-                currency={item.currency}
-                kitchenId={kitchen.id}
-                kitchenName={kitchen.name}
-              />
-            </CardContent>
-          </Card>
+          <MenuDishCard
+            key={item.id}
+            item={item}
+            locale={locale}
+            outletCode={outletMenu.outlet.code}
+            outletName={outletMenu.outlet.name}
+            kitchen={kitchen}
+          />
         ))}
       </div>
     </section>
@@ -164,78 +87,51 @@ function KitchenMenuSection({
   outletName: string;
 }) {
   return (
-    <section id={getKitchenAnchor(kitchen)} className="scroll-mt-6">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-3xl font-semibold tracking-tight">
+    <section id={getKitchenAnchor(kitchen)} className="scroll-mt-20">
+      <div className="mb-3 border-l-4 border-[#FF7D29] pl-3 sm:mb-4">
+        <h2 className="text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">
           {kitchen.name}
         </h2>
-
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {kitchen.categories.map((category) => (
-            <Badge
+            <Link
               key={category.id}
-              variant="outline"
-              className="rounded-full"
-              asChild
+              href={`#${getCategoryAnchor(kitchen, category)}`}
+              className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-800 transition-colors hover:border-[#FF7D29] hover:text-[#FF7D29] sm:text-[0.6875rem]"
             >
-              <Link href={`#${getCategoryAnchor(kitchen, category)}`}>
-                {category.name}
-              </Link>
-            </Badge>
+              {category.name}
+            </Link>
           ))}
         </div>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-6 sm:gap-7">
         {kitchen.categories.map((category) => (
           <div
             key={category.id}
             id={getCategoryAnchor(kitchen, category)}
-            className="scroll-mt-6"
+            className="scroll-mt-20"
           >
-            <div className="mb-3 flex items-baseline gap-3">
-              <h3 className="text-xl font-medium">{category.name}</h3>
-              <span className="text-sm text-muted-foreground">
+            <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-neutral-200 pb-1.5">
+              <h3 className="text-[0.9375rem] font-bold text-neutral-900 sm:text-base">
+                {category.name}
+              </h3>
+              <span className="text-[0.7rem] font-medium tabular-nums text-neutral-500">
                 {category.menuItems.length} item
                 {category.menuItems.length === 1 ? "" : "s"}
               </span>
             </div>
 
-            <div className="grid gap-3">
+            <div className="flex flex-col gap-3">
               {category.menuItems.map((item) => (
-                <Card
+                <MenuDishCard
                   key={item.id}
-                  className="rounded-2xl border border-border"
-                >
-                  <div className="flex items-center justify-between gap-4 px-5 py-4">
-                    <div className="grid min-w-0 gap-1">
-                      <p className="text-base font-semibold leading-tight">
-                        {item.name}
-                      </p>
-                      {item.description ? (
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {item.description}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <p className="text-base font-semibold">
-                        {formatItemPrice(item, locale)}
-                      </p>
-                      <AddToCartButton
-                        outletCode={outletCode}
-                        outletName={outletName}
-                        menuItemId={item.id}
-                        name={item.name}
-                        priceMinor={item.priceMinor}
-                        currency={item.currency}
-                        kitchenId={kitchen.id}
-                        kitchenName={kitchen.name}
-                        variant="outline"
-                      />
-                    </div>
-                  </div>
-                </Card>
+                  item={item}
+                  locale={locale}
+                  outletCode={outletCode}
+                  outletName={outletName}
+                  kitchen={kitchen}
+                />
               ))}
             </div>
           </div>
@@ -247,8 +143,7 @@ function KitchenMenuSection({
 
 function OutletMenuExplorer({ outletMenu, locale }: OutletMenuExplorerProps) {
   return (
-    <div className="grid gap-6">
-      <MenuOverview outletMenu={outletMenu} locale={locale} />
+    <div className="grid gap-7 sm:gap-8">
       <PopularPicks outletMenu={outletMenu} locale={locale} />
       {outletMenu.kitchens.map((kitchen) => (
         <KitchenMenuSection

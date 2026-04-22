@@ -4,6 +4,7 @@ import { ShoppingCart } from "lucide-react";
 
 import { useCart } from "@/components/public/cart-provider";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type AddToCartButtonProps = {
   outletCode: string;
@@ -15,7 +16,11 @@ type AddToCartButtonProps = {
   kitchenId: string;
   kitchenName: string;
   variant?: "default" | "outline";
-  size?: "sm" | "default";
+  size?: "sm" | "default" | "lg";
+  /** Visible button label (screen reader still gets full context from `name`). */
+  label?: string;
+  showIcon?: boolean;
+  className?: string;
 };
 
 export function AddToCartButton({
@@ -29,6 +34,9 @@ export function AddToCartButton({
   kitchenName,
   variant = "default",
   size = "sm",
+  label = "Add to cart",
+  showIcon = true,
+  className,
 }: AddToCartButtonProps) {
   const { addItem } = useCart();
 
@@ -36,6 +44,8 @@ export function AddToCartButton({
     <Button
       variant={variant}
       size={size}
+      className={cn("shadow-none", className)}
+      aria-label={`Add ${name} to cart`}
       onClick={() =>
         addItem(outletCode, outletName, {
           menuItemId,
@@ -47,8 +57,10 @@ export function AddToCartButton({
         })
       }
     >
-      <ShoppingCart className="size-4" />
-      Add to cart
+      {showIcon ? (
+        <ShoppingCart className="size-4" aria-hidden />
+      ) : null}
+      {label}
     </Button>
   );
 }

@@ -35,6 +35,10 @@ type CartContextValue = {
   lastAddedItem: CartItem | null;
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
+  /** Hides the bottom cart bar until reopened from the header or a new add-to-cart. */
+  bottomDockSuppressed: boolean;
+  dismissBottomDock: () => void;
+  reopenBottomDock: () => void;
   addItem: (
     outletCode: string,
     outletName: string,
@@ -75,6 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartState | null>(null);
   const [lastAddedItem, setLastAddedItem] = useState<CartItem | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [bottomDockSuppressed, setBottomDockSuppressed] = useState(false);
 
   useEffect(() => {
     const loaded = loadCart();
@@ -85,10 +90,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!cart || cart.items.length === 0) {
+      setBottomDockSuppressed(false);
+    }
+  }, [cart]);
+
+  useEffect(() => {
     if (cart !== null) {
       saveCart(cart);
     }
   }, [cart]);
+
+  const dismissBottomDock = useCallback(() => {
+    setBottomDockSuppressed(true);
+    setSheetOpen(false);
+  }, []);
+
+  const reopenBottomDock = useCallback(() => {
+    setBottomDockSuppressed(false);
+  }, []);
 
   const addItem = useCallback(
     (
@@ -96,6 +116,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       outletName: string,
       item: Omit<CartItem, "quantity">,
     ) => {
+      setBottomDockSuppressed(false);
       const cartItem: CartItem = { ...item, quantity: 1 };
       setCart((prev) => {
         if (!prev || prev.outletCode !== outletCode) {
@@ -177,6 +198,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       lastAddedItem,
       sheetOpen,
       setSheetOpen,
+      bottomDockSuppressed,
+      dismissBottomDock,
+      reopenBottomDock,
       addItem,
       removeItem,
       updateQuantity,
@@ -190,6 +214,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       subtotalMinor,
       lastAddedItem,
       sheetOpen,
+      bottomDockSuppressed,
+      dismissBottomDock,
+      reopenBottomDock,
       addItem,
       removeItem,
       updateQuantity,
