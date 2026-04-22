@@ -66,7 +66,7 @@ export function PublicSearchRow() {
   }
 
   return (
-    <div className="bg-white px-4 pb-4 pt-0.5 sm:px-6">
+    <div className="bg-background px-4 pb-4 pt-0.5 sm:px-6">
       <form
         onSubmit={onSubmit}
         className="mx-auto flex max-w-6xl items-stretch gap-2.5"
@@ -76,22 +76,22 @@ export function PublicSearchRow() {
           disabled={isPending}
           style={{ viewTransitionName: "primetime-search-bar" }}
           className={cn(
-            "relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full border border-[#ffe0cc] bg-[#fffaf7] px-4 text-left transition-[transform,box-shadow,opacity,border-color] duration-200",
-            "h-12 shadow-none hover:border-[#ffc999] hover:bg-white hover:shadow-[0_10px_36px_-16px_rgba(255,125,41,0.35)]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7D29]/25",
+            "relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full border border-orange-100 bg-surface-warm px-4 text-left transition-[transform,box-shadow,opacity,border-color] duration-200",
+            "h-12 shadow-none hover:border-orange-200 hover:bg-card hover:shadow-[0_10px_36px_-16px_rgba(234,88,12,0.35)]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
             isPending &&
               "pointer-events-none scale-[0.985] opacity-80 motion-reduce:scale-100 motion-reduce:opacity-100",
           )}
         >
           <Search
-            className="size-[1.125rem] shrink-0 text-[#FF7D29]"
+            className="size-[1.125rem] shrink-0 text-primary"
             strokeWidth={2.25}
             aria-hidden
           />
-          <span className="truncate text-[0.9375rem] font-medium text-[#737373]">
+          <span className="truncate text-[0.9375rem] font-medium text-muted-foreground">
             Search dishes, restaurants, cuisines…
           </span>
-          <span className="pointer-events-none ml-auto hidden shrink-0 items-center gap-1 rounded-full bg-[#FF7D29]/12 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-[#c2410c] sm:inline-flex">
+          <span className="pointer-events-none ml-auto hidden shrink-0 items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-orange-700 sm:inline-flex">
             Ultra
           </span>
         </button>
@@ -101,7 +101,7 @@ export function PublicSearchRow() {
             <Button
               type="button"
               variant="default"
-              className="flex h-12 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#ff944d] bg-[#FF7D29] px-3 text-white transition hover:bg-[#ff6f14]"
+              className="flex h-12 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 rounded-xl border border-primary bg-primary px-3 text-primary-foreground transition hover:bg-primary/90"
             >
               <span className="max-w-[5.5rem] truncate text-[0.6875rem] font-bold uppercase tracking-wide">
                 {selected.label}
@@ -116,7 +116,7 @@ export function PublicSearchRow() {
               align="end"
               sideOffset={6}
               className={cn(
-                "z-[100] min-w-[10.5rem] overflow-hidden rounded-xl border border-[#ffe0cc] bg-white p-1",
+                "z-[100] min-w-[10.5rem] overflow-hidden rounded-xl border border-orange-100 bg-card p-1",
                 "data-[side=bottom]:animate-in data-[side=bottom]:fade-in-0 data-[side=bottom]:zoom-in-95",
                 "data-[side=top]:animate-in data-[side=top]:fade-in-0 data-[side=top]:zoom-in-95",
                 "origin-(--radix-dropdown-menu-content-transform-origin)",
@@ -130,8 +130,8 @@ export function PublicSearchRow() {
                     className={cn(
                       "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-[0.75rem] font-bold uppercase tracking-wide outline-none",
                       isActive
-                        ? "bg-[#fff5eb] text-[#c2410c]"
-                        : "text-[#9a3412] focus:bg-[#fff5eb] focus:text-[#c2410c] data-highlighted:bg-[#fff5eb] data-highlighted:text-[#c2410c]",
+                        ? "bg-surface-warm text-orange-700"
+                        : "text-orange-800 focus:bg-surface-warm focus:text-orange-700 data-highlighted:bg-surface-warm data-highlighted:text-orange-700",
                     )}
                     onSelect={() => {
                       setQuickMode(opt.quick);
@@ -142,7 +142,7 @@ export function PublicSearchRow() {
                     <span className="flex w-5 shrink-0 justify-end">
                       {isActive ? (
                         <Check
-                          className="size-3.5 text-[#FF7D29]"
+                          className="size-3.5 text-primary"
                           strokeWidth={2.5}
                           aria-hidden
                         />

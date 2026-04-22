@@ -53,7 +53,7 @@ function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
           <h2 className="text-lg font-extrabold tracking-tight text-neutral-900 sm:text-xl">
             Popular picks
           </h2>
-          <span className="mb-0.5 text-[0.6rem] font-black uppercase tracking-[0.18em] text-[#FF7D29]">
+          <span className="mb-0.5 text-[0.6rem] font-black uppercase tracking-[0.18em] text-[var(--primary)]">
             For you
           </span>
         </div>
@@ -88,7 +88,7 @@ function KitchenMenuSection({
 }) {
   return (
     <section id={getKitchenAnchor(kitchen)} className="scroll-mt-20">
-      <div className="mb-3 border-l-4 border-[#FF7D29] pl-3 sm:mb-4">
+      <div className="mb-3 border-l-4 border-[var(--primary)] pl-3 sm:mb-4">
         <h2 className="text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">
           {kitchen.name}
         </h2>
@@ -97,7 +97,7 @@ function KitchenMenuSection({
             <Link
               key={category.id}
               href={`#${getCategoryAnchor(kitchen, category)}`}
-              className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-800 transition-colors hover:border-[#FF7D29] hover:text-[#FF7D29] sm:text-[0.6875rem]"
+              className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-800 transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] sm:text-[0.6875rem]"
             >
               {category.name}
             </Link>

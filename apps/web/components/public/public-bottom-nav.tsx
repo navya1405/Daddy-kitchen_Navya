@@ -40,7 +40,7 @@ export function PublicBottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="w-full rounded-2xl border border-neutral-200 bg-white py-2"
+      className="w-full rounded-2xl border border-border bg-card py-2"
     >
       <div className="flex justify-around px-2 sm:px-4">
         {navItems.map(({ href, label, Icon, match }) => {
@@ -51,7 +51,7 @@ export function PublicBottomNav() {
               href={href}
               className={cn(
                 "flex min-w-[4.25rem] flex-col items-center gap-1 py-1.5 text-[0.6875rem] font-medium transition-colors",
-                active ? "text-[#FF7D29]" : "text-[#a8a8a8]",
+                active ? "text-primary" : "text-muted-foreground",
               )}
             >
               <Icon

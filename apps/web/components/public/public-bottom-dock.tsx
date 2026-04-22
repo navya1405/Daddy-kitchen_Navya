@@ -1,8 +1,12 @@
 "use client";
 
 import { CartBottomSheet } from "@/components/public/cart-drawer";
-import { useCart } from "@/components/public/cart-provider";
 import { PublicBottomNav } from "@/components/public/public-bottom-nav";
+import {
+  useCartBottomDockSuppressed,
+  useCartItems,
+  useCartSheetOpen,
+} from "@/stores/cart";
 import { cn } from "@/lib/utils";
 
 type PublicBottomDockProps = {
@@ -14,9 +18,11 @@ type PublicBottomDockProps = {
  * with a small gap — only when the cart has items.
  */
 export function PublicBottomDock({ locale }: PublicBottomDockProps) {
-  const { items, sheetOpen, bottomDockSuppressed } = useCart();
+  const items = useCartItems();
+  const open = useCartSheetOpen();
+  const suppressed = useCartBottomDockSuppressed();
   const hasCart = items.length > 0;
-  const showFloatingCart = hasCart && (!bottomDockSuppressed || sheetOpen);
+  const showFloatingCart = hasCart && (!suppressed || open);
 
   return (
     <div

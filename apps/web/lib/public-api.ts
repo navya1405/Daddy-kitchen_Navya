@@ -6,6 +6,9 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 
+import { MOCK_KITCHEN_CATALOG } from "@/lib/mocks/kitchens";
+import { MOCK_FALLBACK_OUTLETS_BY_MARKET } from "@/lib/mocks/outlets";
+
 type PublicRuntimeConfig = Pick<AppRuntimeConfig, "market">;
 
 type PublicApiRuntimeConfig = Pick<
@@ -100,135 +103,6 @@ export type {
   OrderDetails,
 };
 
-const kitchenCatalog = [
-  {
-    id: "bites-kitchen",
-    name: "Bites Kitchen",
-    slug: "bites-kitchen",
-    categories: [
-      {
-        id: "street-bites",
-        name: "Street Bites",
-        slug: "street-bites",
-        items: [
-          [
-            "crispy-chicken-pops",
-            "Crispy Chicken Pops",
-            "Golden fried chicken bites with house spice dust.",
-            550,
-            "https://images.unsplash.com/photo-1562967914-608f82629710?w=320&h=320&fit=crop&q=80",
-          ],
-          [
-            "masala-loaded-fries",
-            "Masala Loaded Fries",
-            "Crisp fries layered with sauces and pickled onions.",
-            620,
-            "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=320&h=320&fit=crop&q=80",
-          ],
-        ],
-      },
-      {
-        id: "late-night-snacks",
-        name: "Late Night Snacks",
-        slug: "late-night-snacks",
-        items: [
-          [
-            "smoky-popcorn-chicken",
-            "Smoky Popcorn Chicken",
-            "Quick comfort bites with a pepper glaze.",
-            590,
-            "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=320&h=320&fit=crop&q=80",
-          ],
-        ],
-      },
-    ],
-  },
-  {
-    id: "bowls-kitchen",
-    name: "Bowls Kitchen",
-    slug: "bowls-kitchen",
-    categories: [
-      {
-        id: "rice-bowls",
-        name: "Rice Bowls",
-        slug: "rice-bowls",
-        items: [
-          [
-            "smoky-bbq-rice-bowl",
-            "Smoky BBQ Rice Bowl",
-            "Charred veg, herbed rice, and smoky barbecue dressing.",
-            700,
-            "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=320&h=320&fit=crop&q=80",
-          ],
-          [
-            "peri-paneer-rice-bowl",
-            "Peri Paneer Rice Bowl",
-            "Paneer, peppers, and warm grain bowl seasoning.",
-            740,
-            "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=320&h=320&fit=crop&q=80",
-          ],
-        ],
-      },
-      {
-        id: "noodle-bowls",
-        name: "Noodle Bowls",
-        slug: "noodle-bowls",
-        items: [
-          [
-            "teriyaki-noodle-bowl",
-            "Teriyaki Noodle Bowl",
-            "Saucy noodles with crisp vegetables and sesame.",
-            720,
-            "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=320&h=320&fit=crop&q=80",
-          ],
-        ],
-      },
-    ],
-  },
-  {
-    id: "indian-kitchen",
-    name: "Indian Kitchen",
-    slug: "indian-kitchen",
-    categories: [
-      {
-        id: "curries",
-        name: "Curries",
-        slug: "curries",
-        items: [
-          [
-            "butter-chicken-masala",
-            "Butter Chicken Masala",
-            "Rich tomato gravy finished with cream and fenugreek.",
-            760,
-            "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=320&h=320&fit=crop&q=80",
-          ],
-          [
-            "paneer-makhani",
-            "Paneer Makhani",
-            "Soft paneer in a silky makhani sauce.",
-            690,
-            "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=320&h=320&fit=crop&q=80",
-          ],
-        ],
-      },
-      {
-        id: "tandoor",
-        name: "Tandoor",
-        slug: "tandoor",
-        items: [
-          [
-            "paneer-tikka-platter",
-            "Paneer Tikka Platter",
-            "Fire-finished paneer with mint chutney.",
-            690,
-            "https://images.unsplash.com/photo-1567188040759-fb8a883dc9d8?w=320&h=320&fit=crop&q=80",
-          ],
-        ],
-      },
-    ],
-  },
-] as const;
-
 function createOutletMenu(
   runtime: PublicRuntimeConfig,
   outlet: Outlet,
@@ -240,7 +114,7 @@ function createOutletMenu(
       name: outlet.name,
       city: outlet.city ?? outlet.address ?? runtime.market.market,
     },
-    kitchens: kitchenCatalog.map((kitchen) => ({
+    kitchens: MOCK_KITCHEN_CATALOG.map((kitchen) => ({
       id: `${outlet.code}-${kitchen.id}`,
       name: kitchen.name,
       slug: kitchen.slug,
@@ -248,16 +122,14 @@ function createOutletMenu(
         id: `${outlet.code}-${category.id}`,
         name: category.name,
         slug: category.slug,
-        menuItems: category.items.map(
-          ([itemId, name, description, priceMinor, imageUrl]) => ({
-            id: `${outlet.code}-${itemId}`,
-            name,
-            description,
-            priceMinor,
-            currency: runtime.market.currency,
-            imageUrl,
-          }),
-        ),
+        menuItems: category.items.map((item) => ({
+          id: `${outlet.code}-${item.id}`,
+          name: item.name,
+          description: item.description,
+          priceMinor: item.priceMinor,
+          currency: runtime.market.currency,
+          imageUrl: item.imageUrl,
+        })),
       })),
     })),
     market: {
@@ -269,46 +141,6 @@ function createOutletMenu(
 }
 
 const publicOutletMetadataListSchema = z.array(PublicOutletMetadataDtoSchema);
-
-const fallbackOutletsByMarket: Record<
-  PublicApiRuntimeConfig["market"]["market"],
-  Outlet[]
-> = {
-  UK: [
-    {
-      id: "11111111-1111-4111-8111-111111111111",
-      code: "london-central",
-      name: "London Central",
-      market: "UK",
-      city: "London",
-      address: "14 Soho Square, London",
-      postalCode: "W1D 3QG",
-      timezone: "Europe/London",
-      latitude: null,
-      longitude: null,
-      defaultDeliveryRadiusKm: 5,
-      operatingHours: null,
-      deliveryZones: [],
-    },
-  ],
-  IN: [
-    {
-      id: "22222222-2222-4222-8222-222222222222",
-      code: "kochi-central",
-      name: "Kochi Central",
-      market: "IN",
-      city: "Kochi",
-      address: "MG Road, Kochi",
-      postalCode: "682011",
-      timezone: "Asia/Kolkata",
-      latitude: null,
-      longitude: null,
-      defaultDeliveryRadiusKm: 5,
-      operatingHours: null,
-      deliveryZones: [],
-    },
-  ],
-};
 
 async function fetchPublicApiData<T>(options: {
   runtime: PublicApiRuntimeConfig;
@@ -363,7 +195,7 @@ export async function fetchActiveOutlets(
       runtime,
       path: "/metadata/outlets",
       schema: publicOutletMetadataListSchema,
-    })) ?? fallbackOutletsByMarket[runtime.market.market]
+    })) ?? MOCK_FALLBACK_OUTLETS_BY_MARKET[runtime.market.market]
   );
 }
 
@@ -372,9 +204,7 @@ export async function fetchOutletMenu(
   outletCode: string,
 ): Promise<OutletMenu | null> {
   const outlets = await fetchActiveOutlets(runtime);
-  const outlet = outlets.find(
-    (entry) => entry.code === outletCode,
-  );
+  const outlet = outlets.find((entry) => entry.code === outletCode);
 
   if (!outlet) {
     return null;

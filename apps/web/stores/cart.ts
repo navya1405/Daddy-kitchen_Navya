@@ -21,6 +21,8 @@ type CartState = {
   outletName: string | null;
   lastAddedItem: CartItem | null;
   sheetOpen: boolean;
+  /** User dismissed the floating cart bar; hide it until a new add or explicit reopen. */
+  bottomDockSuppressed: boolean;
 };
 
 type CartActions = {
@@ -33,6 +35,8 @@ type CartActions = {
   updateQuantity: (menuItemId: string, quantity: number) => void;
   clearCart: () => void;
   setSheetOpen: (open: boolean) => void;
+  dismissBottomDock: () => void;
+  reopenBottomDock: () => void;
 };
 
 type CartStore = CartState & CartActions;
@@ -43,6 +47,7 @@ const initialState: CartState = {
   outletName: null,
   lastAddedItem: null,
   sheetOpen: false,
+  bottomDockSuppressed: false,
 };
 
 export const useCartStore = create<CartStore>()(
@@ -62,6 +67,7 @@ export const useCartStore = create<CartStore>()(
               outletName,
               items: [fresh],
               lastAddedItem: fresh,
+              bottomDockSuppressed: false,
             };
           }
 
@@ -78,6 +84,7 @@ export const useCartStore = create<CartStore>()(
                 i.menuItemId === input.menuItemId ? updated : i,
               ),
               lastAddedItem: updated,
+              bottomDockSuppressed: false,
             };
           }
 
@@ -85,6 +92,7 @@ export const useCartStore = create<CartStore>()(
           return {
             items: [...state.items, added],
             lastAddedItem: added,
+            bottomDockSuppressed: false,
           };
         });
       },
@@ -125,6 +133,11 @@ export const useCartStore = create<CartStore>()(
       },
 
       setSheetOpen: (open) => set({ sheetOpen: open }),
+
+      dismissBottomDock: () =>
+        set({ bottomDockSuppressed: true, sheetOpen: false }),
+
+      reopenBottomDock: () => set({ bottomDockSuppressed: false }),
     }),
     {
       name: "dk-cart",
@@ -152,5 +165,21 @@ export const useCartSubtotalMinor = () =>
     s.items.reduce((sum, i) => sum + i.priceMinor * i.quantity, 0),
   );
 
-export const useCartOutlet = () =>
-  useCartStore((s) => ({ code: s.outletCode, name: s.outletName }));
+export const useCartOutletCode = () => useCartStore((s) => s.outletCode);
+
+export const useCartOutletName = () => useCartStore((s) => s.outletName);
+
+export const useCartLastAdded = () => useCartStore((s) => s.lastAddedItem);
+
+export const useCartSheetOpen = () => useCartStore((s) => s.sheetOpen);
+
+export const useSetCartSheetOpen = () => useCartStore((s) => s.setSheetOpen);
+
+export const useCartBottomDockSuppressed = () =>
+  useCartStore((s) => s.bottomDockSuppressed);
+
+export const useDismissCartBottomDock = () =>
+  useCartStore((s) => s.dismissBottomDock);
+
+export const useReopenCartBottomDock = () =>
+  useCartStore((s) => s.reopenBottomDock);

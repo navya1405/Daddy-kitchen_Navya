@@ -8,7 +8,7 @@ export type ShowcaseKitchen = {
   timeRange: string;
 };
 
-export const SHOWCASE_KITCHENS: ShowcaseKitchen[] = [
+export const MOCK_SHOWCASE_KITCHENS: ShowcaseKitchen[] = [
   {
     slug: "bites",
     name: "Bites Kitchen",

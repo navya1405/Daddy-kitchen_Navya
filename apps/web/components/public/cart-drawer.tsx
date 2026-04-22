@@ -15,8 +15,17 @@ import {
 
 import { Button } from "@/components/ui/button";
 import {
-  useCart,
-} from "@/components/public/cart-provider";
+  useCartOutletCode,
+  useCartOutletName,
+  useCartItemCount,
+  useCartItems,
+  useCartLastAdded,
+  useCartSheetOpen,
+  useDismissCartBottomDock,
+  useSetCartSheetOpen,
+  useCartStore,
+  useCartSubtotalMinor,
+} from "@/stores/cart";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -25,19 +34,17 @@ type CartBottomSheetProps = {
 };
 
 export function CartBottomSheet({ locale }: CartBottomSheetProps) {
-  const {
-    items,
-    outletCode,
-    outletName,
-    itemCount,
-    subtotalMinor,
-    lastAddedItem,
-    sheetOpen: expanded,
-    setSheetOpen: setExpanded,
-    updateQuantity,
-    removeItem,
-    dismissBottomDock,
-  } = useCart();
+  const items = useCartItems();
+  const outletCode = useCartOutletCode();
+  const outletName = useCartOutletName();
+  const itemCount = useCartItemCount();
+  const subtotalMinor = useCartSubtotalMinor();
+  const lastAddedItem = useCartLastAdded();
+  const expanded = useCartSheetOpen();
+  const setExpanded = useSetCartSheetOpen();
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const dismissBottomDock = useDismissCartBottomDock();
   const pathname = usePathname();
   const currency = items[0]?.currency ?? "GBP";
   const otherItemCount = itemCount - (lastAddedItem?.quantity ?? 0);
@@ -74,7 +81,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
       <div className="w-full">
         <div
           className={cn(
-            "flex w-full flex-col rounded-2xl border border-white/25 bg-[#FF7D29] transition-[max-height] duration-300 ease-out",
+            "flex w-full flex-col rounded-2xl border border-white/25 bg-primary transition-[max-height] duration-300 ease-out",
             expanded ? "max-h-[min(85vh,calc(100vh-8rem))]" : "max-h-[5.5rem]",
           )}
         >
@@ -121,7 +128,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
             <button
               type="button"
               onClick={() => dismissBottomDock()}
-              className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FF7D29]"
+              className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
               aria-label="Hide cart bar"
             >
               <X className="size-5" strokeWidth={2.25} />
@@ -229,7 +236,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
               <Button
                 asChild
                 size="lg"
-                className="w-full border-0 bg-white text-[0.9375rem] font-bold text-[#FF7D29] hover:bg-white/95 hover:text-[#ea580c]"
+                className="w-full border-0 bg-white text-[0.9375rem] font-bold text-primary hover:bg-white/95 hover:text-primary/90"
               >
                 <Link
                   href={`/outlets/${outletCode}/checkout`}

@@ -1,18 +1,18 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import {
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Star,
   TrendingUp,
+  UtensilsCrossed,
 } from "lucide-react";
 
+import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-type DealBadgeVariant = "orange" | "amber" | "brand";
+type DealBadgeVariant = "primary" | "amber" | "accent";
 
 export type OutletDealsRailProps = {
   outletName: string;
@@ -20,21 +20,11 @@ export type OutletDealsRailProps = {
   kitchenCount: number;
   dishCount: number;
   fromPriceLabel: string | null;
+  currency: string;
+  locale: string;
+  /** Minimum basket size for the SAVE 2× deal, in minor units. */
+  minimumOrderMinor?: number;
 };
-
-function seededRating(seed: string) {
-  let h = 0;
-  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return (4 + (h % 9) / 10).toFixed(1);
-}
-
-function seededOrders(seed: string, dishCount: number) {
-  let h = 0;
-  for (let i = 0; i < seed.length; i += 1) h = (h * 17 + seed.charCodeAt(i)) >>> 0;
-  const base = 180 + (h % 4200) + dishCount * 31;
-  if (base >= 1000) return `${(base / 1000).toFixed(1)}k+`;
-  return `${base}+`;
-}
 
 function DealBadge({
   top,
@@ -46,11 +36,11 @@ function DealBadge({
   variant: DealBadgeVariant;
 }) {
   const bg =
-    variant === "orange"
-      ? "bg-[#FF7D29]"
+    variant === "primary"
+      ? "bg-primary"
       : variant === "amber"
         ? "bg-amber-500"
-        : "bg-[#ea580c]";
+        : "bg-orange-600";
   return (
     <div
       className={cn(
@@ -74,25 +64,28 @@ export function OutletDealsRail({
   kitchenCount,
   dishCount,
   fromPriceLabel,
+  currency,
+  locale,
+  minimumOrderMinor = 1200,
 }: OutletDealsRailProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const rating = seededRating(outletCode);
-  const ordersLabel = seededOrders(outletCode, dishCount);
-  const eta = "20–30 min";
+
+  const minimumLabel = useMemo(
+    () => formatMoney(minimumOrderMinor, currency, locale),
+    [minimumOrderMinor, currency, locale],
+  );
 
   const deals = [
     {
       key: "save",
       badgeTop: "SAVE",
       badgeBottom: "2×",
-      variant: "orange" as const,
+      variant: "primary" as const,
       title: fromPriceLabel
         ? `Extra value from ${fromPriceLabel}`
         : "Extra value on your cart",
-      sub: "No code needed · minimum order £12",
-      rating,
-      eta,
-      stat: `${ordersLabel} orders here`,
+      sub: `No code needed · minimum order ${minimumLabel}`,
+      stats: [`${dishCount} dishes live`, `${kitchenCount} kitchens`],
     },
     {
       key: "day",
@@ -104,20 +97,16 @@ export function OutletDealsRail({
           ? `${kitchenCount} kitchens · chef-led picks`
           : "Chef-led picks today",
       sub: "Featured items · while stocks last",
-      rating: Math.min(4.9, Number(rating) + 0.1).toFixed(1),
-      eta,
-      stat: `${dishCount} dishes live`,
+      stats: [fromPriceLabel ? `From ${fromPriceLabel}` : "Fresh menu drops", `${dishCount} dishes live`],
     },
     {
       key: "club",
       badgeTop: "HIT",
       badgeBottom: "LIST",
-      variant: "brand" as const,
+      variant: "accent" as const,
       title: `${outletName} favourites`,
       sub: "Highest repeat orders · this outlet only",
-      rating: (Math.max(4, Number(rating) - 0.1)).toFixed(1),
-      eta,
-      stat: "Trending near you",
+      stats: ["Top repeat picks", `${kitchenCount} kitchens`],
     },
   ];
 
@@ -137,19 +126,19 @@ export function OutletDealsRail({
         <div>
           <h2
             id="outlet-deals-heading"
-            className="text-lg font-extrabold tracking-tight text-neutral-900 sm:text-xl"
+            className="text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
           >
             Deals for you
           </h2>
-          <p className="mt-0.5 text-[0.75rem] font-medium text-neutral-500 sm:text-[0.8125rem]">
-            Curated for this restaurant · live metrics
+          <p className="mt-0.5 text-[0.75rem] font-medium text-muted-foreground sm:text-[0.8125rem]">
+            Curated for this restaurant
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
           <button
             type="button"
             onClick={() => scrollBy(-1)}
-            className="grid size-9 place-items-center rounded-full border-2 border-orange-200 bg-white text-[#c2410c] transition-colors hover:border-[#FF7D29] hover:bg-orange-50 sm:size-10"
+            className="grid size-9 place-items-center rounded-full border-2 border-orange-200 bg-card text-orange-700 transition-colors hover:border-primary hover:bg-surface-warm sm:size-10"
             aria-label="Previous deals"
           >
             <ChevronLeft className="size-5" strokeWidth={2.25} />
@@ -157,7 +146,7 @@ export function OutletDealsRail({
           <button
             type="button"
             onClick={() => scrollBy(1)}
-            className="grid size-9 place-items-center rounded-full border-2 border-orange-200 bg-white text-[#c2410c] transition-colors hover:border-[#FF7D29] hover:bg-orange-50 sm:size-10"
+            className="grid size-9 place-items-center rounded-full border-2 border-orange-200 bg-card text-orange-700 transition-colors hover:border-primary hover:bg-surface-warm sm:size-10"
             aria-label="Next deals"
           >
             <ChevronRight className="size-5" strokeWidth={2.25} />
@@ -173,34 +162,26 @@ export function OutletDealsRail({
           <article
             key={d.key}
             data-deal-card
-            className="flex min-w-[min(100%,17.5rem)] max-w-[20rem] shrink-0 snap-start snap-always items-stretch gap-3 rounded-2xl border-2 border-orange-100 bg-white px-3.5 py-3 sm:min-w-[18.5rem] sm:gap-3.5 sm:px-4 sm:py-3.5"
+            className="flex min-w-[min(100%,17.5rem)] max-w-[20rem] shrink-0 snap-start snap-always items-stretch gap-3 rounded-2xl border-2 border-orange-100 bg-card px-3.5 py-3 sm:min-w-[18.5rem] sm:gap-3.5 sm:px-4 sm:py-3.5"
           >
             <DealBadge top={d.badgeTop} bottom={d.badgeBottom} variant={d.variant} />
             <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div>
-                <p className="text-[0.9375rem] font-extrabold leading-tight tracking-tight text-neutral-900 sm:text-base">
+                <p className="text-[0.9375rem] font-extrabold leading-tight tracking-tight text-foreground sm:text-base">
                   {d.title}
                 </p>
-                <p className="mt-1 text-[0.625rem] font-bold uppercase leading-snug tracking-[0.06em] text-neutral-500 sm:text-[0.6875rem]">
+                <p className="mt-1 text-[0.625rem] font-bold uppercase leading-snug tracking-[0.06em] text-muted-foreground sm:text-[0.6875rem]">
                   {d.sub}
                 </p>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-orange-50 pt-2 text-[0.6875rem] font-bold text-[#9a3412] sm:text-[0.75rem]">
-                <span className="inline-flex items-center gap-1">
-                  <Star
-                    className="size-3.5 shrink-0 fill-amber-400 text-amber-600"
-                    strokeWidth={1.5}
-                    aria-hidden
-                  />
-                  {d.rating}
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-orange-50 pt-2 text-[0.6875rem] font-bold sm:text-[0.75rem]">
+                <span className="inline-flex items-center gap-1 text-orange-700">
+                  <TrendingUp className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} />
+                  {d.stats[0]}
                 </span>
-                <span className="inline-flex items-center gap-1 text-neutral-600">
-                  <Clock className="size-3.5 shrink-0 text-[#FF7D29]" strokeWidth={2.25} />
-                  {d.eta}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#c2410c]">
-                  <TrendingUp className="size-3.5 shrink-0 text-[#FF7D29]" strokeWidth={2.25} />
-                  {d.stat}
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  <UtensilsCrossed className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} />
+                  {d.stats[1]}
                 </span>
               </div>
             </div>

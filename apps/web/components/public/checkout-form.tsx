@@ -38,10 +38,7 @@ export function CheckoutForm({
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
         <p className="text-lg text-muted-foreground">Your cart is empty</p>
-        <Button
-          asChild
-          className="rounded-full bg-[#ff6600] hover:bg-[#e65c00]"
-        >
+        <Button asChild className="rounded-full bg-primary hover:bg-primary/90">
           <Link href={`/outlets/${outletCode}`}>
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             Back to Menu
@@ -62,7 +59,7 @@ export function CheckoutForm({
   const totalMinor = subtotalMinor + taxMinor;
 
   const inputClassName =
-    "h-12 w-full rounded-xl border border-input bg-white px-4 text-sm outline-none focus:border-[#ff6600] focus:ring-1 focus:ring-[#ff6600]/20";
+    "h-12 w-full rounded-xl border border-input bg-white px-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary/20";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -168,7 +165,7 @@ export function CheckoutForm({
           <Button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-[#ff6600] hover:bg-[#e65c00]"
+            className="w-full rounded-full bg-primary hover:bg-primary/90"
           >
             {submitting ? (
               <>
