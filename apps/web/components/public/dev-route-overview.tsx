@@ -131,7 +131,7 @@ function DevRouteOverview({ runtime, outlets }: DevRouteOverviewProps) {
                 key={outlet.id}
                 eyebrow="Outlet"
                 title={outlet.name}
-                description={outlet.address}
+                description={outlet.address || "Outlet address coming soon"}
                 badge={
                   <PublicInfoPill variant="secondary">
                     {outlet.code}
@@ -140,7 +140,7 @@ function DevRouteOverview({ runtime, outlets }: DevRouteOverviewProps) {
                 action={
                   <div className="grid gap-4">
                     <p className="text-sm font-medium text-muted-foreground">
-                      {outlet.city}
+                      {outlet.city || "City not set"}
                     </p>
                     <Button asChild>
                       <Link href={`/outlets/${outlet.code}`}>

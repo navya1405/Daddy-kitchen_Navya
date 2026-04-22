@@ -61,7 +61,15 @@ function createMockToken(outletCode: string) {
 export async function getKdsOutlets(
   runtime: KdsRuntimeConfig,
 ): Promise<KdsOutlet[]> {
-  return fetchActiveOutlets(runtime);
+  const outlets = await fetchActiveOutlets(runtime);
+
+  return outlets.map((outlet) => ({
+    id: outlet.id,
+    code: outlet.code,
+    name: outlet.name,
+    city: outlet.city ?? undefined,
+    address: outlet.address ?? undefined,
+  }));
 }
 
 export async function createKdsSession(

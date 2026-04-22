@@ -1,14 +1,19 @@
 import type { AppRuntimeConfig } from "@repo/config";
+import {
+  apiErrorSchema,
+  PublicOutletMetadataDtoSchema,
+  type PublicOutletMetadataDto,
+} from "@repo/shared";
+import { z } from "zod";
 
 type PublicRuntimeConfig = Pick<AppRuntimeConfig, "market">;
 
-type Outlet = {
-  id: string;
-  code: string;
-  name: string;
-  city: string;
-  address: string;
-};
+type PublicApiRuntimeConfig = Pick<
+  AppRuntimeConfig,
+  "apiBasePath" | "market" | "publicApiUrl"
+>;
+
+type Outlet = PublicOutletMetadataDto;
 
 type MarketSnapshot = {
   currency: string;
@@ -92,41 +97,6 @@ export type {
   MenuItem,
   OrderDetails,
 };
-
-const outletCatalog = {
-  UK: [
-    {
-      id: "uk-outlet-1",
-      code: "uk-outlet-1",
-      name: "London Outlet",
-      city: "London",
-      address: "22 Baker Street, London",
-    },
-    {
-      id: "uk-outlet-2",
-      code: "uk-outlet-2",
-      name: "Birmingham Outlet",
-      city: "Birmingham",
-      address: "48 New Street, Birmingham",
-    },
-  ],
-  IN: [
-    {
-      id: "in-outlet-1",
-      code: "in-outlet-1",
-      name: "Bengaluru Outlet",
-      city: "Bengaluru",
-      address: "12 MG Road, Bengaluru",
-    },
-    {
-      id: "in-outlet-2",
-      code: "in-outlet-2",
-      name: "Kochi Outlet",
-      city: "Kochi",
-      address: "18 MG Road, Kochi",
-    },
-  ],
-} satisfies Record<"UK" | "IN", Outlet[]>;
 
 const kitchenCatalog = [
   {
@@ -257,7 +227,7 @@ function createOutletMenu(
       id: outlet.id,
       code: outlet.code,
       name: outlet.name,
-      city: outlet.city,
+      city: outlet.city ?? outlet.address ?? runtime.market.market,
     },
     kitchens: kitchenCatalog.map((kitchen) => ({
       id: `${outlet.code}-${kitchen.id}`,
@@ -286,8 +256,40 @@ function createOutletMenu(
   };
 }
 
-function getOutletsForRuntime(runtime: PublicRuntimeConfig): Outlet[] {
-  return outletCatalog[runtime.market.market];
+const publicOutletMetadataListSchema = z.array(PublicOutletMetadataDtoSchema);
+
+async function fetchPublicApiData<T>(options: {
+  runtime: PublicApiRuntimeConfig;
+  path: string;
+  schema: z.ZodType<T>;
+}): Promise<T | null> {
+  const apiUrl = new URL(
+    `${options.runtime.apiBasePath}${options.path}`,
+    options.runtime.publicApiUrl,
+  );
+
+  const response = await fetch(apiUrl, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "x-dk-market": options.runtime.market.market,
+    },
+  });
+
+  const payload = (await response.json()) as unknown;
+
+  if (!response.ok) {
+    const parsedError = apiErrorSchema.safeParse(payload);
+
+    if (!parsedError.success) {
+      return null;
+    }
+
+    return null;
+  }
+
+  const parsed = options.schema.safeParse((payload as { data?: unknown }).data);
+  return parsed.success ? parsed.data : null;
 }
 
 function hashString(value: string): number {
@@ -298,16 +300,23 @@ function hashString(value: string): number {
 }
 
 export async function fetchActiveOutlets(
-  runtime: PublicRuntimeConfig,
+  runtime: PublicApiRuntimeConfig,
 ): Promise<Outlet[]> {
-  return getOutletsForRuntime(runtime);
+  return (
+    (await fetchPublicApiData({
+      runtime,
+      path: "/metadata/outlets",
+      schema: publicOutletMetadataListSchema,
+    })) ?? []
+  );
 }
 
 export async function fetchOutletMenu(
-  runtime: PublicRuntimeConfig,
+  runtime: PublicApiRuntimeConfig,
   outletCode: string,
 ): Promise<OutletMenu | null> {
-  const outlet = getOutletsForRuntime(runtime).find(
+  const outlets = await fetchActiveOutlets(runtime);
+  const outlet = outlets.find(
     (entry) => entry.code === outletCode,
   );
 
@@ -319,14 +328,14 @@ export async function fetchOutletMenu(
 }
 
 export async function fetchOrderDetails(
-  runtime: PublicRuntimeConfig,
+  runtime: PublicApiRuntimeConfig,
   orderNumber: string,
 ): Promise<OrderDetails | null> {
   if (!orderNumber.trim()) {
     return null;
   }
 
-  const outlets = getOutletsForRuntime(runtime);
+  const outlets = await fetchActiveOutlets(runtime);
   const outlet =
     outlets.find((entry) => orderNumber.includes(entry.code.toUpperCase())) ??
     outlets[0];
@@ -382,7 +391,7 @@ export async function fetchOrderDetails(
       id: outlet.id,
       code: outlet.code,
       name: outlet.name,
-      city: outlet.city,
+      city: outlet.city ?? outlet.address ?? runtime.market.market,
     },
     kitchensInvolved: Array.from(
       new Map(items.map((item) => [item.kitchen.id, item.kitchen])).values(),

@@ -18,6 +18,12 @@ import {
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
+type PublicHomePageProps = {
+  searchParams: Promise<{
+    outlet?: string;
+  }>;
+};
+
 // ============================================
 // Data Transformation Helpers
 // ============================================
@@ -70,13 +76,6 @@ function uniqueCategoryNames(outletMenus: OutletMenu[]) {
   );
 }
 
-function getItemCount(tile: KitchenTile) {
-  return tile.kitchen.categories.reduce(
-    (sum, cat) => sum + cat.menuItems.length,
-    0
-  );
-}
-
 // ============================================
 // Static Promo Data
 // ============================================
@@ -115,14 +114,21 @@ const promos = [
 // Page Component
 // ============================================
 
-export default async function PublicHomePage() {
+export default async function PublicHomePage({
+  searchParams,
+}: PublicHomePageProps) {
+  const { outlet: selectedOutletCodeParam } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
   const outlets = await fetchActiveOutlets(runtime);
+  const selectedOutlet =
+    outlets.find((outlet) => outlet.code === selectedOutletCodeParam) ??
+    outlets[0] ??
+    null;
   const outletMenus = (
     await Promise.all(
-      outlets
-        .slice(0, 4)
-        .map((outlet) => fetchOutletMenu(runtime, outlet.code))
+      (selectedOutlet ? [selectedOutlet] : []).map((outlet) =>
+        fetchOutletMenu(runtime, outlet.code),
+      ),
     )
   ).filter((outletMenu): outletMenu is OutletMenu => outletMenu !== null);
 
@@ -166,7 +172,14 @@ export default async function PublicHomePage() {
     <>
       {/* Hero Section */}
       <HomeHero
-        location="Select your location"
+        location={selectedOutlet?.name ?? "Select your location"}
+        outlets={outlets.map((outlet) => ({
+          code: outlet.code,
+          name: outlet.name,
+          city: outlet.city,
+          address: outlet.address,
+        }))}
+        selectedOutletCode={selectedOutlet?.code ?? null}
         categories={categories.slice(0, 5)}
       />
 
@@ -178,9 +191,15 @@ export default async function PublicHomePage() {
         <PageContainer size="wide">
           <KitchenGrid
             kitchens={kitchensData}
-            title="Kitchens Near You"
+            title={
+              selectedOutlet ? `Kitchens in ${selectedOutlet.name}` : "Kitchens Near You"
+            }
             showViewAll
-            viewAllHref="/search"
+            viewAllHref={
+              selectedOutlet
+                ? `/outlets/${selectedOutlet.code}`
+                : "/search"
+            }
           />
         </PageContainer>
       </SectionContainer>
@@ -215,9 +234,17 @@ export default async function PublicHomePage() {
         <PageContainer size="wide">
           <PopularDishes
             dishes={dishesData}
-            title="Popular Dishes"
+            title={
+              selectedOutlet
+                ? `Popular in ${selectedOutlet.name}`
+                : "Popular Dishes"
+            }
             showViewAll
-            viewAllHref="/search"
+            viewAllHref={
+              selectedOutlet
+                ? `/outlets/${selectedOutlet.code}`
+                : "/search"
+            }
           />
         </PageContainer>
       </SectionContainer>

@@ -5,6 +5,7 @@ import { adminRouter } from "@/modules/admin/admin.routes.js";
 import { healthRouter } from "@/modules/health/health.routes.js";
 import { superAdminRouter } from "@/modules/superadmin/superadmin.routes.js";
 import { exampleRouter } from "@/modules/example/example.routes.js";
+import { metadataRouter } from "./modules/metadata/metadata.routes";
 
 export const apiRouter: ExpressRouter = Router();
 
@@ -13,3 +14,4 @@ apiRouter.use("/account", accountRouter);
 apiRouter.use("/admin", adminRouter);
 apiRouter.use("/superadmin", superAdminRouter);
 apiRouter.use("/example", exampleRouter);
+apiRouter.use("/metadata", metadataRouter);

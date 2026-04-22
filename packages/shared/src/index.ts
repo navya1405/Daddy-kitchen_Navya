@@ -203,6 +203,15 @@ export {
 } from "./schemas/organization";
 
 export {
+  PublicDeliveryZoneDtoSchema,
+  PublicOutletMetadataDtoSchema,
+  publicDeliveryZoneDtoSchema,
+  publicOutletMetadataDtoSchema,
+  type PublicDeliveryZoneDto,
+  type PublicOutletMetadataDto,
+} from "./schemas/metadata";
+
+export {
   kitchenStatusSchema,
   menuItemFoodTypeSchema,
   KitchenDtoSchema,
