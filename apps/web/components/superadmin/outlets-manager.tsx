@@ -79,6 +79,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { cn } from "@/lib/utils";
 
 type OutletsManagerProps = {
@@ -210,8 +211,10 @@ function normalizeOutletPayload(values: OutletFormValues) {
 }
 
 export function OutletsManager({ market }: OutletsManagerProps) {
-  const { data: outlets, isLoading } = useSuperAdminOutlets(market);
-  const { data: users } = useSuperAdminUsers(market);
+  const outletsQuery = useSuperAdminOutlets(market);
+  const usersQuery = useSuperAdminUsers(market);
+  const { data: outlets, isLoading } = outletsQuery;
+  const { data: users } = usersQuery;
   const deleteMutation = useDeleteOutlet(market);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -327,6 +330,32 @@ export function OutletsManager({ market }: OutletsManagerProps) {
           {isLoading ? (
             <div className="px-6 py-12 text-sm text-muted-foreground">
               Loading outlets...
+            </div>
+          ) : outletsQuery.isError || usersQuery.isError ? (
+            <div className="p-6">
+              <PageStatusPanel
+                title="Couldn't load outlet management data"
+                description={
+                  outletsQuery.error instanceof Error
+                    ? outletsQuery.error.message
+                    : usersQuery.error instanceof Error
+                      ? usersQuery.error.message
+                      : "We couldn't reach the API for outlet management."
+                }
+                actions={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void Promise.all([
+                        outletsQuery.refetch(),
+                        usersQuery.refetch(),
+                      ]);
+                    }}
+                  >
+                    Try again
+                  </Button>
+                }
+              />
             </div>
           ) : !outletList.length ? (
             <EmptyPanel

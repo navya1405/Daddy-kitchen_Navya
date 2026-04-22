@@ -401,6 +401,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
               <div className="flex flex-wrap gap-2">
                 <Badge>KDS</Badge>
                 <Badge variant="secondary">{runtime.market.market}</Badge>
+                <Badge variant="secondary">Demo shell</Badge>
                 <Badge variant="outline">PIN access</Badge>
               </div>
               <div className="grid gap-3">
@@ -541,6 +542,7 @@ export function KdsDashboard({ runtime }: KdsDashboardProps) {
           <div className="flex flex-wrap gap-2">
             <Badge>{session.outlet.code}</Badge>
             <Badge variant="secondary">{runtime.market.market}</Badge>
+            <Badge variant="secondary">Demo shell</Badge>
             <Badge variant="outline">KDS shell</Badge>
           </div>
           <div className="grid gap-3">

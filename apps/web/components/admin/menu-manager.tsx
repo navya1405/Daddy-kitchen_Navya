@@ -27,6 +27,7 @@ import {
 } from "@/components/admin/menu-item-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import {
   Dialog,
   DialogContent,
@@ -177,6 +178,20 @@ export function MenuManager({ market }: MenuManagerProps) {
         <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Loading kitchens…
         </div>
+      ) : kitchensQuery.isError ? (
+        <PageStatusPanel
+          title="Couldn't load menu setup"
+          description={
+            kitchensQuery.error instanceof Error
+              ? kitchensQuery.error.message
+              : "We couldn't fetch the kitchens for this outlet."
+          }
+          actions={
+            <Button variant="outline" onClick={() => void kitchensQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : kitchens.length === 0 ? (
         <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
           No kitchens are provisioned for this outlet yet.
@@ -237,8 +252,23 @@ export function MenuManager({ market }: MenuManagerProps) {
                       <Loader2 className="size-4 animate-spin" /> Loading menu…
                     </div>
                   ) : menuItemsQuery.isError ? (
-                    <div className="flex items-center gap-2 p-6 text-sm text-destructive">
-                      <AlertCircle className="size-4" /> Failed to load menu.
+                    <div className="p-6">
+                      <PageStatusPanel
+                        title="Couldn't load menu items"
+                        description={
+                          menuItemsQuery.error instanceof Error
+                            ? menuItemsQuery.error.message
+                            : "We couldn't fetch the latest menu items right now."
+                        }
+                        actions={
+                          <Button
+                            variant="outline"
+                            onClick={() => void menuItemsQuery.refetch()}
+                          >
+                            Try again
+                          </Button>
+                        }
+                      />
                     </div>
                   ) : menuItems.length === 0 ? (
                     <div className="p-10 text-center text-sm text-muted-foreground">

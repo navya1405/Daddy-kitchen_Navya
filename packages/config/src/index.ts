@@ -90,8 +90,9 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): ParsedEnv {
 export function resolveMarketFromHost(
   host?: string | null,
   fallbackMarket?: Market,
+  envOverride?: ParsedEnv,
 ): Market {
-  const env = readEnv();
+  const env = envOverride ?? readEnv();
 
   if (!host) {
     return fallbackMarket ?? env.DEFAULT_MARKET;
@@ -147,15 +148,17 @@ export function resolveMarketRuntimeConfig(
 export function getAppRuntimeConfig(options?: {
   host?: string | null;
   market?: Market | string | null;
+  /** When set (e.g. Next.js with merged dev defaults), used instead of `process.env` for this call. */
+  envSource?: NodeJS.ProcessEnv;
 }): AppRuntimeConfig {
-  const env = readEnv();
+  const env = readEnv(options?.envSource ?? process.env);
   const overrideMarket =
     typeof options?.market === "string"
       ? normalizeMarketInput(options.market)
       : (options?.market ?? null);
   const market =
     overrideMarket ??
-    resolveMarketFromHost(options?.host ?? null, env.APP_MARKET);
+    resolveMarketFromHost(options?.host ?? null, env.APP_MARKET, env);
 
   return {
     appName: env.APP_NAME,

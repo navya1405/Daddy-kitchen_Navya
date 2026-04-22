@@ -6,6 +6,7 @@ import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import type { CategoryDto, KitchenDto, Market } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import {
   Dialog,
   DialogContent,
@@ -110,6 +111,21 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
           <div className="flex items-center gap-2 rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" /> Loading categories…
           </div>
+        ) : categoriesQuery.isError ? (
+          <PageStatusPanel
+            className="px-4 py-6"
+            title="Couldn't load categories"
+            description={
+              categoriesQuery.error instanceof Error
+                ? categoriesQuery.error.message
+                : "We couldn't load category data for this kitchen."
+            }
+            actions={
+              <Button variant="outline" onClick={() => void categoriesQuery.refetch()}>
+                Try again
+              </Button>
+            }
+          />
         ) : categories.length === 0 ? (
           <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
             No categories yet. Add one to start organising this kitchen's menu.

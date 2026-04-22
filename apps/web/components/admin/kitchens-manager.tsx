@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertCircle, ChefHat, Loader2 } from "lucide-react";
+import { ChefHat, Loader2 } from "lucide-react";
 
 import type { KitchenDto, KitchenStatus, Market } from "@repo/shared";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -27,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { useUpdateAdminKitchenStatus } from "@/hooks/admin/catalog/use-kitchen-mutations";
 import { useAdminKitchens } from "@/hooks/admin/catalog/use-kitchens";
 import { cn } from "@/lib/utils";
@@ -107,8 +109,20 @@ export function KitchensManager({ market }: KitchensManagerProps) {
               <Loader2 className="size-4 animate-spin" /> Loading kitchens…
             </div>
           ) : kitchensQuery.isError ? (
-            <div className="flex items-center gap-2 p-6 text-sm text-destructive">
-              <AlertCircle className="size-4" /> Failed to load kitchens.
+            <div className="p-6">
+              <PageStatusPanel
+                title="Couldn't load kitchens"
+                description={
+                  kitchensQuery.error instanceof Error
+                    ? kitchensQuery.error.message
+                    : "We couldn't fetch kitchen availability right now."
+                }
+                actions={
+                  <Button variant="outline" onClick={() => void kitchensQuery.refetch()}>
+                    Try again
+                  </Button>
+                }
+              />
             </div>
           ) : kitchens.length === 0 ? (
             <div className="p-10 text-center text-sm text-muted-foreground">

@@ -27,6 +27,8 @@ type MenuItem = {
   description: string | null;
   priceMinor: number;
   currency: string;
+  /** Public dish photo (catalog / CDN). */
+  imageUrl: string;
 };
 
 type MenuCategory = {
@@ -114,12 +116,14 @@ const kitchenCatalog = [
             "Crispy Chicken Pops",
             "Golden fried chicken bites with house spice dust.",
             550,
+            "https://images.unsplash.com/photo-1562967914-608f82629710?w=320&h=320&fit=crop&q=80",
           ],
           [
             "masala-loaded-fries",
             "Masala Loaded Fries",
             "Crisp fries layered with sauces and pickled onions.",
             620,
+            "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=320&h=320&fit=crop&q=80",
           ],
         ],
       },
@@ -133,6 +137,7 @@ const kitchenCatalog = [
             "Smoky Popcorn Chicken",
             "Quick comfort bites with a pepper glaze.",
             590,
+            "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=320&h=320&fit=crop&q=80",
           ],
         ],
       },
@@ -153,12 +158,14 @@ const kitchenCatalog = [
             "Smoky BBQ Rice Bowl",
             "Charred veg, herbed rice, and smoky barbecue dressing.",
             700,
+            "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=320&h=320&fit=crop&q=80",
           ],
           [
             "peri-paneer-rice-bowl",
             "Peri Paneer Rice Bowl",
             "Paneer, peppers, and warm grain bowl seasoning.",
             740,
+            "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=320&h=320&fit=crop&q=80",
           ],
         ],
       },
@@ -172,6 +179,7 @@ const kitchenCatalog = [
             "Teriyaki Noodle Bowl",
             "Saucy noodles with crisp vegetables and sesame.",
             720,
+            "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=320&h=320&fit=crop&q=80",
           ],
         ],
       },
@@ -192,12 +200,14 @@ const kitchenCatalog = [
             "Butter Chicken Masala",
             "Rich tomato gravy finished with cream and fenugreek.",
             760,
+            "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=320&h=320&fit=crop&q=80",
           ],
           [
             "paneer-makhani",
             "Paneer Makhani",
             "Soft paneer in a silky makhani sauce.",
             690,
+            "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=320&h=320&fit=crop&q=80",
           ],
         ],
       },
@@ -211,6 +221,7 @@ const kitchenCatalog = [
             "Paneer Tikka Platter",
             "Fire-finished paneer with mint chutney.",
             690,
+            "https://images.unsplash.com/photo-1567188040759-fb8a883dc9d8?w=320&h=320&fit=crop&q=80",
           ],
         ],
       },
@@ -238,12 +249,13 @@ function createOutletMenu(
         name: category.name,
         slug: category.slug,
         menuItems: category.items.map(
-          ([itemId, name, description, priceMinor]) => ({
+          ([itemId, name, description, priceMinor, imageUrl]) => ({
             id: `${outlet.code}-${itemId}`,
             name,
             description,
             priceMinor,
             currency: runtime.market.currency,
+            imageUrl,
           }),
         ),
       })),
@@ -258,38 +270,82 @@ function createOutletMenu(
 
 const publicOutletMetadataListSchema = z.array(PublicOutletMetadataDtoSchema);
 
+const fallbackOutletsByMarket: Record<
+  PublicApiRuntimeConfig["market"]["market"],
+  Outlet[]
+> = {
+  UK: [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      code: "london-central",
+      name: "London Central",
+      market: "UK",
+      city: "London",
+      address: "14 Soho Square, London",
+      postalCode: "W1D 3QG",
+      timezone: "Europe/London",
+      latitude: null,
+      longitude: null,
+      defaultDeliveryRadiusKm: 5,
+      operatingHours: null,
+      deliveryZones: [],
+    },
+  ],
+  IN: [
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      code: "kochi-central",
+      name: "Kochi Central",
+      market: "IN",
+      city: "Kochi",
+      address: "MG Road, Kochi",
+      postalCode: "682011",
+      timezone: "Asia/Kolkata",
+      latitude: null,
+      longitude: null,
+      defaultDeliveryRadiusKm: 5,
+      operatingHours: null,
+      deliveryZones: [],
+    },
+  ],
+};
+
 async function fetchPublicApiData<T>(options: {
   runtime: PublicApiRuntimeConfig;
   path: string;
   schema: z.ZodType<T>;
 }): Promise<T | null> {
-  const apiUrl = new URL(
-    `${options.runtime.apiBasePath}${options.path}`,
-    options.runtime.publicApiUrl,
-  );
+  try {
+    const apiUrl = new URL(
+      `${options.runtime.apiBasePath}${options.path}`,
+      options.runtime.publicApiUrl,
+    );
 
-  const response = await fetch(apiUrl, {
-    method: "GET",
-    cache: "no-store",
-    headers: {
-      "x-dk-market": options.runtime.market.market,
-    },
-  });
+    const response = await fetch(apiUrl, {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        "x-dk-market": options.runtime.market.market,
+      },
+    });
 
-  const payload = (await response.json()) as unknown;
+    const payload = (await response.json()) as unknown;
 
-  if (!response.ok) {
-    const parsedError = apiErrorSchema.safeParse(payload);
+    if (!response.ok) {
+      const parsedError = apiErrorSchema.safeParse(payload);
 
-    if (!parsedError.success) {
+      if (!parsedError.success) {
+        return null;
+      }
+
       return null;
     }
 
+    const parsed = options.schema.safeParse((payload as { data?: unknown }).data);
+    return parsed.success ? parsed.data : null;
+  } catch {
     return null;
   }
-
-  const parsed = options.schema.safeParse((payload as { data?: unknown }).data);
-  return parsed.success ? parsed.data : null;
 }
 
 function hashString(value: string): number {
@@ -307,7 +363,7 @@ export async function fetchActiveOutlets(
       runtime,
       path: "/metadata/outlets",
       schema: publicOutletMetadataListSchema,
-    })) ?? []
+    })) ?? fallbackOutletsByMarket[runtime.market.market]
   );
 }
 

@@ -32,6 +32,8 @@ dist/
 **/dist/
 packages/db/generated/
 
+tsconfig.tsbuildinfo
+
 # Debug
 npm-debug.log*
 yarn-debug.log*

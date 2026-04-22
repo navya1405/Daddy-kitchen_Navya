@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { OutletMenuExperience } from "@/components/public/outlet";
+import { OutletRestaurantView } from "@/components/public/outlet-restaurant-view";
 import { fetchOutletMenu } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
@@ -20,7 +20,7 @@ export default async function OutletMenuPage({ params }: OutletMenuPageProps) {
   }
 
   return (
-    <OutletMenuExperience
+    <OutletRestaurantView
       outletMenu={outletMenu}
       locale={runtime.market.locale}
     />

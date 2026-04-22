@@ -93,7 +93,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     : allResults;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-10">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 md:py-10">
       <div className="grid gap-8">
         {/* Search Header */}
         <div className="grid gap-4 text-center">
@@ -171,40 +171,59 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
             {filteredResults.map((result) => (
               <Card
                 key={result.item.id}
-                className="rounded-2xl shadow-sm transition-shadow hover:shadow-md"
+                className="overflow-hidden rounded-xl border-neutral-200 shadow-none transition-[box-shadow,border-color] hover:border-neutral-300 hover:shadow-sm"
               >
-                <CardHeader className="gap-1 pb-2">
-                  <CardTitle className="text-lg leading-snug">
-                    {result.item.name}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2 text-sm">
-                    {result.item.description ||
-                      `A delicious pick from ${result.kitchen.name}.`}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex items-end justify-between gap-4 pt-0">
-                  <div>
-                    <p className="text-lg font-semibold">
-                      {formatMoney(
-                        result.item.priceMinor,
-                        result.item.currency,
-                        runtime.market.locale,
-                      )}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      from {result.kitchen.name}
-                    </p>
+                <div className="flex gap-3 p-3">
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted ring-1 ring-black/[0.06] sm:size-[5.25rem]">
+                    <img
+                      src={result.item.imageUrl}
+                      alt=""
+                      width={128}
+                      height={128}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover"
+                    />
                   </div>
-                  <Button size="sm" className="shrink-0 rounded-full" asChild>
-                    <Link href={`/outlets/${result.outlet.code}`}>
-                      View Menu
-                    </Link>
-                  </Button>
-                </CardContent>
+                  <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+                    <CardHeader className="gap-1 p-0">
+                      <CardTitle className="text-base font-bold leading-snug">
+                        {result.item.name}
+                      </CardTitle>
+                      <CardDescription className="line-clamp-2 text-[0.75rem] leading-snug">
+                        {result.item.description ||
+                          `From ${result.kitchen.name}.`}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 p-0 pt-2">
+                      <div>
+                        <p className="text-sm font-black tabular-nums">
+                          {formatMoney(
+                            result.item.priceMinor,
+                            result.item.currency,
+                            runtime.market.locale,
+                          )}
+                        </p>
+                        <p className="text-[0.65rem] text-muted-foreground">
+                          {result.kitchen.name} · {result.outlet.city}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="h-8 shrink-0 rounded-full px-3 text-[0.7rem] font-bold"
+                        asChild
+                      >
+                        <Link href={`/outlets/${result.outlet.code}`}>
+                          View menu
+                        </Link>
+                      </Button>
+                    </CardContent>
+                  </div>
+                </div>
               </Card>
             ))}
           </div>

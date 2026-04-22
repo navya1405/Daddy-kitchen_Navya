@@ -9,7 +9,7 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 ## Key Files
 
 - `apps/web/app/globals.css` - design tokens and role themes
-- `apps/web/middleware.ts` - optimistic auth gate for selected routes
+- `apps/web/proxy.ts` - optimistic auth gate for selected routes
 - `apps/web/lib/auth.ts` - Better Auth server setup
 - `apps/web/lib/auth-client.ts` - Better Auth client
 - `apps/web/hooks/use-auth.ts` - client session hook
@@ -42,7 +42,7 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 ## Auth
 
 - Better Auth lives in `apps/web`.
-- `apps/web/middleware.ts` is optimistic only. It checks for a session cookie and redirects signed-out users away from protected routes.
+- `apps/web/proxy.ts` is optimistic only. It checks for a session cookie and redirects signed-out users away from protected routes.
 - Protected server components must still call `auth.api.getSession({ headers })`. Middleware is not a security boundary.
 - `useAuth()` is for client UI state only. Do not use it as the authoritative gate for protected data.
 
