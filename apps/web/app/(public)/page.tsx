@@ -67,7 +67,8 @@ export default async function PublicHomePage() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+          {/* 6 kitchens: keep ≤3 columns so rows stay balanced (e.g. 3+3, not 4+2). */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
             {MOCK_SHOWCASE_KITCHENS.map((kitchen) => (
               <KitchenShowcaseCard
                 key={kitchen.slug}

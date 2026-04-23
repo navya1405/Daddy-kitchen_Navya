@@ -8,7 +8,7 @@ type HomeHeroProps = {
 
 export function HomeHero({ orderHref }: HomeHeroProps) {
   return (
-    <section className="relative flex min-h-[20.25rem] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-orange-400 via-primary to-orange-700 sm:min-h-[24.3rem] md:min-h-[min(29.7rem,57.6vh)] md:rounded-[1.25rem]">
+    <section className="relative flex min-h-[20.25rem] flex-col overflow-hidden rounded-2xl bg-primary sm:min-h-[24.3rem] md:min-h-[min(29.7rem,57.6vh)] md:rounded-[1.25rem]">
       <div className="relative z-10 flex flex-1 flex-col gap-0 md:grid md:grid-cols-[1fr_min(38%,min(320px,42vw))] md:items-stretch">
         <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-9 md:px-12 md:py-11 lg:py-[3.375rem]">
           <p className="text-[0.625rem] font-bold uppercase tracking-[0.32em] text-primary-foreground/95 sm:text-[0.6875rem]">

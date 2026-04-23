@@ -16,7 +16,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { OutletMenu } from "@/lib/public-api";
 
-import { FloatingCartBar } from "./floating-cart-bar";
 import { KitchenHeader } from "./kitchen-header";
 import { MenuCategoryNav } from "./menu-category-nav";
 import { MenuFilters } from "./menu-filters";
@@ -261,7 +260,6 @@ export function OutletMenuExperience({
           }
         }}
       />
-      <FloatingCartBar outletCode={outletMenu.outlet.code} locale={locale} />
     </>
   );
 }

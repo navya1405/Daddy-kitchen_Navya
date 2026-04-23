@@ -66,7 +66,7 @@ function RamadanOfferCard({ offer }: { offer: HomeOffer }) {
             </h3>
             <Link
               href={offer.href}
-              className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-full bg-primary px-4 text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-[0_6px_18px_rgba(234,88,12,0.45)] ring-1 ring-amber-950/15 transition hover:brightness-105 sm:mt-3.5 sm:h-9 sm:px-[1.125rem] sm:text-[0.71875rem]"
+              className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-full bg-primary px-4 text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-[0_6px_18px_rgba(247,158,120,0.45)] ring-1 ring-amber-950/15 transition hover:brightness-105 sm:mt-3.5 sm:h-9 sm:px-[1.125rem] sm:text-[0.71875rem]"
             >
               Order Now
             </Link>

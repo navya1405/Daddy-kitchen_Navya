@@ -1,12 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { ShoppingBag } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
   useCartBottomDockSuppressed,
   useCartItemCount,
-  useCartSheetOpen,
+  useCartOutletCode,
   useReopenCartBottomDock,
   useSetCartSheetOpen,
 } from "@/stores/cart";
@@ -22,9 +23,10 @@ export function HeaderCartButton({
   variant = "default",
   className,
 }: HeaderCartButtonProps) {
+  const router = useRouter();
   const itemCount = useCartItemCount();
-  const open = useCartSheetOpen();
-  const setOpen = useSetCartSheetOpen();
+  const outletCode = useCartOutletCode();
+  const setSheetOpen = useSetCartSheetOpen();
   const suppressed = useCartBottomDockSuppressed();
   const reopen = useReopenCartBottomDock();
 
@@ -39,12 +41,14 @@ export function HeaderCartButton({
         className,
       )}
       onClick={() => {
-        if (suppressed) {
-          reopen();
-          setOpen(true);
+        if (itemCount === 0 || !outletCode) {
           return;
         }
-        setOpen(!open);
+        if (suppressed) {
+          reopen();
+        }
+        setSheetOpen(false);
+        router.push(`/outlets/${outletCode}/cart`);
       }}
     >
       <ShoppingBag />

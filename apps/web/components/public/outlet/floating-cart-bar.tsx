@@ -9,6 +9,7 @@ import {
   useCartItemCount,
   useCartStore,
   useCartSubtotalMinor,
+  useSetCartSheetOpen,
 } from "@/stores/cart";
 
 type FloatingCartBarProps = {
@@ -22,7 +23,7 @@ export function FloatingCartBar({
 }: FloatingCartBarProps) {
   const items = useCartStore((s) => s.items);
   const cartOutletCode = useCartStore((s) => s.outletCode);
-  const setSheetOpen = useCartStore((s) => s.setSheetOpen);
+  const setSheetOpen = useSetCartSheetOpen();
   const itemCount = useCartItemCount();
   const subtotalMinor = useCartSubtotalMinor();
 
@@ -50,13 +51,13 @@ export function FloatingCartBar({
         </div>
 
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSheetOpen(true)}
-            className="flex-1 rounded-full sm:flex-none"
-          >
-            View cart
+          <Button variant="outline" size="sm" asChild className="flex-1 rounded-full sm:flex-none">
+            <Link
+              href={`/outlets/${outletCode}/cart`}
+              onClick={() => setSheetOpen(false)}
+            >
+              View cart
+            </Link>
           </Button>
           <Button asChild size="sm" className="flex-1 rounded-full sm:flex-none">
             <Link href={`/outlets/${outletCode}/checkout`}>Checkout</Link>
