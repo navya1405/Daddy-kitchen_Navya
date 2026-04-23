@@ -3,12 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import {
-  ClipboardList,
-  CreditCard,
-  Home,
-  UserRound,
-} from "lucide-react";
+import { ClipboardList, Home, UserRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -19,12 +14,6 @@ const navItems = [
     label: "Orders",
     Icon: ClipboardList,
     match: (p: string) => p.startsWith("/orders"),
-  },
-  {
-    href: "/pay",
-    label: "Pay",
-    Icon: CreditCard,
-    match: (p: string) => p.startsWith("/pay"),
   },
   {
     href: "/account",

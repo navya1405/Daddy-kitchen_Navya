@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { Anton, Bebas_Neue, Fraunces, Unbounded } from "next/font/google";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ChevronRight,
+  MapPin,
   Minus,
   Plus,
+  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -21,15 +25,46 @@ import {
   useCartOutletCode,
   useCartStore,
   useCartSubtotalMinor,
+  useReopenCartBottomDock,
 } from "@/stores/cart";
+import { usePublicOrdersStore } from "@/stores/public-orders";
+
+const cartFulfillmentHeadline = Unbounded({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  adjustFontFallback: true,
+});
+
+const cartFulfillmentKitchen = Fraunces({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  style: ["normal", "italic"],
+  adjustFontFallback: true,
+});
+
+const cartFulfillmentChip = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  adjustFontFallback: true,
+});
+
+const cartFulfillmentTabs = Bebas_Neue({
+  subsets: ["latin"],
+  weight: "400",
+  adjustFontFallback: true,
+});
 
 type OutletCartViewProps = {
   outletCode: string;
   outletName: string;
   locale: string;
+  market: string;
 };
 
+type PaymentMethod = "upi" | "card" | "wallet" | "netbanking" | "cod";
+
 type FulfillmentMode = "pre-order" | "dine-in" | "delivery";
+type PreOrderChannel = "collect" | "deliver";
 type CouponOffer = {
   id: string;
   chip: string;
@@ -41,9 +76,9 @@ type CouponOffer = {
 };
 
 const FULFILLMENT_OPTIONS: Array<{ id: FulfillmentMode; label: string }> = [
-  { id: "pre-order", label: "Pre-order" },
-  { id: "dine-in", label: "Dine in" },
   { id: "delivery", label: "Delivery" },
+  { id: "pre-order", label: "Pre order" },
+  { id: "dine-in", label: "Dine in" },
 ];
 
 const TIME_WINDOWS = [
@@ -54,6 +89,33 @@ const TIME_WINDOWS = [
   "7pm - 9pm",
   "9pm - 10pm",
 ];
+
+function slotHint(slot: string): string {
+  if (slot === "5pm - 7pm") return "Evening rush";
+  if (slot === "7pm - 9pm") return "Dinner";
+  if (slot === "11am - 1pm" || slot === "1pm - 3pm") return "Lunch";
+  if (slot === "3pm - 5pm") return "Afternoon";
+  if (slot === "9pm - 10pm") return "Late";
+  return "";
+}
+
+function todayIsoDate(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function formatIsoDateForDisplay(iso: string, locale: string): string {
+  const loc = locale.startsWith("en-IN") ? "en-IN" : "en-GB";
+  const d = new Date(`${iso}T12:00:00`);
+  return d.toLocaleDateString(loc, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
 
 const COUPON_OFFERS: CouponOffer[] = [
   {
@@ -92,6 +154,19 @@ const COUPON_OFFERS: CouponOffer[] = [
     minOrderMinor: 19900,
     discountMinor: 500,
   },
+];
+
+const PAYMENT_METHODS: Array<{
+  id: PaymentMethod;
+  label: string;
+  detail: string;
+  badge?: string;
+}> = [
+  { id: "upi", label: "UPI", detail: "PhonePe · Google Pay · Paytm · BHIM" },
+  { id: "card", label: "Credit / Debit card", detail: "Visa, Mastercard, RuPay, Amex" },
+  { id: "wallet", label: "Wallets", detail: "Mobikwik, Amazon Pay, others" },
+  { id: "netbanking", label: "Netbanking", detail: "All major banks" },
+  { id: "cod", label: "Cash on delivery", detail: "Pay when you receive", badge: "Popular" },
 ];
 
 function dietaryForName(name: string): "veg" | "non_veg" {
@@ -134,20 +209,29 @@ export function OutletCartView({
   outletCode,
   outletName,
   locale,
+  market,
 }: OutletCartViewProps) {
+  const router = useRouter();
   const items = useCartStore((s) => s.items);
   const cartOutlet = useCartOutletCode();
+  const clearCart = useCartStore((s) => s.clearCart);
+  const reopenBottomDock = useReopenCartBottomDock();
+  const placeOrder = usePublicOrdersStore((s) => s.placeOrder);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const itemCount = useCartItemCount();
   const subtotalMinor = useCartSubtotalMinor();
 
-  const [fulfillment, setFulfillment] = useState<FulfillmentMode>("pre-order");
+  const [fulfillment, setFulfillment] = useState<FulfillmentMode>("delivery");
+  const [preOrderChannel, setPreOrderChannel] = useState<PreOrderChannel>("collect");
+  const [preOrderDate, setPreOrderDate] = useState(todayIsoDate);
   const [selectedTimeWindow, setSelectedTimeWindow] = useState("5pm - 7pm");
   const [dropOffDetails, setDropOffDetails] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCouponId, setAppliedCouponId] = useState<string | null>(null);
   const [showCouponSheet, setShowCouponSheet] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("upi");
+  const [confirming, setConfirming] = useState(false);
 
   const groupedItems = useMemo(() => {
     const buckets = new Map<string, typeof items>();
@@ -174,9 +258,13 @@ export function OutletCartView({
   }
 
   const currency = items[0]!.currency;
-  const taxRate = currency === "INR" ? 0.05 : 0.2;
-  const taxLabel = currency === "INR" ? "GST (5%)" : "VAT (20%)";
+  const taxRate = market === "UK" ? 0.2 : 0.05;
+  const taxLabel = market === "UK" ? "VAT (20%)" : "GST (5%)";
   const platformFeeMinor = currency === "INR" ? 500 : 99;
+
+  const needsDeliveryAddress =
+    fulfillment === "delivery" ||
+    (fulfillment === "pre-order" && preOrderChannel === "deliver");
 
   const matchedCoupon = COUPON_OFFERS.find((offer) => offer.id === appliedCouponId);
   const couponSavingsMinor = matchedCoupon
@@ -202,8 +290,45 @@ export function OutletCartView({
     }
   }
 
+  function buildFulfillmentSummary(): string {
+    if (fulfillment === "delivery") return "Delivery";
+    if (fulfillment === "dine-in") return "Dine in";
+    const channel =
+      preOrderChannel === "collect" ? "Collect at restaurant" : "Deliver then";
+    return `Pre order · ${channel} · ${formatIsoDateForDisplay(preOrderDate, locale)} · ${selectedTimeWindow.replace(" - ", "–")}`;
+  }
+
+  function handleConfirmOrder() {
+    if (confirming) return;
+    setConfirming(true);
+    try {
+      const paymentMethodLabel =
+        PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label ?? paymentMethod;
+      const lines = items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity,
+        priceMinor: i.priceMinor,
+      }));
+      placeOrder({
+        outletCode,
+        outletName,
+        itemCount,
+        totalMinor,
+        currency,
+        paymentMethodLabel,
+        fulfillmentSummary: buildFulfillmentSummary(),
+        lines,
+      });
+      clearCart();
+      reopenBottomDock();
+      router.push("/orders");
+    } finally {
+      setConfirming(false);
+    }
+  }
+
   return (
-    <div className="pb-28">
+    <div className="pb-24 sm:pb-28">
       <div className="space-y-4">
         <header className="mb-1 flex items-center gap-2">
           <Button variant="ghost" size="icon-sm" asChild className="rounded-lg">
@@ -213,31 +338,76 @@ export function OutletCartView({
           </Button>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Secure checkout
+              Order & pay here
             </p>
             <h1 className="text-xl font-extrabold leading-tight">Your order</h1>
           </div>
         </header>
-        <section className="rounded-2xl border border-orange-100 bg-card p-4 shadow-xs sm:p-5">
-          <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
-            How do you want this order?
-          </p>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Choose before you continue to checkout.
-          </p>
-          <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-surface-warm p-1">
+        <section className="relative overflow-hidden rounded-3xl border border-orange-400/35 bg-primary shadow-lg ring-1 ring-orange-950/15">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-20 -top-28 size-[22rem] rounded-full bg-white/[0.14] blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-16 -left-16 size-56 rounded-full bg-orange-950/25 blur-2xl"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.14] via-transparent to-orange-950/25" />
+
+          <div className="relative z-10 space-y-5 p-4 sm:space-y-6 sm:p-6 md:p-7">
+            <header className="space-y-2.5 sm:space-y-3">
+              <p
+                className={cn(
+                  cartFulfillmentKitchen.className,
+                  "text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] text-primary-foreground/95 sm:text-[0.9375rem]",
+                )}
+              >
+                Before you pay
+              </p>
+              <div className="flex flex-wrap items-end gap-2.5 sm:gap-3">
+                <h2
+                  className={cn(
+                    cartFulfillmentHeadline.className,
+                    "max-w-[20ch] text-[1.45rem] font-extrabold uppercase leading-[0.92] tracking-[0.04em] text-primary-foreground sm:text-[1.75rem] md:text-[2rem]",
+                  )}
+                >
+                  How should we send this?
+                </h2>
+                <span
+                  className={cn(
+                    cartFulfillmentChip.className,
+                    "inline-flex items-center rounded-full border border-white/40 bg-white/15 px-2.5 py-1.5 text-[0.625rem] uppercase leading-none tracking-[0.18em] text-primary-foreground sm:px-3 sm:py-2 sm:text-[0.6875rem]",
+                  )}
+                >
+                  Your call
+                </span>
+              </div>
+              <p className="max-w-prose text-sm font-medium leading-relaxed text-primary-foreground/88 sm:text-[0.9375rem]">
+                You can still change this before you pay.
+              </p>
+              <div className="h-0.5 max-w-xs rounded-full bg-gradient-to-r from-white/80 via-white/35 to-transparent" />
+            </header>
+
+            <div
+              className="flex rounded-2xl border border-white/30 bg-black/15 p-1 shadow-inner backdrop-blur-md sm:p-1.5"
+              role="tablist"
+              aria-label="Order type"
+            >
             {FULFILLMENT_OPTIONS.map((option) => {
               const active = fulfillment === option.id;
               return (
                 <button
                   key={option.id}
                   type="button"
+                    role="tab"
+                    aria-selected={active}
                   onClick={() => setFulfillment(option.id)}
                   className={cn(
-                    "rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors",
+                      cartFulfillmentTabs.className,
+                      "min-h-12 flex-1 rounded-xl px-1.5 py-2.5 text-[0.98rem] uppercase leading-none tracking-[0.06em] transition-all sm:min-h-[3.25rem] sm:text-[1.08rem]",
                     active
-                      ? "bg-card text-primary shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
+                        ? "bg-white text-primary shadow-md ring-1 ring-white/80"
+                        : "text-primary-foreground/88 hover:bg-white/10 hover:text-primary-foreground",
                   )}
                 >
                   {option.label}
@@ -246,79 +416,317 @@ export function OutletCartView({
             })}
           </div>
 
-          <div className="mt-3 flex w-full items-center justify-between rounded-xl border border-orange-100 bg-surface-warm px-3 py-2.5 sm:px-4">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Pre-order · Current selection
-              </p>
-              <p className="truncate text-sm font-semibold text-foreground">
-                Thu, Apr 16 · 5pm – 7pm
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                Early dinner service · hot handoff
-              </p>
-            </div>
-            <span className="ml-3 shrink-0 rounded-full border border-orange-200 bg-card px-2.5 py-1 text-[11px] font-semibold text-primary">
-              Scheduled
-            </span>
-          </div>
-
-          <div className="mt-4 grid gap-3 lg:grid-cols-[1.4fr_1fr]">
-            <div className="rounded-xl border border-orange-100 bg-card p-3">
-              <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-foreground">
-                Time window
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Pick your preferred slot.
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {TIME_WINDOWS.map((slot) => {
-                  const selected = selectedTimeWindow === slot;
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() => setSelectedTimeWindow(slot)}
+            <article className="rounded-3xl border border-white/75 bg-white p-4 shadow-md sm:p-5 md:p-6">
+              <div className="rounded-2xl border border-orange-100/90 bg-gradient-to-br from-orange-50/90 via-white to-white p-4 ring-1 ring-orange-200/40 sm:p-5">
+                {fulfillment === "pre-order" ? (
+                  <>
+                    <p
                       className={cn(
-                        "rounded-xl border px-3 py-2 text-left transition-colors",
-                        selected
-                          ? "border-primary bg-primary/5"
-                          : "border-orange-100 hover:border-orange-200",
+                        cartFulfillmentChip.className,
+                        "text-[0.625rem] tracking-[0.2em] text-primary",
                       )}
                     >
-                      <p className="text-sm font-semibold">{slot}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {slot === "5pm - 7pm"
-                          ? "Early dinner"
-                          : slot === "7pm - 9pm"
-                            ? "Dinner"
-                            : "Slot"}
-                      </p>
+                      Pre order
+                    </p>
+                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-orange-950 sm:text-lg">
+                      {formatIsoDateForDisplay(preOrderDate, locale)}
+                      {preOrderChannel === "collect" ? (
+                        <> · Collect at {outletName}</>
+                      ) : (
+                        <> · Delivery</>
+                      )}
+                    </p>
+                    <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+                      {preOrderChannel === "collect"
+                        ? `Food ready between ${selectedTimeWindow.replace(" - ", "–")}`
+                        : `Deliver between ${selectedTimeWindow.replace(" - ", "–")} — use the address below`}
+                    </p>
+                  </>
+                ) : fulfillment === "delivery" ? (
+                  <>
+                    <p
+                      className={cn(
+                        cartFulfillmentChip.className,
+                        "text-[0.625rem] tracking-[0.2em] text-primary",
+                      )}
+                    >
+                      Delivery
+                    </p>
+                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-orange-950 sm:text-lg">
+                      From {outletName}
+                    </p>
+                    <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+                      Est. 25–35 min after the kitchen accepts
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p
+                      className={cn(
+                        cartFulfillmentChip.className,
+                        "text-[0.625rem] tracking-[0.2em] text-primary",
+                      )}
+                    >
+                      Dine in
+                    </p>
+                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-orange-950 sm:text-lg">
+                      {outletName}
+                    </p>
+                    <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+                      We start cooking once you are seated and the order is confirmed.
+                    </p>
+                  </>
+                )}
+          </div>
+
+              {fulfillment === "pre-order" ? (
+                <div className="mt-6 space-y-5">
+                  <p
+                    className={cn(
+                      cartFulfillmentKitchen.className,
+                      "text-sm font-medium italic leading-relaxed text-orange-950/90 sm:text-[0.9375rem]",
+                    )}
+                  >
+                    Book ahead: collect at the restaurant, or choose a date and time and we
+                    deliver then.
+                  </p>
+
+                  <div
+                    className="flex rounded-2xl border border-orange-100 bg-orange-50/60 p-1 ring-1 ring-orange-100/80"
+                    role="group"
+                    aria-label="Pre order type"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPreOrderChannel("collect")}
+                      className={cn(
+                        cartFulfillmentTabs.className,
+                        "min-h-11 flex-1 rounded-xl px-2 py-2.5 text-[0.95rem] uppercase tracking-[0.05em] transition-all sm:text-[1rem]",
+                        preOrderChannel === "collect"
+                          ? "bg-white text-primary shadow-md ring-1 ring-orange-200/80"
+                          : "text-orange-950/55 hover:text-orange-950",
+                      )}
+                    >
+                      Collect at restaurant
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreOrderChannel("deliver")}
+                      className={cn(
+                        cartFulfillmentTabs.className,
+                        "min-h-11 flex-1 rounded-xl px-2 py-2.5 text-[0.95rem] uppercase tracking-[0.05em] transition-all sm:text-[1rem]",
+                        preOrderChannel === "deliver"
+                          ? "bg-white text-primary shadow-md ring-1 ring-orange-200/80"
+                          : "text-orange-950/55 hover:text-orange-950",
+                      )}
+                    >
+                      Deliver then
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-4">
+                    <label
+                      htmlFor="pre-order-date"
+                      className={cn(
+                        cartFulfillmentHeadline.className,
+                        "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                      )}
+                    >
+                      Date
+                    </label>
+                    <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
+                      Day you will collect or receive the order.
+                    </p>
+                    <Input
+                      id="pre-order-date"
+                      type="date"
+                      min={todayIsoDate()}
+                      value={preOrderDate}
+                      onChange={(e) => setPreOrderDate(e.target.value)}
+                      className={cn(
+                        cartFulfillmentTabs.className,
+                        "mt-3 h-11 rounded-xl border-orange-200 bg-orange-50/40 text-lg uppercase tracking-wider text-orange-950",
+                      )}
+                    />
+                  </div>
+
+                  <div>
+                    <p
+                      className={cn(
+                        cartFulfillmentHeadline.className,
+                        "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                      )}
+                    >
+                      Time window
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
+                      {preOrderChannel === "collect"
+                        ? "When should it be ready for you to pick up?"
+                        : "When should we aim to deliver?"}
+                    </p>
+                    <ul
+                      className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+                      role="listbox"
+                      aria-label="Pre order time"
+                    >
+                      {TIME_WINDOWS.map((slot) => {
+                        const selected = selectedTimeWindow === slot;
+                        const hint = slotHint(slot);
+                        return (
+                          <li key={slot}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              onClick={() => setSelectedTimeWindow(slot)}
+                              className={cn(
+                                "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all",
+                                selected
+                                  ? "border-primary bg-gradient-to-br from-primary/12 via-orange-50/80 to-white shadow-md ring-1 ring-primary/35"
+                                  : "border-orange-100 bg-white hover:border-orange-300/80 hover:shadow-sm",
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "grid size-[18px] shrink-0 place-items-center rounded-full border-2",
+                                  selected
+                                    ? "border-primary"
+                                    : "border-orange-200",
+                                )}
+                                aria-hidden
+                              >
+                                {selected ? (
+                                  <span className="size-2.5 rounded-full bg-primary" />
+                                ) : null}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span
+                                  className={cn(
+                                    cartFulfillmentTabs.className,
+                                    "block text-[1.05rem] uppercase tracking-[0.04em] text-orange-950",
+                                  )}
+                                >
+                                  {slot.replace(" - ", " – ")}
+                                </span>
+                                {hint ? (
+                                  <span
+                                    className={cn(
+                                      cartFulfillmentKitchen.className,
+                                      "mt-0.5 block text-xs font-semibold italic text-muted-foreground",
+                                    )}
+                                  >
+                                    {hint}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </button>
+                          </li>
                   );
                 })}
+                    </ul>
               </div>
+
+                  <div className="rounded-xl bg-orange-950 px-3.5 py-3 text-center shadow-inner sm:px-4">
+                    <p className="text-xs font-medium leading-relaxed text-white/90 sm:text-sm">
+                      You can change this order until{" "}
+                      <span
+                        className={cn(
+                          cartFulfillmentChip.className,
+                          "text-[0.7rem] tracking-[0.14em] text-amber-200 sm:text-xs",
+                        )}
+                      >
+                        24 hours before
+                      </span>{" "}
+                      your chosen date.
+                    </p>
             </div>
 
-            <div className="rounded-xl border border-orange-100 bg-card p-3">
-              <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-foreground">
-                Delivery note (optional)
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Add landmark or call instruction for quick handoff.
-              </p>
-              <Textarea
-                value={dropOffDetails}
-                onChange={(e) => setDropOffDetails(e.target.value.slice(0, 180))}
-                className="mt-2 min-h-20 rounded-xl border-orange-100 bg-card text-sm"
-                placeholder="e.g. Tower B, 4th floor, call on arrival"
-              />
-              <p className="mt-1 text-right text-[11px] text-muted-foreground">
-                {dropOffDetails.length}/180
-              </p>
-            </div>
+                  {preOrderChannel === "deliver" ? (
+                    <div className="rounded-2xl border border-orange-100 bg-orange-50/40 p-4">
+                      <p
+                        className={cn(
+                          cartFulfillmentHeadline.className,
+                          "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                        )}
+                      >
+                        Delivery instructions (optional)
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
+                        Gate, tower, or call preference for that drop.
+                      </p>
+                      <Textarea
+                        value={dropOffDetails}
+                        onChange={(e) => setDropOffDetails(e.target.value.slice(0, 180))}
+                        className="mt-2 min-h-[4.5rem] rounded-xl border-orange-200 bg-white text-sm"
+                        placeholder="e.g. Tower B, 4th floor — call when downstairs"
+                      />
+                      <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">
+                        {dropOffDetails.length}/180
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {fulfillment === "delivery" ? (
+                <div className="mt-6 rounded-2xl border border-orange-100 bg-orange-50/40 p-4 sm:p-5">
+                  <p
+                    className={cn(
+                      cartFulfillmentHeadline.className,
+                      "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                    )}
+                  >
+                    Instructions for the rider (optional)
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
+                    Gate, tower, or call preference — keeps the first drop smooth.
+                  </p>
+                  <Textarea
+                    value={dropOffDetails}
+                    onChange={(e) => setDropOffDetails(e.target.value.slice(0, 180))}
+                    className="mt-2 min-h-[4.5rem] rounded-xl border-orange-200 bg-white text-sm"
+                    placeholder="e.g. Tower B, 4th floor — call when downstairs"
+                  />
+                  <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">
+                    {dropOffDetails.length}/180
+                  </p>
+                </div>
+              ) : null}
+            </article>
           </div>
         </section>
+
+        {needsDeliveryAddress ? (
+          <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+            <div className="rounded-xl border border-orange-100 bg-card px-3 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-start gap-2">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <div>
+                    <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                      Deliver to
+                    </p>
+                    <p className="text-base font-bold text-foreground">Home</p>
+                    <p className="text-sm text-muted-foreground">MG Road, Bengaluru</p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                  25–35 min
+                </span>
+              </div>
+              <button
+                type="button"
+                className="mt-2 text-left text-sm font-semibold text-primary hover:underline"
+              >
+                Edit address & instructions
+              </button>
+            </div>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-orange-100 bg-surface-warm/50 px-3 py-2 text-xs text-muted-foreground">
+              <ShieldCheck className="size-4 shrink-0 text-primary" />
+              <span>Rider hygiene & sealed bags · Order updates on SMS & app</span>
+            </div>
+          </section>
+        ) : null}
 
         <section className="space-y-3">
           {groupedItems.map(([kitchenName, kitchenItems]) => (
@@ -503,28 +911,103 @@ export function OutletCartView({
             </p>
           </div>
         </section>
-      </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-[100001] border-t border-orange-100 bg-background/95 px-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm sm:px-6">
-        <div className="mx-auto flex w-full max-w-2xl items-center gap-3 rounded-2xl bg-foreground px-3 py-2.5 text-background shadow-[0_12px_34px_-16px_rgba(0,0,0,0.45)] sm:px-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-background/65">
-              Next step
-            </p>
-            <p className="truncate text-sm font-semibold">
-              Continue to payment · {itemCount} item{itemCount === 1 ? "" : "s"}
+        <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+          <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
+            Payment method
+          </p>
+          <div className="mt-3 space-y-2">
+            {PAYMENT_METHODS.map((method) => {
+              const active = paymentMethod === method.id;
+              return (
+                <button
+                  key={method.id}
+                  type="button"
+                  onClick={() => setPaymentMethod(method.id)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                    active
+                      ? "border-primary bg-primary/5"
+                      : "border-orange-100 bg-card hover:border-orange-200",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-4 shrink-0 rounded-full border",
+                      active ? "border-primary bg-primary" : "border-orange-200",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">
+                      {method.label}
+                      {method.badge ? (
+                        <span className="ml-1.5 rounded bg-surface-warm px-1 py-0.5 text-[10px] uppercase tracking-wide text-primary">
+                          {method.badge}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">{method.detail}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Your payment is secured with 256-bit encryption. We never store full card
+            numbers.
+          </p>
+        </section>
+
+        <section className="rounded-2xl border border-orange-100 bg-card p-3 text-xs text-muted-foreground shadow-xs sm:p-4">
+          <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
+            Terms & cancellation
+          </p>
+          <p className="mt-1.5">
+            By paying, you agree to our Terms of Use & Privacy Policy. Orders cannot be
+            canceled once the restaurant starts cooking.
+          </p>
+        </section>
+
+        <section className="relative overflow-hidden rounded-3xl border border-orange-400/35 bg-primary p-5 shadow-lg ring-1 ring-orange-950/15 sm:p-6">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-orange-950/25" />
+          <div className="relative z-10 space-y-4">
+            <div>
+              <p
+                className={cn(
+                  cartFulfillmentKitchen.className,
+                  "text-sm font-semibold italic text-primary-foreground/95",
+                )}
+              >
+                Ready when you are
+              </p>
+              <p
+                className={cn(
+                  cartFulfillmentHeadline.className,
+                  "mt-2 text-xl font-extrabold uppercase leading-tight tracking-[0.04em] text-primary-foreground sm:text-2xl",
+                )}
+              >
+                Confirm your order
+              </p>
+              <p className="mt-2 text-sm font-medium text-primary-foreground/88">
+                We will send {itemCount} item{itemCount === 1 ? "" : "s"} for{" "}
+                {formatMoney(totalMinor, currency, locale)} ·{" "}
+                {PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label ?? paymentMethod}
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={handleConfirmOrder}
+              disabled={confirming}
+              className="inline-flex h-12 w-full items-center justify-center gap-1 rounded-2xl border-0 bg-white text-base font-extrabold text-primary shadow-md hover:bg-white/95"
+            >
+              {confirming ? "Placing…" : "Confirm order"}
+              {!confirming ? <ChevronRight className="size-5" /> : null}
+            </Button>
+            <p className="text-center text-xs text-primary-foreground/80">
+              Opens your orders tab with a live countdown until handoff.
             </p>
           </div>
-          <Button
-            asChild
-            className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90"
-          >
-            <Link href={`/outlets/${outletCode}/checkout`}>
-              {formatMoney(totalMinor, currency, locale)}
-              <ChevronRight className="ml-1 size-4" />
-            </Link>
-          </Button>
-        </div>
+        </section>
       </div>
 
       {showCouponSheet ? (

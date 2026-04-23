@@ -5,6 +5,7 @@ import {
   fetchOutletMenu,
   type OutletMenu,
 } from "@/lib/public-api";
+import { parsePublicQuickMode } from "@/lib/public-quick-mode";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type ExplorePageProps = {
@@ -53,7 +54,8 @@ function flattenExploreItems(outletMenus: OutletMenu[]): ExploreMenuItem[] {
 export default async function ExploreSearchPage({
   searchParams,
 }: ExplorePageProps) {
-  const { q = "", quick = "delivery" } = await searchParams;
+  const { q = "", quick: quickRaw } = await searchParams;
+  const quick = parsePublicQuickMode(quickRaw);
   const runtime = await getRequestRuntimeConfig();
   const outlets = await fetchActiveOutlets(runtime);
   const outletMenus = (

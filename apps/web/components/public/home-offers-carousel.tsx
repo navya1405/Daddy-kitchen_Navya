@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useId, useRef } from "react";
-
-import { ChevronRight } from "lucide-react";
+import { useId, useRef } from "react";
 
 import type { HomeOffer, HomeOfferVariant } from "@/lib/mocks/offers";
 
@@ -48,25 +46,25 @@ function RamadanOfferCard({ offer }: { offer: HomeOffer }) {
       className="group relative flex-none snap-start snap-always"
       style={{ width: "min(88vw, 28.75rem)" }}
     >
-      <div className="relative h-[9.25rem] overflow-hidden rounded-2xl bg-gradient-to-br from-amber-100 via-amber-300 to-amber-500 shadow-[0_12px_32px_-8px_rgba(217,119,6,0.42),0_0_0_1px_rgba(180,83,9,0.28)_inset] ring-1 ring-amber-400/70 sm:h-[10.25rem] md:h-[11.125rem]">
+      <div className="relative h-[9.25rem] overflow-hidden rounded-2xl bg-gradient-to-br from-stone-950 via-amber-900 to-orange-900 ring-1 ring-amber-700/65 sm:h-[10.25rem] md:h-[11.125rem]">
         <div className="relative grid h-full grid-cols-[minmax(0,44%)_1fr] sm:grid-cols-[minmax(0,42%)_1fr]">
           <div className="flex flex-col justify-center pl-[1.125rem] pr-2 pb-5 pt-4 sm:pl-5 sm:pb-6 sm:pt-5">
             <div className="flex items-center gap-1.5">
-              <LanternIcon className="h-[1.125rem] w-[0.7rem] shrink-0 drop-shadow-[0_0_10px_rgba(251,191,36,0.85)]" />
+              <LanternIcon className="h-[1.125rem] w-[0.7rem] shrink-0" />
               <p
-                className="text-[0.8125rem] font-semibold leading-none tracking-[0.04em] text-amber-900 sm:text-[0.875rem]"
+                className="text-[0.8125rem] font-semibold leading-none tracking-[0.04em] text-amber-100 sm:text-[0.875rem]"
                 style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
               >
                 {offer.tagline}
               </p>
-              <LanternIcon className="h-[1.125rem] w-[0.7rem] shrink-0 scale-x-[-1] drop-shadow-[0_0_10px_rgba(251,191,36,0.85)]" />
+              <LanternIcon className="h-[1.125rem] w-[0.7rem] shrink-0 scale-x-[-1]" />
             </div>
-            <h3 className="mt-2.5 max-w-[11.5rem] text-[0.9375rem] font-extrabold leading-[1.12] tracking-[-0.02em] text-amber-950 sm:mt-3 sm:max-w-[13rem] sm:text-[1.0625rem] md:text-[1.125rem]">
+            <h3 className="mt-2.5 max-w-[11.5rem] text-[0.9375rem] font-extrabold leading-[1.12] tracking-[-0.02em] text-amber-50 sm:mt-3 sm:max-w-[13rem] sm:text-[1.0625rem] md:text-[1.125rem]">
               {offer.headline}
             </h3>
             <Link
               href={offer.href}
-              className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-full bg-primary px-4 text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-[0_6px_18px_rgba(247,158,120,0.45)] ring-1 ring-amber-950/15 transition hover:brightness-105 sm:mt-3.5 sm:h-9 sm:px-[1.125rem] sm:text-[0.71875rem]"
+              className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-full bg-amber-500 px-4 text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-stone-950 shadow-[0_8px_18px_rgba(251,191,36,0.36)] ring-1 ring-amber-200/40 transition hover:brightness-105 sm:mt-3.5 sm:h-9 sm:px-[1.125rem] sm:text-[0.71875rem]"
             >
               Order Now
             </Link>
@@ -75,13 +73,13 @@ function RamadanOfferCard({ offer }: { offer: HomeOffer }) {
 
         <BrandStamp
           brandName={offer.brandName}
-          className="absolute right-[0.875rem] top-[0.875rem] border-amber-600/50 bg-amber-200 ring-amber-500/40 sm:right-4 sm:top-4"
-          primaryClassName="text-amber-800"
-          accentClassName="text-primary"
+          className="absolute right-[0.875rem] top-[0.875rem] border-amber-400/55 bg-amber-100 ring-amber-300/55 sm:right-4 sm:top-4"
+          primaryClassName="text-amber-900"
+          accentClassName="text-orange-700"
         />
       </div>
 
-      <BrandPill offer={offer} className="from-amber-700 to-orange-600 ring-white/50" />
+      <BrandPill offer={offer} className="from-amber-900 to-orange-800 ring-amber-200/50" />
     </article>
   );
 }
@@ -98,22 +96,22 @@ function BogoOfferCard({ offer }: { offer: HomeOffer }) {
       <div
         className={`relative h-[9.25rem] overflow-hidden rounded-2xl ring-1 sm:h-[10.25rem] md:h-[11.125rem] ${
           variantIsRed
-            ? "bg-gradient-to-br from-rose-200 via-rose-500 to-red-600 shadow-[0_14px_36px_-10px_rgba(251,44,54,0.55)] ring-rose-300/55"
-            : "bg-gradient-to-br from-violet-200 via-violet-500 to-violet-700 shadow-[0_14px_36px_-10px_rgba(139,92,246,0.5)] ring-violet-300/55"
+            ? "bg-gradient-to-br from-rose-950 via-rose-900 to-red-800 ring-rose-600/55"
+            : "bg-gradient-to-br from-indigo-950 via-violet-900 to-purple-800 ring-violet-600/55"
         }`}
       >
         <div className="relative grid h-full grid-cols-[minmax(0,46%)_1fr] sm:grid-cols-[minmax(0,44%)_1fr]">
           <div className="flex flex-col items-start justify-center gap-0 pl-[1.125rem] pr-2 pb-6 pt-4 sm:pl-5 sm:pt-5">
-            <div className="inline-flex flex-col overflow-hidden rounded-sm shadow-[0_8px_22px_rgba(15,23,42,0.28)] ring-2 ring-sky-300/55">
-              <span className="bg-gradient-to-b from-indigo-800 to-indigo-900 px-2 py-[0.3125rem] text-[0.625rem] font-black uppercase leading-none tracking-[0.02em] text-white sm:px-2.5 sm:py-1 sm:text-[0.6875rem]">
+            <div className="inline-flex flex-col overflow-hidden rounded-sm ring-2 ring-amber-300/45">
+              <span className="bg-gradient-to-b from-stone-900 to-black px-2 py-[0.3125rem] text-[0.625rem] font-black uppercase leading-none tracking-[0.02em] text-amber-100 sm:px-2.5 sm:py-1 sm:text-[0.6875rem]">
                 {offer.tagline}
               </span>
-              <span className="bg-gradient-to-b from-indigo-600 to-indigo-700 px-2 py-[0.1875rem] text-[1.625rem] font-black uppercase leading-[0.92] tracking-[-0.04em] text-white sm:px-2.5 sm:text-[1.875rem] md:text-[2rem]">
+              <span className="bg-gradient-to-b from-orange-500 to-red-500 px-2 py-[0.1875rem] text-[1.625rem] font-black uppercase leading-[0.92] tracking-[-0.04em] text-white sm:px-2.5 sm:text-[1.875rem] md:text-[2rem]">
                 Free
               </span>
             </div>
-            <div className="mt-1.5 shadow-[0_6px_16px_rgba(15,23,42,0.2)]">
-              <span className="inline-block bg-yellow-300 px-2 py-[0.3125rem] text-[0.5625rem] font-black uppercase leading-none tracking-[0.08em] text-neutral-900 ring-1 ring-amber-200/80 sm:px-2.5 sm:text-[0.59375rem]">
+            <div className="mt-1.5">
+              <span className="inline-block bg-amber-200 px-2 py-[0.3125rem] text-[0.5625rem] font-black uppercase leading-none tracking-[0.08em] text-stone-900 ring-1 ring-amber-100/80 sm:px-2.5 sm:text-[0.59375rem]">
                 {offer.headline}
               </span>
             </div>
@@ -124,11 +122,11 @@ function BogoOfferCard({ offer }: { offer: HomeOffer }) {
           brandName={offer.brandName}
           className={
             variantIsRed
-              ? "absolute right-3 top-3 border-rose-300/80 bg-rose-100 ring-rose-300/80 sm:right-3.5 sm:top-3.5"
-              : "absolute right-3 top-3 border-violet-400/75 bg-yellow-300 ring-violet-400/75 sm:right-3.5 sm:top-3.5"
+              ? "absolute right-3 top-3 border-rose-200/80 bg-rose-50 ring-rose-200/80 sm:right-3.5 sm:top-3.5"
+              : "absolute right-3 top-3 border-violet-300/80 bg-amber-100 ring-violet-300/80 sm:right-3.5 sm:top-3.5"
           }
-          primaryClassName={variantIsRed ? "text-rose-700" : "text-violet-950"}
-          accentClassName={variantIsRed ? "text-rose-700" : "text-violet-950"}
+          primaryClassName={variantIsRed ? "text-rose-800" : "text-violet-950"}
+          accentClassName={variantIsRed ? "text-rose-700" : "text-violet-900"}
         />
       </div>
 
@@ -136,8 +134,8 @@ function BogoOfferCard({ offer }: { offer: HomeOffer }) {
         offer={offer}
         className={
           variantIsRed
-            ? "from-rose-600 to-red-600 text-rose-50 ring-rose-200/70"
-            : "from-violet-600 to-fuchsia-600 text-violet-50 ring-violet-200/70"
+            ? "from-rose-800 to-red-700 text-rose-50 ring-rose-200/65"
+            : "from-violet-800 to-purple-700 text-violet-50 ring-violet-200/65"
         }
       />
     </article>
@@ -185,7 +183,7 @@ function BrandPill({
 }) {
   return (
     <div
-      className={`absolute -bottom-[0.55rem] left-4 z-10 rounded-full bg-gradient-to-r px-3.5 py-1 text-[0.625rem] font-semibold tracking-wide text-white shadow-md ring-1 sm:left-5 sm:px-4 sm:text-[0.65625rem] ${className}`}
+      className={`absolute -bottom-[0.55rem] left-4 z-10 rounded-full bg-gradient-to-r px-3.5 py-1 text-[0.625rem] font-semibold tracking-wide text-white ring-1 sm:left-5 sm:px-4 sm:text-[0.65625rem] ${className}`}
     >
       from {offer.brandName}
     </div>
@@ -199,28 +197,12 @@ function OfferCard({ offer }: { offer: HomeOffer }) {
   return <BogoOfferCard offer={offer} />;
 }
 
-const VARIANT_LABEL: Record<HomeOfferVariant, string> = {
-  ramadan: "Ramadan",
-  "bogo-red": "BOGO red",
-  "bogo-purple": "BOGO purple",
-};
-
 export type HomeOffersCarouselProps = {
   offers: HomeOffer[];
 };
 
 export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-
-  const scrollNext = useCallback(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const card = el.querySelector<HTMLElement>("[data-offer-card]");
-    const step = card?.offsetWidth
-      ? card.offsetWidth + 16
-      : Math.min(el.clientWidth * 0.88, 460 + 16);
-    el.scrollBy({ left: step, behavior: "smooth" });
-  }, []);
 
   if (offers.length === 0) {
     return null;
@@ -231,7 +213,7 @@ export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
       <div className="mb-4 flex flex-col gap-1.5 sm:mb-5">
         <h2
           id="home-offers-heading"
-          className="bg-gradient-to-r from-orange-600 via-primary to-amber-500 bg-clip-text text-[1.125rem] font-extrabold leading-tight tracking-[-0.03em] text-transparent sm:text-[1.25rem]"
+          className="bg-gradient-to-r from-stone-900 via-amber-900 to-red-900 bg-clip-text text-[1.125rem] font-extrabold leading-tight tracking-[-0.03em] text-transparent sm:text-[1.25rem]"
         >
           Offers for you
         </h2>
@@ -250,18 +232,6 @@ export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
           ))}
         </div>
 
-        {offers.length > 1 ? (
-          <button
-            type="button"
-            onClick={scrollNext}
-            className="absolute right-0 top-[calc(50%-1.25rem)] z-20 grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-sky-50 shadow-lg ring-2 ring-sky-200/80 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:size-12"
-            aria-label={`Scroll offers (${offers.length} total: ${offers
-              .map((o) => VARIANT_LABEL[o.variant])
-              .join(", ")})`}
-          >
-            <ChevronRight className="size-5 sm:size-[1.35rem]" strokeWidth={2.75} aria-hidden />
-          </button>
-        ) : null}
       </div>
     </section>
   );

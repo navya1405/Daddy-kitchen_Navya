@@ -48,7 +48,7 @@ export function KitchenHeader({
               </CardTitle>
               <CardDescription className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
                 Browse all kitchens in one place, filter the menu quickly, and
-                move straight into checkout without leaving the page.
+                pay from your cart when you are ready — no separate checkout step.
               </CardDescription>
             </div>
 

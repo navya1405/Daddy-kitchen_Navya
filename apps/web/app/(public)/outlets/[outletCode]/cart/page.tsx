@@ -23,6 +23,7 @@ export default async function OutletCartPage({ params }: OutletCartPageProps) {
         outletCode={outletCode}
         outletName={outletMenu.outlet.name}
         locale={runtime.market.locale}
+        market={runtime.market.market}
       />
     </div>
   );
