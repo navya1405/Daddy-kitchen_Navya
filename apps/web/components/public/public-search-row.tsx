@@ -6,12 +6,15 @@ import { PublicQuickTabsSearch } from "@/components/public/public-quick-tabs-sea
 
 export function PublicSearchRow() {
   const pathname = usePathname();
+  const hidePrefixes = ["/outlets/", "/orders", "/login", "/signup", "/account"];
 
   const hideOnExplore =
     pathname === "/search/explore" || pathname?.startsWith("/search/explore/");
-  const hideOnOutlet = pathname?.startsWith("/outlets/");
+  const hideOnPrefixedRoutes = hidePrefixes.some((prefix) =>
+    pathname?.startsWith(prefix),
+  );
   const hideOnHome = pathname === "/" || pathname === "";
-  if (hideOnExplore || hideOnOutlet || hideOnHome) {
+  if (hideOnExplore || hideOnPrefixedRoutes || hideOnHome) {
     return null;
   }
 

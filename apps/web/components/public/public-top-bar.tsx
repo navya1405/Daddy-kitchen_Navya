@@ -11,10 +11,10 @@ import { HeaderCartButton } from "./header-cart-button";
 
 export function PublicTopBar() {
   const pathname = usePathname();
+  const hidePrefixes = ["/search/", "/outlets/", "/orders", "/login", "/signup", "/account"];
   if (
     pathname === "/search" ||
-    pathname?.startsWith("/search/") ||
-    pathname?.startsWith("/outlets/")
+    hidePrefixes.some((prefix) => pathname?.startsWith(prefix))
   ) {
     return null;
   }
