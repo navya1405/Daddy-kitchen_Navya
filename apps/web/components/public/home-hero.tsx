@@ -36,6 +36,7 @@ function PromoTileCard({
   title,
   offer,
   icon: Icon,
+  imageUrl,
   className,
   variant = "default",
 }: HomePromoTile & {
@@ -45,7 +46,7 @@ function PromoTileCard({
   return (
     <article
       className={cn(
-        "flex flex-col justify-between rounded-2xl border border-white/70 bg-white shadow-sm sm:rounded-3xl",
+        "relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/70 bg-white shadow-sm sm:rounded-3xl",
         variant === "default" &&
           "min-h-[10.25rem] p-3.5 sm:min-h-[11.5rem] sm:p-4 md:min-h-[12.5rem]",
         variant === "rail" &&
@@ -55,7 +56,13 @@ function PromoTileCard({
         className,
       )}
     >
-      <div>
+      {imageUrl && (
+        <div className="absolute inset-0">
+          <img src={imageUrl} alt="" className="size-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/40 to-white/80" />
+        </div>
+      )}
+      <div className="relative">
         <div className="flex items-start justify-between gap-2">
           <h3
             className={cn(
@@ -70,7 +77,7 @@ function PromoTileCard({
           </span>
         </div>
       </div>
-      <p className="rounded-lg bg-orange-950 py-1.5 text-center text-[0.625rem] font-bold uppercase tracking-wide text-white sm:text-[0.6875rem]">
+      <p className="relative rounded-lg bg-orange-950 py-1.5 text-center text-[0.625rem] font-bold uppercase tracking-wide text-white sm:text-[0.6875rem]">
         {offer}
       </p>
     </article>
@@ -124,28 +131,16 @@ function DeliveryBody({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 md:flex-row md:items-stretch">
-      <article className="flex min-h-[18rem] flex-1 flex-col justify-between rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:min-h-[19.5rem] md:max-w-[44%] md:min-h-[21rem]">
-        <div>
-          <h2 className="text-lg font-extrabold leading-tight tracking-tight text-orange-950 sm:text-xl">
-            {content.featured.title}
-          </h2>
-          <p className="mt-1.5 text-[0.8125rem] font-medium text-muted-foreground sm:text-sm">
-            {content.featured.sub}
-          </p>
-          <p className="mt-3 inline-flex rounded-lg bg-primary px-2.5 py-1 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground">
-            {content.featured.tag}
-          </p>
-        </div>
-        <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-end sm:justify-between">
-          <div className="h-24 max-w-[11rem] rounded-2xl bg-gradient-to-br from-orange-100 via-orange-200 to-primary/40 ring-1 ring-orange-200/80 sm:h-28 sm:max-w-[12rem]" />
-          <Button
-            asChild
-            className="h-9 w-full shrink-0 rounded-full border-0 bg-primary px-4 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground shadow-sm hover:bg-primary/90 sm:h-10 sm:w-auto sm:min-w-[8.5rem]"
-          >
-            <Link href={orderHref}>{content.ctaLabel}</Link>
-          </Button>
-        </div>
-      </article>
+      <Link
+        href={orderHref}
+        className="group block flex-1 overflow-hidden rounded-3xl border border-white/75 shadow-md md:max-w-[44%]"
+      >
+        <img
+          src={content.featured.imageUrl ?? ""}
+          alt={content.featured.title}
+          className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-105 md:aspect-auto md:h-full"
+        />
+      </Link>
 
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:gap-3.5 md:min-h-[21rem]">
         {content.tiles.map((tile) => (
@@ -181,7 +176,17 @@ function PreorderBody({
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-4 sm:flex-row sm:items-end md:flex-col md:items-end">
-          <div className="h-32 w-full rounded-2xl bg-gradient-to-br from-stone-200 via-orange-100 to-primary/35 ring-1 ring-orange-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48" />
+          <div className="h-32 w-full overflow-hidden rounded-2xl ring-1 ring-orange-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48">
+            {content.featured.imageUrl ? (
+              <img
+                src={content.featured.imageUrl}
+                alt={content.featured.title}
+                className="size-full object-cover"
+              />
+            ) : (
+              <div className="size-full bg-gradient-to-br from-stone-200 via-orange-100 to-primary/35" />
+            )}
+          </div>
           <Button
             asChild
             className="h-10 w-full rounded-full border-0 bg-primary px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground shadow-sm hover:bg-primary/90 sm:w-auto sm:min-w-[10rem]"
@@ -216,7 +221,17 @@ function DineInBody({
       </div>
 
       <article className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-center md:gap-8">
-        <div className="h-36 w-full shrink-0 rounded-2xl bg-gradient-to-br from-amber-100 via-orange-200 to-primary/45 ring-1 ring-orange-200/80 md:h-44 md:max-w-[42%]" />
+        <div className="h-36 w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-orange-200/80 md:h-44 md:max-w-[42%]">
+          {content.featured.imageUrl ? (
+            <img
+              src={content.featured.imageUrl}
+              alt={content.featured.title}
+              className="size-full object-cover"
+            />
+          ) : (
+            <div className="size-full bg-gradient-to-br from-amber-100 via-orange-200 to-primary/45" />
+          )}
+        </div>
         <div className="min-w-0 flex-1">
           <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">Tonight</p>
           <h2 className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-orange-950 sm:text-2xl">
