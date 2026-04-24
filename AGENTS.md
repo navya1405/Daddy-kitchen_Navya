@@ -9,6 +9,7 @@ Short contributor and AI cheat sheet for this repo.
 - `docs/module-resolution.md` for import rules
 - `docs/frontend.md` before changing `apps/web`
 - `docs/backend.md` before changing `apps/api`
+- `docs/not/infra.md` before changing `infra/` or `env/`
 
 ## Workspace
 

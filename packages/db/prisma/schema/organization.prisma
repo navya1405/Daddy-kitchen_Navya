@@ -48,10 +48,40 @@ model Outlet {
   deliveryAssignments     DeliveryAssignment[]
   auditLogs               AuditLog[]
   giftCardsIssued         GiftCard[]           @relation("GiftCardIssuedAtOutlet")
+  banners                 OutletBanner[]
 
   @@index([market])
   @@index([status])
   @@map("outlets")
+}
+
+model OutletBanner {
+  id              String                @id @default(uuid()) @db.Uuid
+  outletId        String                @map("outlet_id") @db.Uuid
+  placement       OutletBannerPlacement
+  status          OutletBannerStatus    @default(draft)
+  imageUrl        String                @map("image_url")
+  mobileImageUrl  String?               @map("mobile_image_url")
+  altText         String?               @map("alt_text")
+  clickUrl        String?               @map("click_url")
+  sortOrder       Int                   @default(0) @map("sort_order")
+  startsAt        DateTime?             @map("starts_at")
+  endsAt          DateTime?             @map("ends_at")
+  isActive        Boolean               @default(true) @map("is_active")
+  createdByUserId String?               @map("created_by_user_id") @db.Uuid
+  updatedByUserId String?               @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+  outlet          Outlet                @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  createdByUser   User?                 @relation("OutletBannerCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedByUser   User?                 @relation("OutletBannerUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([outletId, placement, isActive, sortOrder])
+  @@index([outletId, status])
+  @@index([startsAt, endsAt])
+  @@index([createdByUserId])
+  @@index([updatedByUserId])
+  @@map("outlet_banners")
 }
 
 model Kitchen {

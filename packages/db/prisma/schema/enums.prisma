@@ -26,6 +26,17 @@ enum MembershipRole {
   reports_viewer
 }
 
+enum OutletBannerPlacement {
+  home_hero
+  home_offers
+}
+
+enum OutletBannerStatus {
+  draft
+  published
+  archived
+}
+
 enum FulfillmentType {
   delivery
   pickup
@@ -175,4 +186,15 @@ enum MenuItemFoodType {
   veg
   contains_egg
   non_veg
+}
+
+enum MediaTarget {
+  menu_item_image
+  brand_logo
+  banner
+  banner_mobile
+  review_photo
+  export
+  invoice
+  audit_export
 }

@@ -9,6 +9,7 @@ import {
   getAdminPingController,
 } from "@/modules/admin/admin.controller.js";
 import { catalogRouter } from "@/modules/admin/catalog/catalog.routes.js";
+import { mediaRouter } from "@/modules/admin/media/media.routes.js";
 
 export const adminRouter: ExpressRouter = Router();
 
@@ -18,3 +19,4 @@ adminRouter.get("/ping", getAdminPingController);
 adminRouter.get("/dashboard", getAdminDashboardController);
 
 adminRouter.use(catalogRouter);
+adminRouter.use("/media", mediaRouter);
