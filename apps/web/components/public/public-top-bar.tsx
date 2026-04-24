@@ -11,36 +11,39 @@ import { HeaderCartButton } from "./header-cart-button";
 
 export function PublicTopBar() {
   const pathname = usePathname();
+  const hidePrefixes = ["/search/", "/outlets/", "/orders", "/login", "/signup", "/account"];
   if (
     pathname === "/search" ||
-    pathname?.startsWith("/search/") ||
-    pathname?.startsWith("/outlets/")
+    hidePrefixes.some((prefix) => pathname?.startsWith(prefix))
   ) {
     return null;
   }
 
   return (
     <header className="bg-background">
-      <div className="mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 pb-1.5 pt-4 sm:px-6 sm:pb-2">
         <Link
           href="/search"
-          className="group flex min-w-0 flex-1 items-start gap-2.5 text-left"
+          className="group grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-left"
         >
           <MapPin
-            className="mt-0.5 size-[1.125rem] shrink-0 text-primary"
+            className="row-start-1 mt-0.5 size-[1.125rem] shrink-0 self-start text-primary"
             strokeWidth={2.25}
+            aria-hidden
           />
-          <div className="min-w-0">
-            <p className="text-[0.6875rem] font-medium leading-none text-muted-foreground">
+          <div className="row-start-1 flex min-w-0 items-center gap-1 self-center">
+            <span className="text-[0.6875rem] font-medium leading-none text-muted-foreground">
               Location
-            </p>
-            <p className="mt-1 flex items-center gap-0.5 text-[0.9375rem] font-bold leading-snug tracking-tight text-foreground">
-              <span className="truncate">
-                Vishakhapatnam, Andhra Pradesh, India
-              </span>
-              <ChevronDown className="size-4 shrink-0 text-foreground opacity-80" />
-            </p>
+            </span>
+            <ChevronDown
+              className="size-4 shrink-0 text-foreground opacity-80"
+              strokeWidth={2.25}
+              aria-hidden
+            />
           </div>
+          <p className="col-span-2 min-w-0 text-[0.9375rem] font-bold leading-snug tracking-tight text-foreground">
+            <span className="block truncate">Vishakhapatnam, Andhra Pradesh, India</span>
+          </p>
         </Link>
         <div className="flex shrink-0 items-center gap-2.5">
           <Button

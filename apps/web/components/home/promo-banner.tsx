@@ -47,7 +47,7 @@ const promoThemes = {
     pattern: "radial-gradient(circle at 10% 50%, rgba(255,255,255,0.08) 0%, transparent 40%)",
   },
   newKitchen: {
-    gradient: "linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)",
+    gradient: "linear-gradient(135deg, #d4704a 0%, #f79e78 50%, #ffc4a8 100%)",
     icon: Sparkles,
     pattern: "radial-gradient(circle at 50% 0%, rgba(255,255,255,0.15) 0%, transparent 50%)",
   },

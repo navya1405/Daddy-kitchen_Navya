@@ -74,18 +74,21 @@
 
 /* ============================================
    COLOR PALETTE
-   Warm rust/terracotta - avoids Swiggy orange
+   Brand primary: coral peach (--brand-primary)
    ============================================ */
 
 :root {
   color-scheme: light;
 
+  /* Brand (single source for primary hue; maps into --primary below) */
+  --brand-primary: #f97316;
+
   /* Base */
   --background: #fafaf9;
   --foreground: #1c1917;
 
-  /* Primary - Warm Orange (earthy, not Swiggy bright) */
-  --primary: #ea580c;
+  /* Primary */
+  --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
 
   /* Accent - Sage Green (fresh, natural) */
@@ -111,7 +114,7 @@
   /* Borders & Inputs */
   --border: #e7e5e4;
   --input: #e7e5e4;
-  --ring: rgb(234 88 12 / 0.2);
+  --ring: rgb(249 115 22 / 0.35);
 
   /* Feedback */
   --destructive: #dc2626;
@@ -130,11 +133,11 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 
-  /* Charts */
-  --chart-1: #ea580c;
-  --chart-2: #f97316;
-  --chart-3: #fb923c;
-  --chart-4: #fdba74;
+  /* Charts (tint ladder from --brand-primary) */
+  --chart-1: var(--brand-primary);
+  --chart-2: #fb923c;
+  --chart-3: #fdba74;
+  --chart-4: #ffedd5;
   --chart-5: #4d7c0f;
 }
 
@@ -204,14 +207,14 @@
   --background: #fff7f1;
   --foreground: #1f1f1f;
 
-  --primary: #ea580c;
+  --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
 
-  --accent: #f97316;
+  --accent: #ea580c;
   --accent-foreground: #ffffff;
 
   --secondary: #ffe9d8;
-  --secondary-foreground: #c2410c;
+  --secondary-foreground: #9a4b2f;
 
   --muted: #fbe4d0;
   --muted-foreground: #8a8480;
@@ -223,7 +226,7 @@
 
   --border: #f3dcc6;
   --input: #f3dcc6;
-  --ring: rgb(234 88 12 / 0.3);
+  --ring: rgb(249 115 22 / 0.4);
 
   --destructive: #cc4444;
   --destructive-foreground: #ffffff;
@@ -236,17 +239,17 @@
 
   --sidebar: #1f1f1f;
   --sidebar-foreground: #a0a0a0;
-  --sidebar-primary: #ea580c;
+  --sidebar-primary: var(--brand-primary);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #2a2a2a;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #f97316;
-  --sidebar-ring: rgb(249 115 22 / 0.3);
+  --sidebar-border: #ea580c;
+  --sidebar-ring: rgb(249 115 22 / 0.35);
 
-  --chart-1: #ea580c;
-  --chart-2: #f97316;
-  --chart-3: #fb923c;
-  --chart-4: #fdba74;
+  --chart-1: var(--brand-primary);
+  --chart-2: #fb923c;
+  --chart-3: #fdba74;
+  --chart-4: #ffedd5;
   --chart-5: #a0a0a0;
 }
 

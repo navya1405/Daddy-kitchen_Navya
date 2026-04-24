@@ -1,29 +1,21 @@
-import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Optimistic edge auth gate. Checks presence of the better-auth session
- * cookie and redirects unauthenticated users to /login with ?next=.
- *
- * This is NOT a security boundary - it only checks cookie presence, not
- * validity. Server components under these routes MUST still call
- * `auth.api.getSession({ headers })` and redirect if the session is
- * missing or expired. The proxy just avoids a flash of protected UI
- * for signed-out users.
+ * Public pages are fully static right now - no auth gating.
+ * Only `/login` and `/signup` are wired to real auth flows, and those
+ * pages handle their own session logic. We keep this proxy in place so
+ * future protected surfaces (admin / superadmin) can be re-gated here,
+ * but for now it is a no-op for every matched path.
  */
-export function proxy(request: NextRequest) {
-  const sessionCookie = getSessionCookie(request);
-
-  if (sessionCookie) {
-    return NextResponse.next();
-  }
-
-  const loginUrl = new URL("/login", request.url);
-  const next = request.nextUrl.pathname + request.nextUrl.search;
-  loginUrl.searchParams.set("next", next);
-  return NextResponse.redirect(loginUrl);
+export function proxy(_request: NextRequest) {
+  return NextResponse.next();
 }
 
+/**
+ * Intentionally empty matcher: nothing is gated at the edge while the
+ * frontend flow is being designed. Re-add route patterns here when real
+ * protected surfaces (e.g. "/admin/:path*") come online.
+ */
 export const config = {
-  matcher: ["/account/:path*", "/orders/:path*"],
+  matcher: ["/__proxy_disabled__"],
 };

@@ -1,5 +1,8 @@
+import { Suspense } from "react";
+
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
 import { PublicSearchRow } from "@/components/public/public-search-row";
+import { PublicSearchRowSkeleton } from "@/components/public/public-search-row-skeleton";
 import { PublicTopBar } from "@/components/public/public-top-bar";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
@@ -13,7 +16,9 @@ export default async function PublicLayout({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <PublicTopBar />
-      <PublicSearchRow />
+      <Suspense fallback={<PublicSearchRowSkeleton />}>
+        <PublicSearchRow />
+      </Suspense>
       <main className="flex-1 pb-[calc(5.5rem+5.75rem+1rem+env(safe-area-inset-bottom,0px))]">
         {children}
       </main>

@@ -80,7 +80,7 @@ export default function DesignSystemPage() {
             <div>
               <h4 className="mb-3 text-sm font-medium text-muted-foreground">Primary & Accent</h4>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <ColorSwatch name="Primary" value="#ea580c" className="bg-primary" light />
+                <ColorSwatch name="Primary" value="#f79e78" className="bg-primary" light />
                 <ColorSwatch name="Accent" value="#4d7c0f" className="bg-accent" light />
                 <ColorSwatch name="Destructive" value="#dc2626" className="bg-destructive" light />
                 <ColorSwatch name="Muted" value="#78716c" className="bg-muted-foreground" light />

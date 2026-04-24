@@ -42,11 +42,8 @@ export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps)
           <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-primary">
             {kitchen.tagline}
           </p>
-          <p className="mt-2.5 text-[0.75rem] leading-[1.55] text-orange-700/85 sm:text-[0.78125rem]">
-            {kitchen.description}
-          </p>
 
-          <div className="mt-4 flex items-center justify-between border-t border-orange-100 pt-3.5">
+          <div className="mt-3.5 flex items-center justify-between border-t border-orange-100 pt-3.5 sm:mt-4">
             <span className="text-[0.6875rem] font-semibold tracking-wide text-primary group-hover:text-orange-800">
               View kitchen
             </span>

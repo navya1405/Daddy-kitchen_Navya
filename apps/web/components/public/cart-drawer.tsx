@@ -1,95 +1,162 @@
 "use client";
 
 import Link from "next/link";
+import { Anton, Fraunces, Unbounded } from "next/font/google";
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
-import {
-  ChevronDown,
-  ChevronUp,
-  Minus,
-  Plus,
-  Trash2,
-  UtensilsCrossed,
-  X,
-} from "lucide-react";
+import { ChevronRight, Timer, UtensilsCrossed, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import {
   useCartOutletCode,
-  useCartOutletName,
   useCartItemCount,
   useCartItems,
   useCartLastAdded,
-  useCartSheetOpen,
   useDismissCartBottomDock,
   useSetCartSheetOpen,
-  useCartStore,
   useCartSubtotalMinor,
 } from "@/stores/cart";
+import { useEtaMs } from "@/lib/use-eta-countdown";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { useLiveOrder, usePublicOrdersStore } from "@/stores/public-orders";
+
+const barHead = Unbounded({
+  subsets: ["latin"],
+  weight: ["600", "800"],
+  adjustFontFallback: true,
+});
+
+const barAccent = Fraunces({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  style: ["italic"],
+  adjustFontFallback: true,
+});
+
+const barChip = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  adjustFontFallback: true,
+});
 
 type CartBottomSheetProps = {
   locale: string;
 };
 
+function formatEtaClock(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${r.toString().padStart(2, "0")}`;
+}
+
+/**
+ * Above the tab bar: live order countdown (hero) or compact cart strip → cart page.
+ */
 export function CartBottomSheet({ locale }: CartBottomSheetProps) {
-  const items = useCartItems();
   const outletCode = useCartOutletCode();
-  const outletName = useCartOutletName();
+  const items = useCartItems();
   const itemCount = useCartItemCount();
   const subtotalMinor = useCartSubtotalMinor();
   const lastAddedItem = useCartLastAdded();
-  const expanded = useCartSheetOpen();
-  const setExpanded = useSetCartSheetOpen();
-  const updateQuantity = useCartStore((s) => s.updateQuantity);
-  const removeItem = useCartStore((s) => s.removeItem);
+  const previewItem = lastAddedItem ?? items[0] ?? null;
   const dismissBottomDock = useDismissCartBottomDock();
-  const pathname = usePathname();
-  const currency = items[0]?.currency ?? "GBP";
-  const otherItemCount = itemCount - (lastAddedItem?.quantity ?? 0);
-  const isOutletPage = /^\/outlets\/[^/]+$/.test(pathname);
+  const setSheetOpen = useSetCartSheetOpen();
+  const liveOrder = useLiveOrder();
+  const clearLiveOrder = usePublicOrdersStore((s) => s.clearLiveOrder);
+  const etaLeft = useEtaMs(liveOrder?.etaAt);
 
   useEffect(() => {
-    if (expanded) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
+    if (liveOrder && etaLeft <= 0) {
+      clearLiveOrder();
     }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [expanded]);
+  }, [liveOrder, etaLeft, clearLiveOrder]);
 
-  if (items.length === 0) {
+  const showLive = Boolean(liveOrder && etaLeft > 0);
+  const showCart = Boolean(outletCode && previewItem && items.length > 0);
+
+  if (!showLive && !showCart) {
     return null;
   }
 
-  if (isOutletPage && !expanded) {
-    return null;
+  const cartHref = outletCode ? `/outlets/${outletCode}/cart` : "/orders";
+  const currency = showLive
+    ? liveOrder!.currency
+    : previewItem?.currency ?? "GBP";
+
+  if (showLive) {
+    const o = liveOrder!;
+    return (
+      <div className="relative isolate w-full">
+        <div className="relative z-20 w-full">
+          <div className="relative flex max-h-[6.5rem] w-full flex-col overflow-hidden rounded-2xl border border-orange-400/35 bg-primary shadow-lg ring-1 ring-orange-950/15 sm:max-h-[7rem] sm:rounded-3xl">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-orange-950/25" />
+            <Link
+              href="/orders"
+              onClick={() => setSheetOpen(false)}
+              className={cn(
+                "relative flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:gap-4 sm:px-5 sm:py-3.5",
+                "outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-primary",
+              )}
+            >
+              <div className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/30 bg-white/15 sm:size-14">
+                <Timer className="size-6 text-white" strokeWidth={2.25} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={cn(
+                    barAccent.className,
+                    "text-[0.7rem] font-semibold italic leading-none text-white/90 sm:text-xs",
+                  )}
+                >
+                  Order incoming
+                </p>
+                <p
+                  className={cn(
+                    barHead.className,
+                    "mt-1 truncate text-lg font-extrabold uppercase leading-none tracking-[0.04em] text-primary-foreground sm:text-xl",
+                  )}
+                >
+                  {formatEtaClock(etaLeft)}
+                </p>
+                <p className="mt-1 truncate text-xs font-medium text-primary-foreground/85 sm:text-sm">
+                  {o.outletName} · {o.itemCount} item{o.itemCount === 1 ? "" : "s"}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span
+                  className={cn(
+                    barChip.className,
+                    "rounded-full border border-white/35 bg-white/10 px-2 py-1 text-[0.6rem] uppercase tracking-[0.16em] text-primary-foreground",
+                  )}
+                >
+                  {o.orderNumber}
+                </span>
+                <span className="text-sm font-bold text-primary-foreground sm:text-base">
+                  {formatMoney(o.totalMinor, currency, locale)}
+                </span>
+                <ChevronRight className="size-4 text-white/90" aria-hidden />
+              </div>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
+
+  const otherItemCount = itemCount - (previewItem?.quantity ?? 0);
 
   return (
-    <>
-      {expanded && (
-        <div
-          className="fixed inset-0 z-40 bg-black/40"
-          onClick={() => setExpanded(false)}
-        />
-      )}
-
-      <div className="w-full">
-        <div
-          className={cn(
-            "flex w-full flex-col rounded-2xl border border-white/25 bg-primary transition-[max-height] duration-300 ease-out",
-            expanded ? "max-h-[min(85vh,calc(100vh-8rem))]" : "max-h-[5.5rem]",
-          )}
-        >
+    <div className="relative isolate w-full">
+      <div className="relative z-20 w-full">
+        <div className="flex max-h-[5.5rem] w-full flex-col rounded-2xl border border-orange-400/35 bg-primary shadow-md ring-1 ring-orange-950/10 sm:rounded-3xl">
           <div className="relative flex w-full shrink-0 items-center gap-1.5 px-2 py-2 sm:gap-2 sm:px-4 sm:py-3 sm:pl-6 sm:pr-4">
-            <button
-              type="button"
-              onClick={() => setExpanded(!expanded)}
-              className="relative flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pl-2 pr-1 text-left sm:py-0 sm:pl-0 sm:pr-0"
+            <Link
+              href={cartHref}
+              onClick={() => setSheetOpen(false)}
+              className={cn(
+                "relative flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pl-2 pr-1 text-left sm:py-0 sm:pl-0 sm:pr-0",
+                "outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-primary",
+              )}
             >
               <div className="absolute left-1/2 top-2 hidden h-1 w-10 -translate-x-1/2 rounded-full bg-white/35 sm:block" />
 
@@ -98,32 +165,38 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
               </div>
 
               <div className="min-w-0 flex-1 text-left">
-                <p className="truncate text-sm font-semibold leading-tight text-white">
-                  {lastAddedItem?.name}
-                  {lastAddedItem && lastAddedItem.quantity > 1 && (
-                    <span className="ml-1 font-medium text-white/80">
-                      ×{lastAddedItem.quantity}
+                <p
+                  className={cn(
+                    barHead.className,
+                    "truncate text-sm font-bold uppercase leading-tight tracking-wide text-primary-foreground sm:text-base",
+                  )}
+                >
+                  {previewItem!.name}
+                  {previewItem!.quantity > 1 && (
+                    <span className="ml-1 font-semibold text-white/85">
+                      ×{previewItem!.quantity}
                     </span>
                   )}
                 </p>
-                <p className="mt-0.5 truncate text-xs font-medium text-white/85">
+                <p
+                  className={cn(
+                    barAccent.className,
+                    "mt-0.5 truncate text-xs font-semibold italic text-white/85",
+                  )}
+                >
                   {otherItemCount > 0
                     ? `+${otherItemCount} more item${otherItemCount === 1 ? "" : "s"}`
-                    : lastAddedItem?.kitchenName}
+                    : previewItem!.kitchenName}
                 </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                <span className="text-base font-bold text-white">
+                <span className="text-base font-bold text-primary-foreground">
                   {formatMoney(subtotalMinor, currency, locale)}
                 </span>
-                {expanded ? (
-                  <ChevronDown className="size-4 text-white/90" />
-                ) : (
-                  <ChevronUp className="size-4 text-white/90" />
-                )}
+                <ChevronRight className="size-4 text-white/90" aria-hidden />
               </div>
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -134,121 +207,8 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
               <X className="size-5" strokeWidth={2.25} />
             </button>
           </div>
-
-          <div
-            className={cn(
-              "flex min-h-0 flex-1 flex-col overflow-hidden transition-opacity duration-200",
-              expanded ? "opacity-100" : "pointer-events-none opacity-0",
-            )}
-          >
-            <div className="flex shrink-0 items-center justify-between border-t border-white/20 px-4 py-3 sm:px-6">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-white">
-                  Your Cart
-                </h2>
-                {outletName && (
-                  <p className="mt-0.5 text-xs font-medium text-white/85">
-                    {outletName}
-                  </p>
-                )}
-              </div>
-              <span className="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white">
-                {itemCount} {itemCount === 1 ? "item" : "items"}
-              </span>
-            </div>
-
-            <ul className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">
-              {items.map((item) => (
-                <li
-                  key={item.menuItemId}
-                  className="flex items-center gap-3 border-b border-white/15 py-3 last:border-b-0"
-                >
-                  <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10">
-                    <UtensilsCrossed className="size-4 text-white" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">
-                      {item.name}
-                    </p>
-                    <p className="truncate text-xs font-medium text-white/80">
-                      {item.kitchenName}
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateQuantity(item.menuItemId, item.quantity - 1);
-                      }}
-                      className="grid size-7 place-items-center rounded-lg border border-white/30 text-white/90 hover:bg-white/10"
-                    >
-                      <Minus className="size-3" />
-                    </button>
-                    <span className="w-5 text-center text-sm font-bold text-white">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateQuantity(item.menuItemId, item.quantity + 1);
-                      }}
-                      className="grid size-7 place-items-center rounded-lg border border-white/30 text-white/90 hover:bg-white/10"
-                    >
-                      <Plus className="size-3" />
-                    </button>
-                  </div>
-
-                  <p className="w-16 shrink-0 text-right text-sm font-semibold text-white">
-                    {formatMoney(
-                      item.priceMinor * item.quantity,
-                      item.currency,
-                      locale,
-                    )}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeItem(item.menuItemId);
-                    }}
-                    className="grid size-7 shrink-0 place-items-center rounded-lg text-white/80 hover:text-white"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <div className="border-t border-white/20 px-4 py-4 sm:px-6">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-sm font-bold uppercase tracking-wide text-white/95">
-                  Subtotal
-                </span>
-                <span className="text-lg font-bold text-white">
-                  {formatMoney(subtotalMinor, currency, locale)}
-                </span>
-              </div>
-              <Button
-                asChild
-                size="lg"
-                className="w-full border-0 bg-white text-[0.9375rem] font-bold text-primary hover:bg-white/95 hover:text-primary/90"
-              >
-                <Link
-                  href={`/outlets/${outletCode}/checkout`}
-                  onClick={() => setExpanded(false)}
-                >
-                  Proceed to Checkout
-                </Link>
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

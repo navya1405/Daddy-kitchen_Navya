@@ -68,7 +68,7 @@ export function HomeHero({
   return (
     <section
       className={cn(
-        "relative overflow-hidden bg-gradient-to-br from-primary via-primary/90 to-orange-400",
+        "relative overflow-hidden bg-gradient-to-br from-primary via-primary/92 to-primary/78",
         className
       )}
     >
