@@ -14,16 +14,12 @@ import { fetchActiveOutlets } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 function resolveKitchenHref(
-  kitchenName: string,
-  outlets: { name: string; code: string }[],
+  kitchenSlug: string,
+  outlets: { code: string }[],
 ): string {
-  const match = outlets.find(
-    (outlet) => outlet.name.toLowerCase() === kitchenName.toLowerCase(),
-  );
-
-  if (match) return `/outlets/${match.code}`;
-
-  return `/search?q=${encodeURIComponent(kitchenName)}`;
+  const defaultOutlet = outlets[0];
+  if (!defaultOutlet) return "/search";
+  return `/outlets/${defaultOutlet.code}/${encodeURIComponent(kitchenSlug)}`;
 }
 
 const KITCHENS_SECTION_COPY: Record<
@@ -136,7 +132,7 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
               <KitchenShowcaseCard
                 key={kitchen.slug}
                 kitchen={kitchen}
-                href={resolveKitchenHref(kitchen.name, outlets)}
+                href={resolveKitchenHref(kitchen.slug, outlets)}
               />
             ))}
           </div>

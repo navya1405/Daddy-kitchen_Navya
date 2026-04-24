@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import type { Kitchen, MenuItem } from "@/lib/public-api";
 
 function dietaryForItem(item: MenuItem): "veg" | "non_veg" {
+  if (item.foodType === "non-veg" || item.foodType === "egg") return "non_veg";
+  if (item.foodType === "veg") return "veg";
   const t = item.name.toLowerCase();
   if (
     /chicken|mutton|fish|lamb|beef|prawn|shrimp|egg|bbq\s*chicken/.test(t)
@@ -147,9 +149,16 @@ export function MenuDishCard({
           <h3 className="text-[1.0625rem] font-extrabold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-lg">
             {item.name}
           </h3>
-          <p className="mt-2 text-base font-semibold tabular-nums tracking-tight text-primary">
-            {priceLabel}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="text-base font-semibold tabular-nums tracking-tight text-primary">
+              {priceLabel}
+            </p>
+            {item.offerLabel ? (
+              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                {item.offerLabel}
+              </span>
+            ) : null}
+          </div>
           <DishDescription text={item.description} />
           {meta ? (
             <div className="mt-2.5 text-xs font-medium text-muted-foreground">

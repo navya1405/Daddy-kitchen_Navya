@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import {
   ArrowLeft,
@@ -75,14 +75,28 @@ function filterOutletMenuByQuery(menu: OutletMenu, q: string): OutletMenu {
 type OutletRestaurantViewProps = {
   outletMenu: OutletMenu;
   locale: string;
+  initialKitchenSlug?: string;
 };
 
 export function OutletRestaurantView({
   outletMenu,
   locale,
+  initialKitchenSlug,
 }: OutletRestaurantViewProps) {
   const [menuSearch, setMenuSearch] = useState("");
   const deferredSearch = useDeferredValue(menuSearch);
+
+  useEffect(() => {
+    if (!initialKitchenSlug) return;
+    const target = outletMenu.kitchens.find(
+      (k) => slugify(k.slug || k.name) === slugify(initialKitchenSlug),
+    );
+    if (!target) return;
+    const el = document.getElementById(
+      `kitchen-${slugify(target.slug || target.name)}`,
+    );
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [initialKitchenSlug, outletMenu]);
 
   const filteredMenu = useMemo(
     () => filterOutletMenuByQuery(outletMenu, deferredSearch),
@@ -122,9 +136,9 @@ export function OutletRestaurantView({
                 </div>
               </div>
               <Link
-                href="/search/explore"
+                href="/"
                 className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-card bg-card text-primary transition-colors hover:bg-muted sm:size-12"
-                aria-label="Back to search"
+                aria-label="Back to home"
               >
                 <ArrowLeft className="size-5" strokeWidth={2.25} />
               </Link>
