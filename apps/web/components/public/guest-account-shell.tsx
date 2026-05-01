@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
 import {
   BadgePercent,
   Bell,
@@ -32,7 +33,7 @@ type ProfileRow = {
   href: string;
   label: string;
   hint?: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
 };
 
 const ACCOUNT_ROWS: ProfileRow[] = [

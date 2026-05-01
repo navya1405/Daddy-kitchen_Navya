@@ -89,9 +89,9 @@ function DevRouteOverview({ runtime, outlets }: DevRouteOverviewProps) {
           {
             title: "KDS routes",
             description:
-              "Outlet PIN login plus a queue snapshot shell for kitchen display workflows.",
+              "Kitchen display prototype: incoming, queue, active, and completed flows.",
             href: "/kds",
-            cta: "Open KDS shell",
+            cta: "Open KDS",
           },
         ].map((area) => (
           <PublicFeatureCard
