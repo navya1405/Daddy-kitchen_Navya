@@ -15,7 +15,7 @@ import type { PublicQuickMode } from "@/lib/public-quick-mode";
 
 export type HomeHeroLayout = "delivery" | "pre-order" | "dine-in";
 
-export type HomePromoTile = { title: string; offer: string; icon: LucideIcon };
+export type HomePromoTile = { title: string; offer: string; icon: LucideIcon; imageUrl?: string };
 
 export type HomeFulfillmentChrome = {
   searchPlaceholder: string;
@@ -26,7 +26,7 @@ export type HomeFulfillmentChrome = {
   footnote: string;
   ctaLabel: string;
   layout: HomeHeroLayout;
-  featured: { title: string; sub: string; tag: string };
+  featured: { title: string; sub: string; tag: string; imageUrl?: string };
   tiles: HomePromoTile[];
 };
 
@@ -44,12 +44,38 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> = 
       title: "Crowd favourites",
       sub: "Curated combos & bestsellers",
       tag: "From ₹299",
+      imageUrl:
+        "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=400&h=300&fit=crop&q=80",
     },
     tiles: [
-      { title: "Thalis & meals", offer: "Up to 40% off", icon: Sparkles },
-      { title: "Small bites", offer: "Up to 50% off", icon: Coffee },
-      { title: "Sweet treats", offer: "Up to 35% off", icon: Cake },
-      { title: "Drinks & add-ons", offer: "Up to 45% off", icon: GlassWater },
+      {
+        title: "Thalis & meals",
+        offer: "Up to 40% off",
+        icon: Sparkles,
+        imageUrl:
+          "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=280&h=200&fit=crop&q=80",
+      },
+      {
+        title: "Small bites",
+        offer: "Up to 50% off",
+        icon: Coffee,
+        imageUrl:
+          "https://images.unsplash.com/photo-1562967914-608f82629710?w=280&h=200&fit=crop&q=80",
+      },
+      {
+        title: "Sweet treats",
+        offer: "Up to 35% off",
+        icon: Cake,
+        imageUrl:
+          "https://images.unsplash.com/photo-1551024601-bec78aea704b?w=280&h=200&fit=crop&q=80",
+      },
+      {
+        title: "Drinks & add-ons",
+        offer: "Up to 45% off",
+        icon: GlassWater,
+        imageUrl:
+          "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=280&h=200&fit=crop&q=80",
+      },
     ],
   },
   "pre-order": {
@@ -65,11 +91,31 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> = 
       title: "Lock your slot",
       sub: "We fire the pass when you say — no queue, no guesswork.",
       tag: "Schedule today",
+      imageUrl:
+        "https://images.unsplash.com/photo-1596797038530-2c107229654b?w=400&h=300&fit=crop&q=80",
     },
     tiles: [
-      { title: "Party trays", offer: "Feeds 8–12", icon: Users },
-      { title: "Office lunch", offer: "Same-day cut-off", icon: Briefcase },
-      { title: "Weekend boxes", offer: "Sat & Sun slots", icon: CalendarClock },
+      {
+        title: "Party trays",
+        offer: "Feeds 8–12",
+        icon: Users,
+        imageUrl:
+          "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=280&h=200&fit=crop&q=80",
+      },
+      {
+        title: "Office lunch",
+        offer: "Same-day cut-off",
+        icon: Briefcase,
+        imageUrl:
+          "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=280&h=200&fit=crop&q=80",
+      },
+      {
+        title: "Weekend boxes",
+        offer: "Sat & Sun slots",
+        icon: CalendarClock,
+        imageUrl:
+          "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=280&h=200&fit=crop&q=80",
+      },
     ],
   },
   "dine-in": {
@@ -85,10 +131,24 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> = 
       title: "Chef's room energy",
       sub: "Mains that hold heat, sharing plates, and pacing for the table.",
       tag: "Tonight's picks",
+      imageUrl:
+        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=300&fit=crop&q=80",
     },
     tiles: [
-      { title: "Sharing plates", offer: "For the table", icon: UtensilsCrossed },
-      { title: "Grill & roast", offer: "Carving mains", icon: Flame },
+      {
+        title: "Sharing plates",
+        offer: "For the table",
+        icon: UtensilsCrossed,
+        imageUrl:
+          "https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=280&h=200&fit=crop&q=80",
+      },
+      {
+        title: "Grill & roast",
+        offer: "Carving mains",
+        icon: Flame,
+        imageUrl:
+          "https://images.unsplash.com/photo-1544025162-d76694265947?w=280&h=200&fit=crop&q=80",
+      },
     ],
   },
 };

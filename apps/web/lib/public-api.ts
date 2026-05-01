@@ -24,6 +24,8 @@ type MarketSnapshot = {
   paymentProvider: "stripe" | "razorpay";
 };
 
+type MenuItemFoodType = "veg" | "non-veg" | "egg";
+
 type MenuItem = {
   id: string;
   name: string;
@@ -32,6 +34,10 @@ type MenuItem = {
   currency: string;
   /** Public dish photo (catalog / CDN). */
   imageUrl: string;
+  foodType?: MenuItemFoodType;
+  dietaryTags?: string[];
+  calories?: number;
+  offerLabel?: string;
 };
 
 type MenuCategory = {
@@ -100,6 +106,7 @@ export type {
   MarketSnapshot,
   MenuCategory,
   MenuItem,
+  MenuItemFoodType,
   OrderDetails,
 };
 
@@ -129,6 +136,10 @@ function createOutletMenu(
           priceMinor: item.priceMinor,
           currency: runtime.market.currency,
           imageUrl: item.imageUrl,
+          foodType: item.foodType,
+          dietaryTags: item.dietaryTags,
+          calories: item.calories,
+          offerLabel: item.offerLabel,
         })),
       })),
     })),

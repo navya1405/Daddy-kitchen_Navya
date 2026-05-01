@@ -245,3 +245,24 @@ export {
   type AdminUpdateMenuItemPriceInput,
   type AdminUpdateMenuItemStatusInput,
 } from "./schemas/catalog";
+
+export {
+  mediaTargetSchema,
+  publicMediaTargets,
+  privateMediaTargets,
+  mediaTargetMimeTypes,
+  mediaTargetMaxSize,
+  PresignedUploadRequestSchema,
+  ConfirmUploadRequestSchema,
+  PresignedUploadResponseSchema,
+  MediaDownloadQuerySchema,
+  MediaDownloadResponseSchema,
+  MediaAssetDtoSchema,
+  type MediaTarget,
+  type PresignedUploadRequest,
+  type ConfirmUploadRequest,
+  type PresignedUploadResponse,
+  type MediaDownloadQuery,
+  type MediaDownloadResponse,
+  type MediaAssetDto,
+} from "./schemas/media";

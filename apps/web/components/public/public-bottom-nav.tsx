@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { ClipboardList, Home, UserRound } from "lucide-react";
+import { ClipboardList, Crown, Home, UserRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,12 @@ const navItems = [
     label: "Orders",
     Icon: ClipboardList,
     match: (p: string) => p.startsWith("/orders"),
+  },
+  {
+    href: "/club",
+    label: "Daddy club",
+    Icon: Crown,
+    match: (p: string) => p.startsWith("/club"),
   },
   {
     href: "/account",

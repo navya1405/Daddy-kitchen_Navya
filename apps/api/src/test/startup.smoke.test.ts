@@ -82,6 +82,7 @@ describe("startup smoke tests", () => {
           JWT_ACCESS_SECRET: "test-jwt-access-secret",
           AUTH_TOKEN_TTL_MINUTES: 480,
           KDS_TOKEN_TTL_MINUTES: 240,
+          AWS_S3_REGION: "eu-west-2",
         },
       },
     });
@@ -173,6 +174,7 @@ describe("startup smoke tests", () => {
             JWT_ACCESS_SECRET: "test-jwt-access-secret",
             AUTH_TOKEN_TTL_MINUTES: 480,
             KDS_TOKEN_TTL_MINUTES: 240,
+            AWS_S3_REGION: "eu-west-2",
           },
         },
       }),

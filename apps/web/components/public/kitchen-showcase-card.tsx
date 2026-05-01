@@ -11,22 +11,27 @@ type KitchenShowcaseCardProps = {
 
 export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps) {
   return (
-    <article>
+    <article className="h-full">
       <Link
         href={href}
-        className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card outline-none transition-colors hover:border-orange-300 focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
+        className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card outline-none transition-colors hover:border-primary-300 focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
       >
-        <div className="relative aspect-[1.05/1] bg-muted">
+        <div className="relative aspect-[1.05/1] overflow-hidden bg-muted">
+          <img
+            src={kitchen.imageUrl}
+            alt={kitchen.name}
+            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
           <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3">
             <div
-              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-orange-800"
+              className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-2.5 py-1 text-[0.6875rem] font-semibold text-primary-800 backdrop-blur-sm"
               aria-label={`${kitchen.rating} average rating · ${kitchen.timeRange}`}
             >
               <span className="tabular-nums tracking-tight">{kitchen.rating}</span>
               <span className="text-muted-foreground" aria-hidden>
                 |
               </span>
-              <span className="flex items-center gap-1 tabular-nums text-orange-700">
+              <span className="flex items-center gap-1 tabular-nums text-primary-700">
                 <Clock3 className="size-3 shrink-0 text-primary" strokeWidth={2} />
                 {kitchen.timeRange.replace(" MIN", " min")}
               </span>
@@ -34,20 +39,20 @@ export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps)
           </div>
         </div>
 
-        <div className="border-t border-orange-100 bg-card px-4 pb-4 pt-3.5 sm:px-[1.125rem] sm:pb-4 sm:pt-4">
+        <div className="flex flex-1 flex-col border-t border-primary-100 bg-card px-4 pb-4 pt-3.5 sm:px-[1.125rem] sm:pb-4 sm:pt-4">
           <div className="h-px w-9 bg-primary" />
-          <h3 className="mt-2 text-[0.9375rem] font-semibold leading-snug tracking-[-0.022em] text-orange-800 sm:text-base">
+          <h3 className="mt-2 text-[0.9375rem] font-semibold leading-snug tracking-[-0.022em] text-primary-800 sm:text-base">
             {kitchen.name}
           </h3>
-          <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-primary">
+          <p className="mt-1 line-clamp-1 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-primary">
             {kitchen.tagline}
           </p>
 
-          <div className="mt-3.5 flex items-center justify-between border-t border-orange-100 pt-3.5 sm:mt-4">
-            <span className="text-[0.6875rem] font-semibold tracking-wide text-primary group-hover:text-orange-800">
+          <div className="mt-auto flex items-center justify-between border-t border-primary-100 pt-3.5">
+            <span className="text-[0.6875rem] font-semibold tracking-wide text-primary group-hover:text-primary-800">
               View kitchen
             </span>
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors group-hover:bg-orange-800">
+            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors group-hover:bg-primary-800">
               <ArrowUpRight className="size-[1.05rem]" strokeWidth={2} />
             </span>
           </div>

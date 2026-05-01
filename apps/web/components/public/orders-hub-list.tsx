@@ -74,7 +74,7 @@ export function OrdersHubList({ locale }: { locale: string }) {
         <h1
           className={cn(
             head.className,
-            "text-2xl font-extrabold uppercase tracking-[0.04em] text-orange-950 sm:text-3xl",
+            "text-2xl font-extrabold uppercase tracking-[0.04em] text-primary-950 sm:text-3xl",
           )}
         >
           Your orders
@@ -85,8 +85,8 @@ export function OrdersHubList({ locale }: { locale: string }) {
       </header>
 
       {liveOrder && etaLeft > 0 ? (
-        <section className="relative overflow-hidden rounded-3xl border border-orange-400/35 bg-primary p-5 text-primary-foreground shadow-lg ring-1 ring-orange-950/15 sm:p-6">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-orange-950/25" />
+        <section className="relative overflow-hidden rounded-3xl border border-primary-400/35 bg-primary p-5 text-primary-foreground shadow-lg ring-1 ring-primary-950/15 sm:p-6">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-primary-950/25" />
           <div className="relative z-10 space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -130,14 +130,14 @@ export function OrdersHubList({ locale }: { locale: string }) {
           {pastOnly.map((o) => (
             <li
               key={o.id}
-              className="rounded-2xl border border-orange-100 bg-card p-4 shadow-xs sm:p-5"
+              className="rounded-2xl border border-primary-100 bg-card p-4 shadow-xs sm:p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className={cn(chip.className, "text-[0.65rem] tracking-[0.18em] text-primary")}>
                     {o.orderNumber}
                   </p>
-                  <p className="mt-1 font-bold text-orange-950">{o.outletName}</p>
+                  <p className="mt-1 font-bold text-primary-950">{o.outletName}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{o.fulfillmentSummary}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {formatPlaced(o.placedAt, locale)} · {o.paymentMethodLabel} ·{" "}

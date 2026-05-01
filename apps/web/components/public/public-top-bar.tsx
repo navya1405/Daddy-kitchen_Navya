@@ -11,7 +11,7 @@ import { HeaderCartButton } from "./header-cart-button";
 
 export function PublicTopBar() {
   const pathname = usePathname();
-  const hidePrefixes = ["/search/", "/outlets/", "/orders", "/login", "/signup", "/account"];
+  const hidePrefixes = ["/search/", "/outlets/", "/login", "/signup"];
   if (
     pathname === "/search" ||
     hidePrefixes.some((prefix) => pathname?.startsWith(prefix))

@@ -8,10 +8,17 @@ type OutletMenuPageProps = {
   params: Promise<{
     outletCode: string;
   }>;
+  searchParams: Promise<{
+    kitchen?: string;
+  }>;
 };
 
-export default async function OutletMenuPage({ params }: OutletMenuPageProps) {
+export default async function OutletMenuPage({
+  params,
+  searchParams,
+}: OutletMenuPageProps) {
   const { outletCode } = await params;
+  const { kitchen } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
   const outletMenu = await fetchOutletMenu(runtime, outletCode);
 
@@ -23,6 +30,7 @@ export default async function OutletMenuPage({ params }: OutletMenuPageProps) {
     <OutletRestaurantView
       outletMenu={outletMenu}
       locale={runtime.market.locale}
+      initialKitchenSlug={kitchen}
     />
   );
 }

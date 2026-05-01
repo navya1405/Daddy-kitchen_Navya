@@ -2,6 +2,19 @@ import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 
 import { createPrismaClient } from "../src/client";
+import { BRAND_CATALOGS, BRAND_SEEDS } from "./seeds/catalog";
+import {
+  buildAllergens,
+  buildCategoryDescription,
+  buildStationCode,
+  DEFAULT_OPERATING_HOURS,
+  getCurrencyCode,
+  getMarket,
+  mapFoodType,
+  scalePriceMinor,
+} from "./seeds/helpers";
+import { MARKET_OUTLET_SEEDS, SEEDED_AUTH_USERS } from "./seeds/markets";
+import type { SeedAuthUser } from "./seeds/types";
 
 const prisma = createPrismaClient();
 
@@ -22,236 +35,17 @@ const auth = betterAuth({
   },
 });
 
-const brandSeeds = [
-  {
-    code: "bites",
-    slug: "bites",
-    name: "Bites",
-    description: "Street food and loaded snacks.",
-  },
-  {
-    code: "treats",
-    slug: "treats",
-    name: "Treats",
-    description: "Desserts and shakes.",
-  },
-  {
-    code: "diet-kitchen",
-    slug: "diet-kitchen",
-    name: "Diet Kitchen",
-    description: "Lean meals and protein-focused plates.",
-  },
-  {
-    code: "bowls-kitchen",
-    slug: "bowls-kitchen",
-    name: "Bowls Kitchen",
-    description: "Rice bowls and noodle bowls.",
-  },
-  {
-    code: "weekend-kitchen",
-    slug: "weekend-kitchen",
-    name: "Weekend Kitchen",
-    description: "Family platters and weekend specials.",
-  },
-  {
-    code: "indian-kitchen",
-    slug: "indian-kitchen",
-    name: "Indian Kitchen",
-    description: "Curries and tandoor dishes.",
-  },
-] as const;
+function getBrandCatalog(brandCode: string) {
+  const catalog = BRAND_CATALOGS[brandCode];
 
-const marketOutletSeeds = {
-  UK: [
-    {
-      code: "uk-outlet-1",
-      name: "Daddy's Kitchen London Central",
-      city: "London",
-      address: "22 Baker Street, London",
-      postalCode: "NW1 6XE",
-      timezone: "Europe/London",
-    },
-    {
-      code: "uk-outlet-2",
-      name: "Daddy's Kitchen Birmingham",
-      city: "Birmingham",
-      address: "48 New Street, Birmingham",
-      postalCode: "B2 4QQ",
-      timezone: "Europe/London",
-    },
-  ],
-  IN: [
-    {
-      code: "in-outlet-1",
-      name: "Daddy's Kitchen Bengaluru",
-      city: "Bengaluru",
-      address: "12 MG Road, Bengaluru",
-      postalCode: "560001",
-      timezone: "Asia/Kolkata",
-    },
-    {
-      code: "in-outlet-2",
-      name: "Daddy's Kitchen Kochi",
-      city: "Kochi",
-      address: "18 MG Road, Kochi",
-      postalCode: "682016",
-      timezone: "Asia/Kolkata",
-    },
-  ],
-} as const;
-
-const brandCatalogs = {
-  bites: {
-    categories: ["Street Bites", "Loaded Snacks"],
-    items: [
-      {
-        category: "Street Bites",
-        name: "Crispy Chicken Pops",
-        priceMinor: 550,
-        foodType: "non_veg",
-      },
-      {
-        category: "Loaded Snacks",
-        name: "Cheesy Loaded Fries",
-        priceMinor: 620,
-        foodType: "veg",
-      },
-    ],
-  },
-  treats: {
-    categories: ["Desserts", "Milkshakes"],
-    items: [
-      {
-        category: "Desserts",
-        name: "Chocolate Fudge Slice",
-        priceMinor: 480,
-        foodType: "contains_egg",
-      },
-      {
-        category: "Milkshakes",
-        name: "Vanilla Cookie Shake",
-        priceMinor: 520,
-        foodType: "veg",
-      },
-    ],
-  },
-  "diet-kitchen": {
-    categories: ["Lean Meals", "Protein Bowls"],
-    items: [
-      {
-        category: "Lean Meals",
-        name: "Grilled Herb Chicken",
-        priceMinor: 780,
-        foodType: "non_veg",
-      },
-      {
-        category: "Protein Bowls",
-        name: "Quinoa Protein Bowl",
-        priceMinor: 740,
-        foodType: "veg",
-      },
-    ],
-  },
-  "bowls-kitchen": {
-    categories: ["Rice Bowls", "Noodle Bowls"],
-    items: [
-      {
-        category: "Rice Bowls",
-        name: "Smoky BBQ Rice Bowl",
-        priceMinor: 700,
-        foodType: "non_veg",
-      },
-      {
-        category: "Noodle Bowls",
-        name: "Teriyaki Noodle Bowl",
-        priceMinor: 720,
-        foodType: "veg",
-      },
-    ],
-  },
-  "weekend-kitchen": {
-    categories: ["Family Platters", "Weekend Specials"],
-    items: [
-      {
-        category: "Family Platters",
-        name: "Family Feast Platter",
-        priceMinor: 1200,
-        foodType: "non_veg",
-      },
-      {
-        category: "Weekend Specials",
-        name: "Sunday Roast Box",
-        priceMinor: 980,
-        foodType: "non_veg",
-      },
-    ],
-  },
-  "indian-kitchen": {
-    categories: ["Curries", "Tandoor"],
-    items: [
-      {
-        category: "Curries",
-        name: "Butter Chicken Masala",
-        priceMinor: 760,
-        foodType: "non_veg",
-      },
-      {
-        category: "Tandoor",
-        name: "Paneer Tikka Platter",
-        priceMinor: 690,
-        foodType: "veg",
-      },
-    ],
-  },
-} as const;
-
-const seededPassword = process.env.SEED_PASSWORD ?? "something";
-
-const seededAuthUsers = {
-  superAdmin: {
-    name: "Daddy's Kitchen Super Admin",
-    email: "superadmin@daddyskitchen.com",
-    password: seededPassword,
-  },
-  outletAdminByMarket: {
-    UK: {
-      name: "Daddy's Kitchen UK Outlet Admin",
-      email: "uk-admin@daddyskitchen.com",
-      password: seededPassword,
-    },
-    IN: {
-      name: "Daddy's Kitchen IN Outlet Admin",
-      email: "in-admin@daddyskitchen.com",
-      password: seededPassword,
-    },
-  },
-} as const;
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-function getMarket(): "UK" | "IN" {
-  const market = process.env.APP_MARKET?.toUpperCase();
-  if (market === "UK" || market === "IN") {
-    return market;
+  if (!catalog) {
+    throw new Error(`Missing catalog seed for brand '${brandCode}'.`);
   }
 
-  throw new Error("APP_MARKET must be set to UK or IN before running seed.");
+  return catalog;
 }
 
-function getCurrencyCode(market: "UK" | "IN"): string {
-  return market === "UK" ? "GBP" : "INR";
-}
-
-async function ensureAuthUser(seedUser: {
-  name: string;
-  email: string;
-  password: string;
-}) {
+async function ensureAuthUser(seedUser: SeedAuthUser) {
   const existingUser = await prisma.user.findUnique({
     where: { email: seedUser.email },
     select: { id: true },
@@ -277,15 +71,10 @@ async function ensureAuthUser(seedUser: {
   return result.user;
 }
 
-async function main() {
-  const market = getMarket();
-  const currencyCode = getCurrencyCode(market);
-  const outlets = marketOutletSeeds[market];
-  let firstOutletId: string | null = null;
-  let firstOutletCode: string | null = null;
+async function seedBrands() {
   const brandIdByCode = new Map<string, string>();
 
-  for (const [brandIndex, brandSeed] of brandSeeds.entries()) {
+  for (const [brandIndex, brandSeed] of BRAND_SEEDS.entries()) {
     const brand = await prisma.brand.upsert({
       where: { code: brandSeed.code },
       update: {
@@ -307,158 +96,126 @@ async function main() {
     brandIdByCode.set(brandSeed.code, brand.id);
   }
 
-  for (const outletSeed of outlets) {
-    const outlet = await prisma.outlet.upsert({
-      where: { code: outletSeed.code },
-      update: {
-        name: outletSeed.name,
-        market,
-        status: "active",
-        city: outletSeed.city,
-        address: outletSeed.address,
-        postalCode: outletSeed.postalCode,
-        timezone: outletSeed.timezone,
-        defaultDeliveryRadiusKm: 8,
-        isActive: true,
-      },
-      create: {
-        code: outletSeed.code,
-        name: outletSeed.name,
-        market,
-        status: "active",
-        city: outletSeed.city,
-        address: outletSeed.address,
-        postalCode: outletSeed.postalCode,
-        timezone: outletSeed.timezone,
-        defaultDeliveryRadiusKm: 8,
-      },
-    });
+  return brandIdByCode;
+}
 
-    await prisma.deliveryZone.upsert({
+async function seedOutletCatalog(input: {
+  outletId: string;
+  market: "UK" | "IN";
+  currencyCode: string;
+  brandIdByCode: Map<string, string>;
+}) {
+  for (const [brandIndex, brandSeed] of BRAND_SEEDS.entries()) {
+    const brandId = input.brandIdByCode.get(brandSeed.code);
+
+    if (!brandId) {
+      throw new Error(`Missing brand seed for '${brandSeed.code}'.`);
+    }
+
+    const catalog = getBrandCatalog(brandSeed.code);
+
+    const kitchen = await prisma.kitchen.upsert({
       where: {
-        outletId_code: {
-          outletId: outlet.id,
-          code: outletSeed.postalCode,
+        outletId_brandId: {
+          outletId: input.outletId,
+          brandId,
         },
       },
       update: {
-        market,
-        type: "postal_code",
-        name: `${outletSeed.city} Core Zone`,
-        radiusKm: 8,
-        isDefault: true,
+        name: brandSeed.name,
+        slug: catalog.slug,
+        stationCode: buildStationCode(brandSeed.code),
+        sortOrder: brandIndex,
+        prepLeadTimeMinutes: brandSeed.prepLeadTimeMinutes,
+        acceptsInstant: true,
+        acceptsPreOrders: true,
+        operatingHours: DEFAULT_OPERATING_HOURS,
+        status: "open",
+        isAcceptingOrders: true,
         isActive: true,
       },
       create: {
-        outletId: outlet.id,
-        market,
-        type: "postal_code",
-        code: outletSeed.postalCode,
-        name: `${outletSeed.city} Core Zone`,
-        radiusKm: 8,
-        isDefault: true,
+        outletId: input.outletId,
+        brandId,
+        name: brandSeed.name,
+        slug: catalog.slug,
+        stationCode: buildStationCode(brandSeed.code),
+        sortOrder: brandIndex,
+        prepLeadTimeMinutes: brandSeed.prepLeadTimeMinutes,
+        acceptsInstant: true,
+        acceptsPreOrders: true,
+        operatingHours: DEFAULT_OPERATING_HOURS,
+        status: "open",
+        isAcceptingOrders: true,
       },
     });
 
-    if (!firstOutletId) {
-      firstOutletId = outlet.id;
-      firstOutletCode = outlet.code;
-    }
+    const categoryIdBySlug = new Map<string, string>();
 
-    for (const [brandIndex, brandSeed] of brandSeeds.entries()) {
-      const brandId = brandIdByCode.get(brandSeed.code);
-      if (!brandId) {
-        throw new Error(`Missing brand seed for '${brandSeed.code}'.`);
-      }
-
-      const kitchenName = brandSeed.name.endsWith("Kitchen")
-        ? brandSeed.name
-        : `${brandSeed.name} Kitchen`;
-
-      const kitchen = await prisma.kitchen.upsert({
+    for (const [categoryIndex, category] of catalog.categories.entries()) {
+      const categoryRecord = await prisma.category.upsert({
         where: {
-          outletId_brandId: {
-            outletId: outlet.id,
-            brandId,
+          kitchenId_slug: {
+            kitchenId: kitchen.id,
+            slug: category.slug,
           },
         },
         update: {
-          name: kitchenName,
-          slug: brandSeed.slug,
-          stationCode: brandSeed.code.toUpperCase().replace(/[^A-Z0-9]+/g, "_"),
-          sortOrder: brandIndex,
+          brandId,
+          name: category.name,
+          description: buildCategoryDescription(kitchen.name, category.name),
+          sortOrder: categoryIndex,
           isActive: true,
         },
         create: {
-          outletId: outlet.id,
+          kitchenId: kitchen.id,
           brandId,
-          name: kitchenName,
-          slug: brandSeed.slug,
-          stationCode: brandSeed.code.toUpperCase().replace(/[^A-Z0-9]+/g, "_"),
-          sortOrder: brandIndex,
+          name: category.name,
+          slug: category.slug,
+          description: buildCategoryDescription(kitchen.name, category.name),
+          sortOrder: categoryIndex,
+          isActive: true,
         },
       });
 
-      const menuConfig = brandCatalogs[brandSeed.code];
-      const categoryIdByName = new Map<string, string>();
+      categoryIdBySlug.set(category.slug, categoryRecord.id);
+    }
 
-      for (const [
-        categoryIndex,
-        categoryName,
-      ] of menuConfig.categories.entries()) {
-        const category = await prisma.category.upsert({
-          where: {
-            kitchenId_slug: {
-              kitchenId: kitchen.id,
-              slug: slugify(categoryName),
-            },
-          },
-          update: {
-            brandId,
-            name: categoryName,
-            sortOrder: categoryIndex,
-            isActive: true,
-          },
-          create: {
-            kitchenId: kitchen.id,
-            brandId,
-            name: categoryName,
-            slug: slugify(categoryName),
-            sortOrder: categoryIndex,
-          },
-        });
+    for (const category of catalog.categories) {
+      const categoryId = categoryIdBySlug.get(category.slug);
 
-        categoryIdByName.set(categoryName, category.id);
+      if (!categoryId) {
+        throw new Error(
+          `Missing category '${category.slug}' for brand '${brandSeed.code}'.`,
+        );
       }
 
-      for (const [itemIndex, item] of menuConfig.items.entries()) {
-        const categoryId = categoryIdByName.get(item.category);
-        if (!categoryId) {
-          throw new Error(
-            `Missing category '${item.category}' for '${brandSeed.name}'.`,
-          );
-        }
-
+      for (const [itemIndex, item] of category.items.entries()) {
         await prisma.menuItem.upsert({
           where: {
             kitchenId_slug: {
               kitchenId: kitchen.id,
-              slug: slugify(item.name),
+              slug: item.id,
             },
           },
           update: {
             brandId,
             categoryId,
             name: item.name,
-            description: `${item.name} from ${brandSeed.name}`,
-            priceMinor: item.priceMinor,
-            currencyCode,
-            foodType: item.foodType,
+            description: item.description,
+            imageUrl: item.imageUrl,
+            priceMinor: scalePriceMinor(item.priceMinor, input.market),
+            currencyCode: input.currencyCode,
+            foodType: mapFoodType(item.foodType),
+            calories: item.calories ?? null,
+            allergens: buildAllergens(item.foodType),
+            dietaryTags: item.dietaryTags ?? [],
             isActive: true,
             isAvailable: true,
             isDeliveryAvailable: true,
             isPickupAvailable: true,
             isWalkInAvailable: true,
+            isPreOrderOnly: false,
             sortOrder: itemIndex,
           },
           create: {
@@ -466,32 +223,37 @@ async function main() {
             brandId,
             categoryId,
             name: item.name,
-            slug: slugify(item.name),
-            description: `${item.name} from ${brandSeed.name}`,
-            priceMinor: item.priceMinor,
-            currencyCode,
-            foodType: item.foodType,
+            slug: item.id,
+            description: item.description,
+            imageUrl: item.imageUrl,
+            priceMinor: scalePriceMinor(item.priceMinor, input.market),
+            currencyCode: input.currencyCode,
+            foodType: mapFoodType(item.foodType),
+            calories: item.calories ?? null,
+            allergens: buildAllergens(item.foodType),
+            dietaryTags: item.dietaryTags ?? [],
+            isActive: true,
+            isAvailable: true,
             isDeliveryAvailable: true,
             isPickupAvailable: true,
             isWalkInAvailable: true,
+            isPreOrderOnly: false,
             sortOrder: itemIndex,
           },
         });
       }
     }
   }
+}
 
-  if (!firstOutletId) {
-    throw new Error(`No outlet was seeded for market ${market}.`);
-  }
-
-  if (!firstOutletCode) {
-    throw new Error(`No outlet code was resolved for market ${market}.`);
-  }
-
-  const superAdminUser = await ensureAuthUser(seededAuthUsers.superAdmin);
+async function ensureMemberships(input: {
+  firstOutletId: string;
+  firstOutletCode: string;
+  market: "UK" | "IN";
+}) {
+  const superAdminUser = await ensureAuthUser(SEEDED_AUTH_USERS.superAdmin);
   const outletAdminUser = await ensureAuthUser(
-    seededAuthUsers.outletAdminByMarket[market],
+    SEEDED_AUTH_USERS.outletAdminByMarket[input.market],
   );
 
   const existingSuperAdminMembership = await prisma.userMembership.findFirst({
@@ -522,7 +284,7 @@ async function main() {
       userId_role_outletId: {
         userId: outletAdminUser.id,
         role: "outlet_admin",
-        outletId: firstOutletId,
+        outletId: input.firstOutletId,
       },
     },
     update: {
@@ -530,18 +292,134 @@ async function main() {
     },
     create: {
       userId: outletAdminUser.id,
-      outletId: firstOutletId,
+      outletId: input.firstOutletId,
       role: "outlet_admin",
     },
   });
 
-  console.log(`Seed complete for market ${market}.`);
+  return {
+    superAdminEmail: SEEDED_AUTH_USERS.superAdmin.email,
+    superAdminPassword: SEEDED_AUTH_USERS.superAdmin.password,
+    outletAdminEmail: SEEDED_AUTH_USERS.outletAdminByMarket[input.market].email,
+    outletAdminPassword:
+      SEEDED_AUTH_USERS.outletAdminByMarket[input.market].password,
+    firstOutletCode: input.firstOutletCode,
+  };
+}
+
+async function main() {
+  const market = getMarket();
+  const currencyCode = getCurrencyCode(market);
+  const outletSeeds = MARKET_OUTLET_SEEDS[market];
+  const brandIdByCode = await seedBrands();
+  let firstOutletId: string | null = null;
+  let firstOutletCode: string | null = null;
+
+  for (const outletSeed of outletSeeds) {
+    const outlet = await prisma.outlet.upsert({
+      where: { code: outletSeed.code },
+      update: {
+        name: outletSeed.name,
+        market,
+        status: "active",
+        city: outletSeed.city,
+        address: outletSeed.address,
+        postalCode: outletSeed.postalCode,
+        phone: outletSeed.phone,
+        email: outletSeed.email,
+        timezone: outletSeed.timezone,
+        latitude: outletSeed.latitude,
+        longitude: outletSeed.longitude,
+        defaultDeliveryRadiusKm: outletSeed.defaultDeliveryRadiusKm,
+        operatingHours: DEFAULT_OPERATING_HOURS,
+        isActive: true,
+      },
+      create: {
+        code: outletSeed.code,
+        name: outletSeed.name,
+        market,
+        status: "active",
+        city: outletSeed.city,
+        address: outletSeed.address,
+        postalCode: outletSeed.postalCode,
+        phone: outletSeed.phone,
+        email: outletSeed.email,
+        timezone: outletSeed.timezone,
+        latitude: outletSeed.latitude,
+        longitude: outletSeed.longitude,
+        defaultDeliveryRadiusKm: outletSeed.defaultDeliveryRadiusKm,
+        operatingHours: DEFAULT_OPERATING_HOURS,
+        isActive: true,
+      },
+    });
+
+    await prisma.deliveryZone.upsert({
+      where: {
+        outletId_code: {
+          outletId: outlet.id,
+          code: outletSeed.postalCode,
+        },
+      },
+      update: {
+        market,
+        type: "postal_code",
+        name: `${outletSeed.city} Core Zone`,
+        radiusKm: outletSeed.defaultDeliveryRadiusKm,
+        feeMinor: outletSeed.deliveryFeeMinor,
+        minimumOrderMinor: outletSeed.minimumOrderMinor,
+        estimatedMinutes: outletSeed.estimatedMinutes,
+        sortOrder: 0,
+        isDefault: true,
+        isActive: true,
+      },
+      create: {
+        outletId: outlet.id,
+        market,
+        type: "postal_code",
+        code: outletSeed.postalCode,
+        name: `${outletSeed.city} Core Zone`,
+        radiusKm: outletSeed.defaultDeliveryRadiusKm,
+        feeMinor: outletSeed.deliveryFeeMinor,
+        minimumOrderMinor: outletSeed.minimumOrderMinor,
+        estimatedMinutes: outletSeed.estimatedMinutes,
+        sortOrder: 0,
+        isDefault: true,
+        isActive: true,
+      },
+    });
+
+    await seedOutletCatalog({
+      outletId: outlet.id,
+      market,
+      currencyCode,
+      brandIdByCode,
+    });
+
+    if (!firstOutletId) {
+      firstOutletId = outlet.id;
+      firstOutletCode = outlet.code;
+    }
+  }
+
+  if (!firstOutletId || !firstOutletCode) {
+    throw new Error(`No outlet was seeded for market ${market}.`);
+  }
+
+  const memberships = await ensureMemberships({
+    firstOutletId,
+    firstOutletCode,
+    market,
+  });
+
+  console.log(
+    `Seed complete for market ${market} with ${outletSeeds.length} outlets and ${BRAND_SEEDS.length} brand kitchens per outlet.`,
+  );
   console.log("Seeded auth credentials:");
   console.log(
-    `- super admin: ${seededAuthUsers.superAdmin.email} / ${seededAuthUsers.superAdmin.password}`,
+    `- super admin: ${memberships.superAdminEmail} / ${memberships.superAdminPassword}`,
   );
   console.log(
-    `- outlet admin (${firstOutletCode} only): ${seededAuthUsers.outletAdminByMarket[market].email} / ${seededAuthUsers.outletAdminByMarket[market].password}`,
+    `- outlet admin (${memberships.firstOutletCode} only): ${memberships.outletAdminEmail} / ${memberships.outletAdminPassword}`,
   );
 }
 

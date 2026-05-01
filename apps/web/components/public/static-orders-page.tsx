@@ -66,7 +66,7 @@ export function StaticOrdersPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <section className="relative overflow-hidden rounded-[1.75rem] border border-orange-300/35 bg-gradient-to-br from-primary via-orange-500 to-orange-600 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.35)] ring-1 ring-orange-950/10">
+      <section className="relative overflow-hidden rounded-[1.75rem] border border-primary-300/35 bg-gradient-to-br from-primary via-primary-500 to-primary-600 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.35)] ring-1 ring-primary-950/10">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.22),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(124,45,18,0.26),transparent_48%)]"
@@ -111,7 +111,7 @@ export function StaticOrdersPage() {
         {STATIC_ORDERS.map((order) => (
           <li
             key={order.id}
-            className="group relative overflow-hidden rounded-3xl border border-orange-100 bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+            className="group relative overflow-hidden rounded-3xl border border-primary-100 bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
           >
             <div
               aria-hidden
@@ -128,7 +128,7 @@ export function StaticOrdersPage() {
                   >
                     {order.orderNumber}
                   </p>
-                  <p className="mt-1 text-lg font-extrabold text-orange-950">{order.outlet}</p>
+                  <p className="mt-1 text-lg font-extrabold text-primary-950">{order.outlet}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-lg font-extrabold text-primary">
@@ -139,7 +139,7 @@ export function StaticOrdersPage() {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[0.67rem] font-semibold uppercase tracking-wide text-orange-900">
+                <span className="rounded-full border border-primary-200 bg-primary-50 px-2.5 py-1 text-[0.67rem] font-semibold uppercase tracking-wide text-primary-900">
                   {order.status}
                 </span>
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[0.67rem] font-semibold uppercase tracking-wide text-emerald-700">
@@ -154,10 +154,10 @@ export function StaticOrdersPage() {
               <p className="mt-1 text-xs text-muted-foreground">{order.meta}</p>
 
               <div className="mt-4">
-                <div className="h-2 w-full overflow-hidden rounded-full bg-orange-100">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-primary-100">
                   <div
                     className={cn(
-                      "h-full rounded-full bg-gradient-to-r from-primary to-orange-400",
+                      "h-full rounded-full bg-gradient-to-r from-primary to-primary-400",
                       order.progress,
                     )}
                   />
@@ -172,7 +172,7 @@ export function StaticOrdersPage() {
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-900 transition hover:bg-orange-100"
+                  className="rounded-xl border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-900 transition hover:bg-primary-100"
                 >
                   Reorder
                 </button>

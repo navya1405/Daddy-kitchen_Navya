@@ -32,18 +32,18 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
       </div>
 
       <div className="space-y-3">
-        <section className="rounded-2xl border border-orange-100 bg-card p-4 shadow-xs sm:p-5">
+        <section className="rounded-2xl border border-primary-100 bg-card p-4 shadow-xs sm:p-5">
           <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-muted-foreground">
             Amount payable
           </p>
           <p className="mt-1 text-4xl font-extrabold tracking-tight text-foreground">
             {formatMoney(safeAmountMinor, currency, "en-IN")}
           </p>
-          <div className="mt-3 flex items-center gap-2 border-t border-orange-100 pt-3">
+          <div className="mt-3 flex items-center gap-2 border-t border-primary-100 pt-3">
             <span className="rounded-full bg-surface-warm px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary">
               UPI
             </span>
-            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
+            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">
               {safeItemCount} items
             </span>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
@@ -52,7 +52,7 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-orange-100 bg-card p-4 shadow-xs sm:p-5">
+        <section className="rounded-2xl border border-primary-100 bg-card p-4 shadow-xs sm:p-5">
           <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">
             What happens next
           </h2>
@@ -72,7 +72,7 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
           </ol>
         </section>
 
-        <section className="rounded-xl border border-orange-100 bg-card px-4 py-2.5 text-xs text-muted-foreground">
+        <section className="rounded-xl border border-primary-100 bg-card px-4 py-2.5 text-xs text-muted-foreground">
           🔒 Secured by industry-standard encryption · PCI DSS ready demo
         </section>
 

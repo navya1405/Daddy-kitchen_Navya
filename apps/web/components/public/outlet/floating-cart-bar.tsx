@@ -76,9 +76,9 @@ export function FloatingCartBar({ outletCode, locale }: FloatingCartBarProps) {
         <Link
           href="/orders"
           onClick={() => setSheetOpen(false)}
-          className="relative mx-auto flex max-w-3xl items-center gap-3 overflow-hidden rounded-3xl border border-orange-400/35 bg-primary p-3.5 text-left shadow-[0_18px_60px_rgb(0_0_0_/_0.2)] ring-1 ring-orange-950/15 backdrop-blur-sm sm:gap-4 sm:p-4"
+          className="relative mx-auto flex max-w-3xl items-center gap-3 overflow-hidden rounded-3xl border border-primary-400/35 bg-primary p-3.5 text-left shadow-[0_18px_60px_rgb(0_0_0_/_0.2)] ring-1 ring-primary-950/15 backdrop-blur-sm sm:gap-4 sm:p-4"
         >
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.1] via-transparent to-orange-950/25" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.1] via-transparent to-primary-950/25" />
           <div className="relative z-10 grid size-12 shrink-0 place-items-center rounded-2xl border border-white/30 bg-white/15 sm:size-14">
             <Timer className="size-6 text-white" strokeWidth={2.25} />
           </div>
@@ -125,7 +125,7 @@ export function FloatingCartBar({ outletCode, locale }: FloatingCartBarProps) {
 
   return (
     <div className="fixed inset-x-0 bottom-4 z-40 px-4 sm:px-6">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-[1.75rem] border border-orange-200/80 bg-card/95 p-3 shadow-[0_18px_60px_rgb(0_0_0_/_0.14)] backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-[1.75rem] border border-primary-200/80 bg-card/95 p-3 shadow-[0_18px_60px_rgb(0_0_0_/_0.14)] backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex size-11 items-center justify-center rounded-full bg-primary/12 text-primary">
             <ShoppingBag className="size-5" />

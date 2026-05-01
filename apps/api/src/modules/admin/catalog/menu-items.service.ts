@@ -32,6 +32,7 @@ function toMenuItemDto(menuItem: MenuItemRow): MenuItemDto {
     name: menuItem.name,
     slug: menuItem.slug,
     description: menuItem.description,
+    imageUrl: menuItem.imageUrl,
     priceMinor: menuItem.priceMinor,
     currencyCode: menuItem.currencyCode,
     foodType: menuItem.foodType,
@@ -104,6 +105,7 @@ export async function createAdminMenuItem(
       name: input.name,
       slug,
       description: input.description ?? null,
+      imageUrl: input.imageUrl ?? null,
       priceMinor: input.priceMinor,
       currencyCode: marketDefaults[market].currency,
       foodType: input.foodType,
@@ -148,6 +150,7 @@ export async function updateAdminMenuItem(
       slug,
       description:
         input.description === undefined ? undefined : input.description,
+      imageUrl: input.imageUrl === undefined ? undefined : input.imageUrl,
       priceMinor: input.priceMinor ?? undefined,
       foodType: input.foodType ?? undefined,
       allergens: input.allergens ?? undefined,

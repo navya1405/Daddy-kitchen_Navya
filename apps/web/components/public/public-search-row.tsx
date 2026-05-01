@@ -6,7 +6,7 @@ import { PublicQuickTabsSearch } from "@/components/public/public-quick-tabs-sea
 
 export function PublicSearchRow() {
   const pathname = usePathname();
-  const hidePrefixes = ["/outlets/", "/orders", "/login", "/signup", "/account"];
+  const hidePrefixes = ["/outlets/", "/orders", "/login", "/signup", "/account", "/club"];
 
   const hideOnExplore =
     pathname === "/search/explore" || pathname?.startsWith("/search/explore/");

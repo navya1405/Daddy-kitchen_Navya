@@ -46,7 +46,7 @@ function RamadanOfferCard({ offer }: { offer: HomeOffer }) {
       className="group relative flex-none snap-start snap-always"
       style={{ width: "min(88vw, 28.75rem)" }}
     >
-      <div className="relative h-[9.25rem] overflow-hidden rounded-2xl bg-gradient-to-br from-stone-950 via-amber-900 to-orange-900 ring-1 ring-amber-700/65 sm:h-[10.25rem] md:h-[11.125rem]">
+      <div className="relative h-[9.25rem] overflow-hidden rounded-2xl bg-gradient-to-br from-stone-950 via-primary-900 to-primary-800 ring-1 ring-primary-700/65 sm:h-[10.25rem] md:h-[11.125rem]">
         <div className="relative grid h-full grid-cols-[minmax(0,44%)_1fr] sm:grid-cols-[minmax(0,42%)_1fr]">
           <div className="flex flex-col justify-center pl-[1.125rem] pr-2 pb-5 pt-4 sm:pl-5 sm:pb-6 sm:pt-5">
             <div className="flex items-center gap-1.5">
@@ -75,11 +75,11 @@ function RamadanOfferCard({ offer }: { offer: HomeOffer }) {
           brandName={offer.brandName}
           className="absolute right-[0.875rem] top-[0.875rem] border-amber-400/55 bg-amber-100 ring-amber-300/55 sm:right-4 sm:top-4"
           primaryClassName="text-amber-900"
-          accentClassName="text-orange-700"
+          accentClassName="text-primary-700"
         />
       </div>
 
-      <BrandPill offer={offer} className="from-amber-900 to-orange-800 ring-amber-200/50" />
+      <BrandPill offer={offer} className="from-primary-900 to-primary-800 ring-primary-200/50" />
     </article>
   );
 }
@@ -106,7 +106,7 @@ function BogoOfferCard({ offer }: { offer: HomeOffer }) {
               <span className="bg-gradient-to-b from-stone-900 to-black px-2 py-[0.3125rem] text-[0.625rem] font-black uppercase leading-none tracking-[0.02em] text-amber-100 sm:px-2.5 sm:py-1 sm:text-[0.6875rem]">
                 {offer.tagline}
               </span>
-              <span className="bg-gradient-to-b from-orange-500 to-red-500 px-2 py-[0.1875rem] text-[1.625rem] font-black uppercase leading-[0.92] tracking-[-0.04em] text-white sm:px-2.5 sm:text-[1.875rem] md:text-[2rem]">
+              <span className="bg-gradient-to-b from-primary-500 to-primary-700 px-2 py-[0.1875rem] text-[1.625rem] font-black uppercase leading-[0.92] tracking-[-0.04em] text-white sm:px-2.5 sm:text-[1.875rem] md:text-[2rem]">
                 Free
               </span>
             </div>
@@ -213,7 +213,7 @@ export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
       <div className="mb-4 flex flex-col gap-1.5 sm:mb-5">
         <h2
           id="home-offers-heading"
-          className="bg-gradient-to-r from-stone-900 via-amber-900 to-red-900 bg-clip-text text-[1.125rem] font-extrabold leading-tight tracking-[-0.03em] text-transparent sm:text-[1.25rem]"
+          className="bg-gradient-to-r from-stone-900 via-primary-900 to-stone-700 bg-clip-text text-[1.125rem] font-extrabold leading-tight tracking-[-0.03em] text-transparent sm:text-[1.25rem]"
         >
           Offers for you
         </h2>

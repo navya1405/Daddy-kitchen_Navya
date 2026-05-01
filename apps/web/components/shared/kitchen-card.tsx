@@ -40,7 +40,7 @@ interface KitchenCardProps {
 // Kitchen-specific colors based on name for visual variety
 const kitchenStyles = [
   { gradient: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)", iconColor: "text-amber-600" },
-  { gradient: "linear-gradient(135deg, #fed7aa 0%, #fdba74 100%)", iconColor: "text-orange-600" },
+  { gradient: "linear-gradient(135deg, #fed7aa 0%, #fdba74 100%)", iconColor: "text-primary-600" },
   { gradient: "linear-gradient(135deg, #fecaca 0%, #fca5a5 100%)", iconColor: "text-red-500" },
   { gradient: "linear-gradient(135deg, #d9f99d 0%, #bef264 100%)", iconColor: "text-lime-600" },
   { gradient: "linear-gradient(135deg, #bbf7d0 0%, #86efac 100%)", iconColor: "text-green-600" },

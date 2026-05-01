@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  AlertCircle,
   Loader2,
   Pencil,
   Plus,
@@ -56,6 +55,7 @@ import {
   useUpdateAdminMenuItemPrice,
   useUpdateAdminMenuItemStatus,
 } from "@/hooks/admin/catalog/use-menu-items";
+import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -85,6 +85,7 @@ export function MenuManager({ market }: MenuManagerProps) {
   const [editState, setEditState] = useState<EditState>(null);
   const [priceEdit, setPriceEdit] = useState<MenuItemDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MenuItemDto | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const currency = marketDefaults[market].currency;
   const locale = marketDefaults[market].locale;
@@ -113,23 +114,26 @@ export function MenuManager({ market }: MenuManagerProps) {
   const updateMenuItemPrice = useUpdateAdminMenuItemPrice(market);
   const updateMenuItemStatus = useUpdateAdminMenuItemStatus(market);
   const deleteMenuItem = useDeleteAdminMenuItem(market);
+  const menuItemImageUpload = useMediaUpload("menu_item_image", market);
+
+  function closeEditDialog() {
+    setFormError(null);
+    menuItemImageUpload.reset();
+    setEditState(null);
+  }
 
   async function handleSubmitForm(payload: MenuItemFormPayload) {
-    if (editState?.mode === "create") {
-      await createMenuItem.mutateAsync({
-        kitchenId: editState.kitchenId,
-        categoryId: payload.categoryId,
-        name: payload.name,
-        description: payload.description,
-        priceMinor: payload.priceMinor,
-        foodType: payload.foodType,
-        allergens: payload.allergens,
-        isActive: payload.isActive,
-      });
-    } else if (editState?.mode === "edit") {
-      await updateMenuItem.mutateAsync({
-        id: editState.item.id,
-        data: {
+    if (!editState) {
+      return;
+    }
+
+    setFormError(null);
+    menuItemImageUpload.clearError();
+
+    try {
+      if (editState.mode === "create") {
+        const createdItem = await createMenuItem.mutateAsync({
+          kitchenId: editState.kitchenId,
           categoryId: payload.categoryId,
           name: payload.name,
           description: payload.description,
@@ -137,10 +141,76 @@ export function MenuManager({ market }: MenuManagerProps) {
           foodType: payload.foodType,
           allergens: payload.allergens,
           isActive: payload.isActive,
-        },
-      });
+        });
+
+        if (payload.imageFile) {
+          try {
+            const uploadedAsset = await menuItemImageUpload.upload(
+              payload.imageFile,
+              {
+                entityId: createdItem.id,
+              },
+            );
+
+            await updateMenuItem.mutateAsync({
+              id: createdItem.id,
+              data: {
+                description: undefined,
+                imageUrl: uploadedAsset.cdnUrl,
+              },
+            });
+          } catch (error) {
+            setEditState({
+              mode: "edit",
+              item: createdItem,
+              kitchenId: editState.kitchenId,
+            });
+            setFormError(
+              error instanceof Error
+                ? `${error.message} The menu item was created. You can retry the image upload from here.`
+                : "The menu item was created, but the image upload failed. You can retry it from here.",
+            );
+            return;
+          }
+        }
+      } else {
+        let imageUrl: string | null | undefined;
+
+        if (payload.imageFile) {
+          const uploadedAsset = await menuItemImageUpload.upload(
+            payload.imageFile,
+            {
+              entityId: editState.item.id,
+            },
+          );
+          imageUrl = uploadedAsset.cdnUrl;
+        } else if (payload.imageAction === "remove") {
+          imageUrl = null;
+        }
+
+        await updateMenuItem.mutateAsync({
+          id: editState.item.id,
+          data: {
+            categoryId: payload.categoryId,
+            name: payload.name,
+            description: payload.description,
+            imageUrl,
+            priceMinor: payload.priceMinor,
+            foodType: payload.foodType,
+            allergens: payload.allergens,
+            isActive: payload.isActive,
+          },
+        });
+      }
+
+      menuItemImageUpload.reset();
+      setFormError(null);
+      setEditState(null);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Couldn't save the menu item.",
+      );
     }
-    setEditState(null);
   }
 
   async function handleQuickPrice(newPriceMajor: string) {
@@ -219,16 +289,18 @@ export function MenuManager({ market }: MenuManagerProps) {
                   </div>
                   <Button
                     className="gap-1"
-                    onClick={() =>
-                      setEditState({
-                        mode: "create",
-                        kitchenId: activeKitchen.id,
-                      })
-                    }
+                    onClick={() => {
+                        setFormError(null);
+                        menuItemImageUpload.reset();
+                        setEditState({
+                          mode: "create",
+                          kitchenId: activeKitchen.id,
+                        });
+                    }}
                     disabled={categories.length === 0}
                   >
-                    <Plus className="size-4" /> Add Menu Item
-                  </Button>
+                     <Plus className="size-4" /> Add Menu Item
+                   </Button>
                 </div>
 
                 <StatusFilterTabs
@@ -300,13 +372,15 @@ export function MenuManager({ market }: MenuManagerProps) {
                                 item={item}
                                 currency={currency}
                                 locale={locale}
-                                onEdit={() =>
+                                onEdit={() => {
+                                  setFormError(null);
+                                  menuItemImageUpload.reset();
                                   setEditState({
                                     mode: "edit",
                                     item,
                                     kitchenId: activeKitchen.id,
-                                  })
-                                }
+                                  });
+                                }}
                                 onPriceEdit={() => setPriceEdit(item)}
                                 onDelete={() => setDeleteTarget(item)}
                                 onToggleStatus={() =>
@@ -332,13 +406,15 @@ export function MenuManager({ market }: MenuManagerProps) {
                             item={item}
                             currency={currency}
                             locale={locale}
-                            onEdit={() =>
+                            onEdit={() => {
+                              setFormError(null);
+                              menuItemImageUpload.reset();
                               setEditState({
                                 mode: "edit",
                                 item,
                                 kitchenId: activeKitchen.id,
-                              })
-                            }
+                              });
+                            }}
                             onPriceEdit={() => setPriceEdit(item)}
                             onDelete={() => setDeleteTarget(item)}
                             onToggleStatus={() =>
@@ -370,7 +446,9 @@ export function MenuManager({ market }: MenuManagerProps) {
       <Dialog
         open={editState !== null}
         onOpenChange={(next) => {
-          if (!next) setEditState(null);
+          if (!next) {
+            closeEditDialog();
+          }
         }}
       >
         <DialogContent className="max-w-2xl">
@@ -391,13 +469,19 @@ export function MenuManager({ market }: MenuManagerProps) {
               }
               currencyCode={currency}
               onSubmit={handleSubmitForm}
-              onCancel={() => setEditState(null)}
+              onCancel={closeEditDialog}
               isSubmitting={
-                createMenuItem.isPending || updateMenuItem.isPending
+                createMenuItem.isPending ||
+                updateMenuItem.isPending ||
+                menuItemImageUpload.isUploading
               }
               submitLabel={
                 editState.mode === "edit" ? "Save Changes" : "Save & Publish Item"
               }
+              submitError={formError}
+              isUploadingImage={menuItemImageUpload.isUploading}
+              imageUploadProgress={menuItemImageUpload.progress}
+              imageUploadError={menuItemImageUpload.error}
             />
           )}
         </DialogContent>

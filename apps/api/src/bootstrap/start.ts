@@ -5,6 +5,7 @@ import type { Express } from "express";
 import { verifyRequiredDependencies } from "@/bootstrap/dependencies.js";
 import type { ApiConfig } from "@/config/api-config.js";
 import { logger } from "@/lib/logger.js";
+import { runStaleMediaCleanupJob } from "@/modules/admin/media/media-cleanup.js";
 
 export async function startServer(app: Express, config: ApiConfig) {
   await verifyRequiredDependencies();
@@ -27,6 +28,8 @@ export async function startServer(app: Express, config: ApiConfig) {
     },
     "server.started",
   );
+
+  runStaleMediaCleanupJob();
 
   return server;
 }

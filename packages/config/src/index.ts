@@ -38,6 +38,13 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(1, "JWT_ACCESS_SECRET is required"),
   AUTH_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(480),
   KDS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(240),
+  AWS_S3_BUCKET: z.string().min(1).optional(),
+  AWS_S3_REGION: z.string().min(1).default("eu-west-2"),
+  AWS_ACCESS_KEY_ID: z.string().min(1).optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  CDN_BASE_URL: z.string().url().optional(),
+  CF_KEY_PAIR_ID: z.string().min(1).optional(),
+  CF_PRIVATE_KEY: z.string().min(1).optional(),
 });
 
 export type ParsedEnv = z.infer<typeof envSchema>;

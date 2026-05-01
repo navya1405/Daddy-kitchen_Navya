@@ -1,6 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -10,6 +12,8 @@ import type {
   MenuItemFoodType,
 } from "@repo/shared";
 
+import { ImageUpload } from "@/components/admin/image-upload";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -60,6 +64,8 @@ export type MenuItemFormPayload = {
   description: string | null;
   allergens: string[];
   isActive: boolean;
+  imageAction: "keep" | "remove" | "replace";
+  imageFile: File | null;
 };
 
 type MenuItemFormProps = {
@@ -70,6 +76,10 @@ type MenuItemFormProps = {
   onCancel: () => void;
   isSubmitting: boolean;
   submitLabel?: string;
+  submitError?: string | null;
+  isUploadingImage?: boolean;
+  imageUploadProgress?: number;
+  imageUploadError?: string | null;
 };
 
 function centsToMajorString(priceMinor: number): string {
@@ -88,7 +98,14 @@ export function MenuItemForm({
   onCancel,
   isSubmitting,
   submitLabel = "Save & Publish Item",
+  submitError,
+  isUploadingImage = false,
+  imageUploadProgress = 0,
+  imageUploadError,
 }: MenuItemFormProps) {
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+
   const form = useForm<MenuItemFormValues>({
     resolver: zodResolver(menuItemFormSchema),
     defaultValues: {
@@ -122,10 +139,17 @@ export function MenuItemForm({
         : null,
       allergens,
       isActive: values.isActive,
+      imageAction: selectedImageFile
+        ? "replace"
+        : removeImage
+          ? "remove"
+          : "keep",
+      imageFile: selectedImageFile,
     });
   }
 
   const noCategories = categories.length === 0;
+  const currentImageUrl = removeImage ? null : (initialItem?.imageUrl ?? null);
 
   return (
     <Form {...form}>
@@ -134,6 +158,14 @@ export function MenuItemForm({
         className="space-y-4"
         noValidate
       >
+        {submitError && (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertTitle>Couldn&apos;t save menu item</AlertTitle>
+            <AlertDescription>{submitError}</AlertDescription>
+          </Alert>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             control={form.control}
@@ -240,6 +272,26 @@ export function MenuItemForm({
             )}
           />
         </div>
+
+        <ImageUpload
+          target="menu_item_image"
+          label="Menu item image"
+          description="Upload a square or landscape image for the customer menu. JPEG, PNG, or WEBP only. Up to 5 MB."
+          selectedFile={selectedImageFile}
+          initialUrl={currentImageUrl}
+          disabled={isSubmitting}
+          isUploading={isUploadingImage}
+          progress={imageUploadProgress}
+          uploadError={imageUploadError}
+          onFileChange={(file) => {
+            setSelectedImageFile(file);
+            setRemoveImage(false);
+          }}
+          onRemoveImage={() => {
+            setSelectedImageFile(null);
+            setRemoveImage(Boolean(initialItem?.imageUrl));
+          }}
+        />
 
         <FormField
           control={form.control}
