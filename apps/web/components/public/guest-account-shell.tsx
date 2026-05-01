@@ -55,9 +55,9 @@ function ProfileRowLink({ row }: { row: ProfileRow }) {
   return (
     <Link
       href={row.href}
-      className="flex min-h-[3.25rem] items-center gap-3.5 rounded-2xl px-1 py-2 transition-colors hover:bg-orange-50 active:bg-orange-100"
+      className="flex min-h-[3.25rem] items-center gap-3.5 rounded-2xl px-1 py-2 transition-colors hover:bg-primary-50 active:bg-primary-100"
     >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 ring-1 ring-orange-200">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 ring-1 ring-primary-200">
         <Icon className="size-[1.15rem]" strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1 text-left">
@@ -75,25 +75,25 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-3 sm:px-6 sm:py-8">
       {/* Profile header */}
-      <section className="relative overflow-hidden rounded-3xl border border-orange-200 bg-gradient-to-b from-orange-50 to-white shadow-sm">
+      <section className="relative overflow-hidden rounded-3xl border border-primary-200 bg-gradient-to-b from-primary-50 to-white shadow-sm">
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-16 -top-20 size-[22rem] rounded-full bg-orange-300/25 blur-3xl"
+          className="pointer-events-none absolute -right-16 -top-20 size-[22rem] rounded-full bg-primary-300/25 blur-3xl"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-24 -left-12 size-[18rem] rounded-full bg-orange-400/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -left-12 size-[18rem] rounded-full bg-primary-400/15 blur-3xl"
         />
         <div className="relative z-10 p-5 sm:p-6 lg:p-7">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between lg:gap-10">
             <div className="flex flex-1 items-start gap-4 sm:gap-5">
               <div className="relative shrink-0">
-                <div className="flex size-[4.25rem] items-center justify-center rounded-full bg-white text-orange-600 ring-1 ring-orange-200 shadow-sm sm:size-[4.5rem] lg:size-[4.75rem]">
+                <div className="flex size-[4.25rem] items-center justify-center rounded-full bg-white text-primary-600 ring-1 ring-primary-200 shadow-sm sm:size-[4.5rem] lg:size-[4.75rem]">
                   <UserRound className="size-9 sm:size-10" strokeWidth={1.5} />
                 </div>
                 <span
                   aria-hidden
-                  className="absolute bottom-0.5 right-0.5 size-2.5 rounded-full border-2 border-white bg-orange-500 shadow-sm"
+                  className="absolute bottom-0.5 right-0.5 size-2.5 rounded-full border-2 border-white bg-primary-500 shadow-sm"
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-2.5 pt-0.5">
@@ -107,12 +107,12 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                   Sign in to sync orders, addresses &amp; payments across devices.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-0.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
-                    <MapPin className="size-3.5 text-orange-600" strokeWidth={2} />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
+                    <MapPin className="size-3.5 text-primary-600" strokeWidth={2} />
                     {market}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
-                    <ShieldCheck className="size-3.5 text-orange-600" strokeWidth={2} />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
+                    <ShieldCheck className="size-3.5 text-primary-600" strokeWidth={2} />
                     Secure checkout
                   </span>
                 </div>
@@ -126,15 +126,15 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
               <Button
                 asChild
                 variant="outline"
-                className="h-10 w-full rounded-full border-orange-300 bg-white font-medium text-stone-900 hover:bg-orange-50"
+                className="h-10 w-full rounded-full border-primary-300 bg-white font-medium text-stone-900 hover:bg-primary-50"
               >
                 <Link href="/signup">Create account</Link>
               </Button>
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-orange-200 bg-white px-1 py-1 shadow-inner sm:mt-7">
-            <div className="grid grid-cols-3 divide-x divide-orange-200">
+          <div className="mt-6 rounded-2xl border border-primary-200 bg-white px-1 py-1 shadow-inner sm:mt-7">
+            <div className="grid grid-cols-3 divide-x divide-primary-200">
               {[
                 { k: "Orders", v: "—", sub: "this month" },
                 { k: "Saved", v: "3", sub: "kitchens" },
@@ -156,15 +156,15 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
       <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-2 lg:gap-6 lg:items-start">
         <div className="space-y-4">
           {/* Membership */}
-          <section className="overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-100 via-orange-50 to-orange-100 p-4 shadow-sm lg:p-5">
+          <section className="overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-primary-100 via-primary-50 to-primary-100 p-4 shadow-sm lg:p-5">
             <div className="flex items-start gap-3">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-white shadow-md">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-400 to-primary-600 text-white shadow-md">
                 <Gift className="size-5" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-extrabold text-stone-900">Daddy&apos;s Plus</p>
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-500/20 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-orange-800">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-primary-500/20 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-primary-800">
                     <BadgePercent className="size-3" strokeWidth={2.5} />
                     Extra off
                   </span>
@@ -178,10 +178,10 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
           </section>
 
           {/* Wallet */}
-          <section className="rounded-2xl border border-orange-200 bg-white p-4 shadow-xs lg:p-5">
+          <section className="rounded-2xl border border-primary-200 bg-white p-4 shadow-xs lg:p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex size-11 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 ring-1 ring-orange-200 shadow-xs">
+                <div className="flex size-11 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 ring-1 ring-primary-200 shadow-xs">
                   <Wallet className="size-[1.15rem]" strokeWidth={2} />
                 </div>
                 <div>
@@ -189,25 +189,25 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                   <p className="text-xs font-medium text-stone-500">Balance · refunds · cashback</p>
                 </div>
               </div>
-              <Button asChild variant="ghost" size="sm" className="shrink-0 rounded-full font-semibold text-orange-600 hover:bg-orange-100">
+              <Button asChild variant="ghost" size="sm" className="shrink-0 rounded-full font-semibold text-primary-600 hover:bg-primary-100">
                 <Link href="/login">Add money</Link>
               </Button>
             </div>
           </section>
 
-          <section className="rounded-2xl border border-orange-200 bg-card px-2 py-2 shadow-xs lg:px-3">
+          <section className="rounded-2xl border border-primary-200 bg-card px-2 py-2 shadow-xs lg:px-3">
             <p className="px-3 pb-1 pt-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-stone-500">
               Support &amp; more
             </p>
-            <div className="divide-y divide-orange-100">
+            <div className="divide-y divide-primary-100">
               {SUPPORT_ROWS.map((row) => (
                 <ProfileRowLink key={row.label} row={row} />
               ))}
               <button
                 type="button"
-                className="flex min-h-[3.25rem] w-full items-center gap-3.5 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-orange-50 active:bg-orange-100"
+                className="flex min-h-[3.25rem] w-full items-center gap-3.5 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-primary-50 active:bg-primary-100"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 ring-1 ring-orange-200">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 ring-1 ring-primary-200">
                   <Settings className="size-[1.15rem]" strokeWidth={2} />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -221,11 +221,11 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
         </div>
 
         <div className="space-y-3 lg:space-y-4">
-          <section className="rounded-2xl border border-orange-200 bg-card px-2 py-2 shadow-xs lg:px-3">
+          <section className="rounded-2xl border border-primary-200 bg-card px-2 py-2 shadow-xs lg:px-3">
             <p className="px-3 pb-1 pt-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-stone-500">
               Account
             </p>
-            <div className="divide-y divide-orange-100">
+            <div className="divide-y divide-primary-100">
               {ACCOUNT_ROWS.map((row) => (
                 <ProfileRowLink key={row.label} row={row} />
               ))}
@@ -234,7 +234,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
         </div>
       </div>
 
-      <Separator className="my-6 bg-orange-200 lg:my-8" />
+      <Separator className="my-6 bg-primary-200 lg:my-8" />
 
       {/* Recent activity teaser */}
       <section>
@@ -245,7 +245,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
           </div>
           <Link
             href="/orders"
-            className="shrink-0 text-xs font-bold text-orange-600 underline-offset-4 hover:underline"
+            className="shrink-0 text-xs font-bold text-primary-600 underline-offset-4 hover:underline"
           >
             See all
           </Link>
@@ -259,14 +259,14 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
             <div
               key={card.id}
               className={cn(
-                "min-h-0 rounded-2xl border border-orange-100 bg-card p-3.5 shadow-sm sm:p-4",
+                "min-h-0 rounded-2xl border border-primary-100 bg-card p-3.5 shadow-sm sm:p-4",
                 "ring-1 ring-stone-900/5",
               )}
             >
               <p className="text-[0.65rem] font-bold uppercase tracking-wide text-stone-500">Order</p>
               <p className="mt-1 line-clamp-1 text-sm font-bold text-stone-900">{card.title}</p>
               <p className="mt-0.5 line-clamp-2 text-[0.6875rem] font-medium text-stone-600">{card.sub}</p>
-              <p className="mt-2 text-sm font-extrabold text-orange-600">{card.amt}</p>
+              <p className="mt-2 text-sm font-extrabold text-primary-600">{card.amt}</p>
             </div>
           ))}
         </div>

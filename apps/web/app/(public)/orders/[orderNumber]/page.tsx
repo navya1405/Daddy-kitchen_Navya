@@ -25,8 +25,8 @@ const STATUS_STEPS = ["placed", "preparing", "ready", "completed"] as const;
 const STATUS_CONFIG = {
   placed: {
     label: "Order Placed",
-    color: "text-orange-700",
-    bg: "bg-orange-100",
+    color: "text-primary-700",
+    bg: "bg-primary-100",
   },
   preparing: {
     label: "Preparing",
@@ -72,7 +72,7 @@ export default async function OrderConfirmationPage({
       <div className="mb-8">
         {order.status === "placed" && (
           <div className="mb-3 flex items-center gap-2 text-2xl font-semibold">
-            <PartyPopper className="size-7 text-orange-500" />
+            <PartyPopper className="size-7 text-primary-500" />
             <span>Order Confirmed!</span>
           </div>
         )}
@@ -114,7 +114,7 @@ export default async function OrderConfirmationPage({
                       <div
                         className={`absolute left-0 right-1/2 top-1/2 h-0.5 -translate-y-1/2 ${
                           index <= currentStepIndex
-                            ? "bg-orange-500"
+                            ? "bg-primary-500"
                             : "bg-muted"
                         }`}
                       />
@@ -123,7 +123,7 @@ export default async function OrderConfirmationPage({
                       <div
                         className={`absolute left-1/2 right-0 top-1/2 h-0.5 -translate-y-1/2 ${
                           index < currentStepIndex
-                            ? "bg-orange-500"
+                            ? "bg-primary-500"
                             : "bg-muted"
                         }`}
                       />
@@ -131,9 +131,9 @@ export default async function OrderConfirmationPage({
                     <div
                       className={`relative z-10 mx-auto flex size-10 items-center justify-center rounded-full border-2 ${
                         isCurrent
-                          ? "border-orange-500 bg-orange-500 text-white"
+                          ? "border-primary-500 bg-primary-500 text-white"
                           : isActive
-                            ? "border-orange-500 bg-orange-50 text-orange-600"
+                            ? "border-primary-500 bg-primary-50 text-primary-600"
                             : "border-muted bg-background text-muted-foreground"
                       }`}
                     >

@@ -70,17 +70,17 @@ export default function DesignSystemPage() {
           <p className="mb-2 text-sm font-medium text-primary">Design System</p>
           <h1 className="mb-4">Daddy&apos;s Kitchen</h1>
           <p className="max-w-xl text-lg text-muted-foreground">
-            Clean, warm, confident. Plus Jakarta Sans throughout. Warm orange primary with sage green accents.
+            Clean, confident. Plus Jakarta Sans throughout. Blue primary with sage green accents.
           </p>
         </section>
 
         {/* Color Palette */}
-        <Section title="Colors" description="Warm orange tones that feel like home cooking.">
+        <Section title="Colors" description="Blue primary with sage green accents.">
           <div className="space-y-6">
             <div>
               <h4 className="mb-3 text-sm font-medium text-muted-foreground">Primary & Accent</h4>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <ColorSwatch name="Primary" value="#f79e78" className="bg-primary" light />
+                <ColorSwatch name="Primary" value="#2563eb" className="bg-primary" light />
                 <ColorSwatch name="Accent" value="#4d7c0f" className="bg-accent" light />
                 <ColorSwatch name="Destructive" value="#dc2626" className="bg-destructive" light />
                 <ColorSwatch name="Muted" value="#78716c" className="bg-muted-foreground" light />
@@ -92,7 +92,7 @@ export default function DesignSystemPage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <ColorSwatch name="Background" value="#fafaf9" className="bg-background border" />
                 <ColorSwatch name="Card" value="#ffffff" className="bg-card border" />
-                <ColorSwatch name="Warm" value="#fef7ed" className="bg-[#fef7ed]" />
+                <ColorSwatch name="Warm" value="#eff6ff" className="bg-[#eff6ff]" />
                 <ColorSwatch name="Cool" value="#f0fdf4" className="bg-[#f0fdf4]" />
                 <ColorSwatch name="Border" value="#e7e5e4" className="bg-border" />
               </div>

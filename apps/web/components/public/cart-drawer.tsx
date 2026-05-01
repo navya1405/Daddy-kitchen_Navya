@@ -88,8 +88,8 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
     return (
       <div className="relative isolate w-full">
         <div className="relative z-20 w-full">
-          <div className="relative flex max-h-[6.5rem] w-full flex-col overflow-hidden rounded-2xl border border-orange-400/35 bg-primary shadow-lg ring-1 ring-orange-950/15 sm:max-h-[7rem] sm:rounded-3xl">
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-orange-950/25" />
+          <div className="relative flex max-h-[6.5rem] w-full flex-col overflow-hidden rounded-2xl border border-primary-400/35 bg-primary shadow-lg ring-1 ring-primary-950/15 sm:max-h-[7rem] sm:rounded-3xl">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-primary-950/25" />
             <Link
               href="/orders"
               onClick={() => setSheetOpen(false)}
@@ -148,7 +148,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   return (
     <div className="relative isolate w-full">
       <div className="relative z-20 w-full">
-        <div className="flex max-h-[5.5rem] w-full flex-col rounded-2xl border border-orange-400/35 bg-primary shadow-md ring-1 ring-orange-950/10 sm:rounded-3xl">
+        <div className="flex max-h-[5.5rem] w-full flex-col rounded-2xl border border-primary-400/35 bg-primary shadow-md ring-1 ring-primary-950/10 sm:rounded-3xl">
           <div className="relative flex w-full shrink-0 items-center gap-1.5 px-2 py-2 sm:gap-2 sm:px-4 sm:py-3 sm:pl-6 sm:pr-4">
             <Link
               href={cartHref}

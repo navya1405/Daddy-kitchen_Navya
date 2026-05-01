@@ -66,7 +66,7 @@ function PromoTileCard({
         <div className="flex items-start justify-between gap-2">
           <h3
             className={cn(
-              "text-left font-bold leading-snug tracking-tight text-orange-950",
+              "text-left font-bold leading-snug tracking-tight text-primary-950",
               variant === "rail" ? "text-sm sm:text-base" : "text-[0.8125rem] sm:text-sm",
             )}
           >
@@ -77,7 +77,7 @@ function PromoTileCard({
           </span>
         </div>
       </div>
-      <p className="relative rounded-lg bg-orange-950 py-1.5 text-center text-[0.625rem] font-bold uppercase tracking-wide text-white sm:text-[0.6875rem]">
+      <p className="relative rounded-lg bg-primary-950 py-1.5 text-center text-[0.625rem] font-bold uppercase tracking-wide text-white sm:text-[0.6875rem]">
         {offer}
       </p>
     </article>
@@ -165,18 +165,18 @@ function PreorderBody({
           <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">
             Featured window
           </p>
-          <h2 className="mt-2 text-xl font-extrabold leading-tight tracking-tight text-orange-950 sm:text-2xl">
+          <h2 className="mt-2 text-xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-2xl">
             {content.featured.title}
           </h2>
           <p className="mt-2 max-w-xl text-[0.8125rem] font-medium leading-relaxed text-muted-foreground sm:text-sm">
             {content.featured.sub}
           </p>
-          <p className="mt-4 inline-flex rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-wide text-orange-900">
+          <p className="mt-4 inline-flex rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-900">
             {content.featured.tag}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-4 sm:flex-row sm:items-end md:flex-col md:items-end">
-          <div className="h-32 w-full overflow-hidden rounded-2xl ring-1 ring-orange-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48">
+          <div className="h-32 w-full overflow-hidden rounded-2xl ring-1 ring-primary-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48">
             {content.featured.imageUrl ? (
               <img
                 src={content.featured.imageUrl}
@@ -184,7 +184,7 @@ function PreorderBody({
                 className="size-full object-cover"
               />
             ) : (
-              <div className="size-full bg-gradient-to-br from-stone-200 via-orange-100 to-primary/35" />
+              <div className="size-full bg-gradient-to-br from-stone-200 via-primary-100 to-primary/35" />
             )}
           </div>
           <Button
@@ -221,7 +221,7 @@ function DineInBody({
       </div>
 
       <article className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-center md:gap-8">
-        <div className="h-36 w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-orange-200/80 md:h-44 md:max-w-[42%]">
+        <div className="h-36 w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-primary-200/80 md:h-44 md:max-w-[42%]">
           {content.featured.imageUrl ? (
             <img
               src={content.featured.imageUrl}
@@ -229,12 +229,12 @@ function DineInBody({
               className="size-full object-cover"
             />
           ) : (
-            <div className="size-full bg-gradient-to-br from-amber-100 via-orange-200 to-primary/45" />
+            <div className="size-full bg-gradient-to-br from-sky-100 via-primary-200 to-primary/45" />
           )}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">Tonight</p>
-          <h2 className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-orange-950 sm:text-2xl">
+          <h2 className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-2xl">
             {content.featured.title}
           </h2>
           <p className="mt-2 text-[0.8125rem] font-medium leading-relaxed text-muted-foreground sm:text-sm">
@@ -246,7 +246,7 @@ function DineInBody({
             </span>
             <Button
               asChild
-              className="h-9 rounded-full border-0 bg-orange-950 px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-white hover:bg-orange-950/90"
+              className="h-9 rounded-full border-0 bg-primary-950 px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-white hover:bg-primary-950/90"
             >
               <Link href={orderHref}>{content.ctaLabel}</Link>
             </Button>

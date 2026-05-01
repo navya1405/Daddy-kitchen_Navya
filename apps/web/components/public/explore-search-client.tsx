@@ -142,14 +142,14 @@ export function ExploreSearchClient({
     <div className="animate-in fade-in relative min-h-[calc(100dvh-8rem)] bg-background duration-300">
       <div
         style={{ viewTransitionName: "primetime-search-bar" }}
-        className="sticky top-0 z-30 border-b border-orange-100 bg-background pb-3 pt-3 sm:pt-4"
+        className="sticky top-0 z-30 border-b border-primary-100 bg-background pb-3 pt-3 sm:pt-4"
       >
         <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 sm:gap-3 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="icon"
-              className="size-11 shrink-0 rounded-full text-muted-foreground hover:bg-surface-warm hover:text-orange-700"
+              className="size-11 shrink-0 rounded-full text-muted-foreground hover:bg-surface-warm hover:text-primary-700"
               asChild
             >
               <Link href="/" aria-label="Back to home">
@@ -162,7 +162,7 @@ export function ExploreSearchClient({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search dishes, kitchens, outlets, cuisines…"
-                className="h-12 rounded-2xl border-2 border-orange-100 bg-card pl-11 pr-[5.5rem] text-[0.9375rem] font-medium text-foreground shadow-none transition-[border-color] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-0 sm:h-14 sm:pl-12 sm:pr-24 sm:text-[1rem]"
+                className="h-12 rounded-2xl border-2 border-primary-100 bg-card pl-11 pr-[5.5rem] text-[0.9375rem] font-medium text-foreground shadow-none transition-[border-color] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-0 sm:h-14 sm:pl-12 sm:pr-24 sm:text-[1rem]"
                 autoComplete="off"
                 name="q"
               />
@@ -192,7 +192,7 @@ export function ExploreSearchClient({
                       "shrink-0 rounded-full border px-3 py-1.5 text-left text-[0.75rem] font-semibold transition sm:px-3.5 sm:text-[0.8125rem]",
                       query.toLowerCase() === cat.toLowerCase()
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-orange-100 bg-card text-orange-800 hover:border-orange-200 hover:bg-surface-warm",
+                        : "border-primary-100 bg-card text-primary-800 hover:border-primary-200 hover:bg-surface-warm",
                     )}
                   >
                     {cat}
@@ -210,7 +210,7 @@ export function ExploreSearchClient({
                 "flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[0.7rem] font-bold transition sm:h-10 sm:px-3 sm:text-[0.75rem]",
                 vegOnly
                   ? "border-emerald-400 bg-emerald-50 text-emerald-900"
-                  : "border-orange-100 bg-card text-muted-foreground hover:bg-surface-warm",
+                  : "border-primary-100 bg-card text-muted-foreground hover:bg-surface-warm",
               )}
             >
               <Leaf className="size-3.5 shrink-0" strokeWidth={2.5} />
@@ -237,7 +237,7 @@ export function ExploreSearchClient({
                   align="end"
                   sideOffset={6}
                   className={cn(
-                    "z-[100] min-w-[11rem] overflow-hidden rounded-xl border border-orange-200 bg-surface-warm p-1",
+                    "z-[100] min-w-[11rem] overflow-hidden rounded-xl border border-primary-200 bg-surface-warm p-1",
                     "data-[side=bottom]:animate-in data-[side=bottom]:fade-in-0 data-[side=bottom]:zoom-in-95",
                     "origin-(--radix-dropdown-menu-content-transform-origin)",
                   )}
@@ -251,7 +251,7 @@ export function ExploreSearchClient({
                           "flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-[0.8125rem] font-semibold outline-none",
                           active
                             ? "bg-primary text-primary-foreground focus:bg-primary/90 data-highlighted:bg-primary/90"
-                            : "text-orange-800 focus:bg-orange-100 data-highlighted:bg-orange-100",
+                            : "text-primary-800 focus:bg-primary-100 data-highlighted:bg-primary-100",
                         )}
                         onSelect={() => setSort(key)}
                       >
@@ -290,15 +290,15 @@ export function ExploreSearchClient({
               Curated across outlets — prices include kitchen label.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-orange-100 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-none">
+          <div className="flex items-center gap-2 rounded-2xl border border-primary-100 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-none">
             <Flame className="size-4 text-primary" />
             Trending near you
           </div>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-orange-200 bg-card px-6 py-16 text-center">
-            <Search className="mx-auto size-12 text-orange-200" />
+          <div className="rounded-3xl border border-dashed border-primary-200 bg-card px-6 py-16 text-center">
+            <Search className="mx-auto size-12 text-primary-200" />
             <p className="mt-4 text-lg font-bold text-foreground">
               No plates match that search
             </p>
@@ -309,7 +309,7 @@ export function ExploreSearchClient({
             <Button
               type="button"
               variant="outline"
-              className="mt-6 rounded-full border-orange-200 font-semibold text-orange-700 hover:bg-surface-warm"
+              className="mt-6 rounded-full border-primary-200 font-semibold text-primary-700 hover:bg-surface-warm"
               onClick={() => {
                 setQuery("");
                 setVegOnly(false);
@@ -327,7 +327,7 @@ export function ExploreSearchClient({
                     href={`/outlets/${item.outletCode}`}
                     className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
-                    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-orange-100 bg-card shadow-none transition-colors hover:border-primary">
+                    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-primary-100 bg-card shadow-none transition-colors hover:border-primary">
                       <div className="relative aspect-[10/12] w-full min-h-[12.5rem] overflow-hidden bg-muted sm:min-h-[14.5rem]">
                         <img
                           src={item.itemImageUrl}
@@ -339,7 +339,7 @@ export function ExploreSearchClient({
                           className="absolute inset-0 size-full object-cover"
                         />
                         <div className="absolute left-2 top-2 z-[1] flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-1 sm:left-2.5 sm:top-2.5">
-                          <span className="truncate rounded-full border border-white/60 bg-white/95 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wide text-orange-700">
+                          <span className="truncate rounded-full border border-white/60 bg-white/95 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wide text-primary-700">
                             {item.categoryName}
                           </span>
                           <span className="truncate rounded-full border border-white/60 bg-white/95 px-2 py-0.5 text-[0.6rem] font-semibold text-foreground/80">

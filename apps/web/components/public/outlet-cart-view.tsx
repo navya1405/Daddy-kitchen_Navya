@@ -343,16 +343,16 @@ export function OutletCartView({
             <h1 className="text-xl font-extrabold leading-tight">Your order</h1>
           </div>
         </header>
-        <section className="relative overflow-hidden rounded-3xl border border-orange-400/35 bg-primary shadow-lg ring-1 ring-orange-950/15">
+        <section className="relative overflow-hidden rounded-3xl border border-primary-400/35 bg-primary shadow-lg ring-1 ring-primary-950/15">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-20 -top-28 size-[22rem] rounded-full bg-white/[0.14] blur-3xl"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -bottom-16 -left-16 size-56 rounded-full bg-orange-950/25 blur-2xl"
+            className="pointer-events-none absolute -bottom-16 -left-16 size-56 rounded-full bg-primary-950/25 blur-2xl"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.14] via-transparent to-orange-950/25" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.14] via-transparent to-primary-950/25" />
 
           <div className="relative z-10 space-y-5 p-4 sm:space-y-6 sm:p-6 md:p-7">
             <header className="space-y-2.5 sm:space-y-3">
@@ -417,7 +417,7 @@ export function OutletCartView({
           </div>
 
             <article className="rounded-3xl border border-white/75 bg-white p-4 shadow-md sm:p-5 md:p-6">
-              <div className="rounded-2xl border border-orange-100/90 bg-gradient-to-br from-orange-50/90 via-white to-white p-4 ring-1 ring-orange-200/40 sm:p-5">
+              <div className="rounded-2xl border border-primary-100/90 bg-gradient-to-br from-primary-50/90 via-white to-white p-4 ring-1 ring-primary-200/40 sm:p-5">
                 {fulfillment === "pre-order" ? (
                   <>
                     <p
@@ -428,7 +428,7 @@ export function OutletCartView({
                     >
                       Pre order
                     </p>
-                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-orange-950 sm:text-lg">
+                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-primary-950 sm:text-lg">
                       {formatIsoDateForDisplay(preOrderDate, locale)}
                       {preOrderChannel === "collect" ? (
                         <> · Collect at {outletName}</>
@@ -452,7 +452,7 @@ export function OutletCartView({
                     >
                       Delivery
                     </p>
-                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-orange-950 sm:text-lg">
+                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-primary-950 sm:text-lg">
                       From {outletName}
                     </p>
                     <p className="mt-1.5 text-sm font-medium text-muted-foreground">
@@ -469,7 +469,7 @@ export function OutletCartView({
                     >
                       Dine in
                     </p>
-                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-orange-950 sm:text-lg">
+                    <p className="mt-2 text-base font-extrabold leading-snug tracking-tight text-primary-950 sm:text-lg">
                       {outletName}
                     </p>
                     <p className="mt-1.5 text-sm font-medium text-muted-foreground">
@@ -484,7 +484,7 @@ export function OutletCartView({
                   <p
                     className={cn(
                       cartFulfillmentKitchen.className,
-                      "text-sm font-medium italic leading-relaxed text-orange-950/90 sm:text-[0.9375rem]",
+                      "text-sm font-medium italic leading-relaxed text-primary-950/90 sm:text-[0.9375rem]",
                     )}
                   >
                     Book ahead: collect at the restaurant, or choose a date and time and we
@@ -492,7 +492,7 @@ export function OutletCartView({
                   </p>
 
                   <div
-                    className="flex rounded-2xl border border-orange-100 bg-orange-50/60 p-1 ring-1 ring-orange-100/80"
+                    className="flex rounded-2xl border border-primary-100 bg-primary-50/60 p-1 ring-1 ring-primary-100/80"
                     role="group"
                     aria-label="Pre order type"
                   >
@@ -503,8 +503,8 @@ export function OutletCartView({
                         cartFulfillmentTabs.className,
                         "min-h-11 flex-1 rounded-xl px-2 py-2.5 text-[0.95rem] uppercase tracking-[0.05em] transition-all sm:text-[1rem]",
                         preOrderChannel === "collect"
-                          ? "bg-white text-primary shadow-md ring-1 ring-orange-200/80"
-                          : "text-orange-950/55 hover:text-orange-950",
+                          ? "bg-white text-primary shadow-md ring-1 ring-primary-200/80"
+                          : "text-primary-950/55 hover:text-primary-950",
                       )}
                     >
                       Collect at restaurant
@@ -516,20 +516,20 @@ export function OutletCartView({
                         cartFulfillmentTabs.className,
                         "min-h-11 flex-1 rounded-xl px-2 py-2.5 text-[0.95rem] uppercase tracking-[0.05em] transition-all sm:text-[1rem]",
                         preOrderChannel === "deliver"
-                          ? "bg-white text-primary shadow-md ring-1 ring-orange-200/80"
-                          : "text-orange-950/55 hover:text-orange-950",
+                          ? "bg-white text-primary shadow-md ring-1 ring-primary-200/80"
+                          : "text-primary-950/55 hover:text-primary-950",
                       )}
                     >
                       Deliver then
                     </button>
                   </div>
 
-                  <div className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-4">
+                  <div className="rounded-2xl border border-primary-100 bg-white p-4 shadow-sm sm:p-4">
                     <label
                       htmlFor="pre-order-date"
                       className={cn(
                         cartFulfillmentHeadline.className,
-                        "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                        "text-xs font-bold uppercase tracking-[0.12em] text-primary-950",
                       )}
                     >
                       Date
@@ -545,7 +545,7 @@ export function OutletCartView({
                       onChange={(e) => setPreOrderDate(e.target.value)}
                       className={cn(
                         cartFulfillmentTabs.className,
-                        "mt-3 h-11 rounded-xl border-orange-200 bg-orange-50/40 text-lg uppercase tracking-wider text-orange-950",
+                        "mt-3 h-11 rounded-xl border-primary-200 bg-primary-50/40 text-lg uppercase tracking-wider text-primary-950",
                       )}
                     />
                   </div>
@@ -554,7 +554,7 @@ export function OutletCartView({
                     <p
                       className={cn(
                         cartFulfillmentHeadline.className,
-                        "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                        "text-xs font-bold uppercase tracking-[0.12em] text-primary-950",
                       )}
                     >
                       Time window
@@ -582,8 +582,8 @@ export function OutletCartView({
                               className={cn(
                                 "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all",
                                 selected
-                                  ? "border-primary bg-gradient-to-br from-primary/12 via-orange-50/80 to-white shadow-md ring-1 ring-primary/35"
-                                  : "border-orange-100 bg-white hover:border-orange-300/80 hover:shadow-sm",
+                                  ? "border-primary bg-gradient-to-br from-primary/12 via-primary-50/80 to-white shadow-md ring-1 ring-primary/35"
+                                  : "border-primary-100 bg-white hover:border-primary-300/80 hover:shadow-sm",
                               )}
                             >
                               <span
@@ -591,7 +591,7 @@ export function OutletCartView({
                                   "grid size-[18px] shrink-0 place-items-center rounded-full border-2",
                                   selected
                                     ? "border-primary"
-                                    : "border-orange-200",
+                                    : "border-primary-200",
                                 )}
                                 aria-hidden
                               >
@@ -603,7 +603,7 @@ export function OutletCartView({
                                 <span
                                   className={cn(
                                     cartFulfillmentTabs.className,
-                                    "block text-[1.05rem] uppercase tracking-[0.04em] text-orange-950",
+                                    "block text-[1.05rem] uppercase tracking-[0.04em] text-primary-950",
                                   )}
                                 >
                                   {slot.replace(" - ", " – ")}
@@ -626,7 +626,7 @@ export function OutletCartView({
                     </ul>
               </div>
 
-                  <div className="rounded-xl bg-orange-950 px-3.5 py-3 text-center shadow-inner sm:px-4">
+                  <div className="rounded-xl bg-primary-950 px-3.5 py-3 text-center shadow-inner sm:px-4">
                     <p className="text-xs font-medium leading-relaxed text-white/90 sm:text-sm">
                       You can change this order until{" "}
                       <span
@@ -642,11 +642,11 @@ export function OutletCartView({
             </div>
 
                   {preOrderChannel === "deliver" ? (
-                    <div className="rounded-2xl border border-orange-100 bg-orange-50/40 p-4">
+                    <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-4">
                       <p
                         className={cn(
                           cartFulfillmentHeadline.className,
-                          "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                          "text-xs font-bold uppercase tracking-[0.12em] text-primary-950",
                         )}
                       >
                         Delivery instructions (optional)
@@ -657,7 +657,7 @@ export function OutletCartView({
                       <Textarea
                         value={dropOffDetails}
                         onChange={(e) => setDropOffDetails(e.target.value.slice(0, 180))}
-                        className="mt-2 min-h-[4.5rem] rounded-xl border-orange-200 bg-white text-sm"
+                        className="mt-2 min-h-[4.5rem] rounded-xl border-primary-200 bg-white text-sm"
                         placeholder="e.g. Tower B, 4th floor — call when downstairs"
                       />
                       <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">
@@ -669,11 +669,11 @@ export function OutletCartView({
               ) : null}
 
               {fulfillment === "delivery" ? (
-                <div className="mt-6 rounded-2xl border border-orange-100 bg-orange-50/40 p-4 sm:p-5">
+                <div className="mt-6 rounded-2xl border border-primary-100 bg-primary-50/40 p-4 sm:p-5">
                   <p
                     className={cn(
                       cartFulfillmentHeadline.className,
-                      "text-xs font-bold uppercase tracking-[0.12em] text-orange-950",
+                      "text-xs font-bold uppercase tracking-[0.12em] text-primary-950",
                     )}
                   >
                     Instructions for the rider (optional)
@@ -684,7 +684,7 @@ export function OutletCartView({
                   <Textarea
                     value={dropOffDetails}
                     onChange={(e) => setDropOffDetails(e.target.value.slice(0, 180))}
-                    className="mt-2 min-h-[4.5rem] rounded-xl border-orange-200 bg-white text-sm"
+                    className="mt-2 min-h-[4.5rem] rounded-xl border-primary-200 bg-white text-sm"
                     placeholder="e.g. Tower B, 4th floor — call when downstairs"
                   />
                   <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">
@@ -697,8 +697,8 @@ export function OutletCartView({
         </section>
 
         {needsDeliveryAddress ? (
-          <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
-            <div className="rounded-xl border border-orange-100 bg-card px-3 py-3">
+          <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
+            <div className="rounded-xl border border-primary-100 bg-card px-3 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -721,7 +721,7 @@ export function OutletCartView({
                 Edit address & instructions
               </button>
             </div>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-orange-100 bg-surface-warm/50 px-3 py-2 text-xs text-muted-foreground">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-primary-100 bg-surface-warm/50 px-3 py-2 text-xs text-muted-foreground">
               <ShieldCheck className="size-4 shrink-0 text-primary" />
               <span>Rider hygiene & sealed bags · Order updates on SMS & app</span>
             </div>
@@ -732,7 +732,7 @@ export function OutletCartView({
           {groupedItems.map(([kitchenName, kitchenItems]) => (
             <article
               key={kitchenName}
-              className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4"
+              className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4"
             >
               <h3 className="text-base font-bold">{kitchenName}</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -742,7 +742,7 @@ export function OutletCartView({
                 {kitchenItems.map((item) => (
                   <li
                     key={item.menuItemId}
-                    className="flex items-center gap-3 rounded-xl border border-orange-100 bg-card px-2.5 py-2"
+                    className="flex items-center gap-3 rounded-xl border border-primary-100 bg-card px-2.5 py-2"
                   >
                     <FoodMark kind={dietaryForName(item.name)} />
                     <div className="min-w-0 flex-1">
@@ -751,7 +751,7 @@ export function OutletCartView({
                         {formatMoney(item.priceMinor, item.currency, locale)}
                       </p>
                     </div>
-                    <div className="flex items-center rounded-lg border border-orange-100 bg-surface-warm">
+                    <div className="flex items-center rounded-lg border border-primary-100 bg-surface-warm">
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.menuItemId, item.quantity - 1)}
@@ -787,7 +787,7 @@ export function OutletCartView({
           ))}
         </section>
 
-        <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+        <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
@@ -825,7 +825,7 @@ export function OutletCartView({
                   key={offer.id}
                   type="button"
                   onClick={() => applyCouponById(offer.id)}
-                  className="rounded-xl border border-orange-100 bg-card px-2.5 py-2 text-left transition-colors hover:border-primary/40"
+                  className="rounded-xl border border-primary-100 bg-card px-2.5 py-2 text-left transition-colors hover:border-primary/40"
                 >
                   <p className="inline-flex items-center rounded bg-surface-warm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                     {offer.chip}
@@ -842,7 +842,7 @@ export function OutletCartView({
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value)}
               placeholder="Have a code? Enter here"
-              className="h-10 rounded-xl border-orange-100 bg-card text-sm uppercase"
+              className="h-10 rounded-xl border-primary-100 bg-card text-sm uppercase"
             />
             <Button
               type="button"
@@ -856,7 +856,7 @@ export function OutletCartView({
           <button
             type="button"
             onClick={() => setShowCouponSheet(true)}
-            className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-orange-100 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-warm"
+            className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-primary-100 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-warm"
           >
             View all coupons
             <ChevronRight className="size-4" />
@@ -867,7 +867,7 @@ export function OutletCartView({
           </p>
         </section>
 
-        <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+        <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
           <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-muted-foreground">
             Bill details
           </p>
@@ -900,7 +900,7 @@ export function OutletCartView({
                 {formatMoney(platformFeeMinor, currency, locale)}
               </span>
             </div>
-            <div className="mt-2 flex items-center justify-between border-t border-orange-100 pt-2.5">
+            <div className="mt-2 flex items-center justify-between border-t border-primary-100 pt-2.5">
               <span className="text-base font-extrabold">To pay</span>
               <span className="text-xl font-extrabold text-primary">
                 {formatMoney(totalMinor, currency, locale)}
@@ -912,7 +912,7 @@ export function OutletCartView({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+        <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
           <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
             Payment method
           </p>
@@ -928,13 +928,13 @@ export function OutletCartView({
                     "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
                     active
                       ? "border-primary bg-primary/5"
-                      : "border-orange-100 bg-card hover:border-orange-200",
+                      : "border-primary-100 bg-card hover:border-primary-200",
                   )}
                 >
                   <span
                     className={cn(
                       "size-4 shrink-0 rounded-full border",
-                      active ? "border-primary bg-primary" : "border-orange-200",
+                      active ? "border-primary bg-primary" : "border-primary-200",
                     )}
                   />
                   <span className="min-w-0 flex-1">
@@ -958,7 +958,7 @@ export function OutletCartView({
           </p>
         </section>
 
-        <section className="rounded-2xl border border-orange-100 bg-card p-3 text-xs text-muted-foreground shadow-xs sm:p-4">
+        <section className="rounded-2xl border border-primary-100 bg-card p-3 text-xs text-muted-foreground shadow-xs sm:p-4">
           <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
             Terms & cancellation
           </p>
@@ -968,8 +968,8 @@ export function OutletCartView({
           </p>
         </section>
 
-        <section className="relative overflow-hidden rounded-3xl border border-orange-400/35 bg-primary p-5 shadow-lg ring-1 ring-orange-950/15 sm:p-6">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-orange-950/25" />
+        <section className="relative overflow-hidden rounded-3xl border border-primary-400/35 bg-primary p-5 shadow-lg ring-1 ring-primary-950/15 sm:p-6">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-primary-950/25" />
           <div className="relative z-10 space-y-4">
             <div>
               <p
@@ -1013,7 +1013,7 @@ export function OutletCartView({
       {showCouponSheet ? (
         <div className="fixed inset-0 z-[100002] bg-black/45 p-3 sm:p-6" role="dialog" aria-modal>
           <div className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-card shadow-xl">
-            <div className="flex items-start justify-between border-b border-orange-100 px-4 py-3 sm:px-5">
+            <div className="flex items-start justify-between border-b border-primary-100 px-4 py-3 sm:px-5">
               <div>
                 <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
                   All coupons & offers
@@ -1025,7 +1025,7 @@ export function OutletCartView({
               <button
                 type="button"
                 onClick={() => setShowCouponSheet(false)}
-                className="grid size-8 place-items-center rounded-lg border border-orange-100 text-muted-foreground"
+                className="grid size-8 place-items-center rounded-lg border border-primary-100 text-muted-foreground"
                 aria-label="Close coupons"
               >
                 <X className="size-4" />
@@ -1043,7 +1043,7 @@ export function OutletCartView({
                         "rounded-xl border px-3 py-3",
                         active
                           ? "border-emerald-200 bg-emerald-50"
-                          : "border-orange-100 bg-card",
+                          : "border-primary-100 bg-card",
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">

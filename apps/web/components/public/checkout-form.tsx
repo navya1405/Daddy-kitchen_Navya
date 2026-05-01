@@ -156,7 +156,7 @@ export function CheckoutForm({
         </div>
       </header>
 
-      <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+      <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-warm p-1">
           {(["delivery", "pickup"] as const).map((mode) => {
             const active = fulfillment === mode;
@@ -178,7 +178,7 @@ export function CheckoutForm({
           })}
         </div>
 
-        <div className="mt-3 rounded-xl border border-orange-100 bg-card px-3 py-3">
+        <div className="mt-3 rounded-xl border border-primary-100 bg-card px-3 py-3">
           <div className="flex items-start justify-between">
             <div className="flex items-start gap-2">
               <MapPin className="mt-0.5 size-4 text-primary" />
@@ -202,13 +202,13 @@ export function CheckoutForm({
           </button>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-orange-100 bg-card px-3 py-2 text-xs text-muted-foreground">
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-primary-100 bg-card px-3 py-2 text-xs text-muted-foreground">
           <ShieldCheck className="size-4 text-primary" />
           Rider hygiene & sealed bags · Order updates on SMS & app
         </div>
       </section>
 
-      <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+      <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
         <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
           Offers & coupons
         </p>
@@ -224,7 +224,7 @@ export function CheckoutForm({
                 "rounded-xl border px-2.5 py-2 text-left transition-colors",
                 appliedCouponId === offer.id
                   ? "border-emerald-300 bg-emerald-50"
-                  : "border-orange-100 hover:border-primary/40",
+                  : "border-primary-100 hover:border-primary/40",
               )}
             >
               <p className="inline-flex items-center rounded bg-surface-warm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
@@ -241,7 +241,7 @@ export function CheckoutForm({
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
             placeholder="Have a code? Enter here"
-            className="h-10 rounded-xl border-orange-100 bg-card text-sm uppercase"
+            className="h-10 rounded-xl border-primary-100 bg-card text-sm uppercase"
           />
           <Button
             type="button"
@@ -255,14 +255,14 @@ export function CheckoutForm({
         <button
           type="button"
           onClick={() => setShowCouponSheet(true)}
-          className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-orange-100 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-warm"
+          className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-primary-100 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-warm"
         >
           View all coupons
           <ChevronRight className="size-4" />
         </button>
       </section>
 
-      <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+      <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
         <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
           Payment method
         </p>
@@ -278,13 +278,13 @@ export function CheckoutForm({
                   "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
                   active
                     ? "border-primary bg-primary/5"
-                    : "border-orange-100 bg-card hover:border-orange-200",
+                    : "border-primary-100 bg-card hover:border-primary-200",
                 )}
               >
                 <span
                   className={cn(
                     "size-4 rounded-full border",
-                    active ? "border-primary bg-primary" : "border-orange-200",
+                    active ? "border-primary bg-primary" : "border-primary-200",
                   )}
                 />
                 <span className="min-w-0 flex-1">
@@ -308,7 +308,7 @@ export function CheckoutForm({
         </p>
       </section>
 
-      <section className="rounded-2xl border border-orange-100 bg-card p-3 shadow-xs sm:p-4">
+      <section className="rounded-2xl border border-primary-100 bg-card p-3 shadow-xs sm:p-4">
         <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-muted-foreground">
           Summary
         </p>
@@ -337,7 +337,7 @@ export function CheckoutForm({
             <span className="text-muted-foreground">Platform fee</span>
             <span className="font-semibold">{formatMoney(platformFeeMinor, currency, locale)}</span>
           </div>
-          <div className="flex justify-between border-t border-orange-100 pt-2 text-base font-extrabold">
+          <div className="flex justify-between border-t border-primary-100 pt-2 text-base font-extrabold">
             <span>To pay</span>
             <span className="text-primary">{formatMoney(totalMinor, currency, locale)}</span>
           </div>
@@ -347,7 +347,7 @@ export function CheckoutForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-orange-100 bg-card p-3 text-xs text-muted-foreground shadow-xs sm:p-4">
+      <section className="rounded-2xl border border-primary-100 bg-card p-3 text-xs text-muted-foreground shadow-xs sm:p-4">
         <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
           Terms & cancellation
         </p>
@@ -357,7 +357,7 @@ export function CheckoutForm({
         </p>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-[100001] border-t border-orange-100 bg-background/95 px-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm sm:px-6">
+      <div className="fixed inset-x-0 bottom-0 z-[100001] border-t border-primary-100 bg-background/95 px-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm sm:px-6">
         <div className="mx-auto flex w-full max-w-2xl items-center gap-3 rounded-2xl bg-foreground px-3 py-2.5 text-background shadow-[0_12px_34px_-16px_rgba(0,0,0,0.45)] sm:px-4">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-background/65">
@@ -383,7 +383,7 @@ export function CheckoutForm({
       {showCouponSheet ? (
         <div className="fixed inset-0 z-[100002] bg-black/45 p-3 sm:p-6" role="dialog" aria-modal>
           <div className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-card shadow-xl">
-            <div className="flex items-start justify-between border-b border-orange-100 px-4 py-3 sm:px-5">
+            <div className="flex items-start justify-between border-b border-primary-100 px-4 py-3 sm:px-5">
               <div>
                 <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-primary">
                   All coupons & offers
@@ -395,7 +395,7 @@ export function CheckoutForm({
               <button
                 type="button"
                 onClick={() => setShowCouponSheet(false)}
-                className="grid size-8 place-items-center rounded-lg border border-orange-100 text-muted-foreground"
+                className="grid size-8 place-items-center rounded-lg border border-primary-100 text-muted-foreground"
                 aria-label="Close coupons"
               >
                 <X className="size-4" />
@@ -413,7 +413,7 @@ export function CheckoutForm({
                         "rounded-xl border px-3 py-3",
                         active
                           ? "border-emerald-200 bg-emerald-50"
-                          : "border-orange-100 bg-card",
+                          : "border-primary-100 bg-card",
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">

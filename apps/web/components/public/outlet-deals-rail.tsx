@@ -40,7 +40,7 @@ function DealBadge({
       ? "bg-primary"
       : variant === "amber"
         ? "bg-amber-500"
-        : "bg-orange-600";
+        : "bg-primary-600";
   return (
     <div
       className={cn(
@@ -138,7 +138,7 @@ export function OutletDealsRail({
           <button
             type="button"
             onClick={() => scrollBy(-1)}
-            className="grid size-9 place-items-center rounded-full border-2 border-orange-200 bg-card text-orange-700 transition-colors hover:border-primary hover:bg-surface-warm sm:size-10"
+            className="grid size-9 place-items-center rounded-full border-2 border-primary-200 bg-card text-primary-700 transition-colors hover:border-primary hover:bg-surface-warm sm:size-10"
             aria-label="Previous deals"
           >
             <ChevronLeft className="size-5" strokeWidth={2.25} />
@@ -146,7 +146,7 @@ export function OutletDealsRail({
           <button
             type="button"
             onClick={() => scrollBy(1)}
-            className="grid size-9 place-items-center rounded-full border-2 border-orange-200 bg-card text-orange-700 transition-colors hover:border-primary hover:bg-surface-warm sm:size-10"
+            className="grid size-9 place-items-center rounded-full border-2 border-primary-200 bg-card text-primary-700 transition-colors hover:border-primary hover:bg-surface-warm sm:size-10"
             aria-label="Next deals"
           >
             <ChevronRight className="size-5" strokeWidth={2.25} />
@@ -162,7 +162,7 @@ export function OutletDealsRail({
           <article
             key={d.key}
             data-deal-card
-            className="flex min-w-[min(100%,17.5rem)] max-w-[20rem] shrink-0 snap-start snap-always items-stretch gap-3 rounded-2xl border-2 border-orange-100 bg-card px-3.5 py-3 sm:min-w-[18.5rem] sm:gap-3.5 sm:px-4 sm:py-3.5"
+            className="flex min-w-[min(100%,17.5rem)] max-w-[20rem] shrink-0 snap-start snap-always items-stretch gap-3 rounded-2xl border-2 border-primary-100 bg-card px-3.5 py-3 sm:min-w-[18.5rem] sm:gap-3.5 sm:px-4 sm:py-3.5"
           >
             <DealBadge top={d.badgeTop} bottom={d.badgeBottom} variant={d.variant} />
             <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -174,8 +174,8 @@ export function OutletDealsRail({
                   {d.sub}
                 </p>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-orange-50 pt-2 text-[0.6875rem] font-bold sm:text-[0.75rem]">
-                <span className="inline-flex items-center gap-1 text-orange-700">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-primary-50 pt-2 text-[0.6875rem] font-bold sm:text-[0.75rem]">
+                <span className="inline-flex items-center gap-1 text-primary-700">
                   <TrendingUp className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} />
                   {d.stats[0]}
                 </span>

@@ -123,9 +123,9 @@ export function CategoryChips({
 // Category icon mapping with Lucide icons
 const categoryIconMap: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
   "Street Bites": { icon: Sandwich, color: "text-amber-600", bg: "bg-amber-50" },
-  "Rice Bowls": { icon: Soup, color: "text-orange-600", bg: "bg-orange-50" },
+  "Rice Bowls": { icon: Soup, color: "text-primary-600", bg: "bg-primary-50" },
   "Noodle Bowls": { icon: Soup, color: "text-red-600", bg: "bg-red-50" },
-  "Curries": { icon: Flame, color: "text-orange-600", bg: "bg-orange-50" },
+  "Curries": { icon: Flame, color: "text-primary-600", bg: "bg-primary-50" },
   "Tandoor": { icon: Flame, color: "text-red-600", bg: "bg-red-50" },
   "Late Night Snacks": { icon: Moon, color: "text-indigo-600", bg: "bg-indigo-50" },
   "Biryani": { icon: Soup, color: "text-amber-600", bg: "bg-amber-50" },

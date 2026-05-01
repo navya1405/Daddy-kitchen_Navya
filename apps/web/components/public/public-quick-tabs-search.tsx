@@ -133,8 +133,8 @@ export function PublicQuickTabsSearch() {
             disabled={isPending}
             style={{ viewTransitionName: "primetime-search-bar" }}
             className={cn(
-              "relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full border border-orange-200/90 bg-white px-4 text-left transition-[transform,box-shadow,opacity,border-color] duration-200",
-              "h-12 shadow-none hover:border-orange-300 hover:bg-white hover:shadow-[0_10px_36px_-16px_rgba(234,88,12,0.12)]",
+              "relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full border border-primary-200/90 bg-white px-4 text-left transition-[transform,box-shadow,opacity,border-color] duration-200",
+              "h-12 shadow-none hover:border-primary-300 hover:bg-white hover:shadow-[0_10px_36px_-16px_rgba(234,88,12,0.12)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
               isPending &&
                 "pointer-events-none scale-[0.985] opacity-80 motion-reduce:scale-100 motion-reduce:opacity-100",

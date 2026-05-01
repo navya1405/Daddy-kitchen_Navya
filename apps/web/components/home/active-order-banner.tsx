@@ -22,7 +22,7 @@ interface ActiveOrderBannerProps {
 
 const statusConfig = {
   placed: { label: "Order Placed", progress: 25, color: "bg-amber-500" },
-  preparing: { label: "Preparing", progress: 50, color: "bg-orange-500" },
+  preparing: { label: "Preparing", progress: 50, color: "bg-primary-500" },
   ready: { label: "Ready for Pickup", progress: 75, color: "bg-accent" },
   out_for_delivery: { label: "On the way", progress: 85, color: "bg-accent" },
   delivered: { label: "Delivered", progress: 100, color: "bg-accent" },

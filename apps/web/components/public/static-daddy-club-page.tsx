@@ -9,11 +9,11 @@ const STATIC_PERKS = [
     tag: "Food offer",
     tagTone: "bg-primary text-primary-foreground",
     badge: "Expires 27 Apr",
-    badgeTone: "bg-white/70 text-orange-950",
+    badgeTone: "bg-white/70 text-primary-950",
     title: "20% off your next Bowls Kitchen order",
     subtitle: "Valid on any bowl. One use per customer.",
     surface:
-      "bg-gradient-to-br from-orange-50 via-orange-100/70 to-orange-200/60 border-orange-200",
+      "bg-gradient-to-br from-primary-50 via-primary-100/70 to-primary-200/60 border-primary-200",
   },
   {
     id: "perk-2",
@@ -61,7 +61,7 @@ const pageChip = Anton({
 export function StaticDaddyClubPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <section className="relative overflow-hidden rounded-[1.75rem] border border-orange-950/30 bg-gradient-to-br from-neutral-900 via-stone-900 to-neutral-950 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.55)] ring-1 ring-orange-950/40">
+      <section className="relative overflow-hidden rounded-[1.75rem] border border-primary-950/30 bg-gradient-to-br from-neutral-900 via-stone-900 to-neutral-950 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.55)] ring-1 ring-primary-950/40">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(234,88,12,0.28),transparent_45%),radial-gradient(circle_at_bottom_left,rgba(120,53,15,0.35),transparent_50%)]"
@@ -109,13 +109,13 @@ export function StaticDaddyClubPage() {
         </div>
       </section>
 
-      <div className="mt-4 flex items-center justify-between rounded-2xl border border-orange-200 bg-orange-50/70 px-4 py-3">
-        <p className="text-sm font-semibold text-orange-950">
+      <div className="mt-4 flex items-center justify-between rounded-2xl border border-primary-200 bg-primary-50/70 px-4 py-3">
+        <p className="text-sm font-semibold text-primary-950">
           Sign in to claim perks
         </p>
         <button
           type="button"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary transition hover:text-orange-700"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-primary transition hover:text-primary-700"
         >
           Sign in
           <ChevronRight className="size-4" />
@@ -170,22 +170,22 @@ export function StaticDaddyClubPage() {
               </div>
 
               <div>
-                <h3 className="text-base font-extrabold text-orange-950 sm:text-lg">
+                <h3 className="text-base font-extrabold text-primary-950 sm:text-lg">
                   {perk.title}
                 </h3>
-                <p className="mt-1 text-sm text-orange-950/70">
+                <p className="mt-1 text-sm text-primary-950/70">
                   {perk.subtitle}
                 </p>
               </div>
 
               <div className="flex items-center justify-between border-t border-black/5 pt-3">
-                <span className="text-xs font-medium text-orange-950/60">
+                <span className="text-xs font-medium text-primary-950/60">
                   Terms apply
                 </span>
                 <button
                   type="button"
                   aria-label="View perk details"
-                  className="inline-flex size-8 items-center justify-center rounded-full border border-black/10 bg-white/70 text-orange-950 transition hover:bg-white"
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-black/10 bg-white/70 text-primary-950 transition hover:bg-white"
                 >
                   <ChevronRight className="size-4" />
                 </button>
