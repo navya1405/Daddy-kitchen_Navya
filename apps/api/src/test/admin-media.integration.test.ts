@@ -10,6 +10,8 @@ const authorizationMocks = vi.hoisted(() => ({
 const mediaServiceMocks = vi.hoisted(() => ({
   confirmAdminMediaUpload: vi.fn(),
   createAdminPresignedUpload: vi.fn(),
+  deleteAdminMediaAsset: vi.fn(),
+  getAdminMediaDownload: vi.fn(),
 }));
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
@@ -19,6 +21,8 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 vi.mock("@/modules/admin/media/media.service.js", () => ({
   confirmAdminMediaUpload: mediaServiceMocks.confirmAdminMediaUpload,
   createAdminPresignedUpload: mediaServiceMocks.createAdminPresignedUpload,
+  deleteAdminMediaAsset: mediaServiceMocks.deleteAdminMediaAsset,
+  getAdminMediaDownload: mediaServiceMocks.getAdminMediaDownload,
 }));
 
 describe("admin media routes", () => {
@@ -27,6 +31,8 @@ describe("admin media routes", () => {
     authorizationMocks.readAuthorizationContext.mockReset();
     mediaServiceMocks.confirmAdminMediaUpload.mockReset();
     mediaServiceMocks.createAdminPresignedUpload.mockReset();
+    mediaServiceMocks.deleteAdminMediaAsset.mockReset();
+    mediaServiceMocks.getAdminMediaDownload.mockReset();
 
     authorizationMocks.readAuthorizationContext.mockResolvedValue(
       createAuthorizationContext({
@@ -57,6 +63,27 @@ describe("admin media routes", () => {
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
     expect(mediaServiceMocks.confirmAdminMediaUpload).not.toHaveBeenCalled();
+  });
+
+  it("returns a validation envelope for invalid media ids on delete", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .delete("/api/v1/admin/media/not-a-uuid");
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(mediaServiceMocks.deleteAdminMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it("returns a validation envelope for invalid download queries", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/admin/media/download")
+      .query({ key: "" });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(mediaServiceMocks.getAdminMediaDownload).not.toHaveBeenCalled();
   });
 
   it("returns the presigned upload contract for valid admin uploads", async () => {
@@ -93,12 +120,69 @@ describe("admin media routes", () => {
     expect(response.body).toEqual({ data: presignedUpload });
     expect(mediaServiceMocks.createAdminPresignedUpload).toHaveBeenCalledWith(
       authorization,
-        "IN",
+      "IN",
       {
         fileName: "burger.jpg",
         mimeType: "image/jpeg",
         target: "menu_item_image",
         entityId: "44444444-4444-4444-8444-444444444444",
+      },
+    );
+  });
+
+  it("deletes a media asset by id", async () => {
+    const authorization = createAuthorizationContext({
+      hasAdminAccess: true,
+      hasSuperAdminAccess: false,
+      isGlobalSuperAdmin: false,
+    });
+
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    mediaServiceMocks.deleteAdminMediaAsset.mockResolvedValue({ success: true });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp()).delete(
+      "/api/v1/admin/media/77777777-7777-4777-8777-777777777777",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { success: true } });
+    expect(mediaServiceMocks.deleteAdminMediaAsset).toHaveBeenCalledWith(
+      authorization,
+      "UK",
+      "77777777-7777-4777-8777-777777777777",
+    );
+  });
+
+  it("returns a private media download contract", async () => {
+    const authorization = createAuthorizationContext({
+      hasAdminAccess: true,
+      hasSuperAdminAccess: false,
+      isGlobalSuperAdmin: false,
+    });
+    const download = {
+      downloadUrl: "https://uploads.example.com/private-download",
+      expiresInSeconds: 60,
+    };
+
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    mediaServiceMocks.getAdminMediaDownload.mockResolvedValue(download);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/admin/media/download")
+      .set("x-dk-market", "IN")
+      .query({
+        key: "in/private/export/2026-04-23/550e8400-e29b-41d4-a716-446655440000.csv",
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: download });
+    expect(mediaServiceMocks.getAdminMediaDownload).toHaveBeenCalledWith(
+      authorization,
+      "IN",
+      {
+        key: "in/private/export/2026-04-23/550e8400-e29b-41d4-a716-446655440000.csv",
       },
     );
   });

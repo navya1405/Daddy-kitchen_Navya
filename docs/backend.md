@@ -14,11 +14,13 @@ This doc keeps only the backend rules that define the current API shape and requ
 - `apps/api/src/bootstrap/start.ts` - dependency verification and HTTP server startup
 - `apps/api/src/bootstrap/shutdown.ts` - graceful shutdown
 - `apps/api/src/bootstrap/dependencies.ts` - dependency state and DB probes
+- `apps/api/src/lib/s3.ts` - S3 client helpers for presigned media upload and download URLs
 - `apps/api/src/middleware/request-logger.ts` - request id and structured request logs
 - `apps/api/src/middleware/request-context.ts` - market/runtime context on `req.context`
 - `apps/api/src/middleware/rate-limit.ts` - base-path rate limiter
 - `apps/api/src/middleware/validate.ts` - Zod request validation
 - `apps/api/src/middleware/error-handler.ts` - API error normalization
+- `apps/api/src/modules/admin/media/media.routes.ts` - admin media upload, confirm, delete, download routes
 
 ## Recommended Skills
 
@@ -62,6 +64,11 @@ Current top-level mounts:
 - `/superadmin` -> superadmin module
 - `/example` -> example module
 
+Admin submodules currently include:
+
+- catalog management under `/admin`
+- media management under `/admin/media`
+
 ## Service Boundaries
 
 - Routes apply auth and validation.
@@ -71,6 +78,7 @@ Current top-level mounts:
 - Use `req.requestLogger` for request-scoped logging.
 - Read validated inputs through helpers in `apps/api/src/lib/request.ts`.
 - Prefer repo-local skills over generic Express playbooks when working on repeated backend workflows.
+- Media uploads go direct from admin UI to object storage. API issues presigned URLs, confirms uploads, and records metadata. API does not proxy file bytes.
 
 ## Auth And Responses
 
@@ -87,6 +95,7 @@ Current top-level mounts:
 - `/readyz` returns `503` when required dependencies are not ready or the server is stopping.
 - `/health` is operator-facing status output.
 - Rate limiting is global under `API_BASE_PATH`: 15 minutes / 300 requests, with `/livez`, `/readyz`, and `/health` skipped.
+- API startup also runs stale media cleanup for unconfirmed uploads older than 24 hours when media storage is configured.
 
 ## Verification
 

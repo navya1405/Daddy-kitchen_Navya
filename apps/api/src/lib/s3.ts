@@ -1,6 +1,7 @@
 import { readEnv } from "@repo/config";
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -48,6 +49,21 @@ export async function createPresignedPutUrl(
       Bucket: bucket,
       Key: key,
       ContentType: contentType,
+    }),
+    { expiresIn },
+  );
+}
+
+export async function createPresignedGetUrl(
+  bucket: string,
+  key: string,
+  expiresIn = 60,
+) {
+  return getSignedUrl(
+    getS3Client(),
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
     }),
     { expiresIn },
   );

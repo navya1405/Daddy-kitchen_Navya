@@ -10,6 +10,7 @@ const dbMocks = vi.hoisted(() => ({
   brandFindFirst: vi.fn(),
   customerFeedbackFindFirst: vi.fn(),
   mediaAssetCreate: vi.fn(),
+  mediaAssetDelete: vi.fn(),
   mediaAssetFindUnique: vi.fn(),
   mediaAssetUpdate: vi.fn(),
   menuItemFindFirst: vi.fn(),
@@ -17,6 +18,7 @@ const dbMocks = vi.hoisted(() => ({
 }));
 
 const s3Mocks = vi.hoisted(() => ({
+  createPresignedGetUrl: vi.fn(),
   createPresignedPutUrl: vi.fn(),
   deleteObject: vi.fn(),
   headObject: vi.fn(),
@@ -36,6 +38,7 @@ vi.mock("@repo/db", () => ({
     },
     mediaAsset: {
       create: dbMocks.mediaAssetCreate,
+      delete: dbMocks.mediaAssetDelete,
       findUnique: dbMocks.mediaAssetFindUnique,
       update: dbMocks.mediaAssetUpdate,
     },
@@ -49,6 +52,7 @@ vi.mock("@repo/db", () => ({
 }));
 
 vi.mock("@/lib/s3.js", () => ({
+  createPresignedGetUrl: s3Mocks.createPresignedGetUrl,
   createPresignedPutUrl: s3Mocks.createPresignedPutUrl,
   deleteObject: s3Mocks.deleteObject,
   headObject: s3Mocks.headObject,
@@ -76,10 +80,12 @@ describe("admin media service", () => {
     dbMocks.brandFindFirst.mockReset();
     dbMocks.customerFeedbackFindFirst.mockReset();
     dbMocks.mediaAssetCreate.mockReset();
+    dbMocks.mediaAssetDelete.mockReset();
     dbMocks.mediaAssetFindUnique.mockReset();
     dbMocks.mediaAssetUpdate.mockReset();
     dbMocks.menuItemFindFirst.mockReset();
     dbMocks.outletBannerFindFirst.mockReset();
+    s3Mocks.createPresignedGetUrl.mockReset();
     s3Mocks.createPresignedPutUrl.mockReset();
     s3Mocks.deleteObject.mockReset();
     s3Mocks.headObject.mockReset();
@@ -274,5 +280,124 @@ describe("admin media service", () => {
       uploadedAt: "2026-04-23T10:00:00.000Z",
       createdAt: "2026-04-23T09:58:00.000Z",
     });
+  });
+
+  it("deletes an accessible media asset and its object", async () => {
+    dbMocks.mediaAssetFindUnique.mockResolvedValue({
+      id: "77777777-7777-7777-7777-777777777777",
+      market: "UK",
+      target: "menu_item_image",
+      entityId: "44444444-4444-4444-4444-444444444444",
+      objectKey:
+        "uk/public/menu-item-image/44444444-4444-4444-4444-444444444444/550e8400-e29b-41d4-a716-446655440000.jpg",
+      cdnUrl:
+        "https://cdn.example.com/uk/public/menu-item-image/44444444-4444-4444-4444-444444444444/550e8400-e29b-41d4-a716-446655440000.jpg",
+      fileName: "burger.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 204800,
+      isPublic: true,
+      uploadedAt: new Date("2026-04-23T10:00:00.000Z"),
+      createdAt: new Date("2026-04-23T09:58:00.000Z"),
+      updatedAt: new Date("2026-04-23T10:00:00.000Z"),
+      uploadedByUserId: authorization.user.id,
+    });
+
+    const { deleteAdminMediaAsset } = await import(
+      "@/modules/admin/media/media.service.js"
+    );
+
+    await expect(
+      deleteAdminMediaAsset(
+        authorization,
+        "UK",
+        "77777777-7777-7777-7777-777777777777",
+      ),
+    ).resolves.toEqual({ success: true });
+
+    expect(s3Mocks.deleteObject).toHaveBeenCalledWith(
+      "dk-media-development",
+      "uk/public/menu-item-image/44444444-4444-4444-4444-444444444444/550e8400-e29b-41d4-a716-446655440000.jpg",
+    );
+    expect(dbMocks.mediaAssetDelete).toHaveBeenCalledWith({
+      where: { id: "77777777-7777-7777-7777-777777777777" },
+    });
+  });
+
+  it("returns a presigned download URL for private media assets", async () => {
+    dbMocks.mediaAssetFindUnique.mockResolvedValue({
+      id: "88888888-8888-8888-8888-888888888888",
+      market: "UK",
+      target: "invoice",
+      entityId: null,
+      objectKey:
+        "uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      cdnUrl:
+        "https://cdn.example.com/uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      fileName: "invoice.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 204800,
+      isPublic: false,
+      uploadedAt: new Date("2026-04-23T10:00:00.000Z"),
+      createdAt: new Date("2026-04-23T09:58:00.000Z"),
+      updatedAt: new Date("2026-04-23T10:00:00.000Z"),
+      uploadedByUserId: authorization.user.id,
+    });
+    s3Mocks.createPresignedGetUrl.mockResolvedValue(
+      "https://uploads.example.com/private-download",
+    );
+
+    const { getAdminMediaDownload } = await import(
+      "@/modules/admin/media/media.service.js"
+    );
+
+    await expect(
+      getAdminMediaDownload(authorization, "UK", {
+        key: "uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      }),
+    ).resolves.toEqual({
+      downloadUrl: "https://uploads.example.com/private-download",
+      expiresInSeconds: 60,
+    });
+
+    expect(s3Mocks.createPresignedGetUrl).toHaveBeenCalledWith(
+      "dk-media-development",
+      "uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      60,
+    );
+  });
+
+  it("rejects signed download requests for public media assets", async () => {
+    dbMocks.mediaAssetFindUnique.mockResolvedValue({
+      id: "77777777-7777-7777-7777-777777777777",
+      market: "UK",
+      target: "menu_item_image",
+      entityId: "44444444-4444-4444-4444-444444444444",
+      objectKey:
+        "uk/public/menu-item-image/44444444-4444-4444-4444-444444444444/550e8400-e29b-41d4-a716-446655440000.jpg",
+      cdnUrl:
+        "https://cdn.example.com/uk/public/menu-item-image/44444444-4444-4444-4444-444444444444/550e8400-e29b-41d4-a716-446655440000.jpg",
+      fileName: "burger.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 204800,
+      isPublic: true,
+      uploadedAt: new Date("2026-04-23T10:00:00.000Z"),
+      createdAt: new Date("2026-04-23T09:58:00.000Z"),
+      updatedAt: new Date("2026-04-23T10:00:00.000Z"),
+      uploadedByUserId: authorization.user.id,
+    });
+
+    const { getAdminMediaDownload } = await import(
+      "@/modules/admin/media/media.service.js"
+    );
+
+    await expect(
+      getAdminMediaDownload(authorization, "UK", {
+        key: "uk/public/menu-item-image/44444444-4444-4444-4444-444444444444/550e8400-e29b-41d4-a716-446655440000.jpg",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 422,
+      code: "MEDIA_DOWNLOAD_NOT_REQUIRED",
+    });
+    expect(s3Mocks.createPresignedGetUrl).not.toHaveBeenCalled();
   });
 });

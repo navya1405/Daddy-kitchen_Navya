@@ -21,6 +21,8 @@ const optionalDescription = z
   .optional()
   .transform((value) => (value === "" ? null : value));
 
+const optionalImageUrl = z.union([z.string().trim().url(), z.null()]).optional();
+
 export const KitchenDtoSchema = z.object({
   id: z.string().uuid(),
   outletId: z.string().uuid(),
@@ -106,6 +108,7 @@ export const MenuItemDtoSchema = z.object({
   name: z.string(),
   slug: z.string(),
   description: z.string().nullable(),
+  imageUrl: z.string().url().nullable(),
   priceMinor: z.number().int(),
   currencyCode: z.string(),
   foodType: menuItemFoodTypeSchema,
@@ -137,6 +140,7 @@ export const AdminCreateMenuItemSchema = z.object({
   categoryId: z.string().uuid(),
   name: trimmedName(2, 120),
   description: optionalDescription,
+  imageUrl: optionalImageUrl,
   priceMinor: z.number().int().min(0).max(10_000_000),
   foodType: menuItemFoodTypeSchema,
   allergens: z.array(z.string().trim().max(40)).max(20).optional(),
@@ -148,6 +152,7 @@ export const AdminUpdateMenuItemSchema = z.object({
   categoryId: z.string().uuid().optional(),
   name: trimmedName(2, 120).optional(),
   description: optionalDescription,
+  imageUrl: optionalImageUrl,
   priceMinor: z.number().int().min(0).max(10_000_000).optional(),
   foodType: menuItemFoodTypeSchema.optional(),
   allergens: z.array(z.string().trim().max(40)).max(20).optional(),

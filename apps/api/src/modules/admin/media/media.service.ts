@@ -6,6 +6,8 @@ import {
   publicMediaTargets,
   type ConfirmUploadRequest,
   type MediaAssetDto,
+  type MediaDownloadQuery,
+  type MediaDownloadResponse,
   type MediaTarget,
   type PresignedUploadRequest,
 } from "@repo/shared";
@@ -18,6 +20,7 @@ import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import {
+  createPresignedGetUrl,
   createPresignedPutUrl,
   deleteObject,
   headObject,
@@ -25,6 +28,7 @@ import {
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
 const PRESIGNED_UPLOAD_TTL_SECONDS = 300;
+const PRIVATE_DOWNLOAD_TTL_SECONDS = 60;
 
 type PresignedUploadResult = {
   uploadUrl: string;
@@ -164,7 +168,64 @@ export async function confirmAdminMediaUpload(
   return toMediaAssetDto(updatedMediaAsset);
 }
 
-function requireMediaStorageConfig() {
+export async function deleteAdminMediaAsset(
+  authorization: AuthorizationContext,
+  market: Market,
+  id: string,
+): Promise<{ success: true }> {
+  const bucket = requireMediaBucketConfig();
+
+  const mediaAsset = await prisma.mediaAsset.findUnique({
+    where: { id },
+  });
+
+  if (!mediaAsset || mediaAsset.market !== market) {
+    throw new NotFoundError("Media asset not found.");
+  }
+
+  await requireAccessibleMediaAsset(authorization, mediaAsset);
+  await deleteObject(bucket, mediaAsset.objectKey);
+  await prisma.mediaAsset.delete({ where: { id: mediaAsset.id } });
+
+  return { success: true };
+}
+
+export async function getAdminMediaDownload(
+  authorization: AuthorizationContext,
+  market: Market,
+  input: MediaDownloadQuery,
+): Promise<MediaDownloadResponse> {
+  const bucket = requireMediaBucketConfig();
+
+  const mediaAsset = await prisma.mediaAsset.findUnique({
+    where: { objectKey: input.key },
+  });
+
+  if (!mediaAsset || mediaAsset.market !== market) {
+    throw new NotFoundError("Media asset not found.");
+  }
+
+  await requireAccessibleMediaAsset(authorization, mediaAsset);
+
+  if (mediaAsset.isPublic) {
+    throw new ValidationError(
+      "Public media assets do not require a signed download URL.",
+      [{ key: mediaAsset.objectKey }],
+      "MEDIA_DOWNLOAD_NOT_REQUIRED",
+    );
+  }
+
+  return {
+    downloadUrl: await createPresignedGetUrl(
+      bucket,
+      mediaAsset.objectKey,
+      PRIVATE_DOWNLOAD_TTL_SECONDS,
+    ),
+    expiresInSeconds: PRIVATE_DOWNLOAD_TTL_SECONDS,
+  };
+}
+
+function requireMediaBucketConfig() {
   const env = readEnv();
 
   if (!env.AWS_S3_BUCKET) {
@@ -175,6 +236,13 @@ function requireMediaStorageConfig() {
     );
   }
 
+  return env.AWS_S3_BUCKET;
+}
+
+function requireMediaStorageConfig() {
+  const bucket = requireMediaBucketConfig();
+  const env = readEnv();
+
   if (!env.CDN_BASE_URL) {
     throw new ExternalServiceError(
       "CDN base URL is not configured for this environment.",
@@ -184,7 +252,7 @@ function requireMediaStorageConfig() {
   }
 
   return {
-    bucket: env.AWS_S3_BUCKET,
+    bucket,
     cdnBaseUrl: env.CDN_BASE_URL,
   };
 }

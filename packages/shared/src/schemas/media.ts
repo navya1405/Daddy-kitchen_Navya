@@ -61,8 +61,21 @@ export const ConfirmUploadRequestSchema = z.object({
   objectKey: z.string().trim().min(1).max(512),
 });
 
+export const PresignedUploadResponseSchema = z.object({
+  uploadUrl: z.string().url(),
+  objectKey: z.string(),
+  cdnUrl: z.string().url(),
+  expiresInSeconds: z.number().int().positive(),
+  maxSizeBytes: z.number().int().positive(),
+});
+
 export const MediaDownloadQuerySchema = z.object({
   key: z.string().trim().min(1).max(512),
+});
+
+export const MediaDownloadResponseSchema = z.object({
+  downloadUrl: z.string().url(),
+  expiresInSeconds: z.number().int().positive(),
 });
 
 export const MediaAssetDtoSchema = z.object({
@@ -82,5 +95,9 @@ export const MediaAssetDtoSchema = z.object({
 
 export type PresignedUploadRequest = z.infer<typeof PresignedUploadRequestSchema>;
 export type ConfirmUploadRequest = z.infer<typeof ConfirmUploadRequestSchema>;
+export type PresignedUploadResponse = z.infer<
+  typeof PresignedUploadResponseSchema
+>;
 export type MediaDownloadQuery = z.infer<typeof MediaDownloadQuerySchema>;
+export type MediaDownloadResponse = z.infer<typeof MediaDownloadResponseSchema>;
 export type MediaAssetDto = z.infer<typeof MediaAssetDtoSchema>;
