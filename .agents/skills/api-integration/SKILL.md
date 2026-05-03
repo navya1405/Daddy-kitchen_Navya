@@ -40,6 +40,7 @@ Pairing guidance:
 When integrating an endpoint, inspect these in order:
 
 1. `apps/api/src/modules/<feature>/*.routes.ts` for path and method.
+   - route files also carry compact OpenAPI JSDoc, which can be a quick cross-check for params and body shape
 2. `apps/api/src/modules/<feature>/*.schemas.ts` for request validation.
 3. `packages/shared/src/index.ts` and `packages/shared/src/schemas/**` for exported DTOs and Zod schemas.
 4. `apps/web/lib/public-api.ts` or `apps/web/lib/protected-api.ts` for server-side integration paths.

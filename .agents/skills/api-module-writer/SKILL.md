@@ -15,6 +15,7 @@ Use this skill for normal backend feature work in `apps/api`.
 - Request helpers: `apps/api/src/lib/request.ts`
 - Response helper: `apps/api/src/lib/response.ts`
 - Error normalization: `apps/api/src/middleware/error-handler.ts`
+- Swagger/OpenAPI setup: `apps/api/src/docs/swagger.ts`
 - Shared DTOs and envelopes: `packages/shared/src/index.ts`
 
 ## What this skill should optimize for
@@ -32,17 +33,18 @@ Use this skill for normal backend feature work in `apps/api`.
 3. Put top-level URL prefixes in `apps/api/src/routes.ts`, not in module route paths.
 4. Apply authz at the router level when the whole module shares the same guard.
 5. Define request contracts in `*.schemas.ts` and use `validate(...)` in the route file.
-6. Keep controllers thin:
+6. Keep route-level OpenAPI JSDoc in sync when adding or changing endpoints; prefer short summaries plus shared `$ref`s from `src/docs/swagger.ts`.
+7. Keep controllers thin:
    - read market with `readRequestMarket(req)`
    - read auth with `requireAuthorization(req)` when needed
    - read parsed inputs with `requireValidatedBody`, `requireValidatedParams`, or `requireValidatedQuery`
    - return through `sendSuccess(...)`
-7. Keep Prisma access in services, not controllers.
-8. Return DTOs or response-shaped objects, not raw Prisma models.
-9. Throw `AppError` subclasses for expected failures instead of building ad hoc error responses.
-10. If the endpoint changes shared contracts or web wiring, pair this skill with `api-integration`.
-11. If the module also needs tests, pair this skill with `api-test-writer`.
-12. If the work also changes Prisma schema or migrations, pair this skill with `market-aware-prisma-change` and `prisma-cli`.
+8. Keep Prisma access in services, not controllers.
+9. Return DTOs or response-shaped objects, not raw Prisma models.
+10. Throw `AppError` subclasses for expected failures instead of building ad hoc error responses.
+11. If the endpoint changes shared contracts or web wiring, pair this skill with `api-integration`.
+12. If the module also needs tests, pair this skill with `api-test-writer`.
+13. If the work also changes Prisma schema or migrations, pair this skill with `market-aware-prisma-change` and `prisma-cli`.
 
 ## Local implementation rules
 
@@ -50,6 +52,7 @@ Use this skill for normal backend feature work in `apps/api`.
 - Success responses use the shared `{ data }` envelope.
 - Errors go through the global error pipeline and shared `{ error }` envelope.
 - Health routes stay flat under `API_BASE_PATH`.
+- Swagger UI is dev-only under `{API_BASE_PATH}/docs`; raw spec is `{API_BASE_PATH}/openapi.json`.
 - Use `req.requestLogger` for request-scoped logging when extra logs are needed.
 - Prefer extensionless relative imports and workspace package imports by name.
 

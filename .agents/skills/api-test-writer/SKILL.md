@@ -40,6 +40,7 @@ Use this skill for backend test work in `apps/api`.
 8. Name tests by behavior, not by implementation step counts.
 9. Keep fixtures small and focused; avoid giant opaque payloads.
 10. If the endpoint is being written at the same time, pair this skill with `api-module-writer`.
+11. When route paths, params, or request bodies change, check whether route-level OpenAPI JSDoc should change too.
 
 ## Local testing rules
 
