@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { OutletRestaurantView } from "@/components/public/outlet-restaurant-view";
-import { fetchOutletMenu } from "@/lib/public-api";
+import { fetchOutletByCode, fetchOutletMenu } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type OutletMenuPageProps = {
@@ -20,6 +20,12 @@ export default async function OutletMenuPage({
   const { outletCode } = await params;
   const { kitchen } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
+
+  const outlet = await fetchOutletByCode(runtime, outletCode);
+  if (!outlet) {
+    notFound();
+  }
+
   const outletMenu = await fetchOutletMenu(runtime, outletCode);
 
   if (!outletMenu) {

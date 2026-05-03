@@ -6,8 +6,8 @@ const publicOutletCodeSchema = z
   .trim()
   .min(2)
   .max(32)
-  .regex(/^[A-Z0-9-]+$/, {
-    message: "Outlet code must use uppercase letters, numbers, and hyphens only.",
+  .regex(/^[A-Za-z0-9-]+$/, {
+    message: "Outlet code must use letters, numbers, and hyphens only.",
   });
 
 export const PublicDeliveryZoneDtoSchema = z.object({

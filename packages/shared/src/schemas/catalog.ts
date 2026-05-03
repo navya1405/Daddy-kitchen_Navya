@@ -58,8 +58,8 @@ const publicOutletCodeParam = PublicOutletMetadataDtoSchema.shape.code
   .trim()
   .min(2)
   .max(32)
-  .regex(/^[A-Z0-9-]+$/, {
-    message: "Outlet code must use uppercase letters, numbers, and hyphens only.",
+  .regex(/^[A-Za-z0-9-]+$/, {
+    message: "Outlet code must use letters, numbers, and hyphens only.",
   });
 
 const PublicCatalogModeQuerySchema = z
@@ -331,10 +331,7 @@ export const publicMenuItemParamsSchema = z.object({
 export const PublicCatalogHomeDtoSchema = z.object({
   outlet: PublicOutletMetadataDtoSchema,
   kitchens: z.array(PublicKitchenDtoSchema),
-  categories: z.array(PublicCategoryDtoSchema),
   featuredItems: z.array(PublicMenuItemDtoSchema),
-  menuItems: z.array(PublicMenuItemDtoSchema),
-  preOrderSlots: z.array(PublicPreOrderSlotDtoSchema),
 });
 
 export const AdminCreateMenuItemSchema = z.object({

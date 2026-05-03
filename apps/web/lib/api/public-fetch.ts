@@ -1,0 +1,61 @@
+import { apiErrorSchema } from "@repo/shared";
+import { z } from "zod";
+
+import type { ClientRuntime } from "@/providers/runtime-provider";
+
+export class PublicApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = "PublicApiError";
+  }
+}
+
+type RequestOptions<T> = {
+  runtime: Pick<ClientRuntime, "apiUrl" | "apiBasePath" | "market">;
+  path: string;
+  schema: z.ZodType<T>;
+  method?: "GET" | "POST";
+  body?: unknown;
+  signal?: AbortSignal;
+};
+
+export async function requestPublicApi<T>(
+  options: RequestOptions<T>,
+): Promise<T> {
+  const { runtime, path, schema, method = "GET", body, signal } = options;
+  const apiUrl = new URL(`${runtime.apiBasePath}${path}`, runtime.apiUrl);
+
+  const response = await fetch(apiUrl, {
+    method,
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      "x-dk-market": runtime.market,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const payload = (await response.json().catch(() => null)) as unknown;
+
+  if (!response.ok) {
+    const parsedError = apiErrorSchema.safeParse(payload);
+    const message = parsedError.success
+      ? parsedError.data.error.message
+      : `Request to ${path} failed with status ${response.status}`;
+    const code = parsedError.success ? parsedError.data.error.code : undefined;
+    throw new PublicApiError(message, response.status, code);
+  }
+
+  const parsed = schema.safeParse((payload as { data?: unknown })?.data);
+  if (!parsed.success) {
+    throw new PublicApiError(
+      `Invalid response shape for ${path}`,
+      response.status,
+    );
+  }
+  return parsed.data;
+}

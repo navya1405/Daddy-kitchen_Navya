@@ -28,9 +28,55 @@ const heroChipFont = Anton({
 
 type HomeHeroProps = {
   orderHref: string;
+  onOrderRequest?: () => void;
   quickMode: PublicQuickMode;
   variant?: "standalone" | "merged";
 };
+
+type OrderTarget = {
+  orderHref: string;
+  onOrderRequest?: () => void;
+};
+
+function OrderImageLink({
+  orderHref,
+  onOrderRequest,
+  className,
+  children,
+}: OrderTarget & { className?: string; children: React.ReactNode }) {
+  if (onOrderRequest) {
+    return (
+      <button type="button" onClick={onOrderRequest} className={className}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={orderHref} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+function OrderCtaButton({
+  orderHref,
+  onOrderRequest,
+  className,
+  children,
+}: OrderTarget & { className?: string; children: React.ReactNode }) {
+  if (onOrderRequest) {
+    return (
+      <Button type="button" onClick={onOrderRequest} className={className}>
+        {children}
+      </Button>
+    );
+  }
+  return (
+    <Button asChild className={className}>
+      <Link href={orderHref}>{children}</Link>
+    </Button>
+  );
+}
 
 function PromoTileCard({
   title,
@@ -125,14 +171,17 @@ function HeroHeader({
 function DeliveryBody({
   content,
   orderHref,
+  onOrderRequest,
 }: {
   content: HomeFulfillmentChrome;
   orderHref: string;
+  onOrderRequest?: () => void;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 md:flex-row md:items-stretch">
-      <Link
-        href={orderHref}
+      <OrderImageLink
+        orderHref={orderHref}
+        onOrderRequest={onOrderRequest}
         className="group block flex-1 overflow-hidden rounded-3xl border border-white/75 shadow-md md:max-w-[44%]"
       >
         <img
@@ -140,7 +189,7 @@ function DeliveryBody({
           alt={content.featured.title}
           className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-105 md:aspect-auto md:h-full"
         />
-      </Link>
+      </OrderImageLink>
 
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:gap-3.5 md:min-h-[21rem]">
         {content.tiles.map((tile) => (
@@ -154,9 +203,11 @@ function DeliveryBody({
 function PreorderBody({
   content,
   orderHref,
+  onOrderRequest,
 }: {
   content: HomeFulfillmentChrome;
   orderHref: string;
+  onOrderRequest?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
@@ -187,12 +238,13 @@ function PreorderBody({
               <div className="size-full bg-gradient-to-br from-stone-200 via-primary-100 to-primary/35" />
             )}
           </div>
-          <Button
-            asChild
+          <OrderCtaButton
+            orderHref={orderHref}
+            onOrderRequest={onOrderRequest}
             className="h-10 w-full rounded-full border-0 bg-primary px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground shadow-sm hover:bg-primary/90 sm:w-auto sm:min-w-[10rem]"
           >
-            <Link href={orderHref}>{content.ctaLabel}</Link>
-          </Button>
+            {content.ctaLabel}
+          </OrderCtaButton>
         </div>
       </article>
 
@@ -208,9 +260,11 @@ function PreorderBody({
 function DineInBody({
   content,
   orderHref,
+  onOrderRequest,
 }: {
   content: HomeFulfillmentChrome;
   orderHref: string;
+  onOrderRequest?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
@@ -244,12 +298,13 @@ function DineInBody({
             <span className="inline-flex rounded-lg bg-primary px-2.5 py-1 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground">
               {content.featured.tag}
             </span>
-            <Button
-              asChild
+            <OrderCtaButton
+              orderHref={orderHref}
+              onOrderRequest={onOrderRequest}
               className="h-9 rounded-full border-0 bg-primary-950 px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-white hover:bg-primary-950/90"
             >
-              <Link href={orderHref}>{content.ctaLabel}</Link>
-            </Button>
+              {content.ctaLabel}
+            </OrderCtaButton>
           </div>
         </div>
       </article>
@@ -257,7 +312,7 @@ function DineInBody({
   );
 }
 
-export function HomeHero({ orderHref, quickMode, variant = "standalone" }: HomeHeroProps) {
+export function HomeHero({ orderHref, onOrderRequest, quickMode, variant = "standalone" }: HomeHeroProps) {
   const merged = variant === "merged";
   const content = HOME_FULFILLMENT[quickMode];
 
@@ -280,11 +335,11 @@ export function HomeHero({ orderHref, quickMode, variant = "standalone" }: HomeH
           <HeroHeader eyebrow={content.eyebrow} headline={content.headline} chip={content.chip} />
 
           {content.layout === "delivery" ? (
-            <DeliveryBody content={content} orderHref={orderHref} />
+            <DeliveryBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
           ) : content.layout === "pre-order" ? (
-            <PreorderBody content={content} orderHref={orderHref} />
+            <PreorderBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
           ) : (
-            <DineInBody content={content} orderHref={orderHref} />
+            <DineInBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
           )}
 
           <p className="text-center text-[0.625rem] leading-relaxed text-primary-foreground sm:text-left sm:text-[0.6875rem]">

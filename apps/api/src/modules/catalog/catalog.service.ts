@@ -681,7 +681,10 @@ export async function getPublicCatalogHome(
   const outlet = await requirePublicOutletMetadata(market, outletCode);
   const outletId = outlet.id;
 
-  const [kitchens, categories, menuItems, preOrderSlots] = await Promise.all([
+  const includePreOrderSlots =
+    query.orderTiming === "pre_order" && Boolean(query.date);
+
+  const [kitchens, featuredMenuItems] = await Promise.all([
     prisma.kitchen
       .findMany({
         where: publicKitchenWhere(market, outletId, query),
@@ -690,26 +693,6 @@ export async function getPublicCatalogHome(
       })
       .then((rows) =>
         Promise.all(rows.map((kitchen) => toPublicKitchenDto(market, query, kitchen))),
-      ),
-    prisma.category
-      .findMany({
-        where: {
-          isActive: true,
-          kitchen: publicKitchenWhere(market, outletId, query),
-          menuItems: {
-            some: publicMenuItemWhere({
-              market,
-              outletId,
-              query,
-            }),
-          },
-        },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      })
-      .then((rows) =>
-        Promise.all(
-          rows.map((category) => toPublicCategoryDto(market, outletId, query, category)),
-        ),
       ),
     prisma.menuItem.findMany({
       where: publicMenuItemWhere({
@@ -729,49 +712,19 @@ export async function getPublicCatalogHome(
         },
       },
       orderBy: publicMenuItemsOrderBy(undefined),
+      take: 6,
     }),
-    query.orderTiming === "pre_order"
-      ? prisma.preOrderSlot.findMany({
-          where: {
-            outletId,
-            fulfillmentDate: parseCatalogDate(query.date),
-            isActive: true,
-            outlet: {
-              market,
-              isActive: true,
-            },
-          },
-          include: {
-            items: {
-              where: {
-                isActive: true,
-                menuItem: publicMenuItemWhere({
-                  market,
-                  outletId,
-                  query,
-                }),
-              },
-              select: { id: true },
-            },
-          },
-          orderBy: [{ fulfillmentDate: "asc" }, { name: "asc" }],
-        })
-      : Promise.resolve([]),
   ]);
 
-  const publicMenuItems = menuItems.map((menuItem) =>
+  const featuredItems = featuredMenuItems.map((menuItem) =>
     toPublicMenuItemDto(menuItem, {
-      includePreOrderSlots:
-        query.orderTiming === "pre_order" && Boolean(query.date),
+      includePreOrderSlots,
     }),
   );
 
   return {
     outlet,
     kitchens,
-    categories,
-    featuredItems: publicMenuItems.slice(0, 6),
-    menuItems: publicMenuItems,
-    preOrderSlots: preOrderSlots.map(toPublicPreOrderSlotDto),
+    featuredItems,
   };
 }

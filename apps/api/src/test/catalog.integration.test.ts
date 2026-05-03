@@ -749,18 +749,6 @@ describe("public catalog routes", () => {
             categoryCount: 2,
           },
         ],
-        categories: [
-          {
-            id: "66666666-6666-4666-8666-666666666666",
-            kitchenId: "44444444-4444-4444-8444-444444444444",
-            brandId: "55555555-5555-4555-8555-555555555555",
-            name: "Street Bites",
-            slug: "street-bites",
-            description: "Street food favourites",
-            sortOrder: 0,
-            menuItemCount: 6,
-          },
-        ],
         featuredItems: [
           {
             id: "77777777-7777-4777-8777-777777777777",
@@ -787,33 +775,6 @@ describe("public catalog routes", () => {
             sortOrder: 2,
           },
         ],
-        menuItems: [
-          {
-            id: "77777777-7777-4777-8777-777777777777",
-            kitchenId: "44444444-4444-4444-8444-444444444444",
-            brandId: "55555555-5555-4555-8555-555555555555",
-            categoryId: "66666666-6666-4666-8666-666666666666",
-            categoryName: "Street Bites",
-            name: "Paneer 65 Skewers",
-            slug: "paneer-65-skewers",
-            description: "Fiery paneer skewers",
-            imageUrl: "https://example.com/paneer-65.jpg",
-            priceMinor: 540,
-            currencyCode: "INR",
-            foodType: "veg",
-            allergens: ["milk"],
-            dietaryTags: ["spicy"],
-            isDeliveryAvailable: true,
-            isPickupAvailable: false,
-            isWalkInAvailable: true,
-            isPreOrderOnly: false,
-            preOrderMode: null,
-            availableFromDate: null,
-            availableToDate: null,
-            sortOrder: 2,
-          },
-        ],
-        preOrderSlots: [],
       },
     });
   });

@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
+import { MenuItemDetailSheet } from "@/components/public/menu-item-detail-sheet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import type { Kitchen, MenuItem } from "@/lib/public-api";
+import type { Kitchen, MenuCategory, MenuItem } from "@/lib/public-api";
 
 function dietaryForItem(item: MenuItem): "veg" | "non_veg" {
   if (item.foodType === "non-veg" || item.foodType === "egg") return "non_veg";
@@ -125,6 +126,7 @@ export type MenuDishCardProps = {
   outletCode: string;
   outletName: string;
   kitchen: Kitchen;
+  category: MenuCategory;
   meta?: ReactNode;
 };
 
@@ -134,78 +136,101 @@ export function MenuDishCard({
   outletCode,
   outletName,
   kitchen,
+  category,
   meta,
 }: MenuDishCardProps) {
   const diet = dietaryForItem(item);
   const priceLabel = formatMoney(item.priceMinor, item.currency, locale);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   return (
-    <article className="flex gap-4 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:gap-5 sm:p-5">
-      <div className="min-w-0 flex-1 self-start pr-0.5">
-        <div className="flex flex-col items-stretch">
-          <div className="mb-1.5">
-            <DietaryBadge kind={diet} />
-          </div>
-          <h3 className="text-[1.0625rem] font-extrabold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-lg">
-            {item.name}
-          </h3>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <p className="text-base font-semibold tabular-nums tracking-tight text-primary">
-              {priceLabel}
-            </p>
-            {item.offerLabel ? (
-              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                {item.offerLabel}
-              </span>
+    <>
+      <article className="flex gap-4 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:gap-5 sm:p-5">
+        <button
+          type="button"
+          onClick={() => setDetailOpen(true)}
+          className="min-w-0 flex-1 self-start pr-0.5 text-left"
+        >
+          <div className="flex flex-col items-stretch">
+            <div className="mb-1.5">
+              <DietaryBadge kind={diet} />
+            </div>
+            <h3 className="text-[1.0625rem] font-extrabold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-lg">
+              {item.name}
+            </h3>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <p className="text-base font-semibold tabular-nums tracking-tight text-primary">
+                {priceLabel}
+              </p>
+              {item.offerLabel ? (
+                <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                  {item.offerLabel}
+                </span>
+              ) : null}
+            </div>
+            <DishDescription text={item.description} />
+            {meta ? (
+              <div className="mt-2.5 text-xs font-medium text-muted-foreground">
+                {meta}
+              </div>
             ) : null}
           </div>
-          <DishDescription text={item.description} />
-          {meta ? (
-            <div className="mt-2.5 text-xs font-medium text-muted-foreground">
-              {meta}
-            </div>
-          ) : null}
-        </div>
-      </div>
+        </button>
 
-      <div className="flex w-[148px] shrink-0 flex-col items-stretch sm:w-[168px]">
-        {/* Spacer reserves room for half the button below the image; inner relative aligns bottom-0 to image. */}
-        <div className="w-full pb-6 sm:pb-7">
-          <div className="relative w-full">
-            <div className="aspect-[5/4] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.06] sm:aspect-[4/3]">
-              <img
-                src={item.imageUrl}
-                alt=""
-                width={336}
-                height={252}
-                loading="lazy"
-                decoding="async"
-                className="size-full object-cover"
-              />
-            </div>
-            <div className="absolute bottom-0 left-1/2 z-[2] w-[calc(100%-0.75rem)] max-w-[9.5rem] -translate-x-1/2 translate-y-1/2 sm:max-w-[10.5rem]">
-              <AddToCartButton
-                outletCode={outletCode}
-                outletName={outletName}
-                menuItemId={item.id}
-                name={item.name}
-                priceMinor={item.priceMinor}
-                currency={item.currency}
-                kitchenId={kitchen.id}
-                kitchenName={kitchen.name}
-                variant="outline"
-                size="lg"
-                label="ADD"
-                showIcon={false}
-                className={cn(
-                  "w-full rounded-lg border-border bg-card px-0 text-[13px] font-bold uppercase tracking-wide shadow-sm",
-                  "text-emerald-700 hover:border-border hover:bg-card hover:text-emerald-800",
-                )}
-              />
+        <div className="flex w-[148px] shrink-0 flex-col items-stretch sm:w-[168px]">
+          {/* Spacer reserves room for half the button below the image; inner relative aligns bottom-0 to image. */}
+          <div className="w-full pb-6 sm:pb-7">
+            <div className="relative w-full">
+              <button
+                type="button"
+                onClick={() => setDetailOpen(true)}
+                className="aspect-[5/4] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.06] sm:aspect-[4/3]"
+              >
+                <img
+                  src={item.imageUrl}
+                  alt=""
+                  width={336}
+                  height={252}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover"
+                />
+              </button>
+              <div className="absolute bottom-0 left-1/2 z-[2] w-[calc(100%-0.75rem)] max-w-[9.5rem] -translate-x-1/2 translate-y-1/2 sm:max-w-[10.5rem]">
+                <AddToCartButton
+                  outletCode={outletCode}
+                  outletName={outletName}
+                  menuItemId={item.id}
+                  name={item.name}
+                  priceMinor={item.priceMinor}
+                  currency={item.currency}
+                  kitchenId={kitchen.id}
+                  kitchenName={kitchen.name}
+                  variant="outline"
+                  size="lg"
+                  label="ADD"
+                  showIcon={false}
+                  className={cn(
+                    "w-full rounded-lg border-border bg-card px-0 text-[13px] font-bold uppercase tracking-wide shadow-sm",
+                    "text-emerald-700 hover:border-border hover:bg-card hover:text-emerald-800",
+                  )}
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </article>
+      </article>
+
+      <MenuItemDetailSheet
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        outletCode={outletCode}
+        outletName={outletName}
+        kitchen={{ id: kitchen.id, name: kitchen.name }}
+        item={item}
+        category={{ name: category.name }}
+        locale={locale}
+      />
+    </>
   );
 }
