@@ -10,6 +10,31 @@ export const menuItemFoodTypeSchema = z.enum([
 ]);
 export type MenuItemFoodType = z.infer<typeof menuItemFoodTypeSchema>;
 
+export const preOrderModeSchema = z.enum(["advance", "pay_later", "both"]);
+export type PreOrderMode = z.infer<typeof preOrderModeSchema>;
+
+export const preOrderDepositTypeSchema = z.enum(["fixed_amount", "percentage"]);
+export type PreOrderDepositType = z.infer<typeof preOrderDepositTypeSchema>;
+
+export const publicOrderTimingSchema = z.enum(["instant", "pre_order"]);
+export type PublicOrderTiming = z.infer<typeof publicOrderTimingSchema>;
+
+export const publicFulfillmentTypeSchema = z.enum([
+  "delivery",
+  "pickup",
+  "walk_in",
+]);
+export type PublicFulfillmentType = z.infer<typeof publicFulfillmentTypeSchema>;
+
+export const publicMenuItemSortSchema = z.enum([
+  "default",
+  "price_asc",
+  "price_desc",
+  "name_asc",
+  "name_desc",
+]);
+export type PublicMenuItemSort = z.infer<typeof publicMenuItemSortSchema>;
+
 const trimmedName = (min: number, max: number) =>
   z.string().trim().min(min).max(max);
 
@@ -21,7 +46,44 @@ const optionalDescription = z
   .optional()
   .transform((value) => (value === "" ? null : value));
 
-const optionalImageUrl = z.union([z.string().trim().url(), z.null()]).optional();
+const optionalImageUrl = z
+  .union([z.string().trim().url(), z.null()])
+  .optional();
+const publicCatalogDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date in YYYY-MM-DD format.");
+const publicOutletCodeParam = z
+  .string()
+  .trim()
+  .min(2)
+  .max(32)
+  .regex(/^[A-Z0-9-]+$/, {
+    message: "Outlet code must use uppercase letters, numbers, and hyphens only.",
+  });
+
+const PublicCatalogModeQuerySchema = z
+  .object({
+    orderTiming: publicOrderTimingSchema,
+    fulfillmentType: publicFulfillmentTypeSchema.optional(),
+    date: publicCatalogDate.optional(),
+  })
+  .superRefine((query, context) => {
+    if (query.orderTiming === "instant" && !query.fulfillmentType) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "fulfillmentType is required for instant orders.",
+        path: ["fulfillmentType"],
+      });
+    }
+
+    if (query.orderTiming === "instant" && query.date) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "date is only supported for pre-order catalog queries.",
+        path: ["date"],
+      });
+    }
+  });
 
 export const KitchenDtoSchema = z.object({
   id: z.string().uuid(),
@@ -52,6 +114,32 @@ export const kitchenIdParamsSchema = z.object({
 export type KitchenDto = z.infer<typeof KitchenDtoSchema>;
 export type AdminUpdateKitchenStatusInput = z.infer<
   typeof AdminUpdateKitchenStatusSchema
+>;
+
+export const PublicKitchenDtoSchema = z.object({
+  id: z.string().uuid(),
+  outletId: z.string().uuid(),
+  brandId: z.string().uuid(),
+  brandCode: z.string(),
+  brandName: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  status: kitchenStatusSchema,
+  sortOrder: z.number().int(),
+  acceptsPreOrders: z.boolean(),
+  menuItemCount: z.number().int(),
+  categoryCount: z.number().int(),
+});
+
+export const publicOutletParamsSchema = z.object({
+  outletCode: publicOutletCodeParam,
+});
+
+export const PublicListKitchensQuerySchema = PublicCatalogModeQuerySchema;
+
+export type PublicKitchenDto = z.infer<typeof PublicKitchenDtoSchema>;
+export type PublicListKitchensQuery = z.infer<
+  typeof PublicListKitchensQuerySchema
 >;
 
 export const CategoryDtoSchema = z.object({
@@ -99,6 +187,29 @@ export type AdminUpdateCategoryInput = z.infer<
   typeof AdminUpdateCategorySchema
 >;
 
+export const PublicCategoryDtoSchema = z.object({
+  id: z.string().uuid(),
+  kitchenId: z.string().uuid(),
+  brandId: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+  description: z.string().nullable(),
+  sortOrder: z.number().int(),
+  menuItemCount: z.number().int(),
+});
+
+export const publicKitchenCategoryParamsSchema = z.object({
+  outletCode: publicOutletCodeParam,
+  kitchenId: z.string().uuid(),
+});
+
+export const PublicListCategoriesQuerySchema = PublicCatalogModeQuerySchema;
+
+export type PublicCategoryDto = z.infer<typeof PublicCategoryDtoSchema>;
+export type PublicListCategoriesQuery = z.infer<
+  typeof PublicListCategoriesQuerySchema
+>;
+
 export const MenuItemDtoSchema = z.object({
   id: z.string().uuid(),
   kitchenId: z.string().uuid(),
@@ -133,6 +244,85 @@ export const AdminListMenuItemsQuerySchema = z.object({
   kitchenId: z.string().uuid().optional(),
   search: z.string().trim().max(80).optional(),
   status: menuItemStatusFilterSchema.optional(),
+});
+
+export const PublicMenuItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  kitchenId: z.string().uuid(),
+  brandId: z.string().uuid(),
+  categoryId: z.string().uuid(),
+  categoryName: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  description: z.string().nullable(),
+  imageUrl: z.string().url().nullable(),
+  priceMinor: z.number().int(),
+  currencyCode: z.string(),
+  foodType: menuItemFoodTypeSchema,
+  allergens: z.array(z.string()),
+  dietaryTags: z.array(z.string()),
+  isDeliveryAvailable: z.boolean(),
+  isPickupAvailable: z.boolean(),
+  isWalkInAvailable: z.boolean(),
+  isPreOrderOnly: z.boolean(),
+  preOrderMode: preOrderModeSchema.nullable(),
+  availableFromDate: z.string().nullable(),
+  availableToDate: z.string().nullable(),
+  sortOrder: z.number().int(),
+  preOrderSlots: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        slotId: z.string().uuid(),
+        code: z.string(),
+        name: z.string(),
+        fulfillmentDate: z.string(),
+        mode: preOrderModeSchema,
+        depositType: preOrderDepositTypeSchema.nullable(),
+        depositValueMinor: z.number().int().nullable(),
+        depositBasisPoints: z.number().int().nullable(),
+        orderCutoffAt: z.string().nullable(),
+        amendmentCutoffAt: z.string().nullable(),
+      }),
+    )
+    .optional(),
+});
+
+export const PublicListMenuItemsQuerySchema = PublicCatalogModeQuerySchema.and(
+  z.object({
+    kitchenId: z.string().uuid().optional(),
+    categoryId: z.string().uuid().optional(),
+    search: z.string().trim().max(80).optional(),
+    foodType: menuItemFoodTypeSchema.optional(),
+    dietaryTag: z.string().trim().max(40).optional(),
+    sort: publicMenuItemSortSchema.optional(),
+  }),
+);
+
+export const PublicListPreOrderSlotsQuerySchema = z.object({
+  kitchenId: z.string().uuid().optional(),
+  date: publicCatalogDate.optional(),
+});
+
+export const PublicPreOrderSlotDtoSchema = z.object({
+  id: z.string().uuid(),
+  outletId: z.string().uuid(),
+  kitchenId: z.string().uuid().nullable(),
+  code: z.string(),
+  name: z.string(),
+  fulfillmentDate: z.string(),
+  orderCutoffAt: z.string().nullable(),
+  amendmentCutoffAt: z.string().nullable(),
+  cancellationWindowHours: z.number().int().nullable(),
+  advanceCapacity: z.number().int().nullable(),
+  payLaterCapacity: z.number().int().nullable(),
+  itemCount: z.number().int(),
+});
+
+export const publicMenuItemParamsSchema = z.object({
+  outletCode: publicOutletCodeParam,
+  kitchenId: z.string().uuid(),
+  slug: z.string().trim().min(1).max(160),
 });
 
 export const AdminCreateMenuItemSchema = z.object({
@@ -189,3 +379,12 @@ export type AdminUpdateMenuItemPriceInput = z.infer<
 export type AdminUpdateMenuItemStatusInput = z.infer<
   typeof AdminUpdateMenuItemStatusSchema
 >;
+export type PublicMenuItemDto = z.infer<typeof PublicMenuItemDtoSchema>;
+export type PublicListMenuItemsQuery = z.infer<
+  typeof PublicListMenuItemsQuerySchema
+>;
+export type PublicMenuItemParams = z.infer<typeof publicMenuItemParamsSchema>;
+export type PublicListPreOrderSlotsQuery = z.infer<
+  typeof PublicListPreOrderSlotsQuerySchema
+>;
+export type PublicPreOrderSlotDto = z.infer<typeof PublicPreOrderSlotDtoSchema>;

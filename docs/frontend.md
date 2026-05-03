@@ -64,7 +64,8 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 ## Styling
 
 - Use tokens from `apps/web/app/globals.css`. Do not hardcode random hex values in components.
-- Role-scoped themes also live in `globals.css` through `[data-role="..."]` blocks.
+- Public-screen brand is blue (`--brand-primary: #2563eb`). A full primary tint ladder (`--primary-50` … `--primary-950`) is exposed via `@theme inline`, so prefer `bg-primary-100`, `text-primary-900`, `ring-primary-200/40`, etc. over raw Tailwind color classes (`bg-blue-500`, `bg-orange-50`).
+- Role-scoped themes also live in `globals.css` through `[data-role="..."]` blocks (`admin`, `superadmin`). `superadmin` is teal (hardcoded `#068f8c`); `admin` currently inherits the public `--brand-primary` for `--primary` and overlays its own warm accents (`--accent: #ea580c`).
 - If a missing token is needed, add it to `globals.css` and wire it through `@theme inline`.
 - Use `apps/web/app/dev/design-system/page.tsx` as the live visual reference when updating shared UI.
 
