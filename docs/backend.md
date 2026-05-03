@@ -10,6 +10,7 @@ This doc keeps only the backend rules that define the current API shape and requ
 
 - `apps/api/src/app.ts` - global Express middleware composition
 - `apps/api/src/routes.ts` - top-level route mounts under the API base path
+- `apps/api/src/docs/swagger.ts` - dev-only OpenAPI spec and Swagger UI setup
 - `apps/api/src/server.ts` - app startup entrypoint
 - `apps/api/src/bootstrap/start.ts` - dependency verification and HTTP server startup
 - `apps/api/src/bootstrap/shutdown.ts` - graceful shutdown
@@ -43,9 +44,10 @@ This doc keeps only the backend rules that define the current API shape and requ
 4. `express.urlencoded(...)`
 5. `express.json()`
 6. `requestContextMiddleware`
-7. `config.apiBasePath` -> `apiRateLimiter` -> `apiRouter`
-8. `notFoundHandler`
-9. `errorHandler`
+7. `config.apiBasePath` -> dev-only Swagger docs router
+8. `config.apiBasePath` -> `apiRateLimiter` -> `apiRouter`
+9. `notFoundHandler`
+10. `errorHandler`
 
 Webhook routes that need raw-body signature verification should mount before `express.json()`.
 
@@ -53,8 +55,10 @@ Webhook routes that need raw-body signature verification should mount before `ex
 
 - `src/app.ts` owns global middleware only.
 - `src/routes.ts` owns mount points.
+- Dev-only Swagger UI lives at `GET {API_BASE_PATH}/docs` and raw spec at `GET {API_BASE_PATH}/openapi.json`.
 - Feature route files define paths relative to their mount point.
 - Health routes are mounted at the root of `API_BASE_PATH`, so `/livez`, `/readyz`, and `/health` stay flat.
+- Keep route-level OpenAPI JSDoc concise and move shared request or response shapes into `src/docs/swagger.ts`.
 
 Current top-level mounts:
 
@@ -72,6 +76,7 @@ Admin submodules currently include:
 ## Service Boundaries
 
 - Routes apply auth and validation.
+- Routes also own concise OpenAPI JSDoc for their endpoint summaries, params, and request-body references.
 - Controllers are thin HTTP adapters.
 - Prisma access stays in services, not controllers.
 - Use `req.context` for market-aware behavior.

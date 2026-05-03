@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { PublicOutletMetadataDtoSchema } from "./metadata";
+
 export const kitchenStatusSchema = z.enum(["open", "closed", "pre_order_only"]);
 export type KitchenStatus = z.infer<typeof kitchenStatusSchema>;
 
@@ -52,8 +54,7 @@ const optionalImageUrl = z
 const publicCatalogDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date in YYYY-MM-DD format.");
-const publicOutletCodeParam = z
-  .string()
+const publicOutletCodeParam = PublicOutletMetadataDtoSchema.shape.code
   .trim()
   .min(2)
   .max(32)
@@ -304,6 +305,8 @@ export const PublicListPreOrderSlotsQuerySchema = z.object({
   date: publicCatalogDate.optional(),
 });
 
+export const PublicCatalogHomeQuerySchema = PublicCatalogModeQuerySchema;
+
 export const PublicPreOrderSlotDtoSchema = z.object({
   id: z.string().uuid(),
   outletId: z.string().uuid(),
@@ -323,6 +326,15 @@ export const publicMenuItemParamsSchema = z.object({
   outletCode: publicOutletCodeParam,
   kitchenId: z.string().uuid(),
   slug: z.string().trim().min(1).max(160),
+});
+
+export const PublicCatalogHomeDtoSchema = z.object({
+  outlet: PublicOutletMetadataDtoSchema,
+  kitchens: z.array(PublicKitchenDtoSchema),
+  categories: z.array(PublicCategoryDtoSchema),
+  featuredItems: z.array(PublicMenuItemDtoSchema),
+  menuItems: z.array(PublicMenuItemDtoSchema),
+  preOrderSlots: z.array(PublicPreOrderSlotDtoSchema),
 });
 
 export const AdminCreateMenuItemSchema = z.object({
@@ -388,3 +400,5 @@ export type PublicListPreOrderSlotsQuery = z.infer<
   typeof PublicListPreOrderSlotsQuerySchema
 >;
 export type PublicPreOrderSlotDto = z.infer<typeof PublicPreOrderSlotDtoSchema>;
+export type PublicCatalogHomeQuery = z.infer<typeof PublicCatalogHomeQuerySchema>;
+export type PublicCatalogHomeDto = z.infer<typeof PublicCatalogHomeDtoSchema>;

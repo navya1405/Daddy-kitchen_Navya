@@ -6,6 +6,7 @@ import { catalogRouter } from "@/modules/catalog/catalog.routes.js";
 import { healthRouter } from "@/modules/health/health.routes.js";
 import { superAdminRouter } from "@/modules/superadmin/superadmin.routes.js";
 import { exampleRouter } from "@/modules/example/example.routes.js";
+import { serviceabilityRouter } from "@/modules/serviceability/serviceability.routes.js";
 import { metadataRouter } from "./modules/metadata/metadata.routes";
 
 export const apiRouter: ExpressRouter = Router();
@@ -17,3 +18,4 @@ apiRouter.use("/catalog", catalogRouter);
 apiRouter.use("/superadmin", superAdminRouter);
 apiRouter.use("/example", exampleRouter);
 apiRouter.use("/metadata", metadataRouter);
+apiRouter.use("/serviceability", serviceabilityRouter);

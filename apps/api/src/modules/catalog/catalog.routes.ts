@@ -3,6 +3,7 @@ import { Router, type Router as ExpressRouter } from "express";
 import { validate } from "@/middleware/validate.js";
 
 import {
+  getPublicCatalogHomeController,
   getPublicMenuItemController,
   listPublicCategoriesController,
   listPublicKitchensController,
@@ -10,6 +11,7 @@ import {
   listPublicPreOrderSlotsController,
 } from "./catalog.controller.js";
 import {
+  PublicCatalogHomeQuerySchema,
   PublicListCategoriesQuerySchema,
   PublicListKitchensQuerySchema,
   PublicListMenuItemsQuerySchema,
@@ -20,6 +22,30 @@ import {
 } from "./catalog.schemas.js";
 
 export const catalogRouter: ExpressRouter = Router();
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/home:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: Get public catalog home payload
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/OrderTimingQuery'
+ *       - $ref: '#/components/parameters/FulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *     responses:
+ *       200:
+ *         description: Catalog home payload.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/home",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicCatalogHomeQuerySchema,
+  }),
+  getPublicCatalogHomeController,
+);
 
 /**
  * @openapi

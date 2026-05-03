@@ -1,5 +1,7 @@
 import { Prisma, prisma, type Market } from "@repo/db";
 import type {
+  PublicCatalogHomeDto,
+  PublicCatalogHomeQuery,
   PublicCategoryDto,
   PublicFulfillmentType,
   PublicKitchenDto,
@@ -10,10 +12,12 @@ import type {
   PublicMenuItemDto,
   PublicMenuItemParams,
   PublicMenuItemSort,
+  PublicOutletMetadataDto,
   PublicPreOrderSlotDto,
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
+import { toPublicOutletMetadataDto } from "@/modules/metadata/metadata.schemas";
 
 const publicKitchenStatuses = ["open", "pre_order_only"] as const;
 
@@ -34,6 +38,72 @@ type PublicMenuItemRow = Prisma.MenuItemGetPayload<{
 type PublicPreOrderSlotRow = Prisma.PreOrderSlotGetPayload<{
   include: { items: { select: { id: true } } };
 }>;
+type DecimalLike = { toNumber(): number };
+type PublicOutletMetadataRow = {
+  id: string;
+  code: string;
+  name: string;
+  market: PublicOutletMetadataDto["market"];
+  city: string | null;
+  address: string | null;
+  postalCode: string | null;
+  timezone: string | null;
+  latitude: DecimalLike | null;
+  longitude: DecimalLike | null;
+  defaultDeliveryRadiusKm: DecimalLike | null;
+  operatingHours: unknown | null;
+  deliveryZones: Array<{
+    id: string;
+    type: PublicOutletMetadataDto["deliveryZones"][number]["type"];
+    code: string;
+    name: string;
+    radiusKm: DecimalLike | null;
+    polygon: unknown | null;
+    feeMinor: number;
+    minimumOrderMinor: number;
+    estimatedMinutes: number | null;
+    sortOrder: number;
+    isDefault: boolean;
+  }>;
+};
+
+const publicOutletMetadataArgs = {
+  select: {
+    id: true,
+    code: true,
+    name: true,
+    market: true,
+    city: true,
+    address: true,
+    postalCode: true,
+    timezone: true,
+    latitude: true,
+    longitude: true,
+    defaultDeliveryRadiusKm: true,
+    operatingHours: true,
+    deliveryZones: {
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        type: true,
+        code: true,
+        name: true,
+        radiusKm: true,
+        polygon: true,
+        feeMinor: true,
+        minimumOrderMinor: true,
+        estimatedMinutes: true,
+        sortOrder: true,
+        isDefault: true,
+      },
+    },
+  },
+} satisfies Prisma.OutletDefaultArgs;
+
+type PublicOutletMetadataRecord = Prisma.OutletGetPayload<
+  typeof publicOutletMetadataArgs
+>;
 
 function parseCatalogDate(date: string | undefined): Date | undefined {
   return date ? new Date(`${date}T00:00:00.000Z`) : undefined;
@@ -240,6 +310,26 @@ async function requirePublicOutlet(market: Market, outletCode: string) {
   }
 
   return outlet;
+}
+
+async function requirePublicOutletMetadata(
+  market: Market,
+  outletCode: string,
+): Promise<PublicOutletMetadataDto> {
+  const outlet = await prisma.outlet.findFirst({
+    where: {
+      code: outletCode,
+      market,
+      isActive: true,
+    },
+    ...publicOutletMetadataArgs,
+  });
+
+  if (!outlet) {
+    throw new NotFoundError("Outlet not found.");
+  }
+
+  return toPublicOutletMetadataDto(outlet as PublicOutletMetadataRecord);
 }
 
 async function requirePublicKitchen(
@@ -581,4 +671,107 @@ export async function listPublicPreOrderSlots(
   });
 
   return slots.map(toPublicPreOrderSlotDto);
+}
+
+export async function getPublicCatalogHome(
+  market: Market,
+  outletCode: string,
+  query: PublicCatalogHomeQuery,
+): Promise<PublicCatalogHomeDto> {
+  const outlet = await requirePublicOutletMetadata(market, outletCode);
+  const outletId = outlet.id;
+
+  const [kitchens, categories, menuItems, preOrderSlots] = await Promise.all([
+    prisma.kitchen
+      .findMany({
+        where: publicKitchenWhere(market, outletId, query),
+        include: { brand: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      })
+      .then((rows) =>
+        Promise.all(rows.map((kitchen) => toPublicKitchenDto(market, query, kitchen))),
+      ),
+    prisma.category
+      .findMany({
+        where: {
+          isActive: true,
+          kitchen: publicKitchenWhere(market, outletId, query),
+          menuItems: {
+            some: publicMenuItemWhere({
+              market,
+              outletId,
+              query,
+            }),
+          },
+        },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      })
+      .then((rows) =>
+        Promise.all(
+          rows.map((category) => toPublicCategoryDto(market, outletId, query, category)),
+        ),
+      ),
+    prisma.menuItem.findMany({
+      where: publicMenuItemWhere({
+        market,
+        outletId,
+        query,
+      }),
+      include: {
+        category: true,
+        preOrderSlotItems: {
+          where: activePreOrderSlotItemWhere({
+            outletId,
+            date: query.date,
+          }),
+          include: { slot: true },
+          orderBy: [{ createdAt: "asc" }],
+        },
+      },
+      orderBy: publicMenuItemsOrderBy(undefined),
+    }),
+    query.orderTiming === "pre_order"
+      ? prisma.preOrderSlot.findMany({
+          where: {
+            outletId,
+            fulfillmentDate: parseCatalogDate(query.date),
+            isActive: true,
+            outlet: {
+              market,
+              isActive: true,
+            },
+          },
+          include: {
+            items: {
+              where: {
+                isActive: true,
+                menuItem: publicMenuItemWhere({
+                  market,
+                  outletId,
+                  query,
+                }),
+              },
+              select: { id: true },
+            },
+          },
+          orderBy: [{ fulfillmentDate: "asc" }, { name: "asc" }],
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const publicMenuItems = menuItems.map((menuItem) =>
+    toPublicMenuItemDto(menuItem, {
+      includePreOrderSlots:
+        query.orderTiming === "pre_order" && Boolean(query.date),
+    }),
+  );
+
+  return {
+    outlet,
+    kitchens,
+    categories,
+    featuredItems: publicMenuItems.slice(0, 6),
+    menuItems: publicMenuItems,
+    preOrderSlots: preOrderSlots.map(toPublicPreOrderSlotDto),
+  };
 }

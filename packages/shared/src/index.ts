@@ -205,11 +205,30 @@ export {
 export {
   PublicDeliveryZoneDtoSchema,
   PublicOutletMetadataDtoSchema,
+  publicOutletLookupParamsSchema,
   publicDeliveryZoneDtoSchema,
   publicOutletMetadataDtoSchema,
+  marketSchema,
+  publicOutletCodeSchema,
   type PublicDeliveryZoneDto,
   type PublicOutletMetadataDto,
+  type PublicOutletLookupParams,
 } from "./schemas/metadata";
+
+export {
+  PublicServiceabilityRequestSchema,
+  PublicServiceabilityOutletDtoSchema,
+  PublicServiceabilityZoneDtoSchema,
+  PublicServiceabilityResultDtoSchema,
+  publicServiceabilityRequestSchema,
+  publicServiceabilityOutletDtoSchema,
+  publicServiceabilityZoneDtoSchema,
+  publicServiceabilityResultDtoSchema,
+  type PublicServiceabilityRequest,
+  type PublicServiceabilityOutletDto,
+  type PublicServiceabilityZoneDto,
+  type PublicServiceabilityResultDto,
+} from "./schemas/serviceability";
 
 export {
   kitchenStatusSchema,
@@ -239,8 +258,10 @@ export {
   PublicMenuItemDtoSchema,
   PublicListMenuItemsQuerySchema,
   PublicListPreOrderSlotsQuerySchema,
+  PublicCatalogHomeQuerySchema,
   PublicPreOrderSlotDtoSchema,
   publicMenuItemParamsSchema,
+  PublicCatalogHomeDtoSchema,
   AdminCreateMenuItemSchema,
   AdminUpdateMenuItemSchema,
   AdminUpdateMenuItemPriceSchema,
@@ -270,6 +291,8 @@ export {
   type PublicMenuItemParams,
   type PublicListPreOrderSlotsQuery,
   type PublicPreOrderSlotDto,
+  type PublicCatalogHomeQuery,
+  type PublicCatalogHomeDto,
   type AdminCreateMenuItemInput,
   type AdminUpdateMenuItemInput,
   type AdminUpdateMenuItemPriceInput,

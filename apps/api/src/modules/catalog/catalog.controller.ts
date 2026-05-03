@@ -1,4 +1,6 @@
 import type {
+  PublicCatalogHomeDto,
+  PublicCatalogHomeQuery,
   PublicCategoryDto,
   PublicKitchenDto,
   PublicListCategoriesQuery,
@@ -19,6 +21,7 @@ import {
 import { sendSuccess } from "@/lib/response.js";
 
 import {
+  getPublicCatalogHome,
   getPublicMenuItem,
   listPublicCategories,
   listPublicKitchens,
@@ -36,6 +39,19 @@ export async function listPublicKitchensController(
   return sendSuccess<PublicKitchenDto[]>(
     res,
     await listPublicKitchens(readRequestMarket(req), outletCode, query),
+  );
+}
+
+export async function getPublicCatalogHomeController(
+  req: Request,
+  res: Response,
+) {
+  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
+  const query = requireValidatedQuery<PublicCatalogHomeQuery>(req);
+
+  return sendSuccess<PublicCatalogHomeDto>(
+    res,
+    await getPublicCatalogHome(readRequestMarket(req), outletCode, query),
   );
 }
 

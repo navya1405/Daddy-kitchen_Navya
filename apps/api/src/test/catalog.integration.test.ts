@@ -628,6 +628,196 @@ describe("public catalog routes", () => {
     expect(dbMocks.outletFindFirst).not.toHaveBeenCalled();
   });
 
+  it("returns a composed catalog home payload for one outlet", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue({
+      id: "33333333-3333-4333-8333-333333333333",
+      code: "VIZAG-01",
+      name: "Vizag Outlet",
+      market: "IN",
+      city: "Visakhapatnam",
+      address: "Beach Road",
+      postalCode: "530001",
+      timezone: "Asia/Kolkata",
+      latitude: { toNumber: () => 17.6868 },
+      longitude: { toNumber: () => 83.2185 },
+      defaultDeliveryRadiusKm: { toNumber: () => 5 },
+      operatingHours: null,
+      deliveryZones: [],
+    });
+    dbMocks.kitchenFindMany.mockResolvedValue([
+      {
+        id: "44444444-4444-4444-8444-444444444444",
+        outletId: "33333333-3333-4333-8333-333333333333",
+        brandId: "55555555-5555-4555-8555-555555555555",
+        name: "Bites Kitchen",
+        slug: "bites-kitchen",
+        status: "open",
+        sortOrder: 1,
+        acceptsPreOrders: true,
+        brand: {
+          code: "bites",
+          name: "Bites Kitchen",
+        },
+      },
+    ]);
+    dbMocks.categoryFindMany.mockResolvedValue([
+      {
+        id: "66666666-6666-4666-8666-666666666666",
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        brandId: "55555555-5555-4555-8555-555555555555",
+        name: "Street Bites",
+        slug: "street-bites",
+        description: "Street food favourites",
+        sortOrder: 0,
+      },
+    ]);
+    dbMocks.menuItemFindMany.mockResolvedValue([
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        brandId: "55555555-5555-4555-8555-555555555555",
+        categoryId: "66666666-6666-4666-8666-666666666666",
+        name: "Paneer 65 Skewers",
+        slug: "paneer-65-skewers",
+        description: "Fiery paneer skewers",
+        imageUrl: "https://example.com/paneer-65.jpg",
+        priceMinor: 540,
+        currencyCode: "INR",
+        foodType: "veg",
+        allergens: ["milk"],
+        dietaryTags: ["spicy"],
+        isDeliveryAvailable: true,
+        isPickupAvailable: false,
+        isWalkInAvailable: true,
+        isPreOrderOnly: false,
+        preOrderMode: null,
+        availableFromDate: null,
+        availableToDate: null,
+        sortOrder: 2,
+        category: {
+          id: "66666666-6666-4666-8666-666666666666",
+          kitchenId: "44444444-4444-4444-8444-444444444444",
+          brandId: "55555555-5555-4555-8555-555555555555",
+          name: "Street Bites",
+          slug: "street-bites",
+          description: "Street food favourites",
+          sortOrder: 0,
+        },
+        preOrderSlotItems: [],
+      },
+    ]);
+    dbMocks.menuItemCount.mockResolvedValue(6);
+    dbMocks.categoryCount.mockResolvedValue(2);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/catalog/outlets/VIZAG-01/home")
+      .query({ orderTiming: "instant", fulfillmentType: "delivery" })
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      data: {
+        outlet: {
+          id: "33333333-3333-4333-8333-333333333333",
+          code: "VIZAG-01",
+          name: "Vizag Outlet",
+          market: "IN",
+          city: "Visakhapatnam",
+          address: "Beach Road",
+          postalCode: "530001",
+          timezone: "Asia/Kolkata",
+          latitude: 17.6868,
+          longitude: 83.2185,
+          defaultDeliveryRadiusKm: 5,
+          operatingHours: null,
+          deliveryZones: [],
+        },
+        kitchens: [
+          {
+            id: "44444444-4444-4444-8444-444444444444",
+            outletId: "33333333-3333-4333-8333-333333333333",
+            brandId: "55555555-5555-4555-8555-555555555555",
+            brandCode: "bites",
+            brandName: "Bites Kitchen",
+            name: "Bites Kitchen",
+            slug: "bites-kitchen",
+            status: "open",
+            sortOrder: 1,
+            acceptsPreOrders: true,
+            menuItemCount: 6,
+            categoryCount: 2,
+          },
+        ],
+        categories: [
+          {
+            id: "66666666-6666-4666-8666-666666666666",
+            kitchenId: "44444444-4444-4444-8444-444444444444",
+            brandId: "55555555-5555-4555-8555-555555555555",
+            name: "Street Bites",
+            slug: "street-bites",
+            description: "Street food favourites",
+            sortOrder: 0,
+            menuItemCount: 6,
+          },
+        ],
+        featuredItems: [
+          {
+            id: "77777777-7777-4777-8777-777777777777",
+            kitchenId: "44444444-4444-4444-8444-444444444444",
+            brandId: "55555555-5555-4555-8555-555555555555",
+            categoryId: "66666666-6666-4666-8666-666666666666",
+            categoryName: "Street Bites",
+            name: "Paneer 65 Skewers",
+            slug: "paneer-65-skewers",
+            description: "Fiery paneer skewers",
+            imageUrl: "https://example.com/paneer-65.jpg",
+            priceMinor: 540,
+            currencyCode: "INR",
+            foodType: "veg",
+            allergens: ["milk"],
+            dietaryTags: ["spicy"],
+            isDeliveryAvailable: true,
+            isPickupAvailable: false,
+            isWalkInAvailable: true,
+            isPreOrderOnly: false,
+            preOrderMode: null,
+            availableFromDate: null,
+            availableToDate: null,
+            sortOrder: 2,
+          },
+        ],
+        menuItems: [
+          {
+            id: "77777777-7777-4777-8777-777777777777",
+            kitchenId: "44444444-4444-4444-8444-444444444444",
+            brandId: "55555555-5555-4555-8555-555555555555",
+            categoryId: "66666666-6666-4666-8666-666666666666",
+            categoryName: "Street Bites",
+            name: "Paneer 65 Skewers",
+            slug: "paneer-65-skewers",
+            description: "Fiery paneer skewers",
+            imageUrl: "https://example.com/paneer-65.jpg",
+            priceMinor: 540,
+            currencyCode: "INR",
+            foodType: "veg",
+            allergens: ["milk"],
+            dietaryTags: ["spicy"],
+            isDeliveryAvailable: true,
+            isPickupAvailable: false,
+            isWalkInAvailable: true,
+            isPreOrderOnly: false,
+            preOrderMode: null,
+            availableFromDate: null,
+            availableToDate: null,
+            sortOrder: 2,
+          },
+        ],
+        preOrderSlots: [],
+      },
+    });
+  });
+
   it("returns 422 when instant catalog omits fulfillment type", async () => {
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
