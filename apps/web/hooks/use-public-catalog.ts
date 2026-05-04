@@ -2,8 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  PublicCartValidationDtoSchema,
   PublicMenuItemDtoSchema,
   PublicPreOrderSlotDtoSchema,
+  type PublicCartValidateRequest,
+  type PublicCartValidationDto,
   type PublicMenuItemDto,
   type PublicPreOrderSlotDto,
 } from "@repo/shared";
@@ -74,5 +77,37 @@ export function usePublicPreOrderSlots(params: {
         signal,
       });
     },
+  });
+}
+
+export function usePublicCartValidation(params: {
+  outletCode: string;
+  body: PublicCartValidateRequest;
+  enabled?: boolean;
+}) {
+  const runtime = useRuntime();
+  const enabled = Boolean(params.enabled);
+
+  return useQuery<PublicCartValidationDto>({
+    enabled,
+    queryKey: [
+      "public",
+      "cart-validation",
+      runtime.market,
+      params.outletCode,
+      params.body.orderTiming,
+      params.body.fulfillmentType ?? "none",
+      params.body.date ?? "none",
+      params.body.items.map((item) => [item.menuItemId, item.quantity, item.note ?? null]),
+    ],
+    queryFn: ({ signal }) =>
+      requestPublicApi({
+        runtime,
+        path: `/catalog/outlets/${encodeURIComponent(params.outletCode)}/cart/validate`,
+        schema: PublicCartValidationDtoSchema,
+        method: "POST",
+        body: params.body,
+        signal,
+      }),
   });
 }

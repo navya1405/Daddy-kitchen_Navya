@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { Anton, Fraunces, Unbounded } from "next/font/google";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight, Timer, UtensilsCrossed, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   useCartOutletCode,
   useCartItemCount,
   useCartItems,
   useCartLastAdded,
-  useDismissCartBottomDock,
+  useClearCart,
   useSetCartSheetOpen,
   useCartSubtotalMinor,
 } from "@/stores/cart";
@@ -58,12 +67,19 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   const itemCount = useCartItemCount();
   const subtotalMinor = useCartSubtotalMinor();
   const lastAddedItem = useCartLastAdded();
-  const previewItem = lastAddedItem ?? items[0] ?? null;
-  const dismissBottomDock = useDismissCartBottomDock();
+  // Defensive: `lastAddedItem` can momentarily reference an item that was just
+  // removed elsewhere; always resolve back through the live items list.
+  const previewItem =
+    (lastAddedItem &&
+      items.find((i) => i.menuItemId === lastAddedItem.menuItemId)) ??
+    items[items.length - 1] ??
+    null;
+  const clearCart = useClearCart();
   const setSheetOpen = useSetCartSheetOpen();
   const liveOrder = useLiveOrder();
   const clearLiveOrder = usePublicOrdersStore((s) => s.clearLiveOrder);
   const etaLeft = useEtaMs(liveOrder?.etaAt);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   useEffect(() => {
     if (liveOrder && etaLeft <= 0) {
@@ -200,15 +216,43 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
 
             <button
               type="button"
-              onClick={() => dismissBottomDock()}
+              onClick={() => setConfirmClearOpen(true)}
               className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
-              aria-label="Hide cart bar"
+              aria-label="Clear cart"
             >
               <X className="size-5" strokeWidth={2.25} />
             </button>
           </div>
         </div>
       </div>
+
+      <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Clear your cart?</DialogTitle>
+            <DialogDescription>
+              This will remove all items from your cart.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmClearOpen(false)}
+            >
+              Keep cart
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                clearCart();
+                setConfirmClearOpen(false);
+              }}
+            >
+              Clear cart
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

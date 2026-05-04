@@ -1,4 +1,5 @@
 import {
+  PublicCartValidateRequestSchema,
   PublicCatalogHomeQuerySchema,
   PublicListCategoriesQuerySchema,
   PublicListKitchensQuerySchema,
@@ -10,6 +11,7 @@ import {
 } from "@repo/shared";
 
 export {
+  PublicCartValidateRequestSchema,
   PublicCatalogHomeQuerySchema,
   PublicListCategoriesQuerySchema,
   PublicListKitchensQuerySchema,

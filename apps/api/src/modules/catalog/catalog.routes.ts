@@ -3,6 +3,7 @@ import { Router, type Router as ExpressRouter } from "express";
 import { validate } from "@/middleware/validate.js";
 
 import {
+  validatePublicCartController,
   getPublicCatalogHomeController,
   getPublicMenuItemController,
   listPublicCategoriesController,
@@ -11,6 +12,7 @@ import {
   listPublicPreOrderSlotsController,
 } from "./catalog.controller.js";
 import {
+  PublicCartValidateRequestSchema,
   PublicCatalogHomeQuerySchema,
   PublicListCategoriesQuerySchema,
   PublicListKitchensQuerySchema,
@@ -22,6 +24,27 @@ import {
 } from "./catalog.schemas.js";
 
 export const catalogRouter: ExpressRouter = Router();
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/cart/validate:
+ *   post:
+ *     tags: [Catalog]
+ *     summary: Validate and price a public cart
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *     responses:
+ *       200:
+ *         description: Canonical cart validation result.
+ */
+catalogRouter.post(
+  "/outlets/:outletCode/cart/validate",
+  validate({
+    params: publicOutletParamsSchema,
+    body: PublicCartValidateRequestSchema,
+  }),
+  validatePublicCartController,
+);
 
 /**
  * @openapi

@@ -10,6 +10,7 @@ export type CartItem = {
   currency: string;
   kitchenId: string;
   kitchenName: string;
+  note?: string | null;
   quantity: number;
 };
 
@@ -21,8 +22,6 @@ type CartState = {
   outletName: string | null;
   lastAddedItem: CartItem | null;
   sheetOpen: boolean;
-  /** User dismissed the floating cart bar; hide it until a new add or explicit reopen. */
-  bottomDockSuppressed: boolean;
 };
 
 type CartActions = {
@@ -35,8 +34,6 @@ type CartActions = {
   updateQuantity: (menuItemId: string, quantity: number) => void;
   clearCart: () => void;
   setSheetOpen: (open: boolean) => void;
-  dismissBottomDock: () => void;
-  reopenBottomDock: () => void;
 };
 
 type CartStore = CartState & CartActions;
@@ -47,8 +44,23 @@ const initialState: CartState = {
   outletName: null,
   lastAddedItem: null,
   sheetOpen: false,
-  bottomDockSuppressed: false,
 };
+
+/**
+ * Pick a sensible `lastAddedItem` after a mutation that may have removed the
+ * previously-tracked one. Falls back to the most recent item still in the cart.
+ */
+function reconcileLastAdded(
+  remaining: CartItem[],
+  current: CartItem | null,
+): CartItem | null {
+  if (!current) return remaining[remaining.length - 1] ?? null;
+  const stillThere = remaining.find(
+    (i) => i.menuItemId === current.menuItemId,
+  );
+  if (stillThere) return stillThere;
+  return remaining[remaining.length - 1] ?? null;
+}
 
 export const useCartStore = create<CartStore>()(
   persist(
@@ -67,7 +79,6 @@ export const useCartStore = create<CartStore>()(
               outletName,
               items: [fresh],
               lastAddedItem: fresh,
-              bottomDockSuppressed: false,
             };
           }
 
@@ -84,7 +95,6 @@ export const useCartStore = create<CartStore>()(
                 i.menuItemId === input.menuItemId ? updated : i,
               ),
               lastAddedItem: updated,
-              bottomDockSuppressed: false,
             };
           }
 
@@ -92,7 +102,6 @@ export const useCartStore = create<CartStore>()(
           return {
             items: [...state.items, added],
             lastAddedItem: added,
-            bottomDockSuppressed: false,
           };
         });
       },
@@ -105,7 +114,10 @@ export const useCartStore = create<CartStore>()(
           if (items.length === 0) {
             return { ...initialState, sheetOpen: state.sheetOpen };
           }
-          return { items };
+          return {
+            items,
+            lastAddedItem: reconcileLastAdded(items, state.lastAddedItem),
+          };
         });
       },
 
@@ -118,12 +130,17 @@ export const useCartStore = create<CartStore>()(
             if (items.length === 0) {
               return { ...initialState, sheetOpen: state.sheetOpen };
             }
-            return { items };
+            return {
+              items,
+              lastAddedItem: reconcileLastAdded(items, state.lastAddedItem),
+            };
           }
+          const items = state.items.map((i) =>
+            i.menuItemId === menuItemId ? { ...i, quantity } : i,
+          );
           return {
-            items: state.items.map((i) =>
-              i.menuItemId === menuItemId ? { ...i, quantity } : i,
-            ),
+            items,
+            lastAddedItem: reconcileLastAdded(items, state.lastAddedItem),
           };
         });
       },
@@ -133,11 +150,6 @@ export const useCartStore = create<CartStore>()(
       },
 
       setSheetOpen: (open) => set({ sheetOpen: open }),
-
-      dismissBottomDock: () =>
-        set({ bottomDockSuppressed: true, sheetOpen: false }),
-
-      reopenBottomDock: () => set({ bottomDockSuppressed: false }),
     }),
     {
       name: "dk-cart",
@@ -175,11 +187,4 @@ export const useCartSheetOpen = () => useCartStore((s) => s.sheetOpen);
 
 export const useSetCartSheetOpen = () => useCartStore((s) => s.setSheetOpen);
 
-export const useCartBottomDockSuppressed = () =>
-  useCartStore((s) => s.bottomDockSuppressed);
-
-export const useDismissCartBottomDock = () =>
-  useCartStore((s) => s.dismissBottomDock);
-
-export const useReopenCartBottomDock = () =>
-  useCartStore((s) => s.reopenBottomDock);
+export const useClearCart = () => useCartStore((s) => s.clearCart);

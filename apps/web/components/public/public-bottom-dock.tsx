@@ -5,10 +5,7 @@ import { usePathname } from "next/navigation";
 import { CartBottomSheet } from "@/components/public/cart-drawer";
 import { PublicBottomNav } from "@/components/public/public-bottom-nav";
 import { useEtaMs } from "@/lib/use-eta-countdown";
-import {
-  useCartBottomDockSuppressed,
-  useCartItems,
-} from "@/stores/cart";
+import { useCartItems } from "@/stores/cart";
 import { useLiveOrder } from "@/stores/public-orders";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +20,6 @@ type PublicBottomDockProps = {
 export function PublicBottomDock({ locale }: PublicBottomDockProps) {
   const pathname = usePathname();
   const items = useCartItems();
-  const suppressed = useCartBottomDockSuppressed();
   const liveOrder = useLiveOrder();
   const etaLeft = useEtaMs(liveOrder?.etaAt);
   const hasActiveLive = Boolean(liveOrder && etaLeft > 0);
@@ -31,7 +27,7 @@ export function PublicBottomDock({ locale }: PublicBottomDockProps) {
   const hideOnCartOrCheckout =
     /^\/outlets\/[^/]+\/(cart|checkout)$/.test(pathname ?? "");
   const showFloatingCart =
-    !suppressed && !hideOnCartOrCheckout && (hasCart || hasActiveLive);
+    !hideOnCartOrCheckout && (hasCart || hasActiveLive);
 
   return (
     <div
