@@ -15,7 +15,32 @@ export const adminRouter: ExpressRouter = Router();
 
 adminRouter.use(attachAuthorizationContext, requireAdminAccess);
 
+/**
+ * @openapi
+ * /admin/ping:
+ *   get:
+ *     tags: [Admin]
+ *     summary: Check admin access
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Admin access confirmed.
+ */
 adminRouter.get("/ping", getAdminPingController);
+
+/**
+ * @openapi
+ * /admin/dashboard:
+ *   get:
+ *     tags: [Admin]
+ *     summary: Get admin dashboard data
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Admin dashboard payload.
+ */
 adminRouter.get("/dashboard", getAdminDashboardController);
 
 adminRouter.use(catalogRouter);

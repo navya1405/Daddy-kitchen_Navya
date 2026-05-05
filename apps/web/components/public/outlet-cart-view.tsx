@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { Anton, Bebas_Neue, Fraunces, Unbounded } from "next/font/google";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ChevronRight,
+  Loader2,
   MapPin,
   Minus,
   Plus,
@@ -18,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { usePublicPreOrderSlots } from "@/hooks/use-public-catalog";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
@@ -81,21 +83,12 @@ const FULFILLMENT_OPTIONS: Array<{ id: FulfillmentMode; label: string }> = [
   { id: "dine-in", label: "Dine in" },
 ];
 
-const TIME_WINDOWS = [
-  "11am - 1pm",
-  "1pm - 3pm",
-  "3pm - 5pm",
-  "5pm - 7pm",
-  "7pm - 9pm",
-  "9pm - 10pm",
-];
-
 function slotHint(slot: string): string {
-  if (slot === "5pm - 7pm") return "Evening rush";
-  if (slot === "7pm - 9pm") return "Dinner";
-  if (slot === "11am - 1pm" || slot === "1pm - 3pm") return "Lunch";
-  if (slot === "3pm - 5pm") return "Afternoon";
-  if (slot === "9pm - 10pm") return "Late";
+  const normalized = slot.toLowerCase();
+  if (normalized.includes("breakfast")) return "Morning";
+  if (normalized.includes("lunch")) return "Lunch";
+  if (normalized.includes("dinner")) return "Dinner";
+  if (normalized.includes("evening")) return "Evening rush";
   return "";
 }
 
@@ -114,6 +107,17 @@ function formatIsoDateForDisplay(iso: string, locale: string): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+  });
+}
+
+function formatCutoffAt(value: string | null, locale: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const loc = locale.startsWith("en-IN") ? "en-IN" : "en-GB";
+  return date.toLocaleTimeString(loc, {
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -225,7 +229,7 @@ export function OutletCartView({
   const [fulfillment, setFulfillment] = useState<FulfillmentMode>("delivery");
   const [preOrderChannel, setPreOrderChannel] = useState<PreOrderChannel>("collect");
   const [preOrderDate, setPreOrderDate] = useState(todayIsoDate);
-  const [selectedTimeWindow, setSelectedTimeWindow] = useState("5pm - 7pm");
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [dropOffDetails, setDropOffDetails] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCouponId, setAppliedCouponId] = useState<string | null>(null);
@@ -242,6 +246,29 @@ export function OutletCartView({
     }
     return Array.from(buckets.entries());
   }, [items]);
+
+  const preOrderSlotsQuery = usePublicPreOrderSlots({
+    outletCode,
+    date: preOrderDate,
+    enabled: fulfillment === "pre-order",
+  });
+  const availablePreOrderSlots = preOrderSlotsQuery.data ?? [];
+  const selectedPreOrderSlot =
+    availablePreOrderSlots.find((slot) => slot.id === selectedSlotId) ?? null;
+
+  useEffect(() => {
+    if (availablePreOrderSlots.length === 0) {
+      setSelectedSlotId(null);
+      return;
+    }
+
+    setSelectedSlotId((current) => {
+      if (current && availablePreOrderSlots.some((slot) => slot.id === current)) {
+        return current;
+      }
+      return availablePreOrderSlots[0]!.id;
+    });
+  }, [availablePreOrderSlots]);
 
   if (!items.length || cartOutlet !== outletCode) {
     return (
@@ -275,6 +302,8 @@ export function OutletCartView({
     0,
     subtotalMinor - couponSavingsMinor + taxMinor + platformFeeMinor,
   );
+  const canConfirmOrder =
+    !confirming && (fulfillment !== "pre-order" || selectedPreOrderSlot !== null);
 
   function applyCouponById(couponId: string) {
     setAppliedCouponId(couponId);
@@ -295,7 +324,8 @@ export function OutletCartView({
     if (fulfillment === "dine-in") return "Dine in";
     const channel =
       preOrderChannel === "collect" ? "Collect at restaurant" : "Deliver then";
-    return `Pre order · ${channel} · ${formatIsoDateForDisplay(preOrderDate, locale)} · ${selectedTimeWindow.replace(" - ", "–")}`;
+    const slotLabel = selectedPreOrderSlot?.name ?? "Slot pending";
+    return `Pre order · ${channel} · ${formatIsoDateForDisplay(preOrderDate, locale)} · ${slotLabel}`;
   }
 
   function handleConfirmOrder() {
@@ -438,8 +468,12 @@ export function OutletCartView({
                     </p>
                     <p className="mt-1.5 text-sm font-medium text-muted-foreground">
                       {preOrderChannel === "collect"
-                        ? `Food ready between ${selectedTimeWindow.replace(" - ", "–")}`
-                        : `Deliver between ${selectedTimeWindow.replace(" - ", "–")} — use the address below`}
+                        ? selectedPreOrderSlot
+                          ? `Food ready in ${selectedPreOrderSlot.name}`
+                          : "Choose a slot below"
+                        : selectedPreOrderSlot
+                          ? `Deliver in ${selectedPreOrderSlot.name} — use the address below`
+                          : "Choose a slot below"}
                     </p>
                   </>
                 ) : fulfillment === "delivery" ? (
@@ -569,60 +603,75 @@ export function OutletCartView({
                       role="listbox"
                       aria-label="Pre order time"
                     >
-                      {TIME_WINDOWS.map((slot) => {
-                        const selected = selectedTimeWindow === slot;
-                        const hint = slotHint(slot);
-                        return (
-                          <li key={slot}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={selected}
-                              onClick={() => setSelectedTimeWindow(slot)}
-                              className={cn(
-                                "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all",
-                                selected
-                                  ? "border-primary bg-gradient-to-br from-primary/12 via-primary-50/80 to-white shadow-md ring-1 ring-primary/35"
-                                  : "border-primary-100 bg-white hover:border-primary-300/80 hover:shadow-sm",
-                              )}
-                            >
-                              <span
+                      {preOrderSlotsQuery.isPending ? (
+                        <li className="col-span-full flex items-center gap-2 rounded-2xl border border-primary-100 bg-white px-3.5 py-4 text-sm text-muted-foreground">
+                          <Loader2 className="size-4 animate-spin" />
+                          Loading available slots...
+                        </li>
+                      ) : preOrderSlotsQuery.isError ? (
+                        <li className="col-span-full rounded-2xl border border-primary-100 bg-white px-3.5 py-4 text-sm text-muted-foreground">
+                          Could not load pre-order slots for this date.
+                        </li>
+                      ) : availablePreOrderSlots.length === 0 ? (
+                        <li className="col-span-full rounded-2xl border border-primary-100 bg-white px-3.5 py-4 text-sm text-muted-foreground">
+                          No pre-order slots available for {formatIsoDateForDisplay(preOrderDate, locale)}.
+                        </li>
+                      ) : (
+                        availablePreOrderSlots.map((slot) => {
+                          const selected = selectedSlotId === slot.id;
+                          const hint = slotHint(slot.name);
+                          const cutoff = formatCutoffAt(slot.orderCutoffAt, locale);
+                          return (
+                            <li key={slot.id}>
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                onClick={() => setSelectedSlotId(slot.id)}
                                 className={cn(
-                                  "grid size-[18px] shrink-0 place-items-center rounded-full border-2",
+                                  "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all",
                                   selected
-                                    ? "border-primary"
-                                    : "border-primary-200",
+                                    ? "border-primary bg-gradient-to-br from-primary/12 via-primary-50/80 to-white shadow-md ring-1 ring-primary/35"
+                                    : "border-primary-100 bg-white hover:border-primary-300/80 hover:shadow-sm",
                                 )}
-                                aria-hidden
                               >
-                                {selected ? (
-                                  <span className="size-2.5 rounded-full bg-primary" />
-                                ) : null}
-                              </span>
-                              <span className="min-w-0 flex-1">
                                 <span
                                   className={cn(
-                                    cartFulfillmentTabs.className,
-                                    "block text-[1.05rem] uppercase tracking-[0.04em] text-primary-950",
+                                    "grid size-[18px] shrink-0 place-items-center rounded-full border-2",
+                                    selected
+                                      ? "border-primary"
+                                      : "border-primary-200",
                                   )}
+                                  aria-hidden
                                 >
-                                  {slot.replace(" - ", " – ")}
+                                  {selected ? (
+                                    <span className="size-2.5 rounded-full bg-primary" />
+                                  ) : null}
                                 </span>
-                                {hint ? (
+                                <span className="min-w-0 flex-1">
+                                  <span
+                                    className={cn(
+                                      cartFulfillmentTabs.className,
+                                      "block text-[1.05rem] uppercase tracking-[0.04em] text-primary-950",
+                                    )}
+                                  >
+                                    {slot.name}
+                                  </span>
                                   <span
                                     className={cn(
                                       cartFulfillmentKitchen.className,
                                       "mt-0.5 block text-xs font-semibold italic text-muted-foreground",
                                     )}
                                   >
-                                    {hint}
+                                    {hint || `${slot.itemCount} dishes available`}
+                                    {cutoff ? ` · Order before ${cutoff}` : ""}
                                   </span>
-                                ) : null}
-                              </span>
-                            </button>
-                          </li>
-                  );
-                })}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })
+                      )}
                     </ul>
               </div>
 
@@ -997,12 +1046,17 @@ export function OutletCartView({
             <Button
               type="button"
               onClick={handleConfirmOrder}
-              disabled={confirming}
+              disabled={!canConfirmOrder}
               className="inline-flex h-12 w-full items-center justify-center gap-1 rounded-2xl border-0 bg-white text-base font-extrabold text-primary shadow-md hover:bg-white/95"
             >
               {confirming ? "Placing…" : "Confirm order"}
               {!confirming ? <ChevronRight className="size-5" /> : null}
             </Button>
+            {fulfillment === "pre-order" && !selectedPreOrderSlot ? (
+              <p className="text-center text-xs text-primary-foreground/88">
+                Pick an available pre-order slot to continue.
+              </p>
+            ) : null}
             <p className="text-center text-xs text-primary-foreground/80">
               Opens your orders tab with a live countdown until handoff.
             </p>

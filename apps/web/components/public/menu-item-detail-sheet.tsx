@@ -1,0 +1,229 @@
+"use client";
+
+import { Flame, Leaf, Loader2, Minus, Plus, Sparkles } from "lucide-react";
+
+import { usePublicMenuItem } from "@/hooks/use-public-catalog";
+import { formatMoney } from "@/lib/money";
+import { useCartStore } from "@/stores/cart";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+
+type MenuItemDetailSheetProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  outletCode: string;
+  outletName: string;
+  kitchen: {
+    id: string;
+    name: string;
+  };
+  item: {
+    id: string;
+    slug: string;
+    name: string;
+    description: string | null;
+    imageUrl: string;
+    priceMinor: number;
+    currency: string;
+    foodType?: "veg" | "non-veg" | "egg";
+    dietaryTags?: string[];
+    offerLabel?: string;
+  } | null;
+  category: {
+    name: string;
+  };
+  locale: string;
+};
+
+export function MenuItemDetailSheet({
+  open,
+  onOpenChange,
+  outletCode,
+  outletName,
+  kitchen,
+  item,
+  category,
+  locale,
+}: MenuItemDetailSheetProps) {
+  const addItem = useCartStore((s) => s.addItem);
+  const items = useCartStore((s) => s.items);
+  const cartOutletCode = useCartStore((s) => s.outletCode);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+
+  const detailQuery = usePublicMenuItem({
+    outletCode,
+    kitchenId: item ? kitchen.id : null,
+    slug: item?.slug ?? null,
+    enabled: open,
+  });
+
+  const quantity =
+    item && cartOutletCode === outletCode
+      ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
+      : 0;
+
+  const detail = detailQuery.data;
+  const displayName = detail?.name ?? item?.name ?? "";
+  const displayDescription =
+    detail?.description ?? item?.description ?? "Cooked to order and sent out fresh.";
+  const displayImage = detail?.imageUrl ?? item?.imageUrl ?? "";
+  const displayPriceMinor = detail?.priceMinor ?? item?.priceMinor ?? 0;
+  const displayCurrency = detail?.currencyCode ?? item?.currency ?? "INR";
+  const displayFoodType = detail?.foodType ?? item?.foodType;
+  const displayTags = detail?.dietaryTags ?? item?.dietaryTags ?? [];
+  const displayCategoryName = detail?.categoryName ?? category.name;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="max-h-[88vh] w-full rounded-t-[2rem] border-x border-t border-border bg-background p-0 sm:mx-auto sm:max-w-3xl"
+      >
+        {item ? (
+          <>
+            <div className="relative aspect-[16/7] overflow-hidden bg-muted">
+              {displayImage ? (
+                <img
+                  src={displayImage}
+                  alt={displayName}
+                  className="size-full object-cover"
+                />
+              ) : null}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
+              <div className="absolute inset-x-5 bottom-5 flex flex-wrap gap-2">
+                <Badge variant="secondary" className="rounded-full">
+                  {kitchen.name}
+                </Badge>
+                <Badge variant="outline" className="rounded-full bg-background/90">
+                  {displayCategoryName}
+                </Badge>
+                {item.offerLabel ? (
+                  <Badge className="rounded-full bg-emerald-600 text-white hover:bg-emerald-600">
+                    {item.offerLabel}
+                  </Badge>
+                ) : null}
+              </div>
+            </div>
+
+            <SheetHeader className="gap-3 px-5 pb-0 pt-5 sm:px-6">
+              <div className="flex flex-wrap items-center gap-2">
+                {displayFoodType ? (
+                  <Badge variant="outline" className="rounded-full">
+                    {displayFoodType === "veg" ? (
+                      <Leaf className="mr-1 size-3 text-accent" />
+                    ) : (
+                      <Flame className="mr-1 size-3 text-primary" />
+                    )}
+                    {displayFoodType === "veg"
+                      ? "Veg"
+                      : displayFoodType === "contains_egg"
+                        ? "Contains egg"
+                        : "Non-veg"}
+                  </Badge>
+                ) : null}
+                {displayTags.map((tag) => (
+                  <Badge key={tag} variant="secondary" className="rounded-full">
+                    <Sparkles className="mr-1 size-3 text-primary" />
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+              <SheetTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {displayName}
+              </SheetTitle>
+              <SheetDescription className="text-sm leading-6 text-muted-foreground sm:text-base">
+                {displayDescription}
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="grid gap-5 px-5 py-5 sm:px-6">
+              {detailQuery.isPending ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" />
+                  Loading item details...
+                </div>
+              ) : null}
+
+              {detailQuery.isError ? (
+                <p className="text-sm text-muted-foreground">
+                  Showing basic details. Extra item info could not be loaded.
+                </p>
+              ) : null}
+
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    Price
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold tracking-tight">
+                    {formatMoney(displayPriceMinor, displayCurrency, locale)}
+                  </p>
+                </div>
+
+                {quantity > 0 ? (
+                  <div className="flex items-center gap-2 rounded-full border border-border bg-background p-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => updateQuantity(item.id, quantity - 1)}
+                      className="rounded-full"
+                      aria-label={`Remove one ${displayName}`}
+                    >
+                      <Minus />
+                    </Button>
+                    <span className="min-w-8 text-center text-base font-semibold">
+                      {quantity}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() =>
+                        addItem(outletCode, outletName, {
+                          menuItemId: item.id,
+                          name: displayName,
+                          priceMinor: displayPriceMinor,
+                          currency: displayCurrency,
+                          kitchenId: kitchen.id,
+                          kitchenName: kitchen.name,
+                        })
+                      }
+                      className="rounded-full"
+                      aria-label={`Add one ${displayName}`}
+                    >
+                      <Plus />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    size="lg"
+                    onClick={() =>
+                      addItem(outletCode, outletName, {
+                        menuItemId: item.id,
+                        name: displayName,
+                        priceMinor: displayPriceMinor,
+                        currency: displayCurrency,
+                        kitchenId: kitchen.id,
+                        kitchenName: kitchen.name,
+                      })
+                    }
+                    className="rounded-full"
+                  >
+                    <Plus data-icon="inline-start" />
+                    Add to cart
+                  </Button>
+                )}
+              </div>
+            </div>
+          </>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}

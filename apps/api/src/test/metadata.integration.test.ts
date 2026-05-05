@@ -7,6 +7,7 @@ const authorizationMocks = vi.hoisted(() => ({
 
 const dbMocks = vi.hoisted(() => ({
   findMany: vi.fn(),
+  findFirst: vi.fn(),
 }));
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
@@ -17,6 +18,7 @@ vi.mock("@repo/db", () => ({
   prisma: {
     outlet: {
       findMany: dbMocks.findMany,
+      findFirst: dbMocks.findFirst,
     },
   },
   Prisma: {
@@ -30,6 +32,7 @@ describe("metadata routes", () => {
     authorizationMocks.readAuthorizationContext.mockReset();
     authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
     dbMocks.findMany.mockReset();
+    dbMocks.findFirst.mockReset();
   });
 
   it("returns active outlet metadata for requested market", async () => {
@@ -159,5 +162,87 @@ describe("metadata routes", () => {
       }),
     );
     expect(response.body).toEqual({ data: [] });
+  });
+
+  it("returns one active outlet by code in the requested market", async () => {
+    dbMocks.findFirst.mockResolvedValue({
+      id: "33333333-3333-3333-3333-333333333333",
+      code: "BLR-01",
+      name: "Bangalore Outlet",
+      market: "IN",
+      city: "Bangalore",
+      address: "1 MG Road",
+      postalCode: "560001",
+      timezone: "Asia/Kolkata",
+      latitude: { toNumber: () => 12.9716 },
+      longitude: { toNumber: () => 77.5946 },
+      defaultDeliveryRadiusKm: { toNumber: () => 7.5 },
+      operatingHours: { monday: ["09:00-22:00"] },
+      deliveryZones: [],
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/metadata/outlets/BLR-01")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.findFirst).toHaveBeenCalledWith({
+      where: {
+        code: "BLR-01",
+        market: "IN",
+        isActive: true,
+      },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        market: true,
+        city: true,
+        address: true,
+        postalCode: true,
+        timezone: true,
+        latitude: true,
+        longitude: true,
+        defaultDeliveryRadiusKm: true,
+        operatingHours: true,
+        deliveryZones: {
+          where: { isActive: true },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            type: true,
+            code: true,
+            name: true,
+            radiusKm: true,
+            polygon: true,
+            feeMinor: true,
+            minimumOrderMinor: true,
+            estimatedMinutes: true,
+            sortOrder: true,
+            isDefault: true,
+          },
+        },
+      },
+    });
+    expect(response.body).toEqual({
+      data: {
+        id: "33333333-3333-3333-3333-333333333333",
+        code: "BLR-01",
+        name: "Bangalore Outlet",
+        market: "IN",
+        city: "Bangalore",
+        address: "1 MG Road",
+        postalCode: "560001",
+        timezone: "Asia/Kolkata",
+        latitude: 12.9716,
+        longitude: 77.5946,
+        defaultDeliveryRadiusKm: 7.5,
+        operatingHours: {
+          monday: ["09:00-22:00"],
+        },
+        deliveryZones: [],
+      },
+    });
   });
 });

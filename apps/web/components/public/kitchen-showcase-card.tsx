@@ -2,10 +2,15 @@ import Link from "next/link";
 
 import { ArrowUpRight, Clock3 } from "lucide-react";
 
-import type { ShowcaseKitchen } from "@/lib/mocks/showcase";
-
 type KitchenShowcaseCardProps = {
-  kitchen: ShowcaseKitchen;
+  kitchen: {
+    slug: string;
+    name: string;
+    tagline: string;
+    imageUrl: string;
+    rating?: string;
+    timeRange?: string;
+  };
   href: string;
 };
 
@@ -22,21 +27,23 @@ export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps)
             alt={kitchen.name}
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3">
-            <div
-              className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-2.5 py-1 text-[0.6875rem] font-semibold text-primary-800 backdrop-blur-sm"
-              aria-label={`${kitchen.rating} average rating · ${kitchen.timeRange}`}
-            >
-              <span className="tabular-nums tracking-tight">{kitchen.rating}</span>
-              <span className="text-muted-foreground" aria-hidden>
-                |
-              </span>
-              <span className="flex items-center gap-1 tabular-nums text-primary-700">
-                <Clock3 className="size-3 shrink-0 text-primary" strokeWidth={2} />
-                {kitchen.timeRange.replace(" MIN", " min")}
-              </span>
+          {kitchen.rating && kitchen.timeRange ? (
+            <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3">
+              <div
+                className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-2.5 py-1 text-[0.6875rem] font-semibold text-primary-800 backdrop-blur-sm"
+                aria-label={`${kitchen.rating} average rating · ${kitchen.timeRange}`}
+              >
+                <span className="tabular-nums tracking-tight">{kitchen.rating}</span>
+                <span className="text-muted-foreground" aria-hidden>
+                  |
+                </span>
+                <span className="flex items-center gap-1 tabular-nums text-primary-700">
+                  <Clock3 className="size-3 shrink-0 text-primary" strokeWidth={2} />
+                  {kitchen.timeRange.replace(" MIN", " min")}
+                </span>
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
 
         <div className="flex flex-1 flex-col border-t border-primary-100 bg-card px-4 pb-4 pt-3.5 sm:px-[1.125rem] sm:pb-4 sm:pt-4">

@@ -26,18 +26,92 @@ export const superAdminRouter: ExpressRouter = Router();
 
 superAdminRouter.use(attachAuthorizationContext, requireSuperAdminAccess);
 
+/**
+ * @openapi
+ * /superadmin/ping:
+ *   get:
+ *     tags: [Superadmin]
+ *     summary: Check superadmin access
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Superadmin access confirmed.
+ */
 superAdminRouter.get("/ping", getSuperAdminPingController);
 
+/**
+ * @openapi
+ * /superadmin/dashboard:
+ *   get:
+ *     tags: [Superadmin]
+ *     summary: Get superadmin dashboard data
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Superadmin dashboard payload.
+ */
 superAdminRouter.get("/dashboard", getSuperAdminDashboardController);
 
+/**
+ * @openapi
+ * /superadmin/outlets:
+ *   get:
+ *     tags: [Superadmin]
+ *     summary: List outlets
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Outlet list.
+ */
 superAdminRouter.get("/outlets", listOutletsController);
 
+/**
+ * @openapi
+ * /superadmin/outlets:
+ *   post:
+ *     tags: [Superadmin]
+ *     summary: Create outlet
+ *     security:
+ *       - BrowserSession: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AdminCreateOutletInput'
+ *     responses:
+ *       201:
+ *         description: Outlet created.
+ */
 superAdminRouter.post(
   "/outlets",
   validate({ body: AdminCreateOutletSchema }),
   createOutletController,
 );
 
+/**
+ * @openapi
+ * /superadmin/outlets/{id}:
+ *   put:
+ *     tags: [Superadmin]
+ *     summary: Update outlet
+ *     security:
+ *       - BrowserSession: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletIdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AdminUpdateOutletInput'
+ *     responses:
+ *       200:
+ *         description: Outlet updated.
+ */
 superAdminRouter.put(
   "/outlets/:id",
   validate({
@@ -47,12 +121,50 @@ superAdminRouter.put(
   updateOutletController,
 );
 
+/**
+ * @openapi
+ * /superadmin/outlets/{id}:
+ *   delete:
+ *     tags: [Superadmin]
+ *     summary: Delete outlet
+ *     security:
+ *       - BrowserSession: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletIdParam'
+ *     responses:
+ *       200:
+ *         description: Outlet deleted.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessFlagResponse'
+ */
 superAdminRouter.delete(
   "/outlets/:id",
   validate({ params: outletIdParamsSchema }),
   deleteOutletController,
 );
 
+/**
+ * @openapi
+ * /superadmin/outlets/{id}/admin:
+ *   post:
+ *     tags: [Superadmin]
+ *     summary: Grant outlet admin access
+ *     security:
+ *       - BrowserSession: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletIdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AdminGrantOutletAccessInput'
+ *     responses:
+ *       200:
+ *         description: Membership created or updated.
+ */
 superAdminRouter.post(
   "/outlets/:id/admin",
   validate({
@@ -62,4 +174,16 @@ superAdminRouter.post(
   grantOutletAdminAccessController,
 );
 
+/**
+ * @openapi
+ * /superadmin/users:
+ *   get:
+ *     tags: [Superadmin]
+ *     summary: List users
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: User list.
+ */
 superAdminRouter.get("/users", listUsersController);

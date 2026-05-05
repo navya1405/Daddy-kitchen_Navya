@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
 import { PublicSearchRow } from "@/components/public/public-search-row";
 import { PublicSearchRowSkeleton } from "@/components/public/public-search-row-skeleton";
@@ -23,6 +24,7 @@ export default async function PublicLayout({
         {children}
       </main>
       <PublicBottomDock locale={runtime.market.locale} />
+      <OutletSelectorMount />
     </div>
   );
 }

@@ -1,0 +1,170 @@
+import { Router, type Router as ExpressRouter } from "express";
+
+import { validate } from "@/middleware/validate.js";
+
+import {
+  getPublicCatalogHomeController,
+  getPublicMenuItemController,
+  listPublicCategoriesController,
+  listPublicKitchensController,
+  listPublicMenuItemsController,
+  listPublicPreOrderSlotsController,
+} from "./catalog.controller.js";
+import {
+  PublicCatalogHomeQuerySchema,
+  PublicListCategoriesQuerySchema,
+  PublicListKitchensQuerySchema,
+  PublicListMenuItemsQuerySchema,
+  PublicListPreOrderSlotsQuerySchema,
+  publicKitchenCategoryParamsSchema,
+  publicMenuItemParamsSchema,
+  publicOutletParamsSchema,
+} from "./catalog.schemas.js";
+
+export const catalogRouter: ExpressRouter = Router();
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/home:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: Get public catalog home payload
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/OrderTimingQuery'
+ *       - $ref: '#/components/parameters/FulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *     responses:
+ *       200:
+ *         description: Catalog home payload.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/home",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicCatalogHomeQuerySchema,
+  }),
+  getPublicCatalogHomeController,
+);
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/kitchens:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: List public kitchens
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/OrderTimingQuery'
+ *       - $ref: '#/components/parameters/FulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *     responses:
+ *       200:
+ *         description: Kitchen list.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/kitchens",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicListKitchensQuerySchema,
+  }),
+  listPublicKitchensController,
+);
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/kitchens/{kitchenId}/categories:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: List public categories
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/KitchenIdParam'
+ *       - $ref: '#/components/parameters/OrderTimingQuery'
+ *       - $ref: '#/components/parameters/FulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *     responses:
+ *       200:
+ *         description: Category list.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/kitchens/:kitchenId/categories",
+  validate({
+    params: publicKitchenCategoryParamsSchema,
+    query: PublicListCategoriesQuerySchema,
+  }),
+  listPublicCategoriesController,
+);
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/menu-items:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: List public menu items
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/OrderTimingQuery'
+ *       - $ref: '#/components/parameters/FulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *       - $ref: '#/components/parameters/PublicKitchenIdQuery'
+ *       - $ref: '#/components/parameters/PublicCategoryIdQuery'
+ *       - $ref: '#/components/parameters/SearchQuery'
+ *       - $ref: '#/components/parameters/FoodTypeQuery'
+ *       - $ref: '#/components/parameters/DietaryTagQuery'
+ *       - $ref: '#/components/parameters/PublicMenuSortQuery'
+ *     responses:
+ *       200:
+ *         description: Menu item list.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/menu-items",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicListMenuItemsQuerySchema,
+  }),
+  listPublicMenuItemsController,
+);
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/pre-order-slots:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: List pre-order slots
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/PublicKitchenIdQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *     responses:
+ *       200:
+ *         description: Pre-order slot list.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/pre-order-slots",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicListPreOrderSlotsQuerySchema,
+  }),
+  listPublicPreOrderSlotsController,
+);
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/kitchens/{kitchenId}/menu-items/{slug}:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: Get public menu item
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/KitchenIdParam'
+ *       - $ref: '#/components/parameters/SlugParam'
+ *     responses:
+ *       200:
+ *         description: Menu item details.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/kitchens/:kitchenId/menu-items/:slug",
+  validate({ params: publicMenuItemParamsSchema }),
+  getPublicMenuItemController,
+);

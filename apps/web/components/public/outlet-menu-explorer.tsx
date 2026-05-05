@@ -36,7 +36,7 @@ function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
       </div>
 
       <div className="flex flex-col gap-3">
-        {picks.map(({ kitchen, item }) => (
+        {picks.map(({ kitchen, category, item }) => (
           <MenuDishCard
             key={item.id}
             item={item}
@@ -44,6 +44,7 @@ function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
             outletCode={outletMenu.outlet.code}
             outletName={outletMenu.outlet.name}
             kitchen={kitchen}
+            category={category}
           />
         ))}
       </div>

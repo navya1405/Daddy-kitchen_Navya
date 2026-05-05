@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 
 import { readApiConfig } from "@/config/api-config.js";
+import { createSwaggerRouter } from "@/docs/swagger.js";
 import { errorHandler } from "@/middleware/error-handler.js";
 import { apiRateLimiter } from "@/middleware/rate-limit.js";
 import { notFoundHandler } from "@/middleware/not-found.js";
@@ -23,6 +24,10 @@ export function createApp(): Express {
   // Webhook routes that need raw-body verification should mount before JSON parsing.
   app.use(express.json());
   app.use(requestContextMiddleware);
+
+  if (config.nodeEnv === "development") {
+    app.use(config.apiBasePath, createSwaggerRouter(config));
+  }
 
   app.use(config.apiBasePath, apiRateLimiter, apiRouter);
   app.use(notFoundHandler);

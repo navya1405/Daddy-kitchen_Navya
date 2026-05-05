@@ -48,9 +48,11 @@ packages/db       Prisma schema, client, migrations, seed
 
 - `apps/api/src/app.ts` owns global middleware only
 - `apps/api/src/routes.ts` owns module mount points
+- `apps/api/src/docs/swagger.ts` owns dev-only Swagger/OpenAPI setup and shared doc components
 - `apps/api/src/server.ts` and `apps/api/src/bootstrap/*` own startup and shutdown
 - Keep Prisma access in services, not controllers
 - Use `req.context` for market-aware behavior and `req.requestLogger` for request-scoped logs
+- Keep route OpenAPI JSDoc concise; move shared doc shapes to `src/docs/swagger.ts`
 
 ## Repo-Local Skills
 

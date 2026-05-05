@@ -15,16 +15,30 @@ export const metadata: Metadata = {
 };
 
 import { QueryProvider } from "@/providers/query-provider";
+import { RuntimeProvider } from "@/providers/runtime-provider";
+import { getRequestRuntimeConfig } from "@/lib/runtime";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const runtime = await getRequestRuntimeConfig();
+
   return (
     <html lang="en" className={plusJakarta.variable}>
       <body>
-        <QueryProvider>{children}</QueryProvider>
+        <RuntimeProvider
+          value={{
+            market: runtime.market.market,
+            currency: runtime.market.currency,
+            locale: runtime.market.locale,
+            apiUrl: runtime.publicApiUrl,
+            apiBasePath: runtime.apiBasePath,
+          }}
+        >
+          <QueryProvider>{children}</QueryProvider>
+        </RuntimeProvider>
       </body>
     </html>
   );

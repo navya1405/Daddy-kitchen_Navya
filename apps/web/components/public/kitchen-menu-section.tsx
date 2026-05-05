@@ -81,6 +81,7 @@ export function KitchenMenuSection({
                   outletCode={outletCode}
                   outletName={outletName}
                   kitchen={kitchen}
+                  category={category}
                 />
               ))}
             </div>

@@ -1,13 +1,31 @@
 import type { AppRuntimeConfig } from "@repo/config";
 import {
   apiErrorSchema,
+  PublicCategoryDtoSchema,
+  PublicCatalogHomeDtoSchema,
+  PublicMenuItemDtoSchema,
   PublicOutletMetadataDtoSchema,
+  type PublicCategoryDto,
+  type PublicCatalogHomeDto,
+  type PublicFulfillmentType,
+  type PublicKitchenDto,
+  type PublicMenuItemDto,
+  type PublicOrderTiming,
   type PublicOutletMetadataDto,
 } from "@repo/shared";
 import { z } from "zod";
 
 import { MOCK_KITCHEN_CATALOG } from "@/lib/mocks/kitchens";
-import { MOCK_FALLBACK_OUTLETS_BY_MARKET } from "@/lib/mocks/outlets";
+
+const FALLBACK_DISH_IMAGE = "/images/signature-bowl.jpg";
+
+function mapFoodType(
+  value: PublicMenuItemDto["foodType"],
+): MenuItemFoodType {
+  if (value === "veg") return "veg";
+  if (value === "contains_egg") return "egg";
+  return "non-veg";
+}
 
 type PublicRuntimeConfig = Pick<AppRuntimeConfig, "market">;
 
@@ -28,6 +46,7 @@ type MenuItemFoodType = "veg" | "non-veg" | "egg";
 
 type MenuItem = {
   id: string;
+  slug: string;
   name: string;
   description: string | null;
   priceMinor: number;
@@ -131,6 +150,7 @@ function createOutletMenu(
         slug: category.slug,
         menuItems: category.items.map((item) => ({
           id: `${outlet.code}-${item.id}`,
+          slug: `${outlet.code}-${item.id}`,
           name: item.name,
           description: item.description,
           priceMinor: item.priceMinor,
@@ -152,6 +172,8 @@ function createOutletMenu(
 }
 
 const publicOutletMetadataListSchema = z.array(PublicOutletMetadataDtoSchema);
+const publicCategoryListSchema = z.array(PublicCategoryDtoSchema);
+const publicMenuItemListSchema = z.array(PublicMenuItemDtoSchema);
 
 async function fetchPublicApiData<T>(options: {
   runtime: PublicApiRuntimeConfig;
@@ -206,22 +228,183 @@ export async function fetchActiveOutlets(
       runtime,
       path: "/metadata/outlets",
       schema: publicOutletMetadataListSchema,
-    })) ?? MOCK_FALLBACK_OUTLETS_BY_MARKET[runtime.market.market]
+    })) ?? []
   );
+}
+
+export async function fetchOutletByCode(
+  runtime: PublicApiRuntimeConfig,
+  code: string,
+): Promise<Outlet | null> {
+  if (!code.trim()) {
+    return null;
+  }
+
+  return fetchPublicApiData({
+    runtime,
+    path: `/metadata/outlets/${encodeURIComponent(code)}`,
+    schema: PublicOutletMetadataDtoSchema,
+  });
+}
+
+type FetchOutletHomeOptions = {
+  orderTiming?: PublicOrderTiming;
+  fulfillmentType?: PublicFulfillmentType;
+  date?: string;
+};
+
+function buildCatalogSearch(options: FetchOutletHomeOptions = {}) {
+  const orderTiming = options.orderTiming ?? "instant";
+  const fulfillmentType =
+    options.fulfillmentType ??
+    (orderTiming === "instant" ? "delivery" : undefined);
+
+  const search = new URLSearchParams({ orderTiming });
+  if (fulfillmentType) search.set("fulfillmentType", fulfillmentType);
+  if (options.date) search.set("date", options.date);
+
+  return search;
+}
+
+function toOutletSummary(
+  runtime: PublicRuntimeConfig,
+  outlet: Outlet,
+) {
+  return {
+    id: outlet.id,
+    code: outlet.code,
+    name: outlet.name,
+    city: outlet.city ?? outlet.address ?? runtime.market.market,
+  };
+}
+
+function toMenuItem(item: PublicMenuItemDto): MenuItem {
+  return {
+    id: item.id,
+    slug: item.slug,
+    name: item.name,
+    description: item.description,
+    priceMinor: item.priceMinor,
+    currency: item.currencyCode,
+    imageUrl: item.imageUrl ?? FALLBACK_DISH_IMAGE,
+    foodType: mapFoodType(item.foodType),
+    dietaryTags: item.dietaryTags,
+  };
+}
+
+function buildOutletMenu(
+  runtime: PublicRuntimeConfig,
+  outlet: Outlet,
+  kitchens: PublicKitchenDto[],
+  categories: PublicCategoryDto[],
+  menuItems: PublicMenuItemDto[],
+): OutletMenu {
+  const itemsByCategory = new Map<string, PublicMenuItemDto[]>();
+  for (const item of menuItems) {
+    const list = itemsByCategory.get(item.categoryId) ?? [];
+    list.push(item);
+    itemsByCategory.set(item.categoryId, list);
+  }
+
+  const categoriesByKitchen = new Map<string, PublicCategoryDto[]>();
+  for (const category of categories) {
+    const list = categoriesByKitchen.get(category.kitchenId) ?? [];
+    list.push(category);
+    categoriesByKitchen.set(category.kitchenId, list);
+  }
+
+  const nestedKitchens: Kitchen[] = kitchens
+    .map((kitchen) => {
+      const cats = (categoriesByKitchen.get(kitchen.id) ?? [])
+        .map<MenuCategory>((category) => ({
+          id: category.id,
+          name: category.name,
+          slug: category.slug,
+          menuItems: (itemsByCategory.get(category.id) ?? []).map(toMenuItem),
+        }))
+        .filter((category) => category.menuItems.length > 0);
+
+      return {
+        id: kitchen.id,
+        name: kitchen.name,
+        slug: kitchen.slug,
+        categories: cats,
+      };
+    })
+    .filter((kitchen) => kitchen.categories.length > 0);
+
+  return {
+    outlet: toOutletSummary(runtime, outlet),
+    kitchens: nestedKitchens,
+    market: {
+      currency: runtime.market.currency,
+      taxMode: runtime.market.taxMode,
+      paymentProvider: runtime.market.paymentProvider,
+    },
+  };
+}
+
+export async function fetchOutletHome(
+  runtime: PublicApiRuntimeConfig,
+  outletCode: string,
+  options: FetchOutletHomeOptions = {},
+): Promise<PublicCatalogHomeDto | null> {
+  if (!outletCode.trim()) {
+    return null;
+  }
+
+  const search = buildCatalogSearch(options);
+
+  return fetchPublicApiData({
+    runtime,
+    path: `/catalog/outlets/${encodeURIComponent(outletCode)}/home?${search.toString()}`,
+    schema: PublicCatalogHomeDtoSchema,
+  });
 }
 
 export async function fetchOutletMenu(
   runtime: PublicApiRuntimeConfig,
   outletCode: string,
 ): Promise<OutletMenu | null> {
-  const outlets = await fetchActiveOutlets(runtime);
-  const outlet = outlets.find((entry) => entry.code === outletCode);
-
-  if (!outlet) {
+  if (!outletCode.trim()) {
     return null;
   }
 
-  return createOutletMenu(runtime, outlet);
+  const search = buildCatalogSearch();
+  const home = await fetchOutletHome(runtime, outletCode);
+
+  if (!home) {
+    return null;
+  }
+
+  const [menuItems, categoriesByKitchen] = await Promise.all([
+    fetchPublicApiData({
+      runtime,
+      path: `/catalog/outlets/${encodeURIComponent(outletCode)}/menu-items?${search.toString()}`,
+      schema: publicMenuItemListSchema,
+    }),
+    Promise.all(
+      home.kitchens.map((kitchen) =>
+        fetchPublicApiData({
+          runtime,
+          path: `/catalog/outlets/${encodeURIComponent(outletCode)}/kitchens/${encodeURIComponent(kitchen.id)}/categories?${search.toString()}`,
+          schema: publicCategoryListSchema,
+        }),
+      ),
+    ),
+  ]);
+
+  if (!menuItems || categoriesByKitchen.some((categories) => categories === null)) {
+    return null;
+  }
+
+  return buildOutletMenu(
+    runtime,
+    home.outlet,
+    home.kitchens,
+    categoriesByKitchen.flatMap((categories) => categories ?? []),
+    menuItems,
+  );
 }
 
 export async function fetchOrderDetails(

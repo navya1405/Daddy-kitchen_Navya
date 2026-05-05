@@ -1,6 +1,14 @@
 import { z } from "zod";
 
 const marketSchema = z.enum(["UK", "IN"]);
+const publicOutletCodeSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(32)
+  .regex(/^[A-Za-z0-9-]+$/, {
+    message: "Outlet code must use letters, numbers, and hyphens only.",
+  });
 
 export const PublicDeliveryZoneDtoSchema = z.object({
   id: z.uuid(),
@@ -32,8 +40,16 @@ export const PublicOutletMetadataDtoSchema = z.object({
   deliveryZones: z.array(PublicDeliveryZoneDtoSchema),
 });
 
+export const publicOutletLookupParamsSchema = z.object({
+  code: publicOutletCodeSchema,
+});
+
 export const publicDeliveryZoneDtoSchema = PublicDeliveryZoneDtoSchema;
 export const publicOutletMetadataDtoSchema = PublicOutletMetadataDtoSchema;
+export { marketSchema, publicOutletCodeSchema };
 
 export type PublicDeliveryZoneDto = z.infer<typeof PublicDeliveryZoneDtoSchema>;
 export type PublicOutletMetadataDto = z.infer<typeof PublicOutletMetadataDtoSchema>;
+export type PublicOutletLookupParams = z.infer<
+  typeof publicOutletLookupParamsSchema
+>;
