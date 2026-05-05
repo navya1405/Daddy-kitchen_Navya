@@ -1,4 +1,6 @@
 import type {
+  PublicCartValidateRequest,
+  PublicCartValidationDto,
   PublicCatalogHomeDto,
   PublicCatalogHomeQuery,
   PublicCategoryDto,
@@ -15,12 +17,14 @@ import type { Request, Response } from "express";
 
 import {
   readRequestMarket,
+  requireValidatedBody,
   requireValidatedParams,
   requireValidatedQuery,
 } from "@/lib/request.js";
 import { sendSuccess } from "@/lib/response.js";
 
 import {
+  validatePublicCart,
   getPublicCatalogHome,
   getPublicMenuItem,
   listPublicCategories,
@@ -39,6 +43,16 @@ export async function listPublicKitchensController(
   return sendSuccess<PublicKitchenDto[]>(
     res,
     await listPublicKitchens(readRequestMarket(req), outletCode, query),
+  );
+}
+
+export async function validatePublicCartController(req: Request, res: Response) {
+  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
+  const body = requireValidatedBody<PublicCartValidateRequest>(req);
+
+  return sendSuccess<PublicCartValidationDto>(
+    res,
+    await validatePublicCart(readRequestMarket(req), outletCode, body),
   );
 }
 

@@ -5,10 +5,8 @@ import { ShoppingBag } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
-  useCartBottomDockSuppressed,
   useCartItemCount,
   useCartOutletCode,
-  useReopenCartBottomDock,
   useSetCartSheetOpen,
 } from "@/stores/cart";
 import { cn } from "@/lib/utils";
@@ -27,8 +25,6 @@ export function HeaderCartButton({
   const itemCount = useCartItemCount();
   const outletCode = useCartOutletCode();
   const setSheetOpen = useSetCartSheetOpen();
-  const suppressed = useCartBottomDockSuppressed();
-  const reopen = useReopenCartBottomDock();
 
   return (
     <Button
@@ -43,9 +39,6 @@ export function HeaderCartButton({
       onClick={() => {
         if (itemCount === 0 || !outletCode) {
           return;
-        }
-        if (suppressed) {
-          reopen();
         }
         setSheetOpen(false);
         router.push(`/outlets/${outletCode}/cart`);

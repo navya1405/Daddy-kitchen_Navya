@@ -334,6 +334,53 @@ export const PublicCatalogHomeDtoSchema = z.object({
   featuredItems: z.array(PublicMenuItemDtoSchema),
 });
 
+export const PublicCartValidateItemSchema = z.object({
+  menuItemId: z.string().uuid(),
+  quantity: z.number().int().min(1).max(99),
+  note: z
+    .string()
+    .trim()
+    .max(250)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+});
+
+export const PublicCartValidateRequestSchema = PublicCatalogModeQuerySchema.extend({
+  items: z.array(PublicCartValidateItemSchema).max(100),
+});
+
+export const PublicCartValidatedLineDtoSchema = z.object({
+  menuItemId: z.string().uuid(),
+  kitchenId: z.string().uuid(),
+  name: z.string(),
+  quantity: z.number().int().min(1),
+  unitPriceMinor: z.number().int().nonnegative(),
+  lineTotalMinor: z.number().int().nonnegative(),
+  currencyCode: z.string(),
+  available: z.boolean(),
+  issues: z.array(z.string()),
+});
+
+export const PublicCartUnavailableItemDtoSchema = z.object({
+  menuItemId: z.string().uuid(),
+  reason: z.string(),
+});
+
+export const PublicCartValidationDtoSchema = z.object({
+  outlet: z.object({
+    id: z.string().uuid(),
+    code: z.string(),
+    name: z.string(),
+  }),
+  currencyCode: z.string(),
+  lines: z.array(PublicCartValidatedLineDtoSchema),
+  unavailableItems: z.array(PublicCartUnavailableItemDtoSchema),
+  subtotalMinor: z.number().int().nonnegative(),
+  minimumOrderMinor: z.number().int().nonnegative(),
+  minimumOrderMet: z.boolean(),
+});
+
 export const AdminCreateMenuItemSchema = z.object({
   kitchenId: z.string().uuid(),
   categoryId: z.string().uuid(),
@@ -399,3 +446,16 @@ export type PublicListPreOrderSlotsQuery = z.infer<
 export type PublicPreOrderSlotDto = z.infer<typeof PublicPreOrderSlotDtoSchema>;
 export type PublicCatalogHomeQuery = z.infer<typeof PublicCatalogHomeQuerySchema>;
 export type PublicCatalogHomeDto = z.infer<typeof PublicCatalogHomeDtoSchema>;
+export type PublicCartValidateItem = z.infer<typeof PublicCartValidateItemSchema>;
+export type PublicCartValidateRequest = z.infer<
+  typeof PublicCartValidateRequestSchema
+>;
+export type PublicCartValidatedLineDto = z.infer<
+  typeof PublicCartValidatedLineDtoSchema
+>;
+export type PublicCartUnavailableItemDto = z.infer<
+  typeof PublicCartUnavailableItemDtoSchema
+>;
+export type PublicCartValidationDto = z.infer<
+  typeof PublicCartValidationDtoSchema
+>;

@@ -827,4 +827,210 @@ describe("public catalog routes", () => {
       },
     });
   });
+
+  it("validates and re-prices a cart against live outlet data", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue({
+      id: "33333333-3333-4333-8333-333333333333",
+      code: "VIZAG-01",
+      name: "Vizag Outlet",
+      market: "IN",
+      city: "Visakhapatnam",
+      address: "Beach Road",
+      postalCode: "530001",
+      timezone: "Asia/Kolkata",
+      latitude: { toNumber: () => 17.6868 },
+      longitude: { toNumber: () => 83.2185 },
+      defaultDeliveryRadiusKm: { toNumber: () => 5 },
+      operatingHours: null,
+      deliveryZones: [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          type: "radius",
+          code: "CORE",
+          name: "Core Radius",
+          radiusKm: { toNumber: () => 5 },
+          polygon: null,
+          feeMinor: 3000,
+          minimumOrderMinor: 500,
+          estimatedMinutes: 35,
+          sortOrder: 0,
+          isDefault: true,
+        },
+      ],
+    });
+    dbMocks.menuItemFindMany.mockResolvedValue([
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        brandId: "55555555-5555-4555-8555-555555555555",
+        categoryId: "66666666-6666-4666-8666-666666666666",
+        name: "Paneer 65 Skewers",
+        slug: "paneer-65-skewers",
+        description: "Fiery paneer skewers",
+        imageUrl: "https://example.com/paneer-65.jpg",
+        priceMinor: 540,
+        currencyCode: "INR",
+        foodType: "veg",
+        allergens: ["milk"],
+        dietaryTags: ["spicy"],
+        isDeliveryAvailable: true,
+        isPickupAvailable: true,
+        isWalkInAvailable: true,
+        isPreOrderOnly: false,
+        preOrderMode: null,
+        availableFromDate: null,
+        availableToDate: null,
+        sortOrder: 2,
+        category: {
+          id: "66666666-6666-4666-8666-666666666666",
+          kitchenId: "44444444-4444-4444-8444-444444444444",
+          brandId: "55555555-5555-4555-8555-555555555555",
+          name: "Street Bites",
+          slug: "street-bites",
+          description: "Street food favourites",
+          sortOrder: 0,
+        },
+      },
+    ]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/catalog/outlets/VIZAG-01/cart/validate")
+      .set("x-dk-market", "IN")
+      .send({
+        orderTiming: "instant",
+        fulfillmentType: "delivery",
+        items: [
+          {
+            menuItemId: "77777777-7777-4777-8777-777777777777",
+            quantity: 2,
+          },
+          {
+            menuItemId: "99999999-9999-4999-8999-999999999999",
+            quantity: 1,
+          },
+        ],
+      });
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.menuItemFindMany).toHaveBeenCalledWith({
+      where: {
+        id: {
+          in: [
+            "77777777-7777-4777-8777-777777777777",
+            "99999999-9999-4999-8999-999999999999",
+          ],
+        },
+        kitchen: {
+          outletId: "33333333-3333-4333-8333-333333333333",
+          isActive: true,
+          status: "open",
+          acceptsInstant: true,
+          isAcceptingOrders: true,
+          outlet: {
+            market: "IN",
+            isActive: true,
+          },
+        },
+        category: { isActive: true },
+        isActive: true,
+        isAvailable: true,
+        isDeliveryAvailable: true,
+        AND: [{ isPreOrderOnly: false }],
+      },
+      include: { category: true },
+    });
+    expect(response.body).toEqual({
+      data: {
+        outlet: {
+          id: "33333333-3333-4333-8333-333333333333",
+          code: "VIZAG-01",
+          name: "Vizag Outlet",
+        },
+        currencyCode: "INR",
+        lines: [
+          {
+            menuItemId: "77777777-7777-4777-8777-777777777777",
+            kitchenId: "44444444-4444-4444-8444-444444444444",
+            name: "Paneer 65 Skewers",
+            quantity: 2,
+            unitPriceMinor: 540,
+            lineTotalMinor: 1080,
+            currencyCode: "INR",
+            available: true,
+            issues: [],
+          },
+        ],
+        unavailableItems: [
+          {
+            menuItemId: "99999999-9999-4999-8999-999999999999",
+            reason: "Item is no longer available for this outlet or fulfillment type.",
+          },
+        ],
+        subtotalMinor: 1080,
+        minimumOrderMinor: 500,
+        minimumOrderMet: true,
+      },
+    });
+  });
+
+  it("returns zero minimum order for pickup carts", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue({
+      id: "33333333-3333-4333-8333-333333333333",
+      code: "VIZAG-01",
+      name: "Vizag Outlet",
+      market: "IN",
+      city: "Visakhapatnam",
+      address: "Beach Road",
+      postalCode: "530001",
+      timezone: "Asia/Kolkata",
+      latitude: { toNumber: () => 17.6868 },
+      longitude: { toNumber: () => 83.2185 },
+      defaultDeliveryRadiusKm: { toNumber: () => 5 },
+      operatingHours: null,
+      deliveryZones: [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          type: "radius",
+          code: "CORE",
+          name: "Core Radius",
+          radiusKm: { toNumber: () => 5 },
+          polygon: null,
+          feeMinor: 3000,
+          minimumOrderMinor: 1500,
+          estimatedMinutes: 35,
+          sortOrder: 0,
+          isDefault: true,
+        },
+      ],
+    });
+    dbMocks.menuItemFindMany.mockResolvedValue([]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/catalog/outlets/VIZAG-01/cart/validate")
+      .set("x-dk-market", "IN")
+      .send({
+        orderTiming: "instant",
+        fulfillmentType: "pickup",
+        items: [],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      data: {
+        outlet: {
+          id: "33333333-3333-4333-8333-333333333333",
+          code: "VIZAG-01",
+          name: "Vizag Outlet",
+        },
+        currencyCode: "INR",
+        lines: [],
+        unavailableItems: [],
+        subtotalMinor: 0,
+        minimumOrderMinor: 0,
+        minimumOrderMet: true,
+      },
+    });
+  });
 });

@@ -1,5 +1,8 @@
 import { Prisma, prisma, type Market } from "@repo/db";
 import type {
+  PublicCartValidateRequest,
+  PublicCartValidationDto,
+  PublicCartValidatedLineDto,
   PublicCatalogHomeDto,
   PublicCatalogHomeQuery,
   PublicCategoryDto,
@@ -37,6 +40,9 @@ type PublicMenuItemRow = Prisma.MenuItemGetPayload<{
 }>;
 type PublicPreOrderSlotRow = Prisma.PreOrderSlotGetPayload<{
   include: { items: { select: { id: true } } };
+}>;
+type PublicCartMenuItemRow = Prisma.MenuItemGetPayload<{
+  include: { category: true };
 }>;
 type DecimalLike = { toNumber(): number };
 type PublicOutletMetadataRow = {
@@ -115,6 +121,10 @@ function toIsoDate(value: Date | null): string | null {
 
 function toIsoDateTime(value: Date | null): string | null {
   return value ? value.toISOString() : null;
+}
+
+function marketCurrencyCode(market: Market): string {
+  return market === "IN" ? "INR" : "GBP";
 }
 
 function publicBaseKitchenWhere(
@@ -490,6 +500,56 @@ function toPublicPreOrderSlotDto(
   };
 }
 
+function normalizeCartItems(items: PublicCartValidateRequest["items"]) {
+  const normalized = new Map<string, PublicCartValidateRequest["items"][number]>();
+
+  for (const item of items) {
+    const existing = normalized.get(item.menuItemId);
+    if (existing) {
+      normalized.set(item.menuItemId, {
+        ...existing,
+        quantity: existing.quantity + item.quantity,
+        note: item.note ?? existing.note ?? null,
+      });
+      continue;
+    }
+
+    normalized.set(item.menuItemId, item);
+  }
+
+  return Array.from(normalized.values());
+}
+
+function minimumOrderMinorForFulfillment(
+  outlet: PublicOutletMetadataDto,
+  fulfillmentType: PublicFulfillmentType | undefined,
+): number {
+  if (fulfillmentType !== "delivery") {
+    return 0;
+  }
+
+  return (
+    outlet.deliveryZones.find((zone) => zone.isDefault)?.minimumOrderMinor ?? 0
+  );
+}
+
+function toPublicCartValidatedLineDto(
+  menuItem: PublicCartMenuItemRow,
+  quantity: number,
+): PublicCartValidatedLineDto {
+  return {
+    menuItemId: menuItem.id,
+    kitchenId: menuItem.kitchenId,
+    name: menuItem.name,
+    quantity,
+    unitPriceMinor: menuItem.priceMinor,
+    lineTotalMinor: menuItem.priceMinor * quantity,
+    currencyCode: menuItem.currencyCode,
+    available: true,
+    issues: [],
+  };
+}
+
 async function requirePublicMenuItem(
   market: Market,
   outletId: string,
@@ -671,6 +731,72 @@ export async function listPublicPreOrderSlots(
   });
 
   return slots.map(toPublicPreOrderSlotDto);
+}
+
+export async function validatePublicCart(
+  market: Market,
+  outletCode: string,
+  body: PublicCartValidateRequest,
+): Promise<PublicCartValidationDto> {
+  const outlet = await requirePublicOutletMetadata(market, outletCode);
+  const normalizedItems = normalizeCartItems(body.items);
+  const itemIds = normalizedItems.map((item) => item.menuItemId);
+
+  const menuItems = itemIds.length
+    ? await prisma.menuItem.findMany({
+        where: {
+          id: { in: itemIds },
+          ...publicMenuItemWhere({
+            market,
+            outletId: outlet.id,
+            query: {
+              orderTiming: body.orderTiming,
+              fulfillmentType: body.fulfillmentType,
+              date: body.date,
+            },
+          }),
+        },
+        include: { category: true },
+      })
+    : [];
+
+  const menuItemsById = new Map(menuItems.map((item) => [item.id, item]));
+  const lines: PublicCartValidatedLineDto[] = [];
+  const unavailableItems: PublicCartValidationDto["unavailableItems"] = [];
+
+  for (const item of normalizedItems) {
+    const menuItem = menuItemsById.get(item.menuItemId);
+
+    if (!menuItem) {
+      unavailableItems.push({
+        menuItemId: item.menuItemId,
+        reason: "Item is no longer available for this outlet or fulfillment type.",
+      });
+      continue;
+    }
+
+    lines.push(toPublicCartValidatedLineDto(menuItem, item.quantity));
+  }
+
+  const subtotalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
+  const minimumOrderMinor = minimumOrderMinorForFulfillment(
+    outlet,
+    body.fulfillmentType,
+  );
+
+  return {
+    outlet: {
+      id: outlet.id,
+      code: outlet.code,
+      name: outlet.name,
+    },
+    currencyCode: lines[0]?.currencyCode ?? marketCurrencyCode(market),
+    lines,
+    unavailableItems,
+    subtotalMinor,
+    minimumOrderMinor,
+    minimumOrderMet: subtotalMinor >= minimumOrderMinor,
+  };
 }
 
 export async function getPublicCatalogHome(
