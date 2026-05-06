@@ -1,5 +1,10 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient as BasePrismaClient } from "@prisma/client";
+
+import {
+  createSoftDeletePrismaClient,
+  type SoftDeletePrismaClient,
+} from "./extensions/soft-delete";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -8,9 +13,11 @@ if (!connectionString) {
 }
 
 export function createPrismaClient() {
-  return new PrismaClient({
+  const baseClient = new BasePrismaClient({
     adapter: new PrismaPg({ connectionString }),
   });
+
+  return createSoftDeletePrismaClient(baseClient);
 }
 
-export type { PrismaClient } from "@prisma/client";
+export type PrismaClient = SoftDeletePrismaClient;

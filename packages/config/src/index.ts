@@ -45,6 +45,10 @@ const envSchema = z.object({
   CDN_BASE_URL: z.string().url().optional(),
   CF_KEY_PAIR_ID: z.string().min(1).optional(),
   CF_PRIVATE_KEY: z.string().min(1).optional(),
+  UK_SOFT_DELETE_PURGE_DAYS: z.coerce.number().int().positive().default(90),
+  IN_SOFT_DELETE_PURGE_DAYS: z.coerce.number().int().positive().default(90),
+  UK_USER_ANONYMIZE_DAYS: z.coerce.number().int().positive().default(30),
+  IN_USER_ANONYMIZE_DAYS: z.coerce.number().int().positive().default(30),
 });
 
 export type ParsedEnv = z.infer<typeof envSchema>;
@@ -76,6 +80,12 @@ export type AppRuntimeConfig = {
     kdsTokenTtlMinutes: number;
   };
   env: ParsedEnv;
+};
+
+export type SoftDeleteRetentionPolicy = {
+  market: Market;
+  purgeAfterDays: number;
+  anonymizeAfterDays: number;
 };
 
 let cachedEnv: ParsedEnv | null = null;
@@ -149,6 +159,23 @@ export function resolveMarketRuntimeConfig(
     timezone: defaults.timezone,
     publicDomain: market === "UK" ? env.UK_PUBLIC_DOMAIN : env.IN_PUBLIC_DOMAIN,
     publicUrl: market === "UK" ? env.UK_PUBLIC_URL : env.IN_PUBLIC_URL,
+  };
+}
+
+export function resolveSoftDeleteRetentionPolicy(
+  market: Market,
+  env: ParsedEnv = readEnv(),
+): SoftDeleteRetentionPolicy {
+  return {
+    market,
+    purgeAfterDays:
+      market === "UK"
+        ? env.UK_SOFT_DELETE_PURGE_DAYS
+        : env.IN_SOFT_DELETE_PURGE_DAYS,
+    anonymizeAfterDays:
+      market === "UK"
+        ? env.UK_USER_ANONYMIZE_DAYS
+        : env.IN_USER_ANONYMIZE_DAYS,
   };
 }
 

@@ -1,4 +1,11 @@
-import { Prisma, prisma, type Market } from "@repo/db";
+import {
+  getPrismaContext,
+  getPrismaUser,
+  Prisma,
+  prisma,
+  type AuditActorType,
+  type Market,
+} from "@repo/db";
 import type {
   AdminCreateOutletInput,
   AdminGrantOutletAccessInput,
@@ -219,9 +226,100 @@ export async function updateOutlet(
 
 export async function deleteOutlet(market: Market, outletId: string) {
   await requireOutletInMarket(outletId, market);
-  await prisma.outlet.delete({ where: { id: outletId } });
+
+  const deletedAt = new Date();
+  const deletedBy = getPrismaUser();
+  const data = { deletedAt, deletedBy };
+
+  await prisma.$transaction(async (tx) => {
+    const [menuItems, categories, kitchens, deliveryZones, outletBanners, memberships] =
+      await Promise.all([
+        tx.menuItem.findMany({
+          where: { deletedAt: null, kitchen: { outletId } },
+          select: { id: true },
+        }),
+        tx.category.findMany({
+          where: { deletedAt: null, kitchen: { outletId } },
+          select: { id: true },
+        }),
+        tx.kitchen.findMany({
+          where: { deletedAt: null, outletId },
+          select: { id: true },
+        }),
+        tx.deliveryZone.findMany({
+          where: { deletedAt: null, outletId },
+          select: { id: true },
+        }),
+        tx.outletBanner.findMany({
+          where: { deletedAt: null, outletId },
+          select: { id: true },
+        }),
+        tx.userMembership.findMany({
+          where: { deletedAt: null, outletId },
+          select: { id: true },
+        }),
+      ]);
+
+    await tx.menuItem.updateMany({
+      where: { deletedAt: null, kitchen: { outletId } },
+      data,
+    });
+    await tx.category.updateMany({
+      where: { deletedAt: null, kitchen: { outletId } },
+      data,
+    });
+    await tx.kitchen.updateMany({
+      where: { deletedAt: null, outletId },
+      data,
+    });
+    await tx.deliveryZone.updateMany({
+      where: { deletedAt: null, outletId },
+      data,
+    });
+    await tx.outletBanner.updateMany({
+      where: { deletedAt: null, outletId },
+      data,
+    });
+    await tx.userMembership.updateMany({
+      where: { deletedAt: null, outletId },
+      data,
+    });
+    await tx.outlet.update({ where: { id: outletId }, data });
+    await tx.auditLog.createMany({
+      data: createSoftDeleteAuditRows(market, [
+        { entityType: "MenuItem", ids: menuItems.map(({ id }) => id) },
+        { entityType: "Category", ids: categories.map(({ id }) => id) },
+        { entityType: "Kitchen", ids: kitchens.map(({ id }) => id) },
+        { entityType: "DeliveryZone", ids: deliveryZones.map(({ id }) => id) },
+        { entityType: "OutletBanner", ids: outletBanners.map(({ id }) => id) },
+        { entityType: "UserMembership", ids: memberships.map(({ id }) => id) },
+        { entityType: "Outlet", ids: [outletId] },
+      ]),
+    });
+  });
 
   return { success: true };
+}
+
+function createSoftDeleteAuditRows(
+  market: Market,
+  entities: Array<{ entityType: string; ids: string[] }>,
+) {
+  const context = getPrismaContext();
+  const actorType: AuditActorType = context.userId ? "user" : "system";
+
+  return entities.flatMap(({ entityType, ids }) =>
+    ids.map((entityId) => ({
+      actorUserId: context.userId,
+      actorType,
+      market,
+      module: "soft-delete",
+      action: "SOFT_DELETE",
+      entityType,
+      entityId,
+      requestId: context.requestId ?? null,
+    })),
+  );
 }
 
 export async function grantOutletAdminAccess(

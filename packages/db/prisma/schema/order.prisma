@@ -158,7 +158,7 @@ model PreOrderSlot {
   isActive                Boolean            @default(true) @map("is_active")
   createdAt               DateTime           @default(now()) @map("created_at")
   updatedAt               DateTime           @updatedAt @map("updated_at")
-  outlet                  Outlet             @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  outlet                  Outlet             @relation(fields: [outletId], references: [id], onDelete: Restrict)
   kitchen                 Kitchen?           @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
   items                   PreOrderSlotItem[]
   preOrders               PreOrder[]
@@ -181,7 +181,7 @@ model PreOrderSlotItem {
   createdAt          DateTime             @default(now()) @map("created_at")
   updatedAt          DateTime             @updatedAt @map("updated_at")
   slot               PreOrderSlot         @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  menuItem           MenuItem             @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItem           MenuItem             @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
 
   @@unique([slotId, menuItemId])
   @@index([menuItemId])

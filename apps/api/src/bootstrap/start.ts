@@ -6,6 +6,7 @@ import { verifyRequiredDependencies } from "@/bootstrap/dependencies.js";
 import type { ApiConfig } from "@/config/api-config.js";
 import { logger } from "@/lib/logger.js";
 import { runStaleMediaCleanupJob } from "@/modules/admin/media/media-cleanup.js";
+import { runSoftDeleteRetentionJob } from "@/modules/retention/soft-delete-retention.js";
 
 export async function startServer(app: Express, config: ApiConfig) {
   await verifyRequiredDependencies();
@@ -30,6 +31,10 @@ export async function startServer(app: Express, config: ApiConfig) {
   );
 
   runStaleMediaCleanupJob();
+
+  if (config.nodeEnv !== "test") {
+    runSoftDeleteRetentionJob(config.runtime.market.market);
+  }
 
   return server;
 }

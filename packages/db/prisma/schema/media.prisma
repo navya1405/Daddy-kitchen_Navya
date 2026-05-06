@@ -3,6 +3,8 @@ model MediaAsset {
   market           Market
   target           MediaTarget
   entityId         String?     @map("entity_id") @db.Uuid
+  // `objectKey` keeps @unique for service-layer compatibility. A partial unique
+  // index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   objectKey        String      @unique @map("object_key")
   cdnUrl           String      @map("cdn_url")
   fileName         String      @map("file_name")
@@ -13,10 +15,16 @@ model MediaAsset {
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
   uploadedByUserId String?     @map("uploaded_by_user_id") @db.Uuid
+  // Soft-delete (Tier B)
+  deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  deletedBy        String?     @map("deleted_by") @db.Uuid
   uploadedByUser   User?       @relation("MediaAssetUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  deletedByUser    User?       @relation("MediaAssetDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
   @@index([market, target])
   @@index([entityId])
   @@index([uploadedByUserId])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("media_assets")
 }

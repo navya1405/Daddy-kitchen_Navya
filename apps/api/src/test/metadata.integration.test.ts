@@ -15,6 +15,10 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 }));
 
 vi.mock("@repo/db", () => ({
+  runWithPrismaUser: (
+    _userId: string | null | undefined,
+    callback: () => unknown,
+  ) => callback(),
   prisma: {
     outlet: {
       findMany: dbMocks.findMany,

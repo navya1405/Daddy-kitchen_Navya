@@ -1,5 +1,7 @@
 model Brand {
   id               String             @id @default(uuid()) @db.Uuid
+  // `code`/`slug` keep @unique for service-layer compatibility. Partial unique
+  // indexes (WHERE deletedAt IS NULL) are added in raw SQL alongside.
   code             String             @unique
   slug             String             @unique
   name             String
@@ -9,6 +11,10 @@ model Brand {
   isActive         Boolean            @default(true) @map("is_active")
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt        DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  deletedBy        String?            @map("deleted_by") @db.Uuid
+  deletedByUser    User?              @relation("BrandDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   kitchens         Kitchen[]
   categories       Category[]
   menuItems        MenuItem[]
@@ -16,11 +22,15 @@ model Brand {
   promoCodes       PromoCode[]
   customerFeedback CustomerFeedback[]
 
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("brands")
 }
 
 model Outlet {
   id                      String               @id @default(uuid()) @db.Uuid
+  // `code` keeps @unique for service-layer compatibility. Partial unique
+  // index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   code                    String               @unique
   name                    String
   market                  Market
@@ -38,6 +48,10 @@ model Outlet {
   isActive                Boolean              @default(true) @map("is_active")
   createdAt               DateTime             @default(now()) @map("created_at")
   updatedAt               DateTime             @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt               DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  deletedBy               String?              @map("deleted_by") @db.Uuid
+  deletedByUser           User?                @relation("OutletDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   kitchens                Kitchen[]
   deliveryZones           DeliveryZone[]
   memberships             UserMembership[]
@@ -52,6 +66,8 @@ model Outlet {
 
   @@index([market])
   @@index([status])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("outlets")
 }
 
@@ -72,15 +88,21 @@ model OutletBanner {
   updatedByUserId String?               @map("updated_by_user_id") @db.Uuid
   createdAt       DateTime              @default(now()) @map("created_at")
   updatedAt       DateTime              @updatedAt @map("updated_at")
-  outlet          Outlet                @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier B)
+  deletedAt       DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  deletedBy       String?               @map("deleted_by") @db.Uuid
+  outlet          Outlet                @relation(fields: [outletId], references: [id], onDelete: Restrict)
   createdByUser   User?                 @relation("OutletBannerCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
   updatedByUser   User?                 @relation("OutletBannerUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  deletedByUser   User?                 @relation("OutletBannerDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
   @@index([outletId, placement, isActive, sortOrder])
   @@index([outletId, status])
   @@index([startsAt, endsAt])
   @@index([createdByUserId])
   @@index([updatedByUserId])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("outlet_banners")
 }
 
@@ -89,6 +111,9 @@ model Kitchen {
   outletId            String         @map("outlet_id") @db.Uuid
   brandId             String         @map("brand_id") @db.Uuid
   name                String
+  // Composite uniques (outletId, brandId) and (outletId, slug) keep their @@unique
+  // for service-layer compatibility. Partial unique indexes (WHERE deletedAt IS NULL)
+  // are added in raw SQL alongside.
   slug                String
   stationCode         String?        @map("station_code")
   sortOrder           Int            @default(0) @map("sort_order")
@@ -101,8 +126,12 @@ model Kitchen {
   isActive            Boolean        @default(true) @map("is_active")
   createdAt           DateTime       @default(now()) @map("created_at")
   updatedAt           DateTime       @updatedAt @map("updated_at")
-  outlet              Outlet         @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier B)
+  deletedAt           DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  deletedBy           String?        @map("deleted_by") @db.Uuid
+  outlet              Outlet         @relation(fields: [outletId], references: [id], onDelete: Restrict)
   brand               Brand          @relation(fields: [brandId], references: [id])
+  deletedByUser       User?          @relation("KitchenDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   categories          Category[]
   menuItems           MenuItem[]
   preOrderSlots       PreOrderSlot[]
@@ -111,6 +140,8 @@ model Kitchen {
   @@unique([outletId, brandId])
   @@unique([outletId, slug])
   @@index([brandId])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("kitchens")
 }
 
@@ -119,6 +150,8 @@ model DeliveryZone {
   outletId          String           @map("outlet_id") @db.Uuid
   market            Market
   type              DeliveryZoneType
+  // Composite unique (outletId, code) keeps its @@unique for service-layer
+  // compatibility. Partial unique index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   code              String
   name              String
   radiusKm          Decimal?         @map("radius_km") @db.Decimal(6, 2)
@@ -131,29 +164,43 @@ model DeliveryZone {
   isActive          Boolean          @default(true) @map("is_active")
   createdAt         DateTime         @default(now()) @map("created_at")
   updatedAt         DateTime         @updatedAt @map("updated_at")
-  outlet            Outlet           @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier B)
+  deletedAt         DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  deletedBy         String?          @map("deleted_by") @db.Uuid
+  outlet            Outlet           @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  deletedByUser     User?            @relation("DeliveryZoneDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   orders            Order[]
 
   @@unique([outletId, code])
   @@index([market, code])
   @@index([outletId, isActive])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("delivery_zones")
 }
 
 model UserMembership {
-  id        String         @id @default(uuid()) @db.Uuid
-  userId    String         @map("user_id") @db.Uuid
-  outletId  String?        @map("outlet_id") @db.Uuid
-  role      MembershipRole
-  isActive  Boolean        @default(true) @map("is_active")
-  createdAt DateTime       @default(now()) @map("created_at")
-  updatedAt DateTime       @updatedAt @map("updated_at")
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  outlet    Outlet?        @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  outletId      String?        @map("outlet_id") @db.Uuid
+  role          MembershipRole
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  // Soft-delete (Tier B). Composite unique (userId, role, outletId) keeps its
+  // @@unique for service-layer compatibility; a partial unique index
+  // (WHERE deletedAt IS NULL) is added in raw SQL alongside.
+  deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  deletedBy     String?        @map("deleted_by") @db.Uuid
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  outlet        Outlet?        @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  deletedByUser User?          @relation("UserMembershipDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
   @@unique([userId, role, outletId])
   @@index([userId])
   @@index([outletId])
   @@index([role])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("user_memberships")
 }

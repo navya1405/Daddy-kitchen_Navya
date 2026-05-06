@@ -7,14 +7,23 @@ const authorizationMocks = vi.hoisted(() => ({
   readAuthorizationContext: vi.fn(),
 }));
 
+const retentionMocks = vi.hoisted(() => ({
+  eraseUserPersonalData: vi.fn(),
+}));
+
 vi.mock("@/modules/auth/authorization.service.js", () => ({
   readAuthorizationContext: authorizationMocks.readAuthorizationContext,
+}));
+
+vi.mock("@/modules/retention/soft-delete-retention.js", () => ({
+  eraseUserPersonalData: retentionMocks.eraseUserPersonalData,
 }));
 
 describe("account routes", () => {
   beforeEach(() => {
     vi.resetModules();
     authorizationMocks.readAuthorizationContext.mockReset();
+    retentionMocks.eraseUserPersonalData.mockReset();
     authorizationMocks.readAuthorizationContext.mockResolvedValue(
       createAuthorizationContext({
         memberships: [
@@ -37,6 +46,10 @@ describe("account routes", () => {
         ],
       }),
     );
+    retentionMocks.eraseUserPersonalData.mockResolvedValue({
+      success: true,
+      anonymized: true,
+    });
   });
 
   it("returns the signed-in account payload and preserves the request id", async () => {
@@ -73,5 +86,24 @@ describe("account routes", () => {
         ],
       },
     });
+  });
+
+  it("erases the signed-in account personal data", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/account/erasure")
+      .set("x-dk-market", "UK")
+      .set("x-request-id", "req-erasure-123");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      data: {
+        success: true,
+        anonymized: true,
+      },
+    });
+    expect(retentionMocks.eraseUserPersonalData).toHaveBeenCalledWith(
+      "11111111-1111-1111-1111-111111111111",
+    );
   });
 });

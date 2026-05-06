@@ -11,6 +11,17 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export { createPrismaClient } from "./client";
+export {
+  getPrismaContext,
+  getPrismaUser,
+  runWithPrismaContext,
+  runWithPrismaUser,
+  softDeleteModels,
+} from "./extensions/soft-delete";
 export { Prisma } from "@prisma/client";
 export type { PrismaClient } from "./client";
+export type {
+  SoftDeleteModel,
+  SoftDeletePrismaClient,
+} from "./extensions/soft-delete";
 export type * from "@prisma/client";

@@ -1,36 +1,64 @@
 model User {
-  id                     String                  @id @default(uuid()) @db.Uuid
-  name                   String
-  email                  String                  @unique
-  emailVerified          Boolean                 @default(false) @map("email_verified")
-  image                  String?
-  createdAt              DateTime                @default(now()) @map("created_at")
-  updatedAt              DateTime                @updatedAt @map("updated_at")
-  sessions               Session[]
-  accounts               Account[]
-  memberships            UserMembership[]
-  customerProfile        CustomerProfile?
-  staffProfile           StaffProfile?
-  deliveryPartnerProfile DeliveryPartnerProfile?
-  savedAddresses         SavedAddress[]
-  orders                 Order[]
-  orderStatusLogs        OrderStatusLog[]        @relation("OrderStatusLogActor")
-  orderAmendments        OrderAmendment[]        @relation("OrderAmendmentActor")
-  refundsCreated         Refund[]                @relation("RefundCreatedBy")
-  giftCardsPurchased     GiftCard[]              @relation("GiftCardPurchaser")
-  giftCardLedgerEntries  GiftCardLedger[]        @relation("GiftCardLedgerActor")
-  promoUsages            PromoUsage[]
-  deliveryAssignments    DeliveryAssignment[]    @relation("DeliveryPartnerAssignments")
-  deliveryAssignedBy     DeliveryAssignment[]    @relation("DeliveryAssignmentAssigner")
-  notifications          Notification[]
-  customerFeedback       CustomerFeedback[]
-  feedbackReplies        FeedbackReply[]         @relation("FeedbackReplyAuthor")
-  auditLogs              AuditLog[]              @relation("AuditLogActor")
-  platformConfigsUpdated PlatformConfig[]        @relation("PlatformConfigUpdatedBy")
-  outletBannersCreated   OutletBanner[]          @relation("OutletBannerCreatedBy")
-  outletBannersUpdated   OutletBanner[]          @relation("OutletBannerUpdatedBy")
-  uploadedMediaAssets    MediaAsset[]            @relation("MediaAssetUploadedBy")
+  id                             String                   @id @default(uuid()) @db.Uuid
+  name                           String
+  // `email` keeps @unique for backwards compatibility with `findUnique({ where: { email } })`.
+  // A partial unique index (WHERE deletedAt IS NULL) is added alongside via raw SQL migration
+  // so emails become reusable once the original constraint is dropped in a later phase.
+  email                          String                   @unique
+  emailVerified                  Boolean                  @default(false) @map("email_verified")
+  image                          String?
+  createdAt                      DateTime                 @default(now()) @map("created_at")
+  updatedAt                      DateTime                 @updatedAt @map("updated_at")
+  // Soft-delete (Tier C): `deletedAt`/`deletedBy` mark a row as soft-deleted;
+  // `anonymizedAt` records when PII was zeroed for GDPR/DPDP compliance.
+  deletedAt                      DateTime?                @map("deleted_at") @db.Timestamptz(6)
+  deletedBy                      String?                  @map("deleted_by") @db.Uuid
+  anonymizedAt                   DateTime?                @map("anonymized_at") @db.Timestamptz(6)
+  deletedByUser                  User?                    @relation("UserDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
+  usersDeleted                   User[]                   @relation("UserDeletedBy")
+  sessions                       Session[]
+  accounts                       Account[]
+  memberships                    UserMembership[]
+  membershipsDeleted             UserMembership[]         @relation("UserMembershipDeletedBy")
+  customerProfile                CustomerProfile?
+  customerProfilesDeleted        CustomerProfile[]        @relation("CustomerProfileDeletedBy")
+  staffProfile                   StaffProfile?
+  staffProfilesDeleted           StaffProfile[]           @relation("StaffProfileDeletedBy")
+  deliveryPartnerProfile         DeliveryPartnerProfile?
+  deliveryPartnerProfilesDeleted DeliveryPartnerProfile[] @relation("DeliveryPartnerProfileDeletedBy")
+  savedAddresses                 SavedAddress[]
+  savedAddressesDeleted          SavedAddress[]           @relation("SavedAddressDeletedBy")
+  orders                         Order[]
+  orderStatusLogs                OrderStatusLog[]         @relation("OrderStatusLogActor")
+  orderAmendments                OrderAmendment[]         @relation("OrderAmendmentActor")
+  refundsCreated                 Refund[]                 @relation("RefundCreatedBy")
+  giftCardsPurchased             GiftCard[]               @relation("GiftCardPurchaser")
+  giftCardsDeleted               GiftCard[]               @relation("GiftCardDeletedBy")
+  giftCardLedgerEntries          GiftCardLedger[]         @relation("GiftCardLedgerActor")
+  promoUsages                    PromoUsage[]
+  promoCodesDeleted              PromoCode[]              @relation("PromoCodeDeletedBy")
+  brandsDeleted                  Brand[]                  @relation("BrandDeletedBy")
+  outletsDeleted                 Outlet[]                 @relation("OutletDeletedBy")
+  kitchensDeleted                Kitchen[]                @relation("KitchenDeletedBy")
+  deliveryZonesDeleted           DeliveryZone[]           @relation("DeliveryZoneDeletedBy")
+  categoriesDeleted              Category[]               @relation("CategoryDeletedBy")
+  menuItemsDeleted               MenuItem[]               @relation("MenuItemDeletedBy")
+  deliveryAssignments            DeliveryAssignment[]     @relation("DeliveryPartnerAssignments")
+  deliveryAssignedBy             DeliveryAssignment[]     @relation("DeliveryAssignmentAssigner")
+  notifications                  Notification[]
+  customerFeedback               CustomerFeedback[]
+  feedbackReplies                FeedbackReply[]          @relation("FeedbackReplyAuthor")
+  auditLogs                      AuditLog[]               @relation("AuditLogActor")
+  platformConfigsUpdated         PlatformConfig[]         @relation("PlatformConfigUpdatedBy")
+  outletBannersCreated           OutletBanner[]           @relation("OutletBannerCreatedBy")
+  outletBannersUpdated           OutletBanner[]           @relation("OutletBannerUpdatedBy")
+  outletBannersDeleted           OutletBanner[]           @relation("OutletBannerDeletedBy")
+  uploadedMediaAssets            MediaAsset[]             @relation("MediaAssetUploadedBy")
+  mediaAssetsDeleted             MediaAsset[]             @relation("MediaAssetDeletedBy")
 
+  @@index([deletedAt])
+  @@index([deletedBy])
+  @@index([anonymizedAt])
   @@map("users")
 }
 
@@ -43,7 +71,7 @@ model Session {
   userAgent String?  @map("user_agent")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@map("sessions")
@@ -63,7 +91,7 @@ model Account {
   password              String?
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@unique([providerId, accountId])
   @@index([userId])

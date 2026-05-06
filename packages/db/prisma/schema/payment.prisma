@@ -48,6 +48,8 @@ model Refund {
 
 model GiftCard {
   id                  String           @id @default(uuid()) @db.Uuid
+  // `code` keeps @unique for service-layer compatibility. A partial unique
+  // index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   code                String           @unique
   purchaserUserId     String?          @map("purchaser_user_id") @db.Uuid
   issuedAtOutletId    String?          @map("issued_at_outlet_id") @db.Uuid
@@ -63,13 +65,19 @@ model GiftCard {
   activatedAt         DateTime?        @map("activated_at")
   createdAt           DateTime         @default(now()) @map("created_at")
   updatedAt           DateTime         @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt           DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  deletedBy           String?          @map("deleted_by") @db.Uuid
   purchaserUser       User?            @relation("GiftCardPurchaser", fields: [purchaserUserId], references: [id], onDelete: SetNull)
   issuedAtOutlet      Outlet?          @relation("GiftCardIssuedAtOutlet", fields: [issuedAtOutletId], references: [id], onDelete: SetNull)
+  deletedByUser       User?            @relation("GiftCardDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   ledgerEntries       GiftCardLedger[]
 
   @@index([purchaserUserId])
   @@index([issuedAtOutletId])
   @@index([market, status])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("gift_cards")
 }
 
@@ -85,7 +93,7 @@ model GiftCardLedger {
   note              String?
   metadata          Json?
   createdAt         DateTime                @default(now()) @map("created_at")
-  giftCard          GiftCard                @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  giftCard          GiftCard                @relation(fields: [giftCardId], references: [id], onDelete: Restrict)
   order             Order?                  @relation(fields: [orderId], references: [id], onDelete: SetNull)
   payment           Payment?                @relation(fields: [paymentId], references: [id], onDelete: SetNull)
   actorUser         User?                   @relation("GiftCardLedgerActor", fields: [actorUserId], references: [id], onDelete: SetNull)
@@ -99,6 +107,8 @@ model GiftCardLedger {
 
 model PromoCode {
   id                    String            @id @default(uuid()) @db.Uuid
+  // `code` keeps @unique for service-layer compatibility. A partial unique
+  // index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   code                  String            @unique
   type                  PromoCodeType
   name                  String
@@ -120,14 +130,20 @@ model PromoCode {
   metadata              Json?
   createdAt             DateTime          @default(now()) @map("created_at")
   updatedAt             DateTime          @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt             DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  deletedBy             String?           @map("deleted_by") @db.Uuid
   outlet                Outlet?           @relation(fields: [outletId], references: [id], onDelete: SetNull)
   brand                 Brand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  deletedByUser         User?             @relation("PromoCodeDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   orders                Order[]
   usages                PromoUsage[]
 
   @@index([market, isActive])
   @@index([outletId])
   @@index([brandId])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("promo_codes")
 }
 
@@ -138,7 +154,7 @@ model PromoUsage {
   orderId       String    @unique @map("order_id") @db.Uuid
   discountMinor Int       @map("discount_minor")
   usedAt        DateTime  @default(now()) @map("used_at")
-  promoCode     PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  promoCode     PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Restrict)
   user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
 

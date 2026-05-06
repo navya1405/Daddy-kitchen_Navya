@@ -1,6 +1,7 @@
 import type { Market, ProtectedAccountData } from "@repo/shared";
 
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import { eraseUserPersonalData } from "@/modules/retention/soft-delete-retention.js";
 
 export function getCurrentAccount(
   authorization: AuthorizationContext,
@@ -17,4 +18,8 @@ export function getCurrentAccount(
       outletName: membership.outletName,
     })),
   };
+}
+
+export function eraseCurrentAccount(authorization: AuthorizationContext) {
+  return eraseUserPersonalData(authorization.user.id);
 }
