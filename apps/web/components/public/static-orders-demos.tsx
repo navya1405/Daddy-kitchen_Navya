@@ -43,7 +43,7 @@ export const STATIC_ORDER_DEMOS: Array<{
     id: "static-3",
     orderNumber: "DK-903112",
     outletName: "London Central",
-    summary: "Dine in",
+    summary: "Take Away",
     meta: "Sun 20 Apr · 19:05 · Paid at table · 4 items",
     totalMinor: 4200,
     currency: "GBP",

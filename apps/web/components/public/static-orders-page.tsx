@@ -44,7 +44,7 @@ const STATIC_ORDERS = [
     id: "demo-3",
     orderNumber: "DK-903112",
     outlet: "London Central",
-    summary: "Dine in",
+    summary: "Take Away",
     meta: "Sun 20 Apr · 19:05 · Paid at table · 4 items",
     status: "Completed",
     eta: "Closed",

@@ -279,7 +279,7 @@ export const MOCK_ACTIVE: KdsActiveOrder[] = [
     specialInstructions:
       "Table 7 — Nut allergy on 1 guest (Lamb dish only)",
     fulfilmentDetail: {
-      typeLabel: "Walk-in / Dine-In",
+      typeLabel: "Walk-in / Take Away",
       table: "Table 7",
       guests: 4,
     },

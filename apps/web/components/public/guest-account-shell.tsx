@@ -276,7 +276,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
           {[
             { id: "1", title: "London Central", sub: "Delivery · 3 items", amt: "£24.99" },
             { id: "2", title: "London Central", sub: "Pre order · 2 items", amt: "£18.99" },
-            { id: "3", title: "London Central", sub: "Dine in · 4 items", amt: "£42.00" },
+            { id: "3", title: "London Central", sub: "Take Away · 4 items", amt: "£42.00" },
           ].map((card) => (
             <div
               key={card.id}

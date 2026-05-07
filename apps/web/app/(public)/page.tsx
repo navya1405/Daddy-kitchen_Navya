@@ -47,11 +47,11 @@ const KITCHENS_SECTION_COPY: Record<
       "Kitchens that work well for advance orders, timed prep windows, and less rush at pickup.",
     icon: "calendar",
   },
-  "dine-in": {
-    badge: "In venue",
-    title: "Dine-in spotlight",
+  "take-away": {
+    badge: "Pickup",
+    title: "Take Away spotlight",
     description:
-      "Menus tuned for eating in — sharing plates, mains that hold heat, and a relaxed pace.",
+      "Menus built for collection — travel-friendly packaging, fast handoff, and eat-when-you-like.",
     icon: "utensils",
   },
 };

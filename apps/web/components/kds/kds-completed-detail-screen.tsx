@@ -112,7 +112,7 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
             </p>
             <dl className="mt-3 grid gap-2 text-sm">
               {[
-                ["Type", "Walk-in / Dine-In"],
+                ["Type", "Walk-in / Take Away"],
                 ["Table", "Table 7"],
                 ["Guests", "4"],
               ].map(([k, v]) => (

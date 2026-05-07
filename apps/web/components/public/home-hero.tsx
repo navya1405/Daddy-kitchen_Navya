@@ -257,7 +257,7 @@ function PreorderBody({
   );
 }
 
-function DineInBody({
+function TakeAwayBody({
   content,
   orderHref,
   onOrderRequest,
@@ -339,7 +339,7 @@ export function HomeHero({ orderHref, onOrderRequest, quickMode, variant = "stan
           ) : content.layout === "pre-order" ? (
             <PreorderBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
           ) : (
-            <DineInBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
+            <TakeAwayBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
           )}
 
           <p className="text-center text-[0.625rem] leading-relaxed text-primary-foreground sm:text-left sm:text-[0.6875rem]">

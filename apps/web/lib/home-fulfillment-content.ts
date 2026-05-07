@@ -13,7 +13,7 @@ import {
 
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
 
-export type HomeHeroLayout = "delivery" | "pre-order" | "dine-in";
+export type HomeHeroLayout = "delivery" | "pre-order" | "take-away";
 
 export type HomePromoTile = { title: string; offer: string; icon: LucideIcon; imageUrl?: string };
 
@@ -118,18 +118,18 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> = 
       },
     ],
   },
-  "dine-in": {
-    searchPlaceholder: "Search dine-in menus & partner venues…",
-    searchBadge: "Venues",
-    eyebrow: "On premise dining",
-    headline: "At the table",
-    chip: "Dine in",
-    footnote: "Participating kitchens only; seating subject to venue. T&Cs apply.",
+  "take-away": {
+    searchPlaceholder: "Search Take Away menus & partner kitchens…",
+    searchBadge: "Pickup",
+    eyebrow: "Order & collect",
+    headline: "Take Away",
+    chip: "Pack & go",
+    footnote: "Participating kitchens only; collection windows at checkout. T&Cs apply.",
     ctaLabel: "View menus",
-    layout: "dine-in",
+    layout: "take-away",
     featured: {
-      title: "Chef's room energy",
-      sub: "Mains that hold heat, sharing plates, and pacing for the table.",
+      title: "Ready when you are",
+      sub: "Boxes that travel well, mains that stay hot, and quick handoff at pickup.",
       tag: "Tonight's picks",
       imageUrl:
         "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=300&fit=crop&q=80",
