@@ -1,5 +1,8 @@
+"use client";
+
 import { Anton, Fraunces, Unbounded } from "next/font/google";
 
+import { OrdersLineRating } from "@/components/public/orders-line-rating";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +18,11 @@ const STATIC_ORDERS = [
     progress: "w-3/4",
     totalMinor: 2499,
     currency: "GBP",
+    lineItems: [
+      { id: "li-1a", name: "Peri peri chicken wrap", category: "Loaded wraps" },
+      { id: "li-1b", name: "Masala loaded fries", category: "Street bites" },
+      { id: "li-1c", name: "Berry protein smoothie", category: "Smoothies" },
+    ],
   },
   {
     id: "demo-2",
@@ -27,6 +35,10 @@ const STATIC_ORDERS = [
     progress: "w-full",
     totalMinor: 1899,
     currency: "GBP",
+    lineItems: [
+      { id: "li-2a", name: "Paneer tikka platter", category: "Tandoor" },
+      { id: "li-2b", name: "Butter naan", category: "Breads & rice" },
+    ],
   },
   {
     id: "demo-3",
@@ -39,6 +51,12 @@ const STATIC_ORDERS = [
     progress: "w-full",
     totalMinor: 4200,
     currency: "GBP",
+    lineItems: [
+      { id: "li-3a", name: "Butter chicken masala", category: "Curries" },
+      { id: "li-3b", name: "Dal makhani", category: "Curries" },
+      { id: "li-3c", name: "Jeera rice", category: "Breads & rice" },
+      { id: "li-3d", name: "Garlic naan", category: "Breads & rice" },
+    ],
   },
 ] as const;
 
@@ -188,6 +206,25 @@ export function StaticOrdersPage() {
                 >
                   Invoice
                 </button>
+              </div>
+
+              <div className="mt-5 space-y-4 border-t border-primary-100 pt-5">
+                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+                  Items in this order
+                </p>
+                <ul className="space-y-3">
+                  {order.lineItems.map((line) => (
+                    <li key={line.id}>
+                      <p className="text-sm font-bold text-foreground">{line.name}</p>
+                      <OrdersLineRating
+                        orderId={order.id}
+                        lineItemId={line.id}
+                        dishName={line.name}
+                        categoryName={line.category}
+                      />
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </li>

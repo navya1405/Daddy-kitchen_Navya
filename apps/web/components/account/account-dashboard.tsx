@@ -1,9 +1,11 @@
-import { User, ShieldCheck } from "lucide-react";
+import { User, ShieldCheck, LifeBuoy } from "lucide-react";
 import type { ProtectedAccountData } from "@repo/shared";
 
 import { EmailAuthPanel } from "@/components/auth/email-auth-panel";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SUPPORT_MAILTO, SUPPORT_EMAIL } from "@/lib/support-contact";
 
 type AccountDashboardProps = {
   market: string;
@@ -60,6 +62,22 @@ export function AccountDashboard({
               <p className="text-sm font-medium text-muted-foreground">Email</p>
               <p className="text-base font-medium">{accountData.user.email}</p>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2 lg:col-span-3">
+          <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b border-border pb-4">
+            <LifeBuoy className="size-5 text-muted-foreground" />
+            <CardTitle>Help &amp; support</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Reach our team — we reply on working days typically within one business day.{" "}
+              <span className="font-medium text-foreground">{SUPPORT_EMAIL}</span>
+            </p>
+            <Button asChild className="shrink-0 rounded-full font-semibold">
+              <a href={SUPPORT_MAILTO}>Email support</a>
+            </Button>
           </CardContent>
         </Card>
 

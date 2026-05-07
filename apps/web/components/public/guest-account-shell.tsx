@@ -23,6 +23,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { FEEDBACK_MAILTO, SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support-contact";
 import { cn } from "@/lib/utils";
 
 type GuestAccountShellProps = {
@@ -40,24 +41,23 @@ const ACCOUNT_ROWS: ProfileRow[] = [
   { href: "/orders", label: "Your orders", hint: "Track & reorder", icon: Receipt },
   { href: "/", label: "Order again", hint: "From past kitchens", icon: Sparkles },
   { href: "/search", label: "Favourite outlets", hint: "Saved for you", icon: Heart },
-  { href: "/search", label: "Saved addresses", hint: "Home, work & more", icon: MapPin },
+  { href: "/account/addresses", label: "Saved addresses", hint: "Home, work & more", icon: MapPin },
   { href: "/pay", label: "Payment methods", hint: "UPI, cards & wallets", icon: CreditCard },
   { href: "/login", label: "Notifications", hint: "Order & offers", icon: Bell },
 ];
 
 const SUPPORT_ROWS: ProfileRow[] = [
-  { href: "/login", label: "Help centre", hint: "FAQs & chat", icon: HelpCircle },
-  { href: "/login", label: "Send feedback", hint: "We read every note", icon: Headphones },
+  { href: SUPPORT_MAILTO, label: "Help & support", hint: SUPPORT_EMAIL, icon: HelpCircle },
+  { href: FEEDBACK_MAILTO, label: "Send feedback", hint: "We read every note", icon: Headphones },
   { href: "/login", label: "About", hint: "App version & legal", icon: Info },
 ];
 
 function ProfileRowLink({ row }: { row: ProfileRow }) {
   const Icon = row.icon;
-  return (
-    <Link
-      href={row.href}
-      className="flex min-h-[3.25rem] items-center gap-3.5 rounded-2xl px-1 py-2 transition-colors hover:bg-primary-50 active:bg-primary-100"
-    >
+  const className =
+    "flex min-h-[3.25rem] items-center gap-3.5 rounded-2xl px-1 py-2 transition-colors hover:bg-primary-50 active:bg-primary-100";
+  const content = (
+    <>
       <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 ring-1 ring-primary-200">
         <Icon className="size-[1.15rem]" strokeWidth={2} />
       </span>
@@ -68,6 +68,20 @@ function ProfileRowLink({ row }: { row: ProfileRow }) {
         ) : null}
       </span>
       <ChevronRight className="size-4 shrink-0 text-stone-400" strokeWidth={2.25} />
+    </>
+  );
+
+  if (row.href.startsWith("mailto:")) {
+    return (
+      <a href={row.href} className={className}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={row.href} className={className}>
+      {content}
     </Link>
   );
 }
@@ -130,6 +144,13 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                 className="h-10 w-full rounded-full border-primary-300 bg-white font-medium text-stone-900 hover:bg-primary-50"
               >
                 <Link href="/signup">Create account</Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="h-10 w-full rounded-full border-primary-200 bg-white font-semibold text-primary-800 hover:bg-primary-50"
+              >
+                <a href={SUPPORT_MAILTO}>Help &amp; support</a>
               </Button>
             </div>
           </div>

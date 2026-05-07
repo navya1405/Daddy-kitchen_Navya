@@ -152,8 +152,14 @@ export function MenuDishCard({
           className="min-w-0 flex-1 self-start pr-0.5 text-left"
         >
           <div className="flex flex-col items-stretch">
-            <div className="mb-1.5">
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <DietaryBadge kind={diet} />
+              <span
+                className="inline-flex max-w-full items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-[0.08em] text-primary-900"
+                title={`Category · ${category.name}`}
+              >
+                <span className="truncate">{category.name}</span>
+              </span>
             </div>
             <h3 className="text-[1.0625rem] font-extrabold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-lg">
               {item.name}
