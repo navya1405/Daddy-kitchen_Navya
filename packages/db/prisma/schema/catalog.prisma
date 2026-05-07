@@ -1,22 +1,30 @@
 model Category {
-  id          String      @id @default(uuid()) @db.Uuid
-  kitchenId   String      @map("kitchen_id") @db.Uuid
-  brandId     String      @map("brand_id") @db.Uuid
-  name        String
-  slug        String
-  description String?
-  sortOrder   Int         @default(0) @map("sort_order")
-  isActive    Boolean     @default(true) @map("is_active")
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
-  kitchen     Kitchen     @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
-  brand       Brand       @relation(fields: [brandId], references: [id])
-  menuItems   MenuItem[]
-  orderItems  OrderItem[]
+  id            String      @id @default(uuid()) @db.Uuid
+  kitchenId     String      @map("kitchen_id") @db.Uuid
+  brandId       String      @map("brand_id") @db.Uuid
+  name          String
+  // Composite unique (kitchenId, slug) keeps its @@unique for service-layer
+  // compatibility. Partial unique index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
+  slug          String
+  description   String?
+  sortOrder     Int         @default(0) @map("sort_order")
+  isActive      Boolean     @default(true) @map("is_active")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt     DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  deletedBy     String?     @map("deleted_by") @db.Uuid
+  kitchen       Kitchen     @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  brand         Brand       @relation(fields: [brandId], references: [id])
+  deletedByUser User?       @relation("CategoryDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
+  menuItems     MenuItem[]
+  orderItems    OrderItem[]
 
   @@unique([kitchenId, slug])
   @@index([brandId])
   @@index([kitchenId])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("categories")
 }
 
@@ -49,9 +57,15 @@ model MenuItem {
   sortOrder           Int                    @default(0) @map("sort_order")
   createdAt           DateTime               @default(now()) @map("created_at")
   updatedAt           DateTime               @updatedAt @map("updated_at")
-  kitchen             Kitchen                @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier B). Composite unique (kitchenId, slug) keeps its @@unique
+  // for service-layer compatibility; a partial unique index
+  // (WHERE deletedAt IS NULL) is added in raw SQL alongside.
+  deletedAt           DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  deletedBy           String?                @map("deleted_by") @db.Uuid
+  kitchen             Kitchen                @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
   brand               Brand                  @relation(fields: [brandId], references: [id])
-  category            Category               @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category            Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  deletedByUser       User?                  @relation("MenuItemDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   preOrderSlotItems   PreOrderSlotItem[]
   orderItems          OrderItem[]
   feedbackItems       CustomerFeedbackItem[]
@@ -60,5 +74,7 @@ model MenuItem {
   @@index([kitchenId])
   @@index([brandId])
   @@index([categoryId])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("menu_items")
 }

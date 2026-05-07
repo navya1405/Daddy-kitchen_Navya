@@ -1,3 +1,4 @@
+import { runWithPrismaContext } from "@repo/db";
 import type { NextFunction, Request, Response } from "express";
 
 import { ForbiddenError } from "@/errors/forbidden-error.js";
@@ -24,6 +25,15 @@ export async function attachAuthorizationContext(
         hasSuperAdminAccess: req.authorization.hasSuperAdminAccess,
       },
       "auth.context.loaded",
+    );
+
+    return runWithPrismaContext(
+      {
+        userId: req.authorization.user.id,
+        market: req.context.market.market,
+        requestId: req.context.requestId,
+      },
+      next,
     );
   }
 

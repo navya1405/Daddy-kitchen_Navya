@@ -1,5 +1,7 @@
 model CustomerProfile {
   id                  String    @id @default(uuid()) @db.Uuid
+  // `userId` keeps @unique for service-layer compatibility. A partial unique
+  // index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   userId              String    @unique @map("user_id") @db.Uuid
   phone               String?
   preferredRegionCode String?   @map("preferred_region_code")
@@ -7,42 +9,58 @@ model CustomerProfile {
   lastOrderAt         DateTime? @map("last_order_at")
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
-  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier C)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedBy           String?   @map("deleted_by") @db.Uuid
+  anonymizedAt        DateTime? @map("anonymized_at") @db.Timestamptz(6)
+  user                User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deletedByUser       User?     @relation("CustomerProfileDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
+  @@index([deletedAt])
+  @@index([deletedBy])
+  @@index([anonymizedAt])
   @@map("customer_profiles")
 }
 
 model SavedAddress {
-  id                   String   @id @default(uuid()) @db.Uuid
-  userId               String   @map("user_id") @db.Uuid
+  id                   String    @id @default(uuid()) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
   market               Market
   label                String
-  recipientName        String   @map("recipient_name")
+  recipientName        String    @map("recipient_name")
   phone                String?
-  addressLine1         String   @map("address_line_1")
-  addressLine2         String?  @map("address_line_2")
+  addressLine1         String    @map("address_line_1")
+  addressLine2         String?   @map("address_line_2")
   locality             String?
   city                 String?
   state                String?
-  countryCode          String   @map("country_code")
-  postalCode           String   @map("postal_code")
-  latitude             Decimal? @db.Decimal(9, 6)
-  longitude            Decimal? @db.Decimal(9, 6)
-  deliveryInstructions String?  @map("delivery_instructions")
-  isDefault            Boolean  @default(false) @map("is_default")
-  isActive             Boolean  @default(true) @map("is_active")
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
-  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  countryCode          String    @map("country_code")
+  postalCode           String    @map("postal_code")
+  latitude             Decimal?  @db.Decimal(9, 6)
+  longitude            Decimal?  @db.Decimal(9, 6)
+  deliveryInstructions String?   @map("delivery_instructions")
+  isDefault            Boolean   @default(false) @map("is_default")
+  isActive             Boolean   @default(true) @map("is_active")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedBy            String?   @map("deleted_by") @db.Uuid
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deletedByUser        User?     @relation("SavedAddressDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   orders               Order[]
 
   @@index([userId])
   @@index([market, postalCode])
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("saved_addresses")
 }
 
 model StaffProfile {
   id                    String    @id @default(uuid()) @db.Uuid
+  // `userId`/`employeeCode` keep @unique for service-layer compatibility.
+  // Partial unique indexes (WHERE deletedAt IS NULL) are added in raw SQL alongside.
   userId                String    @unique @map("user_id") @db.Uuid
   employeeCode          String?   @unique @map("employee_code")
   phone                 String?
@@ -54,13 +72,21 @@ model StaffProfile {
   isActive              Boolean   @default(true) @map("is_active")
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier B)
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedBy             String?   @map("deleted_by") @db.Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deletedByUser         User?     @relation("StaffProfileDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("staff_profiles")
 }
 
 model DeliveryPartnerProfile {
   id                  String               @id @default(uuid()) @db.Uuid
+  // `userId` keeps @unique for service-layer compatibility. A partial unique
+  // index (WHERE deletedAt IS NULL) is added in raw SQL alongside.
   userId              String               @unique @map("user_id") @db.Uuid
   vehicleType         DeliveryVehicleType? @map("vehicle_type")
   vehicleRegistration String?              @map("vehicle_registration")
@@ -68,7 +94,13 @@ model DeliveryPartnerProfile {
   isAvailable         Boolean              @default(true) @map("is_available")
   createdAt           DateTime             @default(now()) @map("created_at")
   updatedAt           DateTime             @updatedAt @map("updated_at")
-  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Soft-delete (Tier B)
+  deletedAt           DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  deletedBy           String?              @map("deleted_by") @db.Uuid
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deletedByUser       User?                @relation("DeliveryPartnerProfileDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
+  @@index([deletedAt])
+  @@index([deletedBy])
   @@map("delivery_partner_profiles")
 }
