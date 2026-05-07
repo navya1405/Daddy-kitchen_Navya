@@ -16,8 +16,21 @@ import {
 import { z } from "zod";
 
 import { MOCK_KITCHEN_CATALOG } from "@/lib/mocks/kitchens";
+import { buildMockCatalogHome } from "@/lib/mocks/mock-catalog-home";
+import type { MarketCode } from "@/lib/mocks/markets";
+import { MOCK_FALLBACK_OUTLETS_BY_MARKET } from "@/lib/mocks/outlets";
 
 const FALLBACK_DISH_IMAGE = "/images/signature-bowl.jpg";
+
+function findMockOutlet(
+  market: MarketCode,
+  outletCode: string,
+): PublicOutletMetadataDto | null {
+  const needle = outletCode.trim().toLowerCase();
+  if (!needle) return null;
+  const list = MOCK_FALLBACK_OUTLETS_BY_MARKET[market];
+  return list.find((o) => o.code.toLowerCase() === needle) ?? null;
+}
 
 function mapFoodType(
   value: PublicMenuItemDto["foodType"],
@@ -223,13 +236,16 @@ function hashString(value: string): number {
 export async function fetchActiveOutlets(
   runtime: PublicApiRuntimeConfig,
 ): Promise<Outlet[]> {
-  return (
+  const fromApi =
     (await fetchPublicApiData({
       runtime,
       path: "/metadata/outlets",
       schema: publicOutletMetadataListSchema,
-    })) ?? []
-  );
+    })) ?? [];
+
+  return fromApi.length > 0
+    ? fromApi
+    : MOCK_FALLBACK_OUTLETS_BY_MARKET[runtime.market.market];
 }
 
 export async function fetchOutletByCode(
@@ -240,11 +256,13 @@ export async function fetchOutletByCode(
     return null;
   }
 
-  return fetchPublicApiData({
+  const fromApi = await fetchPublicApiData({
     runtime,
     path: `/metadata/outlets/${encodeURIComponent(code)}`,
     schema: PublicOutletMetadataDtoSchema,
   });
+
+  return fromApi ?? findMockOutlet(runtime.market.market, code);
 }
 
 type FetchOutletHomeOptions = {
@@ -355,11 +373,22 @@ export async function fetchOutletHome(
 
   const search = buildCatalogSearch(options);
 
-  return fetchPublicApiData({
+  const fromApi = await fetchPublicApiData({
     runtime,
     path: `/catalog/outlets/${encodeURIComponent(outletCode)}/home?${search.toString()}`,
     schema: PublicCatalogHomeDtoSchema,
   });
+
+  if (fromApi) {
+    return fromApi;
+  }
+
+  const mockOutlet = findMockOutlet(runtime.market.market, outletCode);
+  if (!mockOutlet) {
+    return null;
+  }
+
+  return buildMockCatalogHome(mockOutlet, runtime.market);
 }
 
 export async function fetchOutletMenu(
@@ -394,8 +423,16 @@ export async function fetchOutletMenu(
     ),
   ]);
 
-  if (!menuItems || categoriesByKitchen.some((categories) => categories === null)) {
-    return null;
+  if (
+    !menuItems ||
+    categoriesByKitchen.some((categories) => categories === null)
+  ) {
+    const mockOutlet = findMockOutlet(runtime.market.market, outletCode);
+    if (!mockOutlet) {
+      return null;
+    }
+
+    return createOutletMenu(runtime, mockOutlet);
   }
 
   return buildOutletMenu(

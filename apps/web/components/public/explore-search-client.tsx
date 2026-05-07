@@ -14,7 +14,6 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
-  Flame,
   Leaf,
   MapPin,
   Search,
@@ -176,33 +175,6 @@ export function ExploreSearchClient({
           </div>
 
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            {initialCategories.length > 0 ? (
-              <div
-                className="flex min-h-[2.25rem] min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden"
-                role="list"
-                aria-label="Cuisine shortcuts"
-              >
-                {initialCategories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="listitem"
-                    onClick={() => setQuery(cat)}
-                    className={cn(
-                      "shrink-0 rounded-full border px-3 py-1.5 text-left text-[0.75rem] font-semibold transition sm:px-3.5 sm:text-[0.8125rem]",
-                      query.toLowerCase() === cat.toLowerCase()
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-primary-100 bg-card text-primary-800 hover:border-primary-200 hover:bg-surface-warm",
-                    )}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="min-w-0 flex-1" aria-hidden />
-            )}
-
             <button
               type="button"
               onClick={() => setVegOnly((v) => !v)}
@@ -234,7 +206,7 @@ export function ExploreSearchClient({
               <DropdownMenuPrimitive.Portal>
                 <DropdownMenuPrimitive.Content
                   side="bottom"
-                  align="end"
+                  align="start"
                   sideOffset={6}
                   className={cn(
                     "z-[100] min-w-[11rem] overflow-hidden rounded-xl border border-primary-200 bg-surface-warm p-1",
@@ -269,33 +241,38 @@ export function ExploreSearchClient({
                 </DropdownMenuPrimitive.Content>
               </DropdownMenuPrimitive.Portal>
             </DropdownMenuPrimitive.Root>
+
+            {initialCategories.length > 0 ? (
+              <div
+                className="flex min-h-[2.25rem] min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden"
+                role="list"
+                aria-label="Cuisine shortcuts"
+              >
+                {initialCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="listitem"
+                    onClick={() => setQuery(cat)}
+                    className={cn(
+                      "shrink-0 rounded-full border px-3 py-1.5 text-left text-[0.75rem] font-semibold transition sm:px-3.5 sm:text-[0.8125rem]",
+                      query.toLowerCase() === cat.toLowerCase()
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-primary-100 bg-card text-primary-800 hover:border-primary-200 hover:bg-surface-warm",
+                    )}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="min-w-0 flex-1" aria-hidden />
+            )}
           </div>
         </div>
       </div>
 
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              {filtered.length}{" "}
-              {filtered.length === 1 ? "match" : "matches"}
-              {deferredQ.trim() ? (
-                <span className="font-medium text-muted-foreground">
-                  {" "}
-                  for &ldquo;{deferredQ.trim()}&rdquo;
-                </span>
-              ) : null}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Curated across outlets — prices include kitchen label.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-primary-100 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-none">
-            <Flame className="size-4 text-primary" />
-            Trending near you
-          </div>
-        </div>
-
         {filtered.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-primary-200 bg-card px-6 py-16 text-center">
             <Search className="mx-auto size-12 text-primary-200" />
