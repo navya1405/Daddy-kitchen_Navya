@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { OutletRestaurantView } from "@/components/public/outlet-restaurant-view";
-import { formatPreorderSummary } from "@/lib/pre-order-schedule";
+import {
+  eligibleSlotsForCalendarDay,
+  formatPreorderSummary,
+} from "@/lib/pre-order-schedule";
 import {
   fetchOutletByCode,
   fetchOutletMenu,
@@ -51,7 +54,8 @@ export default async function OutletMenuPage({
   }
 
   const preorderSummary =
-    catalogOpts?.date && slot ?
+    catalogOpts?.date && slot &&
+    eligibleSlotsForCalendarDay(catalogOpts.date, runtime.market.timezone, Date.now()).includes(slot) ?
       formatPreorderSummary(
         runtime.market.locale,
         runtime.market.timezone,

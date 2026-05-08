@@ -2,7 +2,11 @@ import { Suspense } from "react";
 
 import type { ExploreMenuItem } from "@/components/public/explore-search-client";
 import { ExploreSearchClient } from "@/components/public/explore-search-client";
-import { formatPreorderSummary, preorderUrlSearchParams } from "@/lib/pre-order-schedule";
+import {
+  eligibleSlotsForCalendarDay,
+  formatPreorderSummary,
+  preorderUrlSearchParams,
+} from "@/lib/pre-order-schedule";
 import {
   fetchActiveOutlets,
   fetchOutletMenu,
@@ -90,7 +94,13 @@ export default async function ExploreSearchPage({
     : "";
 
   const preorderScheduleLine =
-    catalogOpts?.date && slot ?
+    catalogOpts?.date &&
+    slot &&
+    eligibleSlotsForCalendarDay(
+      catalogOpts.date,
+      runtime.market.timezone,
+      Date.now(),
+    ).includes(slot) ?
       formatPreorderSummary(
         runtime.market.locale,
         runtime.market.timezone,
