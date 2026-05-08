@@ -98,9 +98,9 @@ export type KdsDeliveryPartner = {
 };
 
 export const KDS_DISPLAY = {
-  brandLine: "Daddy's Kitchen · KDS",
+  brandLine: "Daddy's Kitchen — Canary Wharf",
   outletLine: "Canary Wharf · Kitchen",
-  stationName: "Bites Station",
+  stationName: "Kitchen",
 } as const;
 
 export const KDS_CANT_FULFIL_REASONS = [

@@ -1,19 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { KDS_DISPLAY } from "@/components/kds/kds-mock-data";
-import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
+import { COUNTER_OUTLET_TITLE } from "@/components/kds/kds-counter-mock-data";
+import {
+  KDS_BASE_PATH,
+  KDS_COUNTER_PATH,
+  KDS_KITCHEN_INCOMING,
+} from "@/components/kds/kds-routes";
 
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
 
 import { useKdsWorkspace } from "@/components/kds/kds-workspace-context";
+import { useKdsStation } from "@/components/kds/kds-station-context";
+
+const KDS_STATION_GATE_BRAND = "Daddy's Kitchen — Canary Wharf";
 
 const NAV = [
-  { href: `${KDS_BASE_PATH}`, label: "Incoming" },
+  { href: KDS_KITCHEN_INCOMING, label: "Incoming" },
   { href: `${KDS_BASE_PATH}/queue`, label: "Queue" },
   { href: `${KDS_BASE_PATH}/active`, label: "Active" },
   { href: `${KDS_BASE_PATH}/pre-orders`, label: "Pre-Orders" },
@@ -34,7 +43,49 @@ export function KdsMainChrome({
   children,
 }: KdsMainChromeProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { resetWorkspace } = useKdsWorkspace();
+  const { clearRole } = useKdsStation();
+
+  const isStationGate = pathname === KDS_BASE_PATH;
+  const counterRoute = pathname.startsWith(`${KDS_COUNTER_PATH}`);
+  const showKitchenNav = !compactTabs && !isStationGate && !counterRoute;
+
+  const brandTitle =
+    counterRoute ?
+      COUNTER_OUTLET_TITLE
+    : isStationGate ?
+      KDS_STATION_GATE_BRAND
+    : KDS_DISPLAY.brandLine;
+
+  const brandSubtitleNode =
+    counterRoute ?
+      undefined
+      : subtitle ? (
+          <p className="max-w-xl text-sm font-semibold leading-snug text-primary">
+            {subtitle}
+          </p>
+        )
+        : isStationGate ?
+          <p className="max-w-xl text-sm font-semibold leading-snug text-muted-foreground">
+            Pick where you're working this shift.
+          </p>
+        : (
+          <p className="max-w-xl text-sm font-semibold leading-snug text-primary">
+            {KDS_DISPLAY.stationName}
+          </p>
+        );
+
+  function handleResetDemo() {
+    resetWorkspace();
+    clearRole();
+    router.push(KDS_BASE_PATH);
+  }
+
+  function handleSwitchStation() {
+    clearRole();
+    router.push(KDS_BASE_PATH);
+  }
 
   return (
     <div className="min-h-[100vh] bg-surface-warm text-foreground">
@@ -42,17 +93,18 @@ export function KdsMainChrome({
         <div className="flex items-start justify-between gap-4 px-4 py-4 md:px-8">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <div className="mt-1 w-1 shrink-0 self-stretch rounded-full bg-primary md:mt-0 md:w-1.5 md:self-auto md:py-6" />
-            <div className="min-w-0">
-              <p className="text-base font-bold tracking-tight text-foreground md:text-lg">
-                {KDS_DISPLAY.brandLine}
-              </p>
-              {subtitle ? (
-                <p className="text-sm font-semibold text-primary">{subtitle}</p>
-              ) : (
-                <p className="text-sm font-semibold text-primary">
-                  {KDS_DISPLAY.stationName}
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-base font-bold tracking-tight text-foreground md:text-lg">
+                  {brandTitle}
                 </p>
-              )}
+                {counterRoute ? (
+                  <Badge className="rounded-full border-sky-200 bg-sky-100 px-3 py-0.5 font-bold text-sky-900 hover:bg-sky-100">
+                    Counter
+                  </Badge>
+                ) : null}
+              </div>
+              {brandSubtitleNode}
             </div>
           </div>
 
@@ -61,7 +113,7 @@ export function KdsMainChrome({
               {centerLabel}
             </p>
           ) : (
-            !compactTabs && (
+            showKitchenNav && (
               <nav className="hidden flex-wrap items-center justify-center gap-4 lg:flex xl:gap-8">
                 {NAV.map((entry) => {
                   const active = pathname === entry.href;
@@ -88,19 +140,28 @@ export function KdsMainChrome({
             <p className="text-xl font-bold tabular-nums tracking-tight">
               <KdsLiveClock />
             </p>
-            <button
-              className="text-xs font-medium underline-offset-2 hover:underline"
-              type="button"
-              onClick={() => {
-                resetWorkspace();
-              }}
-            >
-              Reset demo
-            </button>
+            <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+              {!isStationGate ? (
+                <button
+                  className="text-xs font-semibold underline-offset-2 hover:underline"
+                  type="button"
+                  onClick={handleSwitchStation}
+                >
+                  Switch station
+                </button>
+              ) : null}
+              <button
+                className="text-xs font-medium underline-offset-2 hover:underline"
+                type="button"
+                onClick={handleResetDemo}
+              >
+                Reset demo
+              </button>
+            </div>
           </div>
         </div>
 
-        {!compactTabs && (
+        {showKitchenNav && (
           <>
             <nav className="flex flex-wrap gap-3 border-t border-[#EDE4D8] px-4 py-2 lg:hidden">
               {NAV.map((entry) => {

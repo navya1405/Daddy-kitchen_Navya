@@ -1,8 +1,8 @@
-import { KdsIncomingScreen } from "@/components/kds/kds-incoming-screen";
+import { KdsHomeEntry } from "@/components/kds/kds-home-entry";
 
-/** Incoming board — default `/KDS` route (no extra redirect hop). */
+/** Root `/kds` — station pick (kitchen vs counter); workspace routes live under `/kds/incoming`, `/kds/counter`, etc. */
 export const dynamic = "force-static";
 
 export default function KdsHomePage() {
-  return <KdsIncomingScreen />;
+  return <KdsHomeEntry />;
 }
