@@ -1,8 +1,12 @@
+import { Suspense } from "react";
+
 import type { ExploreMenuItem } from "@/components/public/explore-search-client";
 import { ExploreSearchClient } from "@/components/public/explore-search-client";
+import { formatPreorderSummary, preorderUrlSearchParams } from "@/lib/pre-order-schedule";
 import {
   fetchActiveOutlets,
   fetchOutletMenu,
+  resolvePreorderCatalogOptions,
   type OutletMenu,
 } from "@/lib/public-api";
 import { parsePublicQuickMode } from "@/lib/public-quick-mode";
@@ -12,6 +16,9 @@ type ExplorePageProps = {
   searchParams: Promise<{
     q?: string;
     quick?: string;
+    orderTiming?: string;
+    date?: string;
+    slot?: string;
   }>;
 };
 
@@ -54,28 +61,59 @@ function flattenExploreItems(outletMenus: OutletMenu[]): ExploreMenuItem[] {
 export default async function ExploreSearchPage({
   searchParams,
 }: ExplorePageProps) {
-  const { q = "", quick: quickRaw } = await searchParams;
+  const raw = await searchParams;
+  const { q = "", quick: quickRaw, orderTiming, date, slot } = raw;
   const quick = parsePublicQuickMode(quickRaw);
   const runtime = await getRequestRuntimeConfig();
+  const catalogOpts = resolvePreorderCatalogOptions(
+    { quick: quickRaw, orderTiming, date },
+    runtime.market.timezone,
+  );
+
   const outlets = await fetchActiveOutlets(runtime);
   const outletMenus = (
     await Promise.all(
       outlets
         .slice(0, 6)
-        .map((outlet) => fetchOutletMenu(runtime, outlet.code)),
+        .map((outlet) =>
+          fetchOutletMenu(runtime, outlet.code, catalogOpts ?? {}),
+        ),
     )
   ).filter((outletMenu): outletMenu is OutletMenu => outletMenu !== null);
 
   const initialItems = flattenExploreItems(outletMenus);
   const initialCategories = uniqueCategoryNames(outletMenus).slice(0, 14);
 
+  const outletQuerySuffix =
+    catalogOpts?.date ?
+      preorderUrlSearchParams({ date: catalogOpts.date, slot: slot ?? null })
+    : "";
+
+  const preorderScheduleLine =
+    catalogOpts?.date && slot ?
+      formatPreorderSummary(
+        runtime.market.locale,
+        runtime.market.timezone,
+        catalogOpts.date,
+        slot,
+      )
+    : null;
+
   return (
-    <ExploreSearchClient
-      locale={runtime.market.locale}
-      initialItems={initialItems}
-      initialCategories={initialCategories}
-      initialQuery={q}
-      quickMode={quick}
-    />
+    <Suspense
+      fallback={
+        <div className="min-h-[calc(100dvh-8rem)] animate-pulse bg-background" />
+      }
+    >
+      <ExploreSearchClient
+        locale={runtime.market.locale}
+        initialItems={initialItems}
+        initialCategories={initialCategories}
+        initialQuery={q}
+        quickMode={quick}
+        outletQuerySuffix={outletQuerySuffix}
+        preorderScheduleLine={preorderScheduleLine}
+      />
+    </Suspense>
   );
 }

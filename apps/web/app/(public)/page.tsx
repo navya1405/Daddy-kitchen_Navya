@@ -8,7 +8,7 @@ import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
 import { Button } from "@/components/ui/button";
 import { parsePublicQuickMode, type PublicQuickMode } from "@/lib/public-quick-mode";
-import { fetchActiveOutlets, fetchOutletHome } from "@/lib/public-api";
+import { fetchActiveOutlets, fetchOutletHome, resolvePreorderCatalogOptions } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
 import type { HomeOffer } from "@/lib/mocks/offers";
@@ -57,7 +57,7 @@ const KITCHENS_SECTION_COPY: Record<
 };
 
 type PublicHomePageProps = {
-  searchParams: Promise<{ quick?: string }>;
+  searchParams: Promise<{ quick?: string; date?: string; orderTiming?: string }>;
 };
 
 function buildShowcaseFromHome(
@@ -90,8 +90,12 @@ function buildOffersFromHome(
 export default async function PublicHomePage({ searchParams }: PublicHomePageProps) {
   const runtime = await getRequestRuntimeConfig();
   const outlets = await fetchActiveOutlets(runtime);
-  const { quick } = await searchParams;
-  const quickMode = parsePublicQuickMode(quick);
+  const raw = await searchParams;
+  const quickMode = parsePublicQuickMode(raw.quick);
+  const preorderCatalog = resolvePreorderCatalogOptions(
+    { quick: raw.quick, orderTiming: raw.orderTiming, date: raw.date },
+    runtime.market.timezone,
+  );
   const kitchensCopy = KITCHENS_SECTION_COPY[quickMode];
 
   const persistedCode = await readSelectedOutletCookie();
@@ -100,7 +104,11 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
     : null;
   const defaultOutletCode = persistedOutlet?.code ?? outlets[0]?.code ?? null;
   const home = defaultOutletCode
-    ? await fetchOutletHome(runtime, defaultOutletCode)
+    ? await fetchOutletHome(
+        runtime,
+        defaultOutletCode,
+        preorderCatalog ?? {},
+      )
     : null;
 
   const showcaseSource = home ? buildShowcaseFromHome(home.kitchens) : [];

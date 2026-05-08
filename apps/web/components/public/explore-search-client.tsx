@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   useDeferredValue,
   useMemo,
@@ -14,6 +15,7 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  Clock,
   Leaf,
   MapPin,
   Search,
@@ -64,6 +66,8 @@ type ExploreSearchClientProps = {
   initialCategories: string[];
   initialQuery: string;
   quickMode: string;
+  outletQuerySuffix?: string;
+  preorderScheduleLine?: string | null;
 };
 
 const SORTS: { key: SortKey; label: string }[] = [
@@ -79,7 +83,10 @@ export function ExploreSearchClient({
   initialCategories,
   initialQuery,
   quickMode,
+  outletQuerySuffix = "",
+  preorderScheduleLine = null,
 }: ExploreSearchClientProps) {
+  const urlParams = useSearchParams();
   const [query, setQuery] = useState(initialQuery);
   const deferredQ = useDeferredValue(query);
   const [sort, setSort] = useState<SortKey>("relevance");
@@ -130,10 +137,28 @@ export function ExploreSearchClient({
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     startTransition(() => {
-      const p = new URLSearchParams();
+      const p = new URLSearchParams(urlParams.toString());
       if (query.trim()) p.set("q", query.trim());
+      else p.delete("q");
       p.set("quick", quickMode);
-      window.history.replaceState(null, "", `/search/explore?${p.toString()}`);
+      if (quickMode === "pre-order") {
+        const d = urlParams.get("date");
+        const s = urlParams.get("slot");
+        if (d) {
+          p.set("date", d);
+          if (s) p.set("slot", s);
+          p.set("orderTiming", "pre_order");
+        }
+      } else {
+        p.delete("date");
+        p.delete("slot");
+        p.delete("orderTiming");
+      }
+      window.history.replaceState(
+        null,
+        "",
+        `/search/explore?${p.toString()}`,
+      );
     });
   }
 
@@ -272,6 +297,13 @@ export function ExploreSearchClient({
         </div>
       </div>
 
+      {preorderScheduleLine ?
+        <div className="flex items-center justify-center gap-2 border-b border-primary-100 bg-primary/[0.06] px-4 py-2 text-[0.75rem] font-semibold text-primary-800 sm:text-[0.8125rem]">
+          <Clock className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} aria-hidden />
+          {preorderScheduleLine}
+        </div>
+      : null}
+
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
         {filtered.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-primary-200 bg-card px-6 py-16 text-center">
@@ -301,7 +333,7 @@ export function ExploreSearchClient({
               return (
                 <li key={item.id} className="group">
                   <Link
-                    href={`/outlets/${item.outletCode}`}
+                    href={`/outlets/${item.outletCode}${outletQuerySuffix}`}
                     className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-primary-100 bg-card shadow-none transition-colors hover:border-primary">

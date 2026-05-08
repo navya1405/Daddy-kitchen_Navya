@@ -76,12 +76,14 @@ type OutletRestaurantViewProps = {
   outletMenu: OutletMenu;
   locale: string;
   initialKitchenSlug?: string;
+  preorderSummary?: string | null;
 };
 
 export function OutletRestaurantView({
   outletMenu,
   locale,
   initialKitchenSlug,
+  preorderSummary,
 }: OutletRestaurantViewProps) {
   const [menuSearch, setMenuSearch] = useState("");
   const deferredSearch = useDeferredValue(menuSearch);
@@ -151,6 +153,12 @@ export function OutletRestaurantView({
               Every kitchen on this bill is live below — search to filter dishes, or
               tap a kitchen to jump.
             </p>
+            {preorderSummary ?
+              <p className="mt-3 flex items-center gap-1.5 text-[0.72rem] font-bold text-primary-foreground/95 sm:text-[0.75rem]">
+                <Clock className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
+                {preorderSummary}
+              </p>
+            : null}
           </div>
 
           <div className="relative z-[1] -mt-7 px-3 pb-5 sm:-mt-9 sm:px-5 sm:pb-6 md:px-6">

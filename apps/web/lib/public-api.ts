@@ -19,6 +19,7 @@ import { MOCK_KITCHEN_CATALOG } from "@/lib/mocks/kitchens";
 import { buildMockCatalogHome } from "@/lib/mocks/mock-catalog-home";
 import type { MarketCode } from "@/lib/mocks/markets";
 import { MOCK_FALLBACK_OUTLETS_BY_MARKET } from "@/lib/mocks/outlets";
+import { isValidPreorderDateParam } from "@/lib/pre-order-schedule";
 
 const FALLBACK_DISH_IMAGE = "/images/signature-bowl.jpg";
 
@@ -265,11 +266,30 @@ export async function fetchOutletByCode(
   return fromApi ?? findMockOutlet(runtime.market.market, code);
 }
 
-type FetchOutletHomeOptions = {
+export type FetchOutletHomeOptions = {
   orderTiming?: PublicOrderTiming;
   fulfillmentType?: PublicFulfillmentType;
   date?: string;
 };
+
+/** Resolves `/catalog/*` filters from quick mode + optional explicit `orderTiming` + `date` (validated in outlet TZ). */
+export function resolvePreorderCatalogOptions(
+  input: {
+    quick?: string | null;
+    orderTiming?: string | null;
+    date?: string | null;
+  },
+  timeZone: string,
+  nowMs = Date.now(),
+): FetchOutletHomeOptions | undefined {
+  const preorder =
+    input.quick === "pre-order" || input.orderTiming === "pre_order";
+  if (!preorder) return undefined;
+  const date = input.date?.trim();
+  if (!date) return undefined;
+  if (!isValidPreorderDateParam(date, timeZone, nowMs)) return undefined;
+  return { orderTiming: "pre_order", date };
+}
 
 function buildCatalogSearch(options: FetchOutletHomeOptions = {}) {
   const orderTiming = options.orderTiming ?? "instant";
@@ -394,13 +414,14 @@ export async function fetchOutletHome(
 export async function fetchOutletMenu(
   runtime: PublicApiRuntimeConfig,
   outletCode: string,
+  options: FetchOutletHomeOptions = {},
 ): Promise<OutletMenu | null> {
   if (!outletCode.trim()) {
     return null;
   }
 
-  const search = buildCatalogSearch();
-  const home = await fetchOutletHome(runtime, outletCode);
+  const search = buildCatalogSearch(options);
+  const home = await fetchOutletHome(runtime, outletCode, options);
 
   if (!home) {
     return null;
