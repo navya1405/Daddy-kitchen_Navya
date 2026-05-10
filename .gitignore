@@ -51,3 +51,5 @@ secrets/
 
 # Archived local docs
 docs/personal/
+
+*.pem

@@ -328,10 +328,19 @@ export const publicMenuItemParamsSchema = z.object({
   slug: z.string().trim().min(1).max(160),
 });
 
+export const PublicHomeBannerDtoSchema = z.object({
+  id: z.string().uuid(),
+  imageUrl: z.string().url(),
+  mobileImageUrl: z.string().url().nullable(),
+  linkUrl: z.string().url().nullable(),
+  displayOrder: z.number().int(),
+});
+
 export const PublicCatalogHomeDtoSchema = z.object({
   outlet: PublicOutletMetadataDtoSchema,
   kitchens: z.array(PublicKitchenDtoSchema),
   featuredItems: z.array(PublicMenuItemDtoSchema),
+  banner: PublicHomeBannerDtoSchema.nullable(),
 });
 
 export const PublicCartValidateItemSchema = z.object({

@@ -22,6 +22,7 @@ This doc keeps only the backend rules that define the current API shape and requ
 - `apps/api/src/middleware/validate.ts` - Zod request validation
 - `apps/api/src/middleware/error-handler.ts` - API error normalization
 - `apps/api/src/modules/admin/media/media.routes.ts` - admin media upload, confirm, delete, download routes
+- `apps/api/src/modules/admin/banner/banner.routes.ts` - admin banner CRUD routes
 
 ## Recommended Skills
 
@@ -71,6 +72,7 @@ Current top-level mounts:
 Admin submodules currently include:
 
 - catalog management under `/admin`
+- banner management under `/admin/banners`
 - media management under `/admin/media`
 
 ## Service Boundaries

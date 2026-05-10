@@ -18,6 +18,7 @@ type ImageUploadProps = {
   target: MediaTarget;
   label?: string;
   description?: string;
+  previewAlt?: string;
   selectedFile: File | null;
   initialUrl?: string | null;
   disabled?: boolean;
@@ -32,6 +33,7 @@ export function ImageUpload({
   target,
   label = "Image",
   description,
+  previewAlt = "Selected image preview",
   selectedFile,
   initialUrl,
   disabled = false,
@@ -86,7 +88,7 @@ export function ImageUpload({
     description ?? `Upload a square or landscape image. ${helperText}.`;
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <div className="space-y-1">
         <p className="text-sm font-medium text-foreground">{label}</p>
         <p className="text-sm text-muted-foreground">{helperDescription}</p>
@@ -109,7 +111,7 @@ export function ImageUpload({
           }
         }}
         className={cn(
-          "block cursor-pointer rounded-lg border border-dashed border-border bg-card p-4 transition-colors",
+          "block min-w-0 cursor-pointer rounded-lg border border-dashed border-border bg-card p-4 transition-colors",
           isDragging && !disabled && "border-primary bg-primary/5",
           disabled && "cursor-not-allowed opacity-70",
         )}
@@ -126,12 +128,12 @@ export function ImageUpload({
           }}
         />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-warm sm:w-36">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-warm sm:w-32 md:w-36">
             {previewUrl ? (
               <img
                 src={previewUrl}
-                alt="Selected menu item preview"
+                alt={previewAlt}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -142,9 +144,9 @@ export function ImageUpload({
             )}
           </div>
 
-          <div className="flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-3">
             <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">
+              <p className="break-all text-sm font-medium text-foreground sm:line-clamp-2">
                 {selectedFile?.name ?? (previewUrl ? "Current image" : "Choose an image")}
               </p>
               <p className="text-sm text-muted-foreground">

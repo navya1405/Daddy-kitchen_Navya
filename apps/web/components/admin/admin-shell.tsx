@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { startTransition, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
 
 import type { AdminAuthState } from "@/lib/admin-auth";
@@ -32,6 +32,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Overview", href: "/admin", enabled: true },
   { label: "Kitchen Management", href: "/admin/kitchens", enabled: true },
   { label: "Menu Management", href: "/admin/menu", enabled: true },
+  { label: "Banner Management", href: "/admin/banners", enabled: true },
   { label: "Orders", href: "/admin/orders", enabled: false },
   { label: "Pre-Order Config", href: "/admin/pre-order", enabled: false },
   { label: "Staff & Roles", href: "/admin/staff", enabled: false },
@@ -43,6 +44,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin": "Admin Dashboard",
   "/admin/kitchens": "Kitchen Management",
   "/admin/menu": "Menu Management",
+  "/admin/banners": "Banner Management",
 };
 
 export function AdminShell({ authState, children }: AdminShellProps) {
@@ -50,6 +52,11 @@ export function AdminShell({ authState, children }: AdminShellProps) {
   const pathname = usePathname();
   const [isBusy, setIsBusy] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   async function handleLogout() {
     setIsBusy(true);
@@ -63,6 +70,9 @@ export function AdminShell({ authState, children }: AdminShellProps) {
 
   const initial = authState.user.name?.trim().charAt(0).toUpperCase() ?? "U";
   const title = PAGE_TITLES[pathname] ?? "Admin Dashboard";
+  const assignedOutlets = authState.accessibleOutlets;
+  const primaryOutlet = assignedOutlets[0] ?? null;
+  const hasManyOutlets = assignedOutlets.length > 1;
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[260px_1fr]">
@@ -76,6 +86,21 @@ export function AdminShell({ authState, children }: AdminShellProps) {
             Admin Console
           </p>
           <p className="text-[11px] text-white/70">Outlet Operations</p>
+          {isHydrated ? (
+            <div className="mt-3 rounded-md border border-white/20 bg-white/10 px-2.5 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                Assigned outlet
+              </p>
+              {primaryOutlet ? (
+                <p className="mt-1 text-xs font-semibold text-white">
+                  {primaryOutlet.name} ({primaryOutlet.code})
+                  {hasManyOutlets ? ` +${assignedOutlets.length - 1} more` : ""}
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-white/80">No outlet assignment</p>
+              )}
+            </div>
+          ) : null}
         </div>
 
         <nav className="flex-1 pt-4">
@@ -174,6 +199,12 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                   Admin Console
                 </p>
                 <h1 className="text-lg font-bold text-foreground">{title}</h1>
+                {isHydrated && primaryOutlet ? (
+                  <p className="text-xs text-muted-foreground">
+                    Outlet: {primaryOutlet.name} ({primaryOutlet.code})
+                    {hasManyOutlets ? ` +${assignedOutlets.length - 1} more` : ""}
+                  </p>
+                ) : null}
               </div>
             </div>
             <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">

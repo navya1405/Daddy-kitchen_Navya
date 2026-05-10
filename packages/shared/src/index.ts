@@ -329,3 +329,25 @@ export {
   type MediaDownloadResponse,
   type MediaAssetDto,
 } from "./schemas/media";
+
+export {
+  AdminBannerDtoSchema,
+  AdminCreateBannerSchema,
+  AdminUpdateBannerSchema,
+  adminBannerIdParamsSchema,
+  type AdminBannerDto,
+  type AdminCreateBannerInput,
+  type AdminUpdateBannerInput,
+  type AdminBannerIdParams,
+} from "./schemas/banner";
+
+export {
+  BrandDtoSchema,
+  AdminCreateBrandSchema,
+  AdminUpdateBrandSchema,
+  adminBrandIdParamsSchema,
+  type BrandDto,
+  type AdminCreateBrandInput,
+  type AdminUpdateBrandInput,
+  type AdminBrandIdParams,
+} from "./schemas/brand";

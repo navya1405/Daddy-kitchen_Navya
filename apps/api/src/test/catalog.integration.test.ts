@@ -779,6 +779,7 @@ describe("public catalog routes", () => {
             sortOrder: 2,
           },
         ],
+        banner: null,
       },
     });
   });

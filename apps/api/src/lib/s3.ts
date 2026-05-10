@@ -1,4 +1,5 @@
 import { readEnv } from "@repo/config";
+import { getSignedUrl as getCloudFrontSignedUrl } from "@aws-sdk/cloudfront-signer";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -69,6 +70,20 @@ export async function createPresignedGetUrl(
   );
 }
 
+export function createSignedCloudFrontUrl(
+  url: string,
+  keyPairId: string,
+  privateKey: string,
+  expiresIn = 60,
+) {
+  return getCloudFrontSignedUrl({
+    url,
+    keyPairId,
+    privateKey: normalizePrivateKey(privateKey),
+    dateLessThan: new Date(Date.now() + expiresIn * 1000),
+  });
+}
+
 export async function headObject(
   bucket: string,
   key: string,
@@ -118,4 +133,8 @@ function isMissingObjectError(error: unknown) {
     candidate.name === "NoSuchKey" ||
     candidate.$metadata?.httpStatusCode === 404
   );
+}
+
+function normalizePrivateKey(privateKey: string) {
+  return privateKey.replace(/\\n/g, "\n");
 }

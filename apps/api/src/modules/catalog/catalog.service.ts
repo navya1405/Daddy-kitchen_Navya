@@ -842,6 +842,14 @@ export async function getPublicCatalogHome(
     }),
   ]);
 
+  const bannerRow = await prisma.outletBanner.findFirst({
+    where: {
+      outletId,
+      isActive: true,
+    },
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+  });
+
   const featuredItems = featuredMenuItems.map((menuItem) =>
     toPublicMenuItemDto(menuItem, {
       includePreOrderSlots,
@@ -852,5 +860,14 @@ export async function getPublicCatalogHome(
     outlet,
     kitchens,
     featuredItems,
+    banner: bannerRow
+      ? {
+          id: bannerRow.id,
+          imageUrl: bannerRow.imageUrl,
+          mobileImageUrl: bannerRow.mobileImageUrl,
+          linkUrl: bannerRow.clickUrl,
+          displayOrder: bannerRow.sortOrder,
+        }
+      : null,
   };
 }

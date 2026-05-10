@@ -53,6 +53,7 @@ function createOpenApiSpec(config: ApiConfig) {
         { name: "Health", description: "Operational health endpoints" },
         { name: "Account", description: "Signed-in account endpoints" },
         { name: "Admin", description: "Admin utility endpoints" },
+        { name: "Admin Banners", description: "Admin banner endpoints" },
         { name: "Admin Catalog", description: "Admin catalog endpoints" },
         { name: "Admin Media", description: "Admin media endpoints" },
         { name: "Catalog", description: "Public catalog endpoints" },
@@ -145,6 +146,16 @@ function createOpenApiSpec(config: ApiConfig) {
             name: "id",
             required: true,
             description: "Media asset id.",
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+          BannerIdParam: {
+            in: "path",
+            name: "id",
+            required: true,
+            description: "Banner id.",
             schema: {
               type: "string",
               format: "uuid",
@@ -391,6 +402,37 @@ function createOpenApiSpec(config: ApiConfig) {
             type: "object",
             required: ["isActive"],
             properties: {
+              isActive: { type: "boolean", example: true },
+            },
+          },
+          AdminCreateBannerInput: {
+            type: "object",
+            required: ["imageUrl"],
+            properties: {
+              imageUrl: { type: "string", format: "uri" },
+              mobileImageUrl: { type: "string", format: "uri", nullable: true },
+              linkUrl: { type: "string", format: "uri", nullable: true },
+              displayOrder: {
+                type: "integer",
+                minimum: 0,
+                maximum: 9999,
+                example: 10,
+              },
+              isActive: { type: "boolean", example: true },
+            },
+          },
+          AdminUpdateBannerInput: {
+            type: "object",
+            properties: {
+              imageUrl: { type: "string", format: "uri" },
+              mobileImageUrl: { type: "string", format: "uri", nullable: true },
+              linkUrl: { type: "string", format: "uri", nullable: true },
+              displayOrder: {
+                type: "integer",
+                minimum: 0,
+                maximum: 9999,
+                example: 10,
+              },
               isActive: { type: "boolean", example: true },
             },
           },
