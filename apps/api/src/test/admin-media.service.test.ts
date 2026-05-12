@@ -530,6 +530,50 @@ describe("admin media service", () => {
     expect(s3Mocks.createPresignedGetUrl).not.toHaveBeenCalled();
   });
 
+  it("returns 503 when CloudFront key pair id is a PEM key", async () => {
+    configMocks.readEnv.mockReturnValue({
+      AWS_S3_BUCKET: "dk-media-development",
+      AWS_S3_REGION: "eu-west-2",
+      CDN_BASE_URL: "https://cdn.example.com",
+      CF_KEY_PAIR_ID: "-----BEGIN PUBLIC KEY-----\ntest\n-----END PUBLIC KEY-----",
+      CF_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----",
+    });
+    dbMocks.mediaAssetFindUnique.mockResolvedValue({
+      id: "88888888-8888-8888-8888-888888888888",
+      market: "UK",
+      target: "invoice",
+      entityId: null,
+      objectKey:
+        "uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      cdnUrl:
+        "https://cdn.example.com/uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      fileName: "invoice.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 204800,
+      isPublic: false,
+      uploadedAt: new Date("2026-04-23T10:00:00.000Z"),
+      createdAt: new Date("2026-04-23T09:58:00.000Z"),
+      updatedAt: new Date("2026-04-23T10:00:00.000Z"),
+      uploadedByUserId: authorization.user.id,
+    });
+
+    const { getAdminMediaDownload } = await import(
+      "@/modules/admin/media/media.service.js"
+    );
+
+    await expect(
+      getAdminMediaDownload(authorization, "UK", {
+        key: "uk/private/invoice/order-123/550e8400-e29b-41d4-a716-446655440000.pdf",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 503,
+      code: "MEDIA_CDN_SIGNING_INVALID",
+    });
+
+    expect(s3Mocks.createSignedCloudFrontUrl).not.toHaveBeenCalled();
+    expect(s3Mocks.createPresignedGetUrl).not.toHaveBeenCalled();
+  });
+
   it("rejects signed download requests for public media assets", async () => {
     dbMocks.mediaAssetFindUnique.mockResolvedValue({
       id: "77777777-7777-7777-7777-777777777777",

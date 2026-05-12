@@ -61,13 +61,13 @@ type PublicHomePageProps = {
 };
 
 function buildShowcaseFromHome(
-  kitchens: { id: string; name: string; slug: string }[],
+  kitchens: { id: string; name: string; slug: string; brandLogoUrl: string | null }[],
 ): ShowcaseKitchen[] {
   return kitchens.slice(0, 6).map((kitchen) => ({
     slug: kitchen.slug,
     name: kitchen.name,
     tagline: "Live menu",
-    imageUrl: "/images/signature-bowl.jpg",
+    imageUrl: kitchen.brandLogoUrl ?? "/images/signature-bowl.jpg",
   }));
 }
 

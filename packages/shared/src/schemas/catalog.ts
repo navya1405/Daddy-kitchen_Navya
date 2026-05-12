@@ -123,6 +123,7 @@ export const PublicKitchenDtoSchema = z.object({
   brandId: z.string().uuid(),
   brandCode: z.string(),
   brandName: z.string(),
+  brandLogoUrl: z.string().url().nullable(),
   name: z.string(),
   slug: z.string(),
   status: kitchenStatusSchema,

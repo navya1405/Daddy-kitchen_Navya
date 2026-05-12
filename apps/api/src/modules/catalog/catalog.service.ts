@@ -396,6 +396,7 @@ async function toPublicKitchenDto(
     brandId: kitchen.brandId,
     brandCode: kitchen.brand.code,
     brandName: kitchen.brand.name,
+    brandLogoUrl: kitchen.brand.logoUrl,
     name: kitchen.name,
     slug: kitchen.slug,
     status: kitchen.status,

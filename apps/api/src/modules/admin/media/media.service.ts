@@ -5,6 +5,7 @@ import {
   mediaTargetMimeTypes,
   publicMediaTargets,
   type ConfirmUploadRequest,
+  type DeleteMediaByUrlRequest,
   type MediaAssetDto,
   type MediaDownloadQuery,
   type MediaDownloadResponse,
@@ -209,6 +210,28 @@ export async function deleteAdminMediaAsset(
   return { success: true };
 }
 
+export async function deleteAdminMediaAssetByUrl(
+  authorization: AuthorizationContext,
+  market: Market,
+  input: DeleteMediaByUrlRequest,
+): Promise<{ success: true }> {
+  const bucket = requireMediaBucketConfig();
+
+  const mediaAsset = await prisma.mediaAsset.findFirst({
+    where: { cdnUrl: input.cdnUrl },
+  });
+
+  if (!mediaAsset || mediaAsset.market !== market) {
+    throw new NotFoundError("Media asset not found.");
+  }
+
+  await requireAccessibleMediaAsset(authorization, mediaAsset);
+  await deleteObject(bucket, mediaAsset.objectKey);
+  await prisma.mediaAsset.delete({ where: { id: mediaAsset.id } });
+
+  return { success: true };
+}
+
 export async function getAdminMediaDownload(
   authorization: AuthorizationContext,
   market: Market,
@@ -268,11 +291,23 @@ function requirePrivateDownloadConfig() {
     );
   }
 
+  if (isPemKey(env.CF_KEY_PAIR_ID)) {
+    throw new ExternalServiceError(
+      "CF_KEY_PAIR_ID must be the CloudFront public key ID, not the public key PEM.",
+      [{ field: "CF_KEY_PAIR_ID" }],
+      "MEDIA_CDN_SIGNING_INVALID",
+    );
+  }
+
   return {
     cdnBaseUrl: env.CDN_BASE_URL,
     cloudFrontKeyPairId: env.CF_KEY_PAIR_ID,
     cloudFrontPrivateKey: env.CF_PRIVATE_KEY,
   };
+}
+
+function isPemKey(value: string) {
+  return value.includes("-----BEGIN ") || value.includes("-----END ");
 }
 
 function requireMediaBucketConfig() {

@@ -4,11 +4,13 @@ import { validate } from "@/middleware/validate.js";
 import {
   confirmAdminMediaUploadController,
   createAdminPresignedUploadController,
+  deleteAdminMediaAssetByUrlController,
   deleteAdminMediaAssetController,
   getAdminMediaDownloadController,
 } from "@/modules/admin/media/media.controller.js";
 import {
   ConfirmUploadRequestSchema,
+  DeleteMediaByUrlRequestSchema,
   MediaDownloadQuerySchema,
   PresignedUploadRequestSchema,
   mediaAssetIdParamsSchema,
@@ -66,6 +68,12 @@ mediaRouter.post(
   "/confirm",
   validate({ body: ConfirmUploadRequestSchema }),
   confirmAdminMediaUploadController,
+);
+
+mediaRouter.delete(
+  "/by-url",
+  validate({ body: DeleteMediaByUrlRequestSchema }),
+  deleteAdminMediaAssetByUrlController,
 );
 
 /**

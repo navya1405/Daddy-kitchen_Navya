@@ -37,20 +37,30 @@ export function KitchenMenuSection({
   return (
     <section id={getKitchenAnchor(kitchen)} className="scroll-mt-20">
       {!hideHeader ? (
-        <div className="mb-3 border-l-4 border-[var(--primary)] pl-3 sm:mb-4">
-          <h2 className="text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">
-            {kitchen.name}
-          </h2>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {kitchen.categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`#${getCategoryAnchor(kitchen, category)}`}
-                className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-800 transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] sm:text-[0.6875rem]"
-              >
-                {category.name}
-              </Link>
-            ))}
+        <div className="mb-3 flex gap-3 border-l-4 border-[var(--primary)] pl-3 sm:mb-4">
+          {kitchen.brandLogoUrl ? (
+            <img
+              src={kitchen.brandLogoUrl}
+              alt=""
+              className="size-11 shrink-0 rounded-xl border border-neutral-200 bg-white object-contain p-1.5"
+              loading="lazy"
+            />
+          ) : null}
+          <div className="min-w-0">
+            <h2 className="text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">
+              {kitchen.name}
+            </h2>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {kitchen.categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={`#${getCategoryAnchor(kitchen, category)}`}
+                  className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-800 transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] sm:text-[0.6875rem]"
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}

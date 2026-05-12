@@ -61,6 +61,10 @@ export const ConfirmUploadRequestSchema = z.object({
   objectKey: z.string().trim().min(1).max(512),
 });
 
+export const DeleteMediaByUrlRequestSchema = z.object({
+  cdnUrl: z.string().trim().url(),
+});
+
 export const PresignedUploadResponseSchema = z.object({
   uploadUrl: z.string().url(),
   objectKey: z.string(),
@@ -95,6 +99,9 @@ export const MediaAssetDtoSchema = z.object({
 
 export type PresignedUploadRequest = z.infer<typeof PresignedUploadRequestSchema>;
 export type ConfirmUploadRequest = z.infer<typeof ConfirmUploadRequestSchema>;
+export type DeleteMediaByUrlRequest = z.infer<
+  typeof DeleteMediaByUrlRequestSchema
+>;
 export type PresignedUploadResponse = z.infer<
   typeof PresignedUploadResponseSchema
 >;

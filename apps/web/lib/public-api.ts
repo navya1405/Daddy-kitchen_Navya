@@ -70,6 +70,7 @@ type Kitchen = {
   id: string;
   name: string;
   slug: string;
+  brandLogoUrl: string | null;
   categories: MenuCategory[];
 };
 
@@ -144,6 +145,7 @@ function createOutletMenu(
       id: `${outlet.code}-${kitchen.id}`,
       name: kitchen.name,
       slug: kitchen.slug,
+      brandLogoUrl: null,
       categories: kitchen.categories.map((category) => ({
         id: `${outlet.code}-${category.id}`,
         name: category.name,
@@ -328,6 +330,7 @@ function buildOutletMenu(
         id: kitchen.id,
         name: kitchen.name,
         slug: kitchen.slug,
+        brandLogoUrl: kitchen.brandLogoUrl,
         categories: cats,
       };
     })

@@ -36,6 +36,10 @@ import {
 } from "@/hooks/admin/banner/use-banners";
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
 import { cn } from "@/lib/utils";
+import {
+  deleteAdminMediaAsset,
+  deleteAdminMediaAssetByUrl,
+} from "@/services/admin/media.service";
 
 type BannerManagerProps = {
   market: Market;
@@ -82,6 +86,7 @@ export function BannerManager({ market }: BannerManagerProps) {
           displayOrder: payload.displayOrder,
           isActive: false,
         });
+        const uploadedAssetIds: string[] = [];
 
         // Step 2: upload desktop image (required for create).
         let imageUrl: string | undefined;
@@ -91,6 +96,7 @@ export function BannerManager({ market }: BannerManagerProps) {
               payload.imageFile,
               { entityId: draftBanner.id },
             );
+            uploadedAssetIds.push(uploadedAsset.id);
             imageUrl = uploadedAsset.cdnUrl;
           } catch (error) {
             setEditState({ mode: "edit", banner: draftBanner });
@@ -111,8 +117,13 @@ export function BannerManager({ market }: BannerManagerProps) {
               payload.mobileImageFile,
               { entityId: draftBanner.id },
             );
+            uploadedAssetIds.push(uploadedMobileAsset.id);
             mobileImageUrl = uploadedMobileAsset.cdnUrl;
           } catch (error) {
+            await Promise.all(
+              uploadedAssetIds.map((id) => deleteMediaAssetIfPresent(market, id)),
+            );
+
             setEditState({ mode: "edit", banner: draftBanner });
             setFormError(
               error instanceof Error
@@ -124,47 +135,74 @@ export function BannerManager({ market }: BannerManagerProps) {
         }
 
         // Step 4: patch the banner with final values.
-        await updateBanner.mutateAsync({
-          id: draftBanner.id,
-          data: {
-            ...(imageUrl !== undefined ? { imageUrl } : {}),
-            ...(mobileImageUrl !== undefined ? { mobileImageUrl } : {}),
-            isActive: payload.isActive,
-          },
-        });
+        try {
+          await updateBanner.mutateAsync({
+            id: draftBanner.id,
+            data: {
+              ...(imageUrl !== undefined ? { imageUrl } : {}),
+              ...(mobileImageUrl !== undefined ? { mobileImageUrl } : {}),
+              isActive: payload.isActive,
+            },
+          });
+        } catch (error) {
+          await Promise.all(
+            uploadedAssetIds.map((id) => deleteMediaAssetIfPresent(market, id)),
+          );
+
+          throw error;
+        }
       } else {
         const banner = editState.banner;
         let imageUrl: string | undefined;
         let mobileImageUrl: string | null | undefined;
+        const uploadedAssetIds: string[] = [];
 
-        if (payload.imageFile) {
-          const uploadedAsset = await bannerImageUpload.upload(
-            payload.imageFile,
-            { entityId: banner.id },
+        try {
+          if (payload.imageFile) {
+            const uploadedAsset = await bannerImageUpload.upload(
+              payload.imageFile,
+              { entityId: banner.id },
+            );
+            uploadedAssetIds.push(uploadedAsset.id);
+            imageUrl = uploadedAsset.cdnUrl;
+          }
+
+          if (payload.mobileImageFile) {
+            const uploadedMobileAsset = await bannerMobileImageUpload.upload(
+              payload.mobileImageFile,
+              { entityId: banner.id },
+            );
+            uploadedAssetIds.push(uploadedMobileAsset.id);
+            mobileImageUrl = uploadedMobileAsset.cdnUrl;
+          } else if (payload.mobileImageAction === "remove") {
+            mobileImageUrl = null;
+          }
+
+          await updateBanner.mutateAsync({
+            id: banner.id,
+            data: {
+              ...(imageUrl !== undefined ? { imageUrl } : {}),
+              ...(mobileImageUrl !== undefined ? { mobileImageUrl } : {}),
+              linkUrl: payload.linkUrl,
+              displayOrder: payload.displayOrder,
+              isActive: payload.isActive,
+            },
+          });
+        } catch (error) {
+          await Promise.all(
+            uploadedAssetIds.map((id) => deleteMediaAssetIfPresent(market, id)),
           );
-          imageUrl = uploadedAsset.cdnUrl;
+
+          throw error;
         }
 
-        if (payload.mobileImageFile) {
-          const uploadedMobileAsset = await bannerMobileImageUpload.upload(
-            payload.mobileImageFile,
-            { entityId: banner.id },
-          );
-          mobileImageUrl = uploadedMobileAsset.cdnUrl;
-        } else if (payload.mobileImageAction === "remove") {
-          mobileImageUrl = null;
+        if (imageUrl !== undefined) {
+          await deleteMediaUrlIfPresent(market, banner.imageUrl);
         }
 
-        await updateBanner.mutateAsync({
-          id: banner.id,
-          data: {
-            ...(imageUrl !== undefined ? { imageUrl } : {}),
-            ...(mobileImageUrl !== undefined ? { mobileImageUrl } : {}),
-            linkUrl: payload.linkUrl,
-            displayOrder: payload.displayOrder,
-            isActive: payload.isActive,
-          },
-        });
+        if (mobileImageUrl !== undefined && banner.mobileImageUrl) {
+          await deleteMediaUrlIfPresent(market, banner.mobileImageUrl);
+        }
       }
 
       bannerImageUpload.reset();
@@ -365,6 +403,22 @@ export function BannerManager({ market }: BannerManagerProps) {
       </Dialog>
     </section>
   );
+}
+
+async function deleteMediaUrlIfPresent(market: Market, cdnUrl: string) {
+  try {
+    await deleteAdminMediaAssetByUrl({ market, data: { cdnUrl } });
+  } catch {
+    // Best-effort cleanup. Startup media cleanup handles leftovers.
+  }
+}
+
+async function deleteMediaAssetIfPresent(market: Market, id: string) {
+  try {
+    await deleteAdminMediaAsset({ market, id });
+  } catch {
+    // Best-effort cleanup. Startup media cleanup handles leftovers.
+  }
 }
 
 function StatusBadge({ isActive }: { isActive: boolean }) {

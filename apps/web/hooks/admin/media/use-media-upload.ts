@@ -10,7 +10,7 @@ import {
 } from "@/services/admin/media.service";
 
 type UploadArgs = {
-  entityId: string;
+  entityId?: string;
 };
 
 export function useMediaUpload(target: MediaTarget, market: Market) {
@@ -19,7 +19,7 @@ export function useMediaUpload(target: MediaTarget, market: Market) {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  async function upload(file: File, args: UploadArgs) {
+  async function upload(file: File, args: UploadArgs = {}) {
     setError(null);
     setIsUploading(true);
     setProgress(0);

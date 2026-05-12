@@ -31,8 +31,10 @@ type NavItem = {
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Overview", href: "/admin", enabled: true },
   { label: "Kitchen Management", href: "/admin/kitchens", enabled: true },
+  { label: "Brand Management", href: "/admin/brands", enabled: true },
   { label: "Menu Management", href: "/admin/menu", enabled: true },
   { label: "Banner Management", href: "/admin/banners", enabled: true },
+  { label: "Media Sample", href: "/admin/media-sample", enabled: true },
   { label: "Orders", href: "/admin/orders", enabled: false },
   { label: "Pre-Order Config", href: "/admin/pre-order", enabled: false },
   { label: "Staff & Roles", href: "/admin/staff", enabled: false },
@@ -43,8 +45,10 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
 const PAGE_TITLES: Record<string, string> = {
   "/admin": "Admin Dashboard",
   "/admin/kitchens": "Kitchen Management",
+  "/admin/brands": "Brand Management",
   "/admin/menu": "Menu Management",
   "/admin/banners": "Banner Management",
+  "/admin/media-sample": "Private Media Sample",
 };
 
 export function AdminShell({ authState, children }: AdminShellProps) {

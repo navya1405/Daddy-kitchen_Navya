@@ -2,8 +2,10 @@ import { apiClient } from "@/lib/api/client";
 import type {
   ApiSuccess,
   ConfirmUploadRequest,
+  DeleteMediaByUrlRequest,
   Market,
   MediaAssetDto,
+  MediaDownloadResponse,
   PresignedUploadRequest,
   PresignedUploadResponse,
 } from "@repo/shared";
@@ -46,6 +48,53 @@ export async function confirmAdminMediaUpload({
     data,
     {
       headers: marketHeaders(market),
+    },
+  );
+
+  return response.data.data;
+}
+
+export async function deleteAdminMediaAsset({
+  market,
+  id,
+}: {
+  market: Market;
+  id: string;
+}): Promise<boolean> {
+  await apiClient.delete(`${MEDIA_PATH}/${id}`, {
+    headers: marketHeaders(market),
+  });
+
+  return true;
+}
+
+export async function deleteAdminMediaAssetByUrl({
+  market,
+  data,
+}: {
+  market: Market;
+  data: DeleteMediaByUrlRequest;
+}): Promise<boolean> {
+  await apiClient.delete(`${MEDIA_PATH}/by-url`, {
+    data,
+    headers: marketHeaders(market),
+  });
+
+  return true;
+}
+
+export async function getAdminMediaDownload({
+  market,
+  key,
+}: {
+  market: Market;
+  key: string;
+}): Promise<MediaDownloadResponse> {
+  const response = await apiClient.get<ApiSuccess<MediaDownloadResponse>>(
+    `${MEDIA_PATH}/download`,
+    {
+      headers: marketHeaders(market),
+      params: { key },
     },
   );
 

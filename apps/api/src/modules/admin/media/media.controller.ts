@@ -1,5 +1,6 @@
 import type {
   ConfirmUploadRequest,
+  DeleteMediaByUrlRequest,
   MediaDownloadQuery,
   PresignedUploadRequest,
 } from "@repo/shared";
@@ -17,6 +18,7 @@ import {
   confirmAdminMediaUpload,
   createAdminPresignedUpload,
   deleteAdminMediaAsset,
+  deleteAdminMediaAssetByUrl,
   getAdminMediaDownload,
 } from "@/modules/admin/media/media.service.js";
 import type { MediaAssetIdParams } from "@/modules/admin/media/media.schemas.js";
@@ -66,6 +68,22 @@ export async function deleteAdminMediaAssetController(
       requireAuthorization(req),
       readRequestMarket(req),
       params.id,
+    ),
+  );
+}
+
+export async function deleteAdminMediaAssetByUrlController(
+  req: Request,
+  res: Response,
+) {
+  const body = requireValidatedBody<DeleteMediaByUrlRequest>(req);
+
+  return sendSuccess(
+    res,
+    await deleteAdminMediaAssetByUrl(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      body,
     ),
   );
 }
