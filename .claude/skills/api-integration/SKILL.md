@@ -9,6 +9,7 @@ Use this skill for frontend-to-backend integration work.
 
 - Frontend integration guide: `docs/frontend.md`
 - Backend structure: `docs/backend.md`
+- Media management guide: `docs/media-mgmt-implementation.md`
 - Docs index: `docs/README.md`
 - Shared contracts: `packages/shared/src/index.ts` and `packages/shared/src/schemas/**`
 - API modules: `apps/api/src/modules/**`
@@ -109,6 +110,14 @@ Follow the superadmin example already in the repo.
 - expose `useX()` query hooks and `useCreateX()` / `useUpdateX()` mutations
 - invalidate the relevant query key on success
 
+### Admin media flow
+
+- reuse `apps/web/services/admin/media.service.ts` and `apps/web/hooks/admin/media/*`
+- for public image fields, call `useMediaUpload(target, market)` with the owning entity id
+- persist the confirmed asset's `cdnUrl` on the entity, not the S3 upload URL
+- when replacing or removing a persisted CDN URL, call delete-by-url so storage metadata does not leak
+- use `useAdminMediaDownload(market)` only for private assets; public assets render directly from CDN URLs
+
 ## Avoid
 
 - raw ad hoc `fetch()` calls from random client components
@@ -117,6 +126,7 @@ Follow the superadmin example already in the repo.
 - keeping axios response objects in UI code
 - storing API data in Zustand when React Query already owns it
 - bypassing Zod validation when a schema already exists
+- uploading files through random API multipart endpoints when the media module already owns direct-to-S3 upload
 
 ## Verification
 

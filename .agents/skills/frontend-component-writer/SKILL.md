@@ -8,6 +8,7 @@ Use this skill for everyday frontend implementation in `apps/web`.
 ## Repo context
 
 - Frontend guide: `docs/frontend.md`
+- Media management guide: `docs/media-mgmt-implementation.md`
 - Docs index: `docs/README.md`
 - Design tokens: `apps/web/app/globals.css`
 - shadcn config: `apps/web/components.json`
@@ -40,6 +41,7 @@ This skill is for building production UI that is responsive, consistent, and eas
 6. If the UI surface is visually novel or highly brand-sensitive, pair this skill with `frontend-design`.
 7. If the task also changes API routes, DTOs, or frontend-to-backend wiring, pair this skill with `api-integration`.
 8. Keep page files thin and move larger UI blocks into feature components as they grow.
+9. For admin image/file uploads, read `docs/media-mgmt-implementation.md` and reuse the existing media services, hooks, and `ImageUpload` component.
 
 ## Local implementation rules
 
@@ -50,6 +52,8 @@ This skill is for building production UI that is responsive, consistent, and eas
 - Prefer `type ComponentProps = { ... }` over `interface` unless extending.
 - Use `formatMoney()` from `@/lib/money` for prices.
 - Keep components at the narrowest scope until a second caller justifies promotion.
+- Use `mediaTargetMimeTypes` and `mediaTargetMaxSize` from `@repo/shared` for media validation instead of duplicating limits.
+- Public image form fields should persist confirmed CDN URLs and should delete obsolete persisted CDN URLs through the admin media service.
 
 ## Responsiveness rules
 

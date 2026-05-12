@@ -8,7 +8,9 @@ Use this skill for backend test work in `apps/api`.
 ## Repo context
 
 - Backend guide: `docs/backend.md`
+- Media management guide: `docs/media-mgmt-implementation.md`
 - Docs index: `docs/README.md`
+- Soft-delete lifecycle: `docs/soft-delete-plan.md`
 - Existing tests: `apps/api/src/test/*.test.ts`
 - App factory: `apps/api/src/app.ts`
 - Shared response envelopes: `packages/shared/src/index.ts`
@@ -39,8 +41,10 @@ Use this skill for backend test work in `apps/api`.
 7. For validation failures, assert the service function was not called.
 8. Name tests by behavior, not by implementation step counts.
 9. Keep fixtures small and focused; avoid giant opaque payloads.
-10. If the endpoint is being written at the same time, pair this skill with `api-module-writer`.
-11. When route paths, params, or request bodies change, check whether route-level OpenAPI JSDoc should change too.
+10. For delete-related behavior, cover the relevant soft-delete policy: Tier-A delete absence, active-row filtering, `$unfiltered` escape hatches, retention, anonymization, or audit rows.
+11. For media behavior, cover storage-unconfigured errors, MIME/size validation, market scoping, entity authorization, delete-by-url, and private download signing failures where relevant.
+12. If the endpoint is being written at the same time, pair this skill with `api-module-writer`.
+13. When route paths, params, or request bodies change, check whether route-level OpenAPI JSDoc should change too.
 
 ## Local testing rules
 
