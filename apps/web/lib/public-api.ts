@@ -4,12 +4,16 @@ import {
   PublicCategoryDtoSchema,
   PublicCatalogHomeDtoSchema,
   PublicMenuItemDtoSchema,
+  PublicOrderDetailDtoSchema,
+  PublicOrderTimelineDtoSchema,
   PublicOutletMetadataDtoSchema,
   type PublicCategoryDto,
   type PublicCatalogHomeDto,
+  type PublicCustomerOrderStatus,
   type PublicFulfillmentType,
   type PublicKitchenDto,
   type PublicMenuItemDto,
+  type PublicOrderTimelineEventDto,
   type PublicOrderTiming,
   type PublicOutletMetadataDto,
 } from "@repo/shared";
@@ -89,14 +93,20 @@ type OrderDetails = {
   order: {
     id: string;
     orderNumber: string;
-    status: "placed" | "preparing" | "ready" | "completed";
+    status: PublicCustomerOrderStatus;
     guestName: string;
     currency: string;
     taxLabel: "VAT" | "GST";
     paymentProvider: "stripe" | "razorpay";
     subtotalMinor: number;
+    deliveryFeeMinor: number;
     taxMinor: number;
+    discountMinor: number;
     totalMinor: number;
+    paidMinor: number;
+    balanceDueMinor: number;
+    paymentMethod: "cod" | "pay_at_pickup" | null;
+    paymentStatus: "pending" | null;
     createdAt: string;
   };
   outlet: {
@@ -117,6 +127,7 @@ type OrderDetails = {
       name: string;
     };
   }>;
+  events: PublicOrderTimelineEventDto[];
 };
 
 export type {
@@ -181,6 +192,7 @@ async function fetchPublicApiData<T>(options: {
   runtime: PublicApiRuntimeConfig;
   path: string;
   schema: z.ZodType<T>;
+  headers?: Record<string, string>;
 }): Promise<T | null> {
   try {
     const apiUrl = new URL(
@@ -193,6 +205,7 @@ async function fetchPublicApiData<T>(options: {
       cache: "no-store",
       headers: {
         "x-dk-market": options.runtime.market.market,
+        ...options.headers,
       },
     });
 
@@ -213,13 +226,6 @@ async function fetchPublicApiData<T>(options: {
   } catch {
     return null;
   }
-}
-
-function hashString(value: string): number {
-  return Array.from(value).reduce(
-    (total, char) => total + char.charCodeAt(0),
-    0,
-  );
 }
 
 export async function fetchActiveOutlets(
@@ -413,72 +419,72 @@ export async function fetchOutletMenu(
 export async function fetchOrderDetails(
   runtime: PublicApiRuntimeConfig,
   orderNumber: string,
+  cookieHeader?: string | null,
 ): Promise<OrderDetails | null> {
   if (!orderNumber.trim()) {
     return null;
   }
 
-  const outlets = await fetchActiveOutlets(runtime);
-  const outlet =
-    outlets.find((entry) => orderNumber.includes(entry.code.toUpperCase())) ??
-    outlets[0];
+  const forwardedHeaders = cookieHeader ? { cookie: cookieHeader } : undefined;
+  const [order, timeline] = await Promise.all([
+    fetchPublicApiData({
+      runtime,
+      path: `/orders/${encodeURIComponent(orderNumber)}`,
+      schema: PublicOrderDetailDtoSchema,
+      headers: forwardedHeaders,
+    }),
+    fetchPublicApiData({
+      runtime,
+      path: `/orders/${encodeURIComponent(orderNumber)}/events`,
+      schema: PublicOrderTimelineDtoSchema,
+      headers: forwardedHeaders,
+    }),
+  ]);
 
-  if (!outlet) {
-    return null;
-  }
+  if (!order) return null;
 
-  const outletMenu = createOutletMenu(runtime, outlet);
-  const items = outletMenu.kitchens
-    .flatMap((kitchen) =>
-      kitchen.categories.flatMap((category) =>
-        category.menuItems.slice(0, 1).map((item, index) => ({
-          id: `${orderNumber}-${index + 1}`,
-          menuItemName: item.name,
-          quantity: index + 1,
-          unitPriceMinor: item.priceMinor,
-          lineTotalMinor: item.priceMinor * (index + 1),
-          kitchen: {
-            id: kitchen.id,
-            name: kitchen.name,
-          },
-        })),
-      ),
-    )
-    .slice(0, 3);
-
-  const subtotalMinor = items.reduce(
-    (total, item) => total + item.lineTotalMinor,
-    0,
-  );
-  const taxMinor = Math.round(
-    subtotalMinor * (runtime.market.taxMode === "VAT" ? 0.2 : 0.05),
-  );
-  const statuses = ["placed", "preparing", "ready", "completed"] as const;
-  const status = statuses[hashString(orderNumber) % statuses.length]!;
+  const items = order.items.map((item) => ({
+    id: item.id,
+    menuItemName: item.itemName,
+    quantity: item.quantity,
+    unitPriceMinor: item.unitPriceMinor,
+    lineTotalMinor: item.lineTotalMinor,
+    kitchen: item.kitchen ?? {
+      id: item.id,
+      name: item.categoryName ?? item.brandName,
+    },
+  }));
 
   return {
     order: {
-      id: `order-${orderNumber}`,
-      orderNumber,
-      status,
-      guestName: "Guest",
-      currency: runtime.market.currency,
+      id: order.publicId,
+      orderNumber: order.publicId,
+      status: order.status,
+      guestName: order.customer.name,
+      currency: order.currencyCode,
       taxLabel: runtime.market.taxMode,
       paymentProvider: runtime.market.paymentProvider,
-      subtotalMinor,
-      taxMinor,
-      totalMinor: subtotalMinor + taxMinor,
-      createdAt: new Date().toISOString(),
+      subtotalMinor: order.totals.subtotalMinor,
+      deliveryFeeMinor: order.totals.deliveryFeeMinor,
+      taxMinor: order.totals.taxMinor,
+      discountMinor: order.totals.discountMinor,
+      totalMinor: order.totals.totalMinor,
+      paidMinor: order.totals.paidMinor,
+      balanceDueMinor: order.totals.balanceDueMinor,
+      paymentMethod: order.payment?.method ?? null,
+      paymentStatus: order.payment?.status ?? null,
+      createdAt: order.placedAt,
     },
     outlet: {
-      id: outlet.id,
-      code: outlet.code,
-      name: outlet.name,
-      city: outlet.city ?? outlet.address ?? runtime.market.market,
+      id: order.outlet.id,
+      code: order.outlet.code,
+      name: order.outlet.name,
+      city: order.outlet.city ?? runtime.market.market,
     },
     kitchensInvolved: Array.from(
       new Map(items.map((item) => [item.kitchen.id, item.kitchen])).values(),
     ),
     items,
+    events: timeline?.events ?? [],
   };
 }

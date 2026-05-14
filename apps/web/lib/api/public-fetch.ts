@@ -20,21 +20,24 @@ type RequestOptions<T> = {
   schema: z.ZodType<T>;
   method?: "GET" | "POST";
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 };
 
 export async function requestPublicApi<T>(
   options: RequestOptions<T>,
 ): Promise<T> {
-  const { runtime, path, schema, method = "GET", body, signal } = options;
+  const { runtime, path, schema, method = "GET", body, headers, signal } = options;
   const apiUrl = new URL(`${runtime.apiBasePath}${path}`, runtime.apiUrl);
 
   const response = await fetch(apiUrl, {
     method,
     signal,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       "x-dk-market": runtime.market,
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

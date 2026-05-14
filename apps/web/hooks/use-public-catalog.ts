@@ -1,10 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  PublicCheckoutQuoteDtoSchema,
+  PublicOrderCreateDtoSchema,
   PublicCartValidationDtoSchema,
   PublicMenuItemDtoSchema,
   PublicPreOrderSlotDtoSchema,
+  type PublicCheckoutQuoteDto,
+  type PublicCheckoutQuoteRequest,
+  type PublicOrderCreateDto,
+  type PublicOrderCreateRequest,
   type PublicCartValidateRequest,
   type PublicCartValidationDto,
   type PublicMenuItemDto,
@@ -108,6 +114,65 @@ export function usePublicCartValidation(params: {
         method: "POST",
         body: params.body,
         signal,
+      }),
+  });
+}
+
+export function usePublicCheckoutQuote(params: {
+  body: PublicCheckoutQuoteRequest;
+  enabled?: boolean;
+}) {
+  const runtime = useRuntime();
+  const enabled = Boolean(params.enabled);
+
+  return useQuery<PublicCheckoutQuoteDto>({
+    enabled,
+    queryKey: [
+      "public",
+      "checkout-quote",
+      runtime.market,
+      params.body.outletCode,
+      params.body.fulfillmentType,
+      params.body.customer.name,
+      params.body.customer.phone,
+      params.body.customer.email,
+      params.body.deliveryAddress?.line1 ?? "none",
+      params.body.deliveryAddress?.line2 ?? "none",
+      params.body.deliveryAddress?.city ?? "none",
+      params.body.deliveryAddress?.postalCode ?? "none",
+      params.body.deliveryAddress?.instructions ?? "none",
+      params.body.latitude ?? "none",
+      params.body.longitude ?? "none",
+      params.body.items.map((item) => [item.menuItemId, item.quantity, item.note ?? null]),
+    ],
+    queryFn: ({ signal }) =>
+      requestPublicApi({
+        runtime,
+        path: "/checkout/quote",
+        schema: PublicCheckoutQuoteDtoSchema,
+        method: "POST",
+        body: params.body,
+        signal,
+      }),
+  });
+}
+
+export function usePublicOrderCreate() {
+  const runtime = useRuntime();
+
+  return useMutation<
+    PublicOrderCreateDto,
+    Error,
+    { body: PublicOrderCreateRequest; idempotencyKey: string }
+  >({
+    mutationFn: ({ body, idempotencyKey }) =>
+      requestPublicApi({
+        runtime,
+        path: "/orders",
+        schema: PublicOrderCreateDtoSchema,
+        method: "POST",
+        body,
+        headers: { "Idempotency-Key": idempotencyKey },
       }),
   });
 }

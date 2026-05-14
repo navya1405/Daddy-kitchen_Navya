@@ -1,0 +1,304 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const authorizationMocks = vi.hoisted(() => ({
+  readAuthorizationContext: vi.fn(),
+}));
+
+const dbMocks = vi.hoisted(() => ({
+  outletFindFirst: vi.fn(),
+  outletFindMany: vi.fn(),
+  menuItemFindMany: vi.fn(),
+}));
+
+vi.mock("@/modules/auth/authorization.service.js", () => ({
+  readAuthorizationContext: authorizationMocks.readAuthorizationContext,
+}));
+
+vi.mock("@repo/db", () => ({
+  runWithPrismaUser: (
+    _userId: string | null | undefined,
+    callback: () => unknown,
+  ) => callback(),
+  prisma: {
+    outlet: {
+      findFirst: dbMocks.outletFindFirst,
+      findMany: dbMocks.outletFindMany,
+    },
+    menuItem: {
+      findMany: dbMocks.menuItemFindMany,
+    },
+  },
+  Prisma: {
+    DbNull: Symbol("DbNull"),
+    QueryMode: {
+      insensitive: "insensitive",
+    },
+  },
+}));
+
+const outletId = "33333333-3333-4333-8333-333333333333";
+const zoneId = "44444444-4444-4444-8444-444444444444";
+const itemId = "77777777-7777-4777-8777-777777777777";
+
+function decimal(value: number) {
+  return { toNumber: () => value };
+}
+
+function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
+  return {
+    id: outletId,
+    code: "VIZAG-01",
+    name: "Vizag Outlet",
+    market: "IN",
+    city: "Visakhapatnam",
+    address: "Beach Road",
+    postalCode: "530001",
+    timezone: "Asia/Kolkata",
+    latitude: decimal(17.6868),
+    longitude: decimal(83.2185),
+    defaultDeliveryRadiusKm: decimal(5),
+    operatingHours: null,
+    deliveryZones: [
+      {
+        id: zoneId,
+        type: "radius",
+        code: "CORE",
+        name: "Core Radius",
+        radiusKm: decimal(5),
+        polygon: null,
+        feeMinor: 3000,
+        minimumOrderMinor: 500,
+        estimatedMinutes: 35,
+        sortOrder: 0,
+        isDefault: true,
+        ...zoneOverrides,
+      },
+    ],
+  };
+}
+
+function serviceabilityOutlet(zoneOverrides: Record<string, unknown> = {}) {
+  return {
+    id: outletId,
+    code: "VIZAG-01",
+    name: "Vizag Outlet",
+    latitude: decimal(17.6868),
+    longitude: decimal(83.2185),
+    defaultDeliveryRadiusKm: decimal(5),
+    deliveryZones: [
+      {
+        id: zoneId,
+        type: "radius",
+        radiusKm: decimal(5),
+        polygon: null,
+        feeMinor: 3000,
+        minimumOrderMinor: 500,
+        estimatedMinutes: 35,
+        sortOrder: 0,
+        isDefault: true,
+        ...zoneOverrides,
+      },
+    ],
+  };
+}
+
+function menuItem(priceMinor = 540) {
+  return {
+    id: itemId,
+    kitchenId: "55555555-5555-4555-8555-555555555555",
+    brandId: "66666666-6666-4666-8666-666666666666",
+    categoryId: "88888888-8888-4888-8888-888888888888",
+    name: "Paneer 65 Skewers",
+    slug: "paneer-65-skewers",
+    description: "Fiery paneer skewers",
+    imageUrl: "https://example.com/paneer-65.jpg",
+    priceMinor,
+    currencyCode: "INR",
+    foodType: "veg",
+    allergens: ["milk"],
+    dietaryTags: ["spicy"],
+    isDeliveryAvailable: true,
+    isPickupAvailable: true,
+    isWalkInAvailable: true,
+    isPreOrderOnly: false,
+    preOrderMode: null,
+    availableFromDate: null,
+    availableToDate: null,
+    sortOrder: 2,
+    category: {
+      id: "88888888-8888-4888-8888-888888888888",
+      kitchenId: "55555555-5555-4555-8555-555555555555",
+      brandId: "66666666-6666-4666-8666-666666666666",
+      name: "Street Bites",
+      slug: "street-bites",
+      description: "Street food favourites",
+      sortOrder: 0,
+    },
+  };
+}
+
+function quoteBody(overrides: Record<string, unknown> = {}) {
+  return {
+    outletCode: "VIZAG-01",
+    fulfillmentType: "delivery",
+    customer: {
+      name: "Guest Customer",
+      phone: "+919999999999",
+      email: "guest@example.com",
+    },
+    deliveryAddress: {
+      line1: "10 Beach Road",
+      city: "Visakhapatnam",
+      postalCode: "530001",
+      instructions: "Ring the bell",
+    },
+    latitude: 17.6869,
+    longitude: 83.2186,
+    items: [{ menuItemId: itemId, quantity: 2 }],
+    ...overrides,
+  };
+}
+
+describe("public checkout quote route", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    authorizationMocks.readAuthorizationContext.mockReset();
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
+    dbMocks.outletFindFirst.mockReset();
+    dbMocks.outletFindMany.mockReset();
+    dbMocks.menuItemFindMany.mockReset();
+  });
+
+  it("quotes a delivery checkout with serviceability fee and totals", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody());
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals).toEqual({
+      subtotalMinor: 1080,
+      deliveryFeeMinor: 3000,
+      taxMinor: 0,
+      discountMinor: 0,
+      totalMinor: 4080,
+      minimumOrderMinor: 500,
+      minimumOrderMet: true,
+    });
+    expect(response.body.data.serviceability).toEqual({
+      serviceable: true,
+      outlet: {
+        id: outletId,
+        code: "VIZAG-01",
+        name: "Vizag Outlet",
+      },
+      zone: {
+        id: zoneId,
+        type: "radius",
+        feeMinor: 3000,
+        minimumOrderMinor: 500,
+        estimatedMinutes: 35,
+      },
+    });
+    expect(response.body.data.canPlaceOrder).toBe(true);
+  });
+
+  it("returns 422 when delivery has neither address nor coordinates", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .send(
+        quoteBody({
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      );
+
+    expect(response.status).toBe(422);
+    expect(dbMocks.outletFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("blocks order placement when quoted items are unavailable", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody());
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.cart.unavailableItems).toEqual([
+      {
+        menuItemId: itemId,
+        reason: "Item is no longer available for this outlet or fulfillment type.",
+      },
+    ]);
+    expect(response.body.data.canPlaceOrder).toBe(false);
+  });
+
+  it("blocks order placement when delivery minimum is not met", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(
+      outletMetadata({ minimumOrderMinor: 2000 }),
+    );
+    dbMocks.outletFindMany.mockResolvedValue([
+      serviceabilityOutlet({ minimumOrderMinor: 2000 }),
+    ]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem(540)]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody({ items: [{ menuItemId: itemId, quantity: 1 }] }));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals.minimumOrderMinor).toBe(2000);
+    expect(response.body.data.totals.minimumOrderMet).toBe(false);
+    expect(response.body.data.canPlaceOrder).toBe(false);
+    expect(response.body.data.warnings).toContain(
+      "Cart subtotal is below the current minimum order.",
+    );
+  });
+
+  it("quotes pickup without delivery fee or serviceability", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(
+        quoteBody({
+          fulfillmentType: "pickup",
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.serviceability).toBeNull();
+    expect(response.body.data.totals).toEqual({
+      subtotalMinor: 1080,
+      deliveryFeeMinor: 0,
+      taxMinor: 0,
+      discountMinor: 0,
+      totalMinor: 1080,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+    });
+    expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
+    expect(response.body.data.canPlaceOrder).toBe(true);
+  });
+});

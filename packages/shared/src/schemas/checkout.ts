@@ -1,0 +1,261 @@
+import { z } from "zod";
+
+import {
+  PublicCartValidateItemSchema,
+  PublicCartValidationDtoSchema,
+  publicFulfillmentTypeSchema,
+} from "./catalog";
+import { PublicServiceabilityResultDtoSchema } from "./serviceability";
+
+const deliveryAddressSchema = z.object({
+  line1: z.string().trim().min(3).max(160),
+  line2: z
+    .string()
+    .trim()
+    .max(160)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+  city: z.string().trim().min(2).max(80),
+  postalCode: z.string().trim().min(2).max(24),
+  instructions: z
+    .string()
+    .trim()
+    .max(250)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+});
+
+export const PublicCheckoutQuoteRequestSchema = z
+  .object({
+    outletCode: z
+      .string()
+      .trim()
+      .min(2)
+      .max(32)
+      .regex(/^[A-Za-z0-9-]+$/, {
+        message: "Outlet code must use letters, numbers, and hyphens only.",
+      }),
+    fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
+    items: z.array(PublicCartValidateItemSchema).min(1).max(100),
+    customer: z.object({
+      name: z.string().trim().min(2).max(120),
+      phone: z.string().trim().min(6).max(32),
+      email: z.string().trim().email().max(160),
+    }),
+    deliveryAddress: deliveryAddressSchema.optional(),
+    latitude: z.number().gte(-90).lte(90).optional(),
+    longitude: z.number().gte(-180).lte(180).optional(),
+  })
+  .superRefine((input, context) => {
+    if (input.fulfillmentType !== "delivery") {
+      return;
+    }
+
+    const hasCoordinates =
+      typeof input.latitude === "number" && typeof input.longitude === "number";
+
+    if (!input.deliveryAddress && !hasCoordinates) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Delivery requires an address or coordinates.",
+        path: ["deliveryAddress"],
+      });
+    }
+
+    if (
+      (typeof input.latitude === "number" && typeof input.longitude !== "number") ||
+      (typeof input.longitude === "number" && typeof input.latitude !== "number")
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Both latitude and longitude are required when using coordinates.",
+        path: ["latitude"],
+      });
+    }
+  });
+
+export const PublicCheckoutTotalsDtoSchema = z.object({
+  subtotalMinor: z.number().int().nonnegative(),
+  deliveryFeeMinor: z.number().int().nonnegative(),
+  taxMinor: z.number().int().nonnegative(),
+  discountMinor: z.number().int().nonnegative(),
+  totalMinor: z.number().int().nonnegative(),
+  minimumOrderMinor: z.number().int().nonnegative(),
+  minimumOrderMet: z.boolean(),
+});
+
+export const PublicCheckoutQuoteDtoSchema = z.object({
+  outlet: PublicCartValidationDtoSchema.shape.outlet,
+  currencyCode: z.string(),
+  fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
+  cart: PublicCartValidationDtoSchema,
+  serviceability: PublicServiceabilityResultDtoSchema.nullable(),
+  totals: PublicCheckoutTotalsDtoSchema,
+  warnings: z.array(z.string()),
+  canPlaceOrder: z.boolean(),
+});
+
+export const publicOrderPaymentMethodSchema = z.enum(["cod", "pay_at_pickup"]);
+export const publicCustomerOrderStatusSchema = z.enum([
+  "placed",
+  "confirmed",
+  "amended",
+  "preparing",
+  "ready",
+  "dispatched",
+  "delivered",
+  "collected",
+  "completed",
+  "cancelled",
+  "refunded",
+]);
+
+export const PublicOrderCreateRequestSchema = PublicCheckoutQuoteRequestSchema.extend({
+  paymentMethod: publicOrderPaymentMethodSchema,
+  customerNote: z
+    .string()
+    .trim()
+    .max(500)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+}).superRefine((input, context) => {
+  if (input.fulfillmentType === "delivery" && input.paymentMethod !== "cod") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Delivery orders must use cash on delivery for now.",
+      path: ["paymentMethod"],
+    });
+  }
+
+  if (input.fulfillmentType === "pickup" && input.paymentMethod !== "pay_at_pickup") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Pickup orders must use pay at pickup for now.",
+      path: ["paymentMethod"],
+    });
+  }
+});
+
+export const PublicOrderPaymentSummaryDtoSchema = z.object({
+  method: publicOrderPaymentMethodSchema,
+  status: z.literal("pending"),
+  amountMinor: z.number().int().nonnegative(),
+  paidMinor: z.number().int().nonnegative(),
+  balanceDueMinor: z.number().int().nonnegative(),
+});
+
+export const PublicOrderCreateDtoSchema = z.object({
+  publicId: z.string(),
+  status: z.literal("placed"),
+  currencyCode: z.string(),
+  fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
+  totals: PublicCheckoutTotalsDtoSchema,
+  payment: PublicOrderPaymentSummaryDtoSchema,
+  trackingUrl: z.string(),
+});
+
+export const PublicOrderDetailItemDtoSchema = z.object({
+  id: z.string(),
+  menuItemId: z.string().nullable(),
+  itemName: z.string(),
+  brandName: z.string(),
+  categoryName: z.string().nullable(),
+  quantity: z.number().int().positive(),
+  unitPriceMinor: z.number().int().nonnegative(),
+  lineTotalMinor: z.number().int().nonnegative(),
+  note: z.string().nullable(),
+  kitchen: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+    })
+    .nullable(),
+});
+
+export const PublicOrderTimelineEventDtoSchema = z.object({
+  id: z.string(),
+  status: publicCustomerOrderStatusSchema,
+  note: z.string().nullable(),
+  createdAt: z.string().datetime(),
+});
+
+export const PublicOrderDetailDtoSchema = z.object({
+  publicId: z.string(),
+  status: publicCustomerOrderStatusSchema,
+  currencyCode: z.string(),
+  fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
+  customer: z.object({
+    name: z.string(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    note: z.string().nullable(),
+  }),
+  outlet: z.object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    city: z.string().nullable(),
+  }),
+  deliveryAddress: z
+    .object({
+      line1: z.string().nullable(),
+      line2: z.string().nullable(),
+      city: z.string().nullable(),
+      postalCode: z.string().nullable(),
+      instructions: z.string().nullable(),
+    })
+    .nullable(),
+  totals: z.object({
+    subtotalMinor: z.number().int().nonnegative(),
+    deliveryFeeMinor: z.number().int().nonnegative(),
+    taxMinor: z.number().int().nonnegative(),
+    discountMinor: z.number().int().nonnegative(),
+    totalMinor: z.number().int().nonnegative(),
+    paidMinor: z.number().int().nonnegative(),
+    balanceDueMinor: z.number().int().nonnegative(),
+  }),
+  payment: PublicOrderPaymentSummaryDtoSchema.nullable(),
+  items: z.array(PublicOrderDetailItemDtoSchema),
+  placedAt: z.string().datetime(),
+});
+
+export const PublicOrderTimelineDtoSchema = z.object({
+  publicId: z.string(),
+  events: z.array(PublicOrderTimelineEventDtoSchema),
+});
+
+export type PublicCheckoutQuoteRequest = z.infer<
+  typeof PublicCheckoutQuoteRequestSchema
+>;
+export type PublicCheckoutTotalsDto = z.infer<
+  typeof PublicCheckoutTotalsDtoSchema
+>;
+export type PublicCheckoutQuoteDto = z.infer<
+  typeof PublicCheckoutQuoteDtoSchema
+>;
+export type PublicOrderPaymentMethod = z.infer<
+  typeof publicOrderPaymentMethodSchema
+>;
+export type PublicCustomerOrderStatus = z.infer<
+  typeof publicCustomerOrderStatusSchema
+>;
+export type PublicOrderCreateRequest = z.infer<
+  typeof PublicOrderCreateRequestSchema
+>;
+export type PublicOrderPaymentSummaryDto = z.infer<
+  typeof PublicOrderPaymentSummaryDtoSchema
+>;
+export type PublicOrderCreateDto = z.infer<
+  typeof PublicOrderCreateDtoSchema
+>;
+export type PublicOrderDetailItemDto = z.infer<
+  typeof PublicOrderDetailItemDtoSchema
+>;
+export type PublicOrderTimelineEventDto = z.infer<
+  typeof PublicOrderTimelineEventDtoSchema
+>;
+export type PublicOrderDetailDto = z.infer<typeof PublicOrderDetailDtoSchema>;
+export type PublicOrderTimelineDto = z.infer<typeof PublicOrderTimelineDtoSchema>;
