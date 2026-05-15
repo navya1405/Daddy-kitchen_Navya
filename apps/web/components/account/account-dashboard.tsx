@@ -24,10 +24,7 @@ export function AccountDashboard({
             <Badge variant="secondary">Customer Account</Badge>
             <Badge variant="outline">{market}</Badge>
           </div>
-          <h1 className="text-4xl font-bold tracking-tight">Your Account</h1>
-          <p className="text-muted-foreground mt-2 text-lg">
-            Manage your personal data and settings.
-          </p>
+          <h1 className="text-4xl font-bold tracking-tight">Account</h1>
         </div>
 
         <div className="w-full md:w-auto">
@@ -72,7 +69,6 @@ export function AccountDashboard({
           </CardHeader>
           <CardContent className="pt-6 flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
-              Reach our team — we reply on working days typically within one business day.{" "}
               <span className="font-medium text-foreground">{SUPPORT_EMAIL}</span>
             </p>
             <Button asChild className="shrink-0 rounded-full font-semibold">

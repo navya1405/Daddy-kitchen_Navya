@@ -6,7 +6,6 @@ import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
 import { HomeEntry } from "@/components/public/home-entry";
 import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
-import { Button } from "@/components/ui/button";
 import { parsePublicQuickMode, type PublicQuickMode } from "@/lib/public-quick-mode";
 import { fetchActiveOutlets, fetchOutletHome, resolvePreorderCatalogOptions } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
@@ -31,27 +30,21 @@ function resolveKitchenHref(
 
 const KITCHENS_SECTION_COPY: Record<
   PublicQuickMode,
-  { badge: string; title: string; description: string; icon: "zap" | "calendar" | "utensils" }
+  { badge: string; title: string; icon: "zap" | "calendar" | "utensils" }
 > = {
   delivery: {
-    badge: "Curated for you",
-    title: "Kitchens near you",
-    description:
-      "Pick a virtual kitchen — each one is crafted for speed, taste, and everyday cravings.",
+    badge: "For you",
+    title: "Kitchens",
     icon: "zap",
   },
   "pre-order": {
-    badge: "Schedule friendly",
-    title: "Preorder picks",
-    description:
-      "Kitchens that work well for advance orders, timed prep windows, and less rush at pickup.",
+    badge: "Preorder",
+    title: "Kitchens",
     icon: "calendar",
   },
   "take-away": {
     badge: "Pickup",
-    title: "Take Away spotlight",
-    description:
-      "Menus built for collection — travel-friendly packaging, fast handoff, and eat-when-you-like.",
+    title: "Kitchens",
     icon: "utensils",
   },
 };
@@ -66,7 +59,7 @@ function buildShowcaseFromHome(
   return kitchens.slice(0, 6).map((kitchen) => ({
     slug: kitchen.slug,
     name: kitchen.name,
-    tagline: "Live menu",
+    tagline: "",
     imageUrl: "/images/signature-bowl.jpg",
   }));
 }
@@ -126,6 +119,10 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
         )
       : [];
 
+  const seeAllKitchensHref = defaultOutletCode
+    ? `/outlets/${encodeURIComponent(defaultOutletCode)}`
+    : "/search";
+
   const SectionIcon =
     kitchensCopy.icon === "calendar"
       ? CalendarClock
@@ -165,26 +162,20 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
                     {kitchensCopy.title}
                   </h2>
                   <span className="mb-0.5 inline-flex items-center rounded-full border border-primary-200 bg-surface-warm px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-primary">
-                    {showcaseKitchens.length} brands
+                    {showcaseKitchens.length}
                   </span>
                 </div>
-                <p className="max-w-lg text-[0.8125rem] leading-relaxed text-primary-700/90 sm:text-[0.84375rem]">
-                  {kitchensCopy.description}
-                </p>
               </div>
 
-              <Button
-                variant="outline"
-                asChild
-                className="h-10 shrink-0 gap-2 self-start rounded-full border-primary-300 bg-card px-1.5 pl-4 text-[0.8125rem] font-semibold text-primary-700 transition hover:border-primary hover:bg-surface-warm hover:text-primary-800"
+              <Link
+                href={seeAllKitchensHref}
+                className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full border border-primary-300 bg-card pl-4 pr-1.5 text-[0.8125rem] font-semibold text-primary-700 transition hover:border-primary hover:bg-surface-warm hover:text-primary-800"
               >
-                <Link href="/search">
-                  See all
-                  <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
-                    <ChevronRight className="size-4" strokeWidth={2.5} />
-                  </span>
-                </Link>
-              </Button>
+                See all
+                <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <ChevronRight className="size-4" strokeWidth={2.5} />
+                </span>
+              </Link>
             </div>
 
             {/* 6 kitchens: keep ≤3 columns so rows stay balanced (e.g. 3+3, not 4+2). */}

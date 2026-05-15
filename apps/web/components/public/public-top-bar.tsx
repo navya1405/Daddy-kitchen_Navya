@@ -23,7 +23,6 @@ export function PublicTopBar() {
   useEffect(() => {
     const stored = getSelectedOutlet(runtime.market);
     setPersistedCode(stored?.code ?? null);
-    // Re-read on store-driven dialog close (in case user picked a new outlet).
     const unsub = useOutletSelectorStore.subscribe((state, prev) => {
       if (prev.open && !state.open) {
         const next = getSelectedOutlet(runtime.market);
@@ -48,33 +47,35 @@ export function PublicTopBar() {
       : "Tap to choose your outlet";
 
   return (
-    <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 pb-1.5 pt-4 sm:px-6 sm:pb-2">
-        <button
-          type="button"
-          onClick={() => openDialog()}
-          className="group grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-left"
-          aria-label="Change outlet"
-        >
-          <MapPin
-            className="row-start-1 mt-0.5 size-[1.125rem] shrink-0 self-start text-primary"
-            strokeWidth={2.25}
-            aria-hidden
-          />
-          <div className="row-start-1 flex min-w-0 items-center gap-1 self-center">
-            <span className="text-[0.6875rem] font-medium leading-none text-muted-foreground">
-              {outlet ? "Outlet" : "Location"}
-            </span>
-            <ChevronDown
-              className="size-4 shrink-0 text-foreground opacity-80"
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <button
+            type="button"
+            onClick={() => openDialog()}
+            className="group grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            aria-label="Choose outlet — where we deliver from"
+          >
+            <MapPin
+              className="row-start-1 mt-0.5 size-[1.125rem] shrink-0 self-start text-primary"
               strokeWidth={2.25}
               aria-hidden
             />
-          </div>
-          <p className="col-span-2 min-w-0 text-[0.9375rem] font-bold leading-snug tracking-tight text-foreground">
-            <span className="block truncate">{locationLine}</span>
-          </p>
-        </button>
+            <div className="row-start-1 flex min-w-0 items-center gap-1 self-center">
+              <span className="text-[0.6875rem] font-medium leading-none text-muted-foreground">
+                Delivery from
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-foreground opacity-80"
+                strokeWidth={2.25}
+                aria-hidden
+              />
+            </div>
+            <p className="col-span-2 min-w-0 text-[0.9375rem] font-bold leading-snug tracking-tight text-foreground">
+              <span className="block truncate">{locationLine}</span>
+            </p>
+          </button>
+        </div>
         <div className="flex shrink-0 items-center gap-2.5">
           <Button
             variant="outline"

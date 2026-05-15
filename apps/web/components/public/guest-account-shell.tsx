@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
 import {
   BadgePercent,
   Bell,
@@ -15,7 +14,6 @@ import {
   MapPin,
   Receipt,
   Settings,
-  ShieldCheck,
   Sparkles,
   UserRound,
   Wallet,
@@ -23,8 +21,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { FEEDBACK_MAILTO, SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support-contact";
-import { cn } from "@/lib/utils";
+import { FEEDBACK_MAILTO, SUPPORT_MAILTO } from "@/lib/support-contact";
 
 type GuestAccountShellProps = {
   market: string;
@@ -33,23 +30,22 @@ type GuestAccountShellProps = {
 type ProfileRow = {
   href: string;
   label: string;
-  hint?: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 };
 
 const ACCOUNT_ROWS: ProfileRow[] = [
-  { href: "/orders", label: "Your orders", hint: "Track & reorder", icon: Receipt },
-  { href: "/", label: "Order again", hint: "From past kitchens", icon: Sparkles },
-  { href: "/search", label: "Favourite outlets", hint: "Saved for you", icon: Heart },
-  { href: "/account/addresses", label: "Saved addresses", hint: "Home, work & more", icon: MapPin },
-  { href: "/pay", label: "Payment methods", hint: "UPI, cards & wallets", icon: CreditCard },
-  { href: "/login", label: "Notifications", hint: "Order & offers", icon: Bell },
+  { href: "/orders", label: "Orders", icon: Receipt },
+  { href: "/", label: "Order again", icon: Sparkles },
+  { href: "/search", label: "Favourites", icon: Heart },
+  { href: "/account/addresses", label: "Addresses", icon: MapPin },
+  { href: "/pay", label: "Payments", icon: CreditCard },
+  { href: "/login", label: "Notifications", icon: Bell },
 ];
 
 const SUPPORT_ROWS: ProfileRow[] = [
-  { href: SUPPORT_MAILTO, label: "Help & support", hint: SUPPORT_EMAIL, icon: HelpCircle },
-  { href: FEEDBACK_MAILTO, label: "Send feedback", hint: "We read every note", icon: Headphones },
-  { href: "/login", label: "About", hint: "App version & legal", icon: Info },
+  { href: SUPPORT_MAILTO, label: "Help", icon: HelpCircle },
+  { href: FEEDBACK_MAILTO, label: "Feedback", icon: Headphones },
+  { href: "/login", label: "About", icon: Info },
 ];
 
 function ProfileRowLink({ row }: { row: ProfileRow }) {
@@ -62,10 +58,9 @@ function ProfileRowLink({ row }: { row: ProfileRow }) {
         <Icon className="size-[1.15rem]" strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className="block text-[0.9375rem] font-semibold leading-tight text-stone-900">{row.label}</span>
-        {row.hint ? (
-          <span className="mt-0.5 block text-xs font-medium text-stone-500">{row.hint}</span>
-        ) : null}
+        <span className="block text-[0.9375rem] font-semibold leading-tight text-stone-900">
+          {row.label}
+        </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-stone-400" strokeWidth={2.25} />
     </>
@@ -113,22 +108,18 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
               </div>
               <div className="min-w-0 flex-1 space-y-2.5 pt-0.5">
                 <div>
-                  <p className="text-[0.8125rem] font-medium text-stone-500">Profile</p>
+                  <p className="text-[0.8125rem] font-medium text-stone-500">Account</p>
                   <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-stone-900 sm:text-[1.375rem] lg:text-2xl">
                     Guest
                   </h1>
                 </div>
                 <p className="max-w-[40ch] text-sm leading-relaxed text-stone-600 sm:text-[0.9375rem]">
-                  Sign in to sync orders, addresses &amp; payments across devices.
+                  Sign in to sync orders and addresses.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-0.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
                     <MapPin className="size-3.5 text-primary-600" strokeWidth={2} />
                     {market}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
-                    <ShieldCheck className="size-3.5 text-primary-600" strokeWidth={2} />
-                    Secure checkout
                   </span>
                 </div>
               </div>
@@ -150,7 +141,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                 variant="outline"
                 className="h-10 w-full rounded-full border-primary-200 bg-white font-semibold text-primary-800 hover:bg-primary-50"
               >
-                <a href={SUPPORT_MAILTO}>Help &amp; support</a>
+                <a href={SUPPORT_MAILTO}>Help</a>
               </Button>
             </div>
           </div>
@@ -158,16 +149,15 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
           <div className="mt-6 rounded-2xl border border-primary-200 bg-white px-1 py-1 shadow-inner sm:mt-7">
             <div className="grid grid-cols-3 divide-x divide-primary-200">
               {[
-                { k: "Orders", v: "—", sub: "this month" },
-                { k: "Saved", v: "3", sub: "kitchens" },
-                { k: "Rewards", v: "₹0", sub: "to unlock" },
+                { k: "Orders", v: "—" },
+                { k: "Saved", v: "3" },
+                { k: "Rewards", v: "₹0" },
               ].map((stat) => (
                 <div key={stat.k} className="px-2 py-3.5 text-center sm:px-4 sm:py-4">
                   <p className="text-[0.8125rem] font-medium text-stone-500">{stat.k}</p>
                   <p className="mt-1.5 text-lg font-semibold tabular-nums tracking-tight text-stone-900 sm:text-xl">
                     {stat.v}
                   </p>
-                  <p className="mt-0.5 text-[0.6875rem] leading-snug text-stone-500">{stat.sub}</p>
                 </div>
               ))}
             </div>
@@ -192,7 +182,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-medium leading-relaxed text-stone-700">
-                  Free delivery above a minimum, priority support &amp; member-only drops. Static preview — perks wire up after sign-in.
+                  Member perks after sign-in.
                 </p>
               </div>
               <ChevronRight className="mt-1 size-4 shrink-0 text-stone-500" />
@@ -208,7 +198,6 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-stone-900">Daddy&apos;s Money</p>
-                  <p className="text-xs font-medium text-stone-500">Balance · refunds · cashback</p>
                 </div>
               </div>
               <Button asChild variant="ghost" size="sm" className="shrink-0 rounded-full font-semibold text-primary-600 hover:bg-primary-100">
@@ -219,7 +208,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
 
           <section className="rounded-2xl border border-primary-200 bg-card px-2 py-2 shadow-xs lg:px-3">
             <p className="px-3 pb-1 pt-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-stone-500">
-              Support &amp; more
+              Support
             </p>
             <div className="divide-y divide-primary-100">
               {SUPPORT_ROWS.map((row) => (
@@ -233,8 +222,9 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
                   <Settings className="size-[1.15rem]" strokeWidth={2} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[0.9375rem] font-semibold leading-tight text-stone-900">Settings</span>
-                  <span className="mt-0.5 block text-xs font-medium text-stone-500">Language, theme &amp; privacy</span>
+                  <span className="block text-[0.9375rem] font-semibold leading-tight text-stone-900">
+                    Settings
+                  </span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-stone-400" strokeWidth={2.25} />
               </button>
@@ -258,40 +248,14 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
 
       <Separator className="my-6 bg-primary-200 lg:my-8" />
 
-      {/* Recent activity teaser */}
-      <section>
-        <div className="flex items-end justify-between gap-2 px-0.5">
-          <div>
-            <h2 className="text-base font-extrabold tracking-tight text-stone-900">Recent activity</h2>
-            <p className="mt-0.5 text-xs font-medium text-stone-500">Sample orders — sign in for your history</p>
-          </div>
-          <Link
-            href="/orders"
-            className="shrink-0 text-xs font-bold text-primary-600 underline-offset-4 hover:underline"
-          >
-            See all
-          </Link>
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          {[
-            { id: "1", title: "London Central", sub: "Delivery · 3 items", amt: "£24.99" },
-            { id: "2", title: "London Central", sub: "Pre order · 2 items", amt: "£18.99" },
-            { id: "3", title: "London Central", sub: "Take Away · 4 items", amt: "£42.00" },
-          ].map((card) => (
-            <div
-              key={card.id}
-              className={cn(
-                "min-h-0 rounded-2xl border border-primary-100 bg-card p-3.5 shadow-sm sm:p-4",
-                "ring-1 ring-stone-900/5",
-              )}
-            >
-              <p className="text-[0.65rem] font-bold uppercase tracking-wide text-stone-500">Order</p>
-              <p className="mt-1 line-clamp-1 text-sm font-bold text-stone-900">{card.title}</p>
-              <p className="mt-0.5 line-clamp-2 text-[0.6875rem] font-medium text-stone-600">{card.sub}</p>
-              <p className="mt-2 text-sm font-extrabold text-primary-600">{card.amt}</p>
-            </div>
-          ))}
-        </div>
+      <section className="flex items-center justify-between gap-2 px-0.5">
+        <h2 className="text-base font-extrabold tracking-tight text-stone-900">Orders</h2>
+        <Link
+          href="/orders"
+          className="shrink-0 text-sm font-semibold text-primary-600 underline-offset-4 hover:underline"
+        >
+          See all
+        </Link>
       </section>
     </div>
   );

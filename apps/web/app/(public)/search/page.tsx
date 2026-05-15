@@ -98,12 +98,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         {/* Search Header */}
         <div className="grid gap-4 text-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Search our menu
-            </h1>
-            <p className="mt-2 text-muted-foreground">
-              Find dishes across all our kitchens
-            </p>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Search</h1>
           </div>
 
           <form
@@ -116,7 +111,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 type="search"
                 name="q"
                 defaultValue={q}
-                placeholder="Search for a dish…"
+                placeholder="Search…"
                 className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
             </label>
@@ -159,10 +154,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             <CardHeader className="items-center gap-2 pb-2">
               <Search className="size-10 text-muted-foreground/40" />
               <CardTitle className="text-xl">No dishes found</CardTitle>
-              <CardDescription>
-                We couldn&apos;t find anything matching &ldquo;{q}&rdquo;. Try a
-                different keyword or browse all dishes.
-              </CardDescription>
+              <CardDescription>Try another search.</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center gap-3 pt-2">
               <Button variant="outline" className="rounded-full" asChild>

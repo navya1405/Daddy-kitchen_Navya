@@ -80,22 +80,7 @@ export function PopularDishes({
   className,
 }: PopularDishesProps) {
   if (dishes.length === 0) {
-    return (
-      <section className={cn("", className)}>
-        {title && (
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {title}
-            </h2>
-          </div>
-        )}
-        <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-          <p className="text-muted-foreground">
-            Featured dishes coming soon
-          </p>
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (

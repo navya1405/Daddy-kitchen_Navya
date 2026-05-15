@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Home, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Home, MapPin, Pencil, Trash2 } from "lucide-react";
 
+import { DeliveryAddressFormFields } from "@/components/shared/delivery-address-form-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import {
+  EMPTY_DELIVERY_ADDRESS_DRAFT,
+  type DeliveryAddressDraft,
+} from "@/lib/delivery-address-draft";
 import { type SavedAddress, usePreferencesStore } from "@/stores/user-preferences";
 
 function uid() {
@@ -22,11 +25,7 @@ export function SavedAddressesClient() {
   const updateSavedAddress = usePreferencesStore((s) => s.updateSavedAddress);
   const removeSavedAddress = usePreferencesStore((s) => s.removeSavedAddress);
 
-  const [draft, setDraft] = useState({
-    label: "",
-    address: "",
-    landmark: "",
-  });
+  const [draft, setDraft] = useState<DeliveryAddressDraft>(EMPTY_DELIVERY_ADDRESS_DRAFT);
 
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -36,7 +35,7 @@ export function SavedAddressesClient() {
   );
 
   function resetDraft() {
-    setDraft({ label: "", address: "", landmark: "" });
+    setDraft(EMPTY_DELIVERY_ADDRESS_DRAFT);
     setEditingId(null);
   }
 
@@ -81,9 +80,6 @@ export function SavedAddressesClient() {
 
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight text-stone-900">Saved addresses</h1>
-        <p className="text-sm text-stone-600">
-          Addresses stay on this device until you sign in and we sync delivery locations.
-        </p>
       </div>
 
       <section className="mt-8 space-y-3">
@@ -91,9 +87,6 @@ export function SavedAddressesClient() {
           <div className="rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 px-4 py-12 text-center">
             <MapPin className="mx-auto size-10 text-primary-400" strokeWidth={1.5} />
             <p className="mt-3 text-sm font-semibold text-stone-900">No saved addresses yet</p>
-            <p className="mt-1 text-xs text-stone-600">
-              Add home, office, or a friend&apos;s gate — tap one to use it at checkout.
-            </p>
           </div>
         ) : (
           <ul className="space-y-2">
@@ -174,42 +167,15 @@ export function SavedAddressesClient() {
 
       <form
         onSubmit={onSubmitLocal}
-        className="mt-8 space-y-4 rounded-2xl border border-primary-200 bg-card p-4 shadow-sm sm:p-5"
+        className="mt-8 rounded-2xl border border-primary-200 bg-card p-4 shadow-sm sm:p-5"
       >
-        <div className="flex items-center gap-2">
-          <Plus className="size-5 text-primary" strokeWidth={2} />
-          <h2 className="text-base font-bold text-stone-900">
-            {editingId ? "Edit address" : "Add address"}
-          </h2>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="addr-label">Label</Label>
-          <Input
-            id="addr-label"
-            placeholder="Home, Office, Mum’s flat…"
-            value={draft.label}
-            onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="addr-line">Full address</Label>
-          <Input
-            id="addr-line"
-            placeholder="House / flat, street, area, postcode"
-            value={draft.address}
-            onChange={(e) => setDraft((d) => ({ ...d, address: e.target.value }))}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="addr-landmark">Landmark (optional)</Label>
-          <Input
-            id="addr-landmark"
-            placeholder="Opposite the park gates…"
-            value={draft.landmark}
-            onChange={(e) => setDraft((d) => ({ ...d, landmark: e.target.value }))}
-          />
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1">
+        <DeliveryAddressFormFields
+          idPrefix="saved-addr"
+          value={draft}
+          onChange={setDraft}
+          mode={editingId ? "edit" : "add"}
+        />
+        <div className="mt-6 flex flex-wrap gap-2">
           <Button type="submit" className="rounded-full font-bold">
             {editingId ? "Save changes" : "Save address"}
           </Button>

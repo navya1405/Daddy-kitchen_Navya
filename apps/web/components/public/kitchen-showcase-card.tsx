@@ -51,13 +51,15 @@ export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps)
           <h3 className="mt-2 text-[0.9375rem] font-semibold leading-snug tracking-[-0.022em] text-primary-800 sm:text-base">
             {kitchen.name}
           </h3>
-          <p className="mt-1 line-clamp-1 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-primary">
-            {kitchen.tagline}
-          </p>
+          {kitchen.tagline ? (
+            <p className="mt-1 line-clamp-1 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-primary">
+              {kitchen.tagline}
+            </p>
+          ) : null}
 
           <div className="mt-auto flex items-center justify-between border-t border-primary-100 pt-3.5">
             <span className="text-[0.6875rem] font-semibold tracking-wide text-primary group-hover:text-primary-800">
-              View kitchen
+              Open
             </span>
             <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors group-hover:bg-primary-800">
               <ArrowUpRight className="size-[1.05rem]" strokeWidth={2} />

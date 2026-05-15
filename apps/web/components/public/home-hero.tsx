@@ -38,26 +38,6 @@ type OrderTarget = {
   onOrderRequest?: () => void;
 };
 
-function OrderImageLink({
-  orderHref,
-  onOrderRequest,
-  className,
-  children,
-}: OrderTarget & { className?: string; children: React.ReactNode }) {
-  if (onOrderRequest) {
-    return (
-      <button type="button" onClick={onOrderRequest} className={className}>
-        {children}
-      </button>
-    );
-  }
-  return (
-    <Link href={orderHref} className={className}>
-      {children}
-    </Link>
-  );
-}
-
 function OrderCtaButton({
   orderHref,
   onOrderRequest,
@@ -165,38 +145,6 @@ function HeroHeader({
       </div>
       <div className="h-0.5 max-w-xs rounded-full bg-gradient-to-r from-white/70 via-white/25 to-transparent" />
     </header>
-  );
-}
-
-function DeliveryBody({
-  content,
-  orderHref,
-  onOrderRequest,
-}: {
-  content: HomeFulfillmentChrome;
-  orderHref: string;
-  onOrderRequest?: () => void;
-}) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 md:flex-row md:items-stretch">
-      <OrderImageLink
-        orderHref={orderHref}
-        onOrderRequest={onOrderRequest}
-        className="group block flex-1 overflow-hidden rounded-3xl border border-white/75 shadow-md md:max-w-[44%]"
-      >
-        <img
-          src={content.featured.imageUrl ?? ""}
-          alt={content.featured.title}
-          className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-105 md:aspect-auto md:h-full"
-        />
-      </OrderImageLink>
-
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:gap-3.5 md:min-h-[21rem]">
-        {content.tiles.map((tile) => (
-          <PromoTileCard key={tile.title} {...tile} variant="default" />
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -319,7 +267,7 @@ export function HomeHero({ orderHref, onOrderRequest, quickMode, variant = "stan
   return (
     <section
       className={cn(
-        "relative flex w-full min-h-[26rem] flex-col overflow-hidden bg-primary sm:min-h-[31rem] md:min-h-[min(36rem,62vh)]",
+        "relative flex w-full min-h-[40vh] flex-col overflow-hidden bg-primary",
         merged
           ? "rounded-b-2xl md:rounded-b-[1.25rem]"
           : "rounded-2xl md:rounded-[1.25rem]",
@@ -328,23 +276,22 @@ export function HomeHero({ orderHref, onOrderRequest, quickMode, variant = "stan
       <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col">
         <div
           className={cn(
-            "flex w-full flex-col gap-6 py-7 sm:gap-7 sm:py-9 md:gap-8 md:py-10",
+            "flex w-full flex-1 flex-col py-7 sm:py-9 md:py-10",
             merged ? "px-3 sm:px-4 md:px-4" : "px-4 sm:px-6 md:px-8",
+            content.layout === "delivery"
+              ? "gap-0"
+              : "gap-6 sm:gap-7 md:gap-8",
+            content.layout === "delivery" && "min-h-0 flex-1",
           )}
         >
           <HeroHeader eyebrow={content.eyebrow} headline={content.headline} chip={content.chip} />
 
-          {content.layout === "delivery" ? (
-            <DeliveryBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
-          ) : content.layout === "pre-order" ? (
+          {content.layout === "pre-order" ? (
             <PreorderBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
-          ) : (
+          ) : content.layout === "take-away" ? (
             <TakeAwayBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
-          )}
+          ) : null}
 
-          <p className="text-center text-[0.625rem] leading-relaxed text-primary-foreground sm:text-left sm:text-[0.6875rem]">
-            {content.footnote}
-          </p>
         </div>
       </div>
     </section>

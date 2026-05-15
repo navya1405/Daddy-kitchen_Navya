@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
+import { PublicBreadcrumbsBar } from "@/components/public/public-breadcrumbs-bar";
 import { PublicSearchRow } from "@/components/public/public-search-row";
 import { PublicSearchRowSkeleton } from "@/components/public/public-search-row-skeleton";
 import { PublicTopBar } from "@/components/public/public-top-bar";
@@ -17,6 +18,7 @@ export default async function PublicLayout({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <PublicTopBar />
+      <PublicBreadcrumbsBar />
       <Suspense fallback={<PublicSearchRowSkeleton />}>
         <PublicSearchRow />
       </Suspense>

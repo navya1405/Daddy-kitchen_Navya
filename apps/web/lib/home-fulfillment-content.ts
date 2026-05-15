@@ -23,7 +23,6 @@ export type HomeFulfillmentChrome = {
   eyebrow: string;
   headline: string;
   chip: string;
-  footnote: string;
   ctaLabel: string;
   layout: HomeHeroLayout;
   featured: { title: string; sub: string; tag: string; imageUrl?: string };
@@ -32,59 +31,47 @@ export type HomeFulfillmentChrome = {
 
 export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> = {
   delivery: {
-    searchPlaceholder: "Search dishes, restaurants, cuisines…",
-    searchBadge: "Ultra",
+    searchPlaceholder: "Search",
+    searchBadge: "Go",
     eyebrow: "Daddy's Kitchen",
     headline: "Summer specials",
     chip: "Limited time",
-    footnote: "New users may qualify for extra credits. T&Cs apply.",
     ctaLabel: "Order now",
     layout: "delivery",
     featured: {
       title: "Crowd favourites",
       sub: "Curated combos & bestsellers",
       tag: "From ₹299",
-      imageUrl:
-        "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=400&h=300&fit=crop&q=80",
     },
     tiles: [
       {
         title: "Thalis & meals",
         offer: "Up to 40% off",
         icon: Sparkles,
-        imageUrl:
-          "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=280&h=200&fit=crop&q=80",
       },
       {
         title: "Small bites",
         offer: "Up to 50% off",
         icon: Coffee,
-        imageUrl:
-          "https://images.unsplash.com/photo-1562967914-608f82629710?w=280&h=200&fit=crop&q=80",
       },
       {
         title: "Sweet treats",
         offer: "Up to 35% off",
         icon: Cake,
-        imageUrl:
-          "https://images.unsplash.com/photo-1551024601-bec78aea704b?w=280&h=200&fit=crop&q=80",
       },
       {
         title: "Drinks & add-ons",
         offer: "Up to 45% off",
         icon: GlassWater,
-        imageUrl:
-          "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=280&h=200&fit=crop&q=80",
       },
     ],
   },
   "pre-order": {
-    searchPlaceholder: "Search kitchens, slots & bulk menus…",
-    searchBadge: "Slots",
+    searchPlaceholder: "Search",
+    searchBadge: "Go",
     eyebrow: "Your prep window",
     headline: "Reserve the rush",
     chip: "Pre-order only",
-    footnote: "Pick-up windows are estimates; kitchens confirm at checkout. T&Cs apply.",
     ctaLabel: "Reserve slot",
     layout: "pre-order",
     featured: {
@@ -119,12 +106,11 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> = 
     ],
   },
   "take-away": {
-    searchPlaceholder: "Search Take Away menus & partner kitchens…",
-    searchBadge: "Pickup",
+    searchPlaceholder: "Search",
+    searchBadge: "Go",
     eyebrow: "Order & collect",
     headline: "Take Away",
     chip: "Pack & go",
-    footnote: "Participating kitchens only; collection windows at checkout. T&Cs apply.",
     ctaLabel: "View menus",
     layout: "take-away",
     featured: {

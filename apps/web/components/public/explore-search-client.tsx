@@ -185,7 +185,7 @@ export function ExploreSearchClient({
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search dishes, kitchens, outlets, cuisines…"
+                placeholder="Search…"
                 className="h-12 rounded-2xl border-2 border-primary-100 bg-card pl-11 pr-[5.5rem] text-[0.9375rem] font-medium text-foreground shadow-none transition-[border-color] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-0 sm:h-14 sm:pl-12 sm:pr-24 sm:text-[1rem]"
                 autoComplete="off"
                 name="q"

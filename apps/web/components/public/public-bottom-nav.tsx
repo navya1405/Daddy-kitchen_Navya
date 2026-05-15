@@ -3,31 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { ClipboardList, Crown, Home, UserRound } from "lucide-react";
-
 import { cn } from "@/lib/utils";
-
-const navItems = [
-  { href: "/", label: "Home", Icon: Home, match: (p: string) => p === "/" },
-  {
-    href: "/orders",
-    label: "Orders",
-    Icon: ClipboardList,
-    match: (p: string) => p.startsWith("/orders"),
-  },
-  {
-    href: "/club",
-    label: "Daddy club",
-    Icon: Crown,
-    match: (p: string) => p.startsWith("/club"),
-  },
-  {
-    href: "/account",
-    label: "Profile",
-    Icon: UserRound,
-    match: (p: string) => p.startsWith("/account"),
-  },
-] as const;
+import { PUBLIC_PRIMARY_NAV } from "@/lib/public-nav";
 
 export function PublicBottomNav() {
   const pathname = usePathname() ?? "/";
@@ -37,23 +14,24 @@ export function PublicBottomNav() {
       aria-label="Primary"
       className="w-full rounded-2xl border border-border bg-card py-2"
     >
-      <div className="flex justify-around px-2 sm:px-4">
-        {navItems.map(({ href, label, Icon, match }) => {
+      <div className="flex justify-between gap-1 px-1 sm:justify-around sm:px-4">
+        {PUBLIC_PRIMARY_NAV.map(({ href, label, Icon, match }) => {
           const active = match(pathname);
           return (
             <Link
-              key={label}
+              key={href}
               href={href}
               className={cn(
-                "flex min-w-[4.25rem] flex-col items-center gap-1 py-1.5 text-[0.6875rem] font-medium transition-colors",
+                "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[0.625rem] font-semibold transition-colors sm:gap-1 sm:text-[0.6875rem]",
                 active ? "text-primary" : "text-muted-foreground",
               )}
             >
               <Icon
-                className="size-[1.35rem]"
+                className="size-[1.3rem] sm:size-[1.35rem]"
                 strokeWidth={active ? 2.25 : 1.85}
+                aria-hidden
               />
-              {label}
+              <span className="max-w-[4.75rem] truncate text-center">{label}</span>
             </Link>
           );
         })}
