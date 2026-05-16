@@ -474,6 +474,27 @@ export async function fetchOutletMenu(
   );
 }
 
+export async function fetchOutletMenuItems(
+  runtime: PublicApiRuntimeConfig,
+  outletCode: string,
+  params: { search?: string } & FetchOutletHomeOptions = {},
+): Promise<PublicMenuItemDto[] | null> {
+  if (!outletCode.trim()) {
+    return null;
+  }
+
+  const search = buildCatalogSearch(params);
+  if (params.search) {
+    search.set("search", params.search);
+  }
+
+  return fetchPublicApiData({
+    runtime,
+    path: `/catalog/outlets/${encodeURIComponent(outletCode)}/menu-items?${search.toString()}`,
+    schema: publicMenuItemListSchema,
+  });
+}
+
 export async function fetchOrderDetails(
   runtime: PublicApiRuntimeConfig,
   orderNumber: string,
