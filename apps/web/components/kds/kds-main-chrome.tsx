@@ -6,8 +6,11 @@ import { ArrowLeftIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { KDS_DISPLAY } from "@/components/kds/kds-mock-data";
-import { COUNTER_OUTLET_TITLE } from "@/components/kds/kds-counter-mock-data";
+const KDS_DISPLAY = {
+  brandLine: "Daddy's Kitchen — Canary Wharf",
+  stationName: "Kitchen",
+} as const;
+const COUNTER_OUTLET_TITLE = "Daddy's Counter – Canary Wharf";
 import {
   KDS_BASE_PATH,
   KDS_COUNTER_PATH,
@@ -16,8 +19,11 @@ import {
 
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
 
-import { useKdsWorkspace } from "@/components/kds/kds-workspace-context";
 import { useKdsStation } from "@/components/kds/kds-station-context";
+import {
+  useCurrentOutletCode,
+  useOpenOutletPicker,
+} from "@/lib/kds/kds-outlet";
 
 const KDS_STATION_GATE_BRAND = "Daddy's Kitchen — Canary Wharf";
 
@@ -44,8 +50,9 @@ export function KdsMainChrome({
 }: KdsMainChromeProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { resetWorkspace } = useKdsWorkspace();
   const { clearRole } = useKdsStation();
+  const outletCode = useCurrentOutletCode();
+  const openOutletPicker = useOpenOutletPicker();
 
   const isStationGate = pathname === KDS_BASE_PATH;
   const counterRoute = pathname.startsWith(`${KDS_COUNTER_PATH}`);
@@ -77,7 +84,6 @@ export function KdsMainChrome({
         );
 
   function handleResetDemo() {
-    resetWorkspace();
     clearRole();
     router.push(KDS_BASE_PATH);
   }
@@ -141,6 +147,13 @@ export function KdsMainChrome({
               <KdsLiveClock />
             </p>
             <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+              <button
+                className="text-xs font-semibold underline-offset-2 hover:underline"
+                type="button"
+                onClick={() => openOutletPicker()}
+              >
+                {outletCode ? `Outlet · ${outletCode}` : "Choose outlet"}
+              </button>
               {!isStationGate ? (
                 <button
                   className="text-xs font-semibold underline-offset-2 hover:underline"

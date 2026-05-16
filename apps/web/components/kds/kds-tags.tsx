@@ -1,11 +1,10 @@
 import { cn } from "@/lib/utils";
 
-import type {
-  KdsFulfillmentChannel,
-  KdsTiming,
-} from "@/components/kds/kds-mock-data";
+import type { KdsOrderTiming } from "@repo/shared";
 
-export function TimingPill({ timing }: { timing: KdsTiming }) {
+export type KdsChannel = "delivery" | "pickup";
+
+export function TimingPill({ timing }: { timing: KdsOrderTiming }) {
   const isInstant = timing === "instant";
   return (
     <span
@@ -19,14 +18,10 @@ export function TimingPill({ timing }: { timing: KdsTiming }) {
   );
 }
 
-export function ChannelPill({ channel }: { channel: KdsFulfillmentChannel }) {
-  const map: Record<
-    KdsFulfillmentChannel,
-    { label: string; className: string }
-  > = {
+export function ChannelPill({ channel }: { channel: KdsChannel }) {
+  const map: Record<KdsChannel, { label: string; className: string }> = {
     delivery: { label: "Delivery", className: "bg-teal-600 text-white" },
     pickup: { label: "Pickup", className: "bg-sky-600 text-white" },
-    "walk-in": { label: "Walk-in", className: "bg-primary text-primary-foreground" },
   };
   const entry = map[channel];
   return (

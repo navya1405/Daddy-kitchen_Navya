@@ -4,40 +4,72 @@ import Link from "next/link";
 import { ArrowLeftIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
 
-import {
-  formatOrderRef,
-  slugFromDisplayRef,
-} from "@/components/kds/kds-mock-data";
 import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
-
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+import {
+  formatDuration,
+  useLiveSeconds,
+} from "@/components/kds/kds-live-clock";
 
-import { formatDuration, useLiveSeconds } from "@/components/kds/kds-live-clock";
+import { useKdsOrder } from "@/hooks/kds/use-kds-order";
+import {
+  useUpdateKdsOrderItemStatus,
+  useUpdateKdsOrderStatus,
+} from "@/hooks/kds/use-kds-order-actions";
 
-import { useKdsWorkspace } from "@/components/kds/kds-workspace-context";
-
-type KdsOrderDetailScreenProps = {
+type Props = {
   slug: string;
 };
 
-export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
-  const { active } = useKdsWorkspace();
-  const order = active.find(
-    (entry) => slugFromDisplayRef(entry.displayRef) === slug.toLowerCase(),
-  );
-  const live = useLiveSeconds(order?.elapsedPrepSeconds ?? 0);
+function formatOrderRef(ref: string) {
+  return ref.startsWith("#") ? ref : `#${ref}`;
+}
 
-  if (!order) {
+function formatClock(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function elapsedSeconds(confirmedAt: string | null, placedAt: string): number {
+  const startIso = confirmedAt ?? placedAt;
+  const ts = new Date(startIso).getTime();
+  if (Number.isNaN(ts)) return 0;
+  return Math.max(0, Math.floor((Date.now() - ts) / 1000));
+}
+
+export function KdsOrderDetailScreen({ slug }: Props) {
+  const query = useKdsOrder(slug);
+  const updateStatus = useUpdateKdsOrderStatus();
+  const updateItem = useUpdateKdsOrderItemStatus();
+
+  const order = query.data;
+  const initial = order ? elapsedSeconds(order.confirmedAt, order.placedAt) : 0;
+  const live = useLiveSeconds(initial);
+
+  if (query.isLoading || !order) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 bg-zinc-800 px-4 text-white">
-        <p className="text-center text-sm text-zinc-200">
-          No active ticket matches this code. It may have already been handed
-          off.
-        </p>
-        <Button asChild variant="secondary">
-          <Link href={`${KDS_BASE_PATH}/active`}>Back to Active</Link>
-        </Button>
+        {query.isError ? (
+          <>
+            <p className="text-center text-sm text-zinc-200">
+              {query.error instanceof Error
+                ? query.error.message
+                : "Order not found."}
+            </p>
+            <Button asChild variant="secondary">
+              <Link href={`${KDS_BASE_PATH}/active`}>Back to Active</Link>
+            </Button>
+          </>
+        ) : (
+          <p className="text-sm text-zinc-200">Loading order…</p>
+        )}
       </div>
     );
   }
@@ -59,16 +91,14 @@ export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
         <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
           <div>
             <p className="text-2xl font-bold">
-              {formatOrderRef(order.displayRef)}
+              {formatOrderRef(order.displayReference)}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <TimingPill timing={order.timing} />
-              <ChannelPill channel={order.channel} />
-              {order.amendedBadge ? (
-                <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-                  AMENDED
-                </span>
-              ) : null}
+              <ChannelPill channel={order.fulfillmentType} />
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide">
+                {order.status}
+              </span>
             </div>
           </div>
           <div className="text-right">
@@ -88,28 +118,33 @@ export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
               <div className="mt-2 space-y-3">
                 {order.items.map((line) => (
                   <div
-                    key={`${order.id}-${line.name}`}
-                    className={
-                      line.amended
-                        ? "rounded-xl border-2 border-violet-500 bg-violet-50 px-4 py-3"
-                        : "rounded-xl bg-[#F8F3EB] px-4 py-3"
-                    }
+                    key={line.id}
+                    className="rounded-xl bg-[#F8F3EB] px-4 py-3"
                   >
-                    <p
-                      className={
-                        line.amended ? "font-bold text-violet-800" : "font-bold"
-                      }
-                    >
-                      {line.qty}x {line.name}
-                    </p>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="font-bold">
+                        {line.quantity}× {line.name}
+                      </p>
+                      <button
+                        type="button"
+                        className="rounded-full bg-white px-3 py-1 text-xs font-bold capitalize ring-1 ring-input hover:bg-muted/50"
+                        disabled={updateItem.isPending}
+                        onClick={() =>
+                          updateItem.mutate({
+                            orderId: order.id,
+                            itemId: line.id,
+                            body: {
+                              status: line.status === "ready" ? "preparing" : "ready",
+                            },
+                          })
+                        }
+                      >
+                        {line.status}
+                      </button>
+                    </div>
                     {line.note ? (
                       <p className="mt-1 text-xs text-muted-foreground">
                         {line.note}
-                      </p>
-                    ) : null}
-                    {line.amended ? (
-                      <p className="mt-1 text-xs font-semibold text-violet-700">
-                        ↑ {line.amended.label} — was: {line.amended.was}
                       </p>
                     ) : null}
                   </div>
@@ -117,15 +152,14 @@ export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
               </div>
             </section>
 
-            <section className="rounded-xl border border-primary/40 bg-orange-50/80 px-4 py-4 text-sm leading-relaxed text-orange-950">
-              <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-orange-950/70">
-                Special instructions
-              </p>
-              <p className="mt-2 font-medium">
-                {order.specialInstructions ??
-                  "No additional guest notes on this ticket."}
-              </p>
-            </section>
+            {order.customer.note ? (
+              <section className="rounded-xl border border-primary/40 bg-orange-50/80 px-4 py-4 text-sm leading-relaxed text-orange-950">
+                <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-orange-950/70">
+                  Special instructions
+                </p>
+                <p className="mt-2 font-medium">{order.customer.note}</p>
+              </section>
+            ) : null}
           </div>
 
           <div className="space-y-4">
@@ -136,23 +170,49 @@ export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
               <dl className="mt-3 grid gap-2 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Type</dt>
-                  <dd className="font-semibold">
-                    {order.fulfilmentDetail?.typeLabel ?? order.channel}
+                  <dd className="font-semibold capitalize">
+                    {order.fulfillmentType}
                   </dd>
                 </div>
-                {order.fulfilmentDetail?.table ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Customer</dt>
+                  <dd className="font-semibold">{order.customer.name}</dd>
+                </div>
+                {order.customer.phone ? (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Table</dt>
-                    <dd className="font-semibold">
-                      {order.fulfilmentDetail.table}
-                    </dd>
+                    <dt className="text-muted-foreground">Phone</dt>
+                    <dd className="font-semibold">{order.customer.phone}</dd>
                   </div>
                 ) : null}
-                {order.fulfilmentDetail?.guests ? (
+              </dl>
+            </section>
+
+            <section className="rounded-xl bg-[#F8F3EB] p-4">
+              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+                Payment
+              </p>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Total</dt>
+                  <dd className="font-bold">
+                    {formatMoney(order.totalMinor, order.currencyCode, "en-GB")}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Paid</dt>
+                  <dd className="font-bold text-emerald-700">
+                    {formatMoney(order.paidMinor, order.currencyCode, "en-GB")}
+                  </dd>
+                </div>
+                {order.balanceDueMinor > 0 ? (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Guests</dt>
-                    <dd className="font-semibold">
-                      {order.fulfilmentDetail.guests}
+                    <dt className="text-muted-foreground">Balance due</dt>
+                    <dd className="font-bold text-orange-700">
+                      {formatMoney(
+                        order.balanceDueMinor,
+                        order.currencyCode,
+                        "en-GB",
+                      )}
                     </dd>
                   </div>
                 ) : null}
@@ -161,30 +221,25 @@ export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
 
             <section className="rounded-xl bg-[#F8F3EB] p-4">
               <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
-                Amendment history
+                Status timeline
               </p>
               <ul className="mt-3 space-y-2 text-sm">
-                {(order.amendmentHistory ?? [
-                  {
-                    time: "—",
-                    text: "No amendments logged yet.",
-                    tone: "muted" as const,
-                  },
-                ]).map((entry) => (
-                  <li
-                    key={`${entry.time}-${entry.text}`}
-                    className={
-                      entry.tone === "purple"
-                        ? "text-violet-700"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    <span className="font-bold text-foreground">
-                      {entry.time}
-                    </span>{" "}
-                    {entry.text}
+                {order.statusLogs.map((entry) => (
+                  <li key={entry.id} className="flex gap-3">
+                    <span className="font-bold tabular-nums">
+                      {formatClock(entry.createdAt)}
+                    </span>
+                    <span className="capitalize text-muted-foreground">
+                      {entry.status.replace(/_/g, " ")}
+                      {entry.note ? ` — ${entry.note}` : ""}
+                    </span>
                   </li>
                 ))}
+                {order.statusLogs.length === 0 ? (
+                  <li className="text-muted-foreground">
+                    No updates recorded yet.
+                  </li>
+                ) : null}
               </ul>
             </section>
           </div>
@@ -197,8 +252,18 @@ export function KdsOrderDetailScreen({ slug }: KdsOrderDetailScreenProps) {
               Back to board
             </Link>
           </Button>
-          <Button asChild className="rounded-xl px-10 py-7 text-lg font-bold">
-            <Link href={`${KDS_BASE_PATH}/active`}>Mark Ready ✓</Link>
+          <Button
+            type="button"
+            className="rounded-xl px-10 py-7 text-lg font-bold"
+            disabled={updateStatus.isPending || order.status === "ready"}
+            onClick={() =>
+              updateStatus.mutate({
+                orderId: order.id,
+                body: { status: "ready", station: "kitchen" },
+              })
+            }
+          >
+            {updateStatus.isPending ? "Updating…" : "Mark Ready ✓"}
           </Button>
         </div>
       </div>

@@ -11,121 +11,263 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
-import type { KdsIncomingOrder } from "@/components/kds/kds-mock-data";
-import {
-  KDS_CANT_FULFIL_REASONS,
-  formatOrderRef,
-  itemLineSummary,
-} from "@/components/kds/kds-mock-data";
-
-import { KdsFilterToolbar, useKdsOrderFilters } from "@/components/kds/kds-filters";
-
-import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+import type { KdsOrderCardDto } from "@repo/shared";
 
 import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
-import { useKdsWorkspace } from "@/components/kds/kds-workspace-context";
+import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+
+import { useKdsList } from "@/hooks/kds/use-kds-list";
+import {
+  useAcceptKdsOrder,
+  useCancelKdsOrder,
+} from "@/hooks/kds/use-kds-order-actions";
+
+const KDS_CANT_FULFIL_REASONS = [
+  "Out of stock",
+  "Ingredient unavailable",
+  "Kitchen capacity",
+  "Technical issue",
+] as const;
+
+type CantFulfilReason = (typeof KDS_CANT_FULFIL_REASONS)[number];
+
+type TimingFilter = "instant" | "pre-order";
+type FulfillmentFilter = "delivery" | "pickup";
+
+const TIMING_OPTIONS: TimingFilter[] = ["instant", "pre-order"];
+const FULFILLMENT_OPTIONS: FulfillmentFilter[] = ["delivery", "pickup"];
+
+function formatOrderRef(ref: string) {
+  return ref.startsWith("#") ? ref : `#${ref}`;
+}
+
+function itemSummary(items: KdsOrderCardDto["items"]) {
+  return items.map((line) => `${line.quantity}× ${line.name}`).join(" · ");
+}
+
+function minutesSince(iso: string) {
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) {
+    return 0;
+  }
+  return Math.max(0, Math.round((Date.now() - ts) / 60_000));
+}
 
 export function KdsIncomingScreen() {
-  const { incoming, acceptIncoming, removeIncoming } = useKdsWorkspace();
-  const filters = useKdsOrderFilters();
-  const [rejectTarget, setRejectTarget] = useState<KdsIncomingOrder | null>(
+  const [timingFilters, setTimingFilters] = useState<Set<TimingFilter>>(
+    () => new Set(TIMING_OPTIONS),
+  );
+  const [fulfillmentFilters, setFulfillmentFilters] = useState<
+    Set<FulfillmentFilter>
+  >(() => new Set(FULFILLMENT_OPTIONS));
+
+  const timingParam = useMemo(
+    () =>
+      timingFilters.size === TIMING_OPTIONS.length
+        ? undefined
+        : Array.from(timingFilters),
+    [timingFilters],
+  );
+
+  const fulfillmentParam = useMemo(
+    () =>
+      fulfillmentFilters.size === FULFILLMENT_OPTIONS.length
+        ? undefined
+        : Array.from(fulfillmentFilters),
+    [fulfillmentFilters],
+  );
+
+  const query = useKdsList({
+    station: "kitchen",
+    view: "incoming",
+    timing: timingParam,
+    fulfillmentType: fulfillmentParam,
+  });
+
+  const accept = useAcceptKdsOrder();
+  const cancel = useCancelKdsOrder();
+
+  const [rejectTarget, setRejectTarget] = useState<KdsOrderCardDto | null>(
     null,
   );
-  const [rejectReason, setRejectReason] = useState<
-    (typeof KDS_CANT_FULFIL_REASONS)[number] | ""
-  >("");
+  const [rejectReason, setRejectReason] = useState<CantFulfilReason | "">("");
   const [rejectNotes, setRejectNotes] = useState("");
+  const [rejectError, setRejectError] = useState<string | null>(null);
 
-  const visible = useMemo(
-    () => incoming.filter(filters.matchesFilters),
-    [incoming, filters.matchesFilters],
-  );
+  function toggleTiming(value: TimingFilter) {
+    setTimingFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(value)) {
+        next.delete(value);
+      } else {
+        next.add(value);
+      }
+      if (next.size === 0) {
+        return new Set(TIMING_OPTIONS);
+      }
+      return next;
+    });
+  }
+
+  function toggleFulfillment(value: FulfillmentFilter) {
+    setFulfillmentFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(value)) {
+        next.delete(value);
+      } else {
+        next.add(value);
+      }
+      if (next.size === 0) {
+        return new Set(FULFILLMENT_OPTIONS);
+      }
+      return next;
+    });
+  }
 
   function submitCantFulfil() {
     if (!rejectTarget || !rejectReason) {
       return;
     }
-    removeIncoming({
-      id: rejectTarget.id,
-      reason: rejectReason,
-      notes: rejectNotes,
-    });
-    setRejectTarget(null);
-    setRejectReason("");
-    setRejectNotes("");
+    setRejectError(null);
+    const reason = rejectNotes.trim()
+      ? `${rejectReason} — ${rejectNotes.trim()}`
+      : rejectReason;
+    cancel.mutate(
+      { orderId: rejectTarget.id, body: { reason, station: "kitchen" } },
+      {
+        onSuccess: () => {
+          setRejectTarget(null);
+          setRejectReason("");
+          setRejectNotes("");
+        },
+        onError: (err) => {
+          setRejectError(err instanceof Error ? err.message : "Failed to cancel order.");
+        },
+      },
+    );
   }
+
+  const orders = query.data?.orders ?? [];
 
   return (
     <>
-      <KdsFilterToolbar
-        category={filters.category}
-        onCategory={filters.onCategory}
-        channelFilters={filters.channelFilters}
-        toggleChannel={filters.toggleChannel}
-        timingFilters={filters.timingFilters}
-        toggleTiming={filters.toggleTiming}
-      />
+      <div className="flex flex-wrap gap-2 border-b border-[#EDE4D8] bg-white/80 px-4 py-3 md:px-8">
+        {FULFILLMENT_OPTIONS.map((channel) => (
+          <button
+            key={channel}
+            type="button"
+            onClick={() => toggleFulfillment(channel)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs font-semibold capitalize",
+              fulfillmentFilters.has(channel)
+                ? channel === "delivery"
+                  ? "bg-teal-50 text-teal-700 ring-1 ring-teal-600/30"
+                  : "bg-sky-50 text-sky-700 ring-1 ring-sky-600/30"
+                : "text-muted-foreground line-through opacity-50",
+            )}
+          >
+            {channel === "delivery" ? "Delivery" : "Pickup"}
+          </button>
+        ))}
+        <span className="h-6 w-px self-center bg-border" aria-hidden />
+        {TIMING_OPTIONS.map((timing) => (
+          <button
+            key={timing}
+            type="button"
+            onClick={() => toggleTiming(timing)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs font-semibold capitalize",
+              timingFilters.has(timing)
+                ? timing === "instant"
+                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/30"
+                  : "bg-teal-50 text-teal-800 ring-1 ring-teal-600/30"
+                : "text-muted-foreground line-through opacity-50",
+            )}
+          >
+            {timing === "instant" ? "Instant" : "Pre-Order"}
+          </button>
+        ))}
+      </div>
 
       <div className="px-4 py-6 md:px-8 md:py-8">
-        <p className="flex items-center gap-2 text-sm font-semibold text-sky-800">
-          <span className="inline-block size-2 rounded-full bg-sky-500" />
-          {visible.length} new orders waiting
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-sky-800">
+            <span className="inline-block size-2 rounded-full bg-sky-500" />
+            {query.isLoading
+              ? "Loading incoming orders…"
+              : `${orders.length} new orders waiting`}
+          </p>
+          {query.isFetching && !query.isLoading ? (
+            <span className="text-xs text-muted-foreground">Refreshing…</span>
+          ) : null}
+        </div>
+
+        {query.isError ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            <span>
+              {query.error instanceof Error
+                ? query.error.message
+                : "Could not load incoming orders."}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => query.refetch()}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : null}
 
         <div className="mt-4 flex gap-4 overflow-x-auto pb-4">
-          {visible.map((order) => (
-            <article
-              key={order.id}
-              className="min-w-[260px] max-w-[300px] flex-1 rounded-2xl border-2 border-sky-600/40 bg-white p-4 shadow-sm"
-            >
-              <header className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-bold">
-                  {formatOrderRef(order.displayRef)}
-                </span>
-              </header>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <TimingPill timing={order.timing} />
-                <ChannelPill channel={order.channel} />
-              </div>
-              <ul className="mt-4 space-y-2 text-sm">
-                {order.items.map((line) => (
-                  <li key={`${order.id}-${line.name}`}>
-                    <span className="font-semibold">{line.qty}x</span>{" "}
-                    {line.name}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Received {order.receivedMinutesAgo}m ago
-              </p>
-              <div className="mt-6 grid gap-2">
-                <Button
-                  className="w-full rounded-xl py-6 text-base font-semibold"
-                  size="lg"
-                  type="button"
-                  onClick={() => acceptIncoming(order.id)}
+          {query.isLoading
+            ? Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={`skeleton-${idx}`}
+                  className="min-w-[260px] max-w-[300px] flex-1 animate-pulse rounded-2xl border-2 border-sky-600/20 bg-white p-4"
                 >
-                  Accept
-                </Button>
-                <Button
-                  className="w-full rounded-xl border-foreground py-6 text-base font-semibold"
-                  variant="outline"
-                  type="button"
-                  onClick={() => {
+                  <div className="h-5 w-24 rounded bg-muted" />
+                  <div className="mt-3 h-4 w-16 rounded-full bg-muted" />
+                  <div className="mt-5 space-y-2">
+                    <div className="h-3 w-3/4 rounded bg-muted" />
+                    <div className="h-3 w-2/3 rounded bg-muted" />
+                    <div className="h-3 w-1/2 rounded bg-muted" />
+                  </div>
+                  <div className="mt-6 h-10 rounded-xl bg-muted" />
+                </div>
+              ))
+            : null}
+
+          {!query.isLoading
+            ? orders.map((order) => (
+                <IncomingCard
+                  key={order.id}
+                  order={order}
+                  isAccepting={
+                    accept.isPending && accept.variables?.orderId === order.id
+                  }
+                  onAccept={() =>
+                    accept.mutate({
+                      orderId: order.id,
+                      body: { station: "kitchen" },
+                    })
+                  }
+                  onCantFulfil={() => {
+                    setRejectError(null);
                     setRejectTarget(order);
                     setRejectReason("");
                     setRejectNotes("");
                   }}
-                >
-                  Can&apos;t Fulfil
-                </Button>
-              </div>
-            </article>
-          ))}
-          {visible.length === 0 ? (
+                />
+              ))
+            : null}
+
+          {!query.isLoading && !query.isError && orders.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No incoming orders match the selected filters.
+              No incoming orders right now.
             </p>
           ) : null}
         </div>
@@ -152,6 +294,7 @@ export function KdsIncomingScreen() {
         onOpenChange={(open) => {
           if (!open) {
             setRejectTarget(null);
+            setRejectError(null);
           }
         }}
       >
@@ -165,10 +308,10 @@ export function KdsIncomingScreen() {
           {rejectTarget ? (
             <div className="grid gap-4">
               <div className="rounded-xl bg-[#F3EBDC] px-4 py-2 text-sm font-semibold">
-                {formatOrderRef(rejectTarget.displayRef)}
+                {formatOrderRef(rejectTarget.displayReference)}
               </div>
               <div className="rounded-xl bg-[#F5EFE3] px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-                {itemLineSummary(rejectTarget.items)}
+                {itemSummary(rejectTarget.items)}
               </div>
 
               <div className="grid gap-3">
@@ -206,22 +349,31 @@ export function KdsIncomingScreen() {
                 />
               </div>
 
+              {rejectError ? (
+                <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
+                  {rejectError}
+                </p>
+              ) : null}
+
               <div className="flex flex-wrap gap-3">
                 <Button
                   className="flex-1 rounded-xl bg-[#EDE4D6] px-4 py-6 text-foreground"
                   type="button"
                   variant="secondary"
                   onClick={() => setRejectTarget(null)}
+                  disabled={cancel.isPending}
                 >
                   Go Back
                 </Button>
                 <Button
                   className="flex-[2] rounded-xl bg-destructive px-4 py-6 text-base font-bold text-white hover:bg-destructive/90"
-                  disabled={!rejectReason}
+                  disabled={!rejectReason || cancel.isPending}
                   type="button"
                   onClick={submitCantFulfil}
                 >
-                  Submit &amp; Notify Customer
+                  {cancel.isPending
+                    ? "Submitting…"
+                    : "Submit & Notify Customer"}
                 </Button>
               </div>
               <p className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -235,5 +387,62 @@ export function KdsIncomingScreen() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function IncomingCard({
+  order,
+  isAccepting,
+  onAccept,
+  onCantFulfil,
+}: {
+  order: KdsOrderCardDto;
+  isAccepting: boolean;
+  onAccept: () => void;
+  onCantFulfil: () => void;
+}) {
+  const receivedMinutesAgo = minutesSince(order.placedAt);
+
+  return (
+    <article className="min-w-[260px] max-w-[300px] flex-1 rounded-2xl border-2 border-sky-600/40 bg-white p-4 shadow-sm">
+      <header className="flex flex-wrap items-center gap-2">
+        <span className="text-lg font-bold">
+          {formatOrderRef(order.displayReference)}
+        </span>
+      </header>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <TimingPill timing={order.timing} />
+        <ChannelPill channel={order.fulfillmentType} />
+      </div>
+      <ul className="mt-4 space-y-2 text-sm">
+        {order.items.map((line) => (
+          <li key={line.id}>
+            <span className="font-semibold">{line.quantity}x</span> {line.name}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Received {receivedMinutesAgo}m ago · {order.customerName}
+      </p>
+      <div className="mt-6 grid gap-2">
+        <Button
+          className="w-full rounded-xl py-6 text-base font-semibold"
+          size="lg"
+          type="button"
+          onClick={onAccept}
+          disabled={isAccepting}
+        >
+          {isAccepting ? "Accepting…" : "Accept"}
+        </Button>
+        <Button
+          className="w-full rounded-xl border-foreground py-6 text-base font-semibold"
+          variant="outline"
+          type="button"
+          onClick={onCantFulfil}
+        >
+          Can&apos;t Fulfil
+        </Button>
+      </div>
+    </article>
   );
 }

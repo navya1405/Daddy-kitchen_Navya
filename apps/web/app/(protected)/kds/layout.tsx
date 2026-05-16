@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { KdsProviders } from "@/components/kds/kds-providers";
 import { KdsWorkspaceShell } from "@/components/kds/kds-workspace-shell";
+import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 
 export const metadata: Metadata = {
   title: "Kitchen Display · Daddy's Cloud Kitchen",
@@ -19,6 +20,7 @@ export default function KdsAreaLayout({
     <div className="min-h-[100vh] bg-surface-warm text-foreground">
       <KdsProviders>
         <KdsWorkspaceShell>{children}</KdsWorkspaceShell>
+        <OutletSelectorMount />
       </KdsProviders>
     </div>
   );
