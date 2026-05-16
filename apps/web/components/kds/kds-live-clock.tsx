@@ -15,15 +15,24 @@ export function KdsLiveClock({
 }: {
   className?: string;
 }) {
-  const [tick, setTick] = useState(() => Date.now());
+  const [tick, setTick] = useState<number | null>(null);
 
   useEffect(() => {
+    setTick(Date.now());
     const id = window.setInterval(() => setTick(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
+  if (tick === null) {
+    return <time className={className} suppressHydrationWarning />;
+  }
+
   return (
-    <time className={className} dateTime={new Date(tick).toISOString()}>
+    <time
+      className={className}
+      dateTime={new Date(tick).toISOString()}
+      suppressHydrationWarning
+    >
       {formatHm(new Date(tick))}
     </time>
   );

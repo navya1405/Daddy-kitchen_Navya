@@ -5,25 +5,31 @@ import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import {
-  slugFromDisplayRef,
-  formatOrderRef,
-} from "@/components/kds/kds-mock-data";
+import type { KdsOrderCardDto } from "@repo/shared";
+
 import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
+import { useKdsList } from "@/hooks/kds/use-kds-list";
 
-import { useKdsWorkspace } from "@/components/kds/kds-workspace-context";
+function formatOrderRef(ref: string) {
+  return ref.startsWith("#") ? ref : `#${ref}`;
+}
 
-function parseElapsed(total: string): number {
-  const [min, sec] = total.split(":").map(Number);
-  if (
-    typeof min !== "number" ||
-    typeof sec !== "number" ||
-    Number.isNaN(min) ||
-    Number.isNaN(sec)
-  ) {
-    return 0;
-  }
-  return min * 60 + sec;
+function formatClock(iso: string | null): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function elapsedSeconds(order: KdsOrderCardDto): number {
+  if (!order.confirmedAt || !order.readyAt) return 0;
+  const from = new Date(order.confirmedAt).getTime();
+  const to = new Date(order.readyAt).getTime();
+  if (Number.isNaN(from) || Number.isNaN(to)) return 0;
+  return Math.max(0, Math.round((to - from) / 1000));
 }
 
 function fmtDuration(sec: number) {
@@ -32,14 +38,22 @@ function fmtDuration(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function itemsSummary(items: KdsOrderCardDto["items"]) {
+  return items.map((line) => `${line.quantity}× ${line.name}`).join(" · ");
+}
+
 export function KdsCompletedScreen() {
-  const { completed } = useKdsWorkspace();
+  const query = useKdsList({ station: "kitchen", view: "completed" });
+  const completed = useMemo(() => query.data?.orders ?? [], [query.data]);
 
   const stats = useMemo(() => {
     if (completed.length === 0) {
       return { total: 0, avgSec: 0, minSec: 0, maxSec: 0 };
     }
-    const parsed = completed.map((row) => parseElapsed(row.elapsedLabel));
+    const parsed = completed.map(elapsedSeconds).filter((s) => s > 0);
+    if (parsed.length === 0) {
+      return { total: completed.length, avgSec: 0, minSec: 0, maxSec: 0 };
+    }
     const sum = parsed.reduce((a, b) => a + b, 0);
     return {
       total: completed.length,
@@ -53,7 +67,21 @@ export function KdsCompletedScreen() {
     <div className="px-4 pb-10 md:px-8 md:pb-14">
       <p className="border-b border-[#EDE4D8] py-4 text-center text-sm font-semibold text-muted-foreground md:text-base">
         Completed Orders — Today&apos;s Shift
+        {query.isFetching && !query.isLoading ? " · refreshing" : ""}
       </p>
+
+      {query.isError ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <span>
+            {query.error instanceof Error
+              ? query.error.message
+              : "Could not load completed orders."}
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
 
       <div className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-[#E5DAC8] bg-[#EDE4D8] md:grid-cols-4">
         {[
@@ -103,32 +131,44 @@ export function KdsCompletedScreen() {
             {completed.map((row, index) => (
               <tr
                 key={row.id}
-                className={
-                  index % 2 === 0 ? "bg-[#FFF9F3]" : "bg-[#FDF5EC]"
-                }
+                className={index % 2 === 0 ? "bg-[#FFF9F3]" : "bg-[#FDF5EC]"}
               >
                 <td className="px-4 py-3 text-emerald-600">✓</td>
-                <td className="px-4 py-3 font-bold">{formatOrderRef(row.displayRef)}</td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {row.itemsSummary}
+                <td className="px-4 py-3 font-bold">
+                  {formatOrderRef(row.displayReference)}
                 </td>
-                <td className="px-4 py-3">{row.fulfilment}</td>
-                <td className="px-4 py-3 tabular-nums">{row.acceptedTime}</td>
-                <td className="px-4 py-3 tabular-nums">{row.readyTime}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {itemsSummary(row.items)}
+                </td>
+                <td className="px-4 py-3 capitalize">{row.fulfillmentType}</td>
+                <td className="px-4 py-3 tabular-nums">
+                  {formatClock(row.confirmedAt)}
+                </td>
+                <td className="px-4 py-3 tabular-nums">
+                  {formatClock(row.readyAt)}
+                </td>
                 <td className="px-4 py-3 font-semibold text-emerald-700 tabular-nums">
-                  {row.elapsedLabel}
+                  {fmtDuration(elapsedSeconds(row))}
                 </td>
                 <td className="px-4 py-3">
                   <Button asChild size="sm" variant="outline" className="rounded-full">
-                    <Link
-                      href={`${KDS_BASE_PATH}/completed/${slugFromDisplayRef(row.displayRef)}`}
-                    >
+                    <Link href={`${KDS_BASE_PATH}/completed/${row.id}`}>
                       View →
                     </Link>
                   </Button>
                 </td>
               </tr>
             ))}
+            {!query.isLoading && completed.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="px-4 py-6 text-center text-sm text-muted-foreground"
+                >
+                  No completed orders yet.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

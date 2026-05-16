@@ -8,27 +8,58 @@ import { formatMoney } from "@/lib/money";
 
 import { KdsBackCompletedLink } from "@/components/kds/kds-main-chrome";
 import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
+import { useKdsOrder } from "@/hooks/kds/use-kds-order";
 
 type Props = {
   slug: string;
 };
 
-/**
- * Canonical “Completed — View Detail” UX for DK-4816; other refs show a thinner template.
- */
+function formatClock(iso: string | null): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function elapsedLabel(fromIso: string | null, toIso: string | null) {
+  if (!fromIso || !toIso) return "—";
+  const f = new Date(fromIso).getTime();
+  const t = new Date(toIso).getTime();
+  if (Number.isNaN(f) || Number.isNaN(t)) return "—";
+  const sec = Math.max(0, Math.round((t - f) / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
 export function KdsCompletedDetailScreen({ slug }: Props) {
-  const canonical = slug.toLowerCase() === "dk-4816";
+  const query = useKdsOrder(slug);
+  const order = query.data;
 
-  if (!canonical) {
+  if (query.isLoading) {
+    return (
+      <div className="px-4 py-12 md:px-8">
+        <KdsBackCompletedLink />
+        <p className="mx-auto mt-10 max-w-lg text-center text-sm text-muted-foreground">
+          Loading order…
+        </p>
+      </div>
+    );
+  }
+
+  if (query.isError || !order) {
     return (
       <div className="px-4 py-12 md:px-8">
         <KdsBackCompletedLink />
         <div className="mx-auto mt-10 max-w-lg rounded-2xl border bg-white p-8 text-center shadow-sm">
-          <p className="text-lg font-semibold">Order #{slug}</p>
+          <p className="text-lg font-semibold">Order not found</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Drill-down blueprint is wired for DK-4816 demo content. Connected
-            rows still open this route with live IDs.
+            {query.error instanceof Error
+              ? query.error.message
+              : "The order could not be loaded."}
           </p>
           <Button asChild className="mt-6 rounded-full">
             <Link href={`${KDS_BASE_PATH}/completed`}>
@@ -40,6 +71,11 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
     );
   }
 
+  const totalQty = order.items.reduce((sum, line) => sum + line.quantity, 0);
+  const itemSummary = order.items
+    .map((line) => `${line.quantity}× ${line.name}`)
+    .join(" · ");
+
   return (
     <div className="px-4 pb-16 pt-6 md:px-8 md:pb-24">
       <KdsBackCompletedLink />
@@ -48,43 +84,60 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
         <div className="space-y-4">
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-3xl font-bold">#DK-4816</h1>
+              <h1 className="text-3xl font-bold">
+                {order.displayReference.startsWith("#")
+                  ? order.displayReference
+                  : `#${order.displayReference}`}
+              </h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
                 <CheckIcon className="size-3.5" />
-                Completed
+                {order.status}
               </span>
             </div>
             <dl className="mt-4 grid gap-2 text-sm text-muted-foreground">
               <div className="flex flex-wrap gap-2">
                 <dt className="font-semibold text-foreground">Placed:</dt>
-                <dd>14:12</dd>
+                <dd>{formatClock(order.placedAt)}</dd>
               </div>
               <div className="flex flex-wrap gap-2">
                 <dt className="font-semibold text-foreground">Ready:</dt>
-                <dd>14:24</dd>
+                <dd>{formatClock(order.readyAt)}</dd>
               </div>
               <div className="flex flex-wrap gap-2">
                 <dt className="font-semibold text-foreground">Elapsed:</dt>
                 <dd className="font-bold text-emerald-700 tabular-nums">
-                  12:44
+                  {elapsedLabel(order.confirmedAt, order.readyAt)}
                 </dd>
               </div>
               <div className="flex flex-wrap gap-2">
                 <dt className="font-semibold text-foreground">Fulfillment:</dt>
-                <dd className="text-foreground">Counter Collection</dd>
+                <dd className="text-foreground capitalize">
+                  {order.fulfillmentType}
+                </dd>
               </div>
             </dl>
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
             <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
-              Order Items
+              Order Items ({totalQty})
             </p>
-            <p className="mt-4 text-lg font-bold">3 × Chef Special Thali</p>
-            <p className="mt-3 text-sm font-medium leading-relaxed text-primary">
-              Note: Nut allergy on 1 guest — no garnish on Thali. Separate
-              serving.
-            </p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {order.items.map((line) => (
+                <li key={line.id} className="flex items-baseline gap-2">
+                  <span className="font-bold">{line.quantity}×</span>
+                  <span className="flex-1">{line.name}</span>
+                  <span className="text-xs capitalize text-muted-foreground">
+                    {line.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {order.customer.note ? (
+              <p className="mt-3 text-sm font-medium leading-relaxed text-primary">
+                Note: {order.customer.note}
+              </p>
+            ) : null}
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
@@ -93,12 +146,11 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
             </p>
             <dl className="mt-3 grid gap-2 text-sm">
               {[
-                ["Name", "Aisha Khan"],
-                ["Phone", "+44 7700 900456"],
-                ["Email", "aisha@example.com"],
-                ["Type", "Walk-in — Table 7"],
+                ["Name", order.customer.name || "—"],
+                ["Phone", order.customer.phone ?? "—"],
+                ["Email", order.customer.email ?? "—"],
               ].map(([k, v]) => (
-                <div key={`${k}-${v}`} className="flex justify-between gap-3">
+                <div key={k} className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">{k}</dt>
                   <dd className="font-semibold">{v}</dd>
                 </div>
@@ -106,32 +158,28 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
             </dl>
           </section>
 
-          <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
-              Fulfillment
-            </p>
-            <dl className="mt-3 grid gap-2 text-sm">
-              {[
-                ["Type", "Walk-in / Take Away"],
-                ["Table", "Table 7"],
-                ["Guests", "4"],
-              ].map(([k, v]) => (
-                <div key={`${k}-${v}-f`} className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="font-semibold">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="rounded-2xl border border-amber-300/70 bg-amber-50 px-6 py-4 text-sm text-amber-950">
-            <p className="text-[11px] font-bold tracking-[0.2em] uppercase">
-              Special instructions
-            </p>
-            <p className="mt-2 font-medium">
-              Table 7 — Nut allergy on 1 guest. No garnish on Thali.
-            </p>
-          </section>
+          {order.deliveryAddress ? (
+            <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
+              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+                Delivery address
+              </p>
+              <p className="mt-3 text-sm">
+                {[
+                  order.deliveryAddress.line1,
+                  order.deliveryAddress.line2,
+                  order.deliveryAddress.city,
+                  order.deliveryAddress.postalCode,
+                ]
+                  .filter(Boolean)
+                  .join(", ") || "—"}
+              </p>
+              {order.deliveryAddress.instructions ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {order.deliveryAddress.instructions}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
         </div>
 
         <div className="space-y-4">
@@ -140,39 +188,24 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
               Order Timeline
             </p>
             <ul className="relative mt-4 space-y-4 border-l border-dashed border-border ps-6 text-sm">
-              {[
-                { t: "14:12", l: "Order accepted", hue: "bg-emerald-500" },
-                { t: "14:14", l: "Preparation started", hue: "bg-emerald-500" },
-                { t: "14:24", l: "Marked Ready", hue: "bg-emerald-500" },
-                { t: "14:25", l: "Sent to Counter", hue: "bg-primary" },
-              ].map((row) => (
-                <li key={row.t} className="relative">
-                  <span
-                    className={`absolute -left-[27px] top-2 size-2.5 rounded-full ${row.hue}`}
-                  />
-                  <p className="font-bold tabular-nums">{row.t}</p>
-                  <p className="text-muted-foreground">{row.l}</p>
+              {order.statusLogs.map((entry) => (
+                <li key={entry.id} className="relative">
+                  <span className="absolute -left-[27px] top-2 size-2.5 rounded-full bg-emerald-500" />
+                  <p className="font-bold tabular-nums">
+                    {formatClock(entry.createdAt)}
+                  </p>
+                  <p className="text-muted-foreground capitalize">
+                    {entry.status.replace(/_/g, " ")}
+                    {entry.note ? ` — ${entry.note}` : ""}
+                  </p>
                 </li>
               ))}
+              {order.statusLogs.length === 0 ? (
+                <li className="text-muted-foreground">
+                  No status updates recorded.
+                </li>
+              ) : null}
             </ul>
-          </section>
-
-          <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
-              Handoff summary
-            </p>
-            <dl className="mt-4 grid gap-2 text-sm">
-              {[
-                ["Method", "Counter Collection"],
-                ["Confirmed by", "Counter Staff — Station 2"],
-                ["Time", "14:25"],
-              ].map(([k, v]) => (
-                <div key={`${k}-${v}-h`} className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="font-semibold text-right">{v}</dd>
-                </div>
-              ))}
-            </dl>
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
@@ -181,25 +214,66 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
             </p>
             <dl className="mt-4 grid gap-2 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Method</dt>
-                <dd className="font-semibold">Apple Pay</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Status</dt>
-                <dd className="font-bold text-emerald-700">Paid</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Amount</dt>
-                <dd className="font-bold">{formatMoney(5400, "GBP", "en-GB")}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Transaction</dt>
-                <dd className="font-semibold tracking-tight tabular-nums">
-                  TXN-9824-XK
+                <dt className="text-muted-foreground">Total</dt>
+                <dd className="font-bold">
+                  {formatMoney(order.totalMinor, order.currencyCode, "en-GB")}
                 </dd>
               </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">Paid</dt>
+                <dd className="font-bold text-emerald-700">
+                  {formatMoney(order.paidMinor, order.currencyCode, "en-GB")}
+                </dd>
+              </div>
+              {order.balanceDueMinor > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Balance due</dt>
+                  <dd className="font-bold text-orange-700">
+                    {formatMoney(
+                      order.balanceDueMinor,
+                      order.currencyCode,
+                      "en-GB",
+                    )}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
+            {order.payments.length > 0 ? (
+              <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+                {order.payments.map((p) => (
+                  <li key={p.id}>
+                    {formatMoney(p.amountMinor, p.currencyCode, "en-GB")} ·{" "}
+                    {p.type} · {p.status}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
+
+          {order.deliveryAssignment ? (
+            <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
+              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+                Delivery
+              </p>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Status</dt>
+                  <dd className="font-semibold capitalize">
+                    {order.deliveryAssignment.status.replace(/_/g, " ")}
+                  </dd>
+                </div>
+                {order.deliveryAssignment.notes ? (
+                  <p className="text-xs text-muted-foreground">
+                    {order.deliveryAssignment.notes}
+                  </p>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
+
+          <p className="text-xs text-muted-foreground">
+            Order summary · {itemSummary}
+          </p>
 
           <Button
             asChild
