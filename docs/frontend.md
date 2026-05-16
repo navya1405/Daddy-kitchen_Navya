@@ -68,6 +68,13 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 - When replacing or removing a persisted image URL, call the media delete-by-url service so the S3 object and `MediaAsset` row are removed too.
 - Use `useAdminMediaDownload(market)` for private media downloads; public media should render directly from its CDN URL.
 
+## Error & Empty States
+
+- When a server-side fetch returns `null` (API unreachable or no data), render `PageStatusPanel` from `apps/web/components/shared/page-status-panel.tsx` instead of a silent empty page or a hand-rolled "something went wrong" block.
+- For route-level uncaught errors, add a co-located `error.tsx` (Next.js error boundary). Reuse `PageStatusPanel` inside it for consistency unless the route has a deliberate brand-specific layout.
+- Do not ship mock-data fallbacks for production pages. If the API is unavailable, surface the error — do not paper over it with fixtures.
+- Use the `frontend-component-writer` skill when adding or refactoring these states, and the `api-integration` skill when the error path depends on the contract in `apps/api` / `@repo/shared`.
+
 ## State Ownership
 
 - React Query is for server state.

@@ -23,6 +23,7 @@ model Category {
   @@unique([kitchenId, slug])
   @@index([brandId])
   @@index([kitchenId])
+  @@index([kitchenId, isActive, deletedAt, sortOrder], map: "categories_public_listing_idx")
   @@index([deletedAt])
   @@index([deletedBy])
   @@map("categories")
@@ -72,6 +73,9 @@ model MenuItem {
 
   @@unique([kitchenId, slug])
   @@index([kitchenId])
+  @@index([kitchenId, isActive, deletedAt, isAvailable, isPreOrderOnly, isDeliveryAvailable, sortOrder], map: "menu_items_public_delivery_idx")
+  @@index([kitchenId, isActive, deletedAt, isAvailable, isPreOrderOnly, isPickupAvailable, sortOrder], map: "menu_items_public_pickup_idx")
+  @@index([categoryId, isActive, deletedAt, isAvailable, sortOrder], map: "menu_items_public_category_idx")
   @@index([brandId])
   @@index([categoryId])
   @@index([deletedAt])

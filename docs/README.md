@@ -12,6 +12,8 @@ Keep docs lean. One fact, one home.
 - `backend.md` - `apps/api` invariants and key paths
 - `media-mgmt-implementation.md` - implemented media storage, API, and frontend upload behavior
 - `soft-delete-plan.md` - implemented soft-delete, retention, erasure, and audit policy
+- `order-operations-core-plan.md` - phase 1 KDS, counter, and delivery-handoff backend API plan
+- `public-homepage-performance-plan.md` - current diagnosis and fix plan for slow public homepage/catalogue loads
 - Backend docs include dev-only Swagger/OpenAPI notes for `apps/api`
 - `./not/infra.md` - deployment, Docker, env strategy, and operational scripts
 

@@ -45,7 +45,9 @@ export const usePreferencesStore = create<PreferencesStore>()(
 
       addSavedAddress: (address) =>
         set((state) => {
-          const savedAddresses = [...state.savedAddresses];
+          const savedAddresses = Array.isArray(state.savedAddresses)
+            ? [...state.savedAddresses]
+            : [];
           const index = savedAddresses.findIndex((a) => a.id === address.id);
           if (index >= 0) savedAddresses[index] = address;
           else savedAddresses.push(address);
@@ -53,18 +55,30 @@ export const usePreferencesStore = create<PreferencesStore>()(
         }),
 
       updateSavedAddress: (address) =>
-        set((state) => ({
-          savedAddresses: state.savedAddresses.map((a) =>
-            a.id === address.id ? address : a,
-          ),
-        })),
+        set((state) => {
+          const savedAddresses = Array.isArray(state.savedAddresses)
+            ? state.savedAddresses
+            : [];
+
+          return {
+            savedAddresses: savedAddresses.map((a) =>
+              a.id === address.id ? address : a,
+            ),
+          };
+        }),
 
       removeSavedAddress: (id) =>
-        set((state) => ({
-          savedAddresses: state.savedAddresses.filter((a) => a.id !== id),
-          selectedAddress:
-            state.selectedAddress?.id === id ? null : state.selectedAddress,
-        })),
+        set((state) => {
+          const savedAddresses = Array.isArray(state.savedAddresses)
+            ? state.savedAddresses
+            : [];
+
+          return {
+            savedAddresses: savedAddresses.filter((a) => a.id !== id),
+            selectedAddress:
+              state.selectedAddress?.id === id ? null : state.selectedAddress,
+          };
+        }),
 
       addRecentSearch: (query) =>
         set((state) => ({
@@ -96,7 +110,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
       }),
       migrate: (persisted) => {
         const p =
-          persisted as Partial<
+          (persisted ?? {}) as Partial<
             Pick<
               PreferencesStore,
               | "dietaryFilter"

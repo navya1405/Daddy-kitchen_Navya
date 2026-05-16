@@ -1,11 +1,16 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import { OutletSelectorDialog } from "@/components/public/outlet-selector-dialog";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
 
-export function OutletSelectorMount() {
+type OutletSelectorMountProps = {
+  initialOutlets: PublicOutletMetadataDto[];
+};
+
+export function OutletSelectorMount({ initialOutlets }: OutletSelectorMountProps) {
   const router = useRouter();
   const pathname = usePathname();
   const open = useOutletSelectorStore((s) => s.open);
@@ -37,6 +42,7 @@ export function OutletSelectorMount() {
       onOpenChange={setOpen}
       onSelected={handleSelected}
       startWithManualAddress={startWithManualAddress}
+      initialOutlets={initialOutlets}
     />
   );
 }

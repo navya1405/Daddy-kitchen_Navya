@@ -84,6 +84,14 @@ const PublicCatalogModeQuerySchema = z
         path: ["date"],
       });
     }
+
+    if (query.orderTiming === "pre_order" && !query.date) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "date is required for pre-order catalog queries.",
+        path: ["date"],
+      });
+    }
   });
 
 export const KitchenDtoSchema = z.object({
@@ -207,9 +215,37 @@ export const publicKitchenCategoryParamsSchema = z.object({
 
 export const PublicListCategoriesQuerySchema = PublicCatalogModeQuerySchema;
 
+export const PublicListOutletCategoriesQuerySchema =
+  PublicCatalogModeQuerySchema.and(
+    z.object({
+      kitchenIds: z
+        .string()
+        .trim()
+        .min(1)
+        .max(800)
+        .optional()
+        .transform((value) =>
+          value
+            ? Array.from(
+                new Set(
+                  value
+                    .split(",")
+                    .map((id) => id.trim())
+                    .filter((id) => id.length > 0),
+                ),
+              )
+            : undefined,
+        )
+        .pipe(z.array(z.string().uuid()).max(40).optional()),
+    }),
+  );
+
 export type PublicCategoryDto = z.infer<typeof PublicCategoryDtoSchema>;
 export type PublicListCategoriesQuery = z.infer<
   typeof PublicListCategoriesQuerySchema
+>;
+export type PublicListOutletCategoriesQuery = z.infer<
+  typeof PublicListOutletCategoriesQuerySchema
 >;
 
 export const MenuItemDtoSchema = z.object({
@@ -307,6 +343,9 @@ export const PublicListPreOrderSlotsQuerySchema = z.object({
 });
 
 export const PublicCatalogHomeQuerySchema = PublicCatalogModeQuerySchema;
+export const PublicHomepageBootstrapQuerySchema = PublicCatalogHomeQuerySchema.and(
+  z.object({ outletCode: publicOutletCodeParam.optional() }),
+);
 
 export const PublicPreOrderSlotDtoSchema = z.object({
   id: z.string().uuid(),
@@ -342,6 +381,12 @@ export const PublicCatalogHomeDtoSchema = z.object({
   kitchens: z.array(PublicKitchenDtoSchema),
   featuredItems: z.array(PublicMenuItemDtoSchema),
   banner: PublicHomeBannerDtoSchema.nullable(),
+});
+
+export const PublicHomepageBootstrapDtoSchema = z.object({
+  outlets: z.array(PublicOutletMetadataDtoSchema),
+  selectedOutlet: PublicOutletMetadataDtoSchema.nullable(),
+  home: PublicCatalogHomeDtoSchema.nullable(),
 });
 
 export const PublicCartValidateItemSchema = z.object({
@@ -455,7 +500,13 @@ export type PublicListPreOrderSlotsQuery = z.infer<
 >;
 export type PublicPreOrderSlotDto = z.infer<typeof PublicPreOrderSlotDtoSchema>;
 export type PublicCatalogHomeQuery = z.infer<typeof PublicCatalogHomeQuerySchema>;
+export type PublicHomepageBootstrapQuery = z.infer<
+  typeof PublicHomepageBootstrapQuerySchema
+>;
 export type PublicCatalogHomeDto = z.infer<typeof PublicCatalogHomeDtoSchema>;
+export type PublicHomepageBootstrapDto = z.infer<
+  typeof PublicHomepageBootstrapDtoSchema
+>;
 export type PublicCartValidateItem = z.infer<typeof PublicCartValidateItemSchema>;
 export type PublicCartValidateRequest = z.infer<
   typeof PublicCartValidateRequestSchema

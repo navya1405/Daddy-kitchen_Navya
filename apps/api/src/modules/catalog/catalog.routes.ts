@@ -5,8 +5,10 @@ import { validate } from "@/middleware/validate.js";
 import {
   validatePublicCartController,
   getPublicCatalogHomeController,
+  getPublicHomepageBootstrapController,
   getPublicMenuItemController,
   listPublicCategoriesController,
+  listPublicOutletCategoriesController,
   listPublicKitchensController,
   listPublicMenuItemsController,
   listPublicPreOrderSlotsController,
@@ -15,9 +17,11 @@ import {
   PublicCartValidateRequestSchema,
   PublicCatalogHomeQuerySchema,
   PublicListCategoriesQuerySchema,
+  PublicListOutletCategoriesQuerySchema,
   PublicListKitchensQuerySchema,
   PublicListMenuItemsQuerySchema,
   PublicListPreOrderSlotsQuerySchema,
+  PublicHomepageBootstrapQuerySchema,
   publicKitchenCategoryParamsSchema,
   publicMenuItemParamsSchema,
   publicOutletParamsSchema,
@@ -44,6 +48,22 @@ catalogRouter.post(
     body: PublicCartValidateRequestSchema,
   }),
   validatePublicCartController,
+);
+
+/**
+ * @openapi
+ * /catalog/home/bootstrap:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: Get public homepage bootstrap payload
+ *     responses:
+ *       200:
+ *         description: Homepage catalogue and outlet selector payload.
+ */
+catalogRouter.get(
+  "/home/bootstrap",
+  validate({ query: PublicHomepageBootstrapQuerySchema }),
+  getPublicHomepageBootstrapController,
 );
 
 /**
@@ -117,6 +137,30 @@ catalogRouter.get(
     query: PublicListCategoriesQuerySchema,
   }),
   listPublicCategoriesController,
+);
+
+/**
+ * @openapi
+ * /catalog/outlets/{outletCode}/categories:
+ *   get:
+ *     tags: [Catalog]
+ *     summary: List public categories across kitchens for an outlet
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/OrderTimingQuery'
+ *       - $ref: '#/components/parameters/FulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/CatalogDateQuery'
+ *     responses:
+ *       200:
+ *         description: Category list across kitchens.
+ */
+catalogRouter.get(
+  "/outlets/:outletCode/categories",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicListOutletCategoriesQuerySchema,
+  }),
+  listPublicOutletCategoriesController,
 );
 
 /**

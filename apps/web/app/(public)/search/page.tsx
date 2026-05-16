@@ -14,8 +14,11 @@ import {
 } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import {
-  fetchActiveOutlets,
-  fetchOutletHome,
+  earliestPreorderCalendarDay,
+  isValidPreorderDateParam,
+} from "@/lib/pre-order-schedule";
+import {
+  fetchHomepageBootstrap,
   fetchOutletMenuItems,
   type FetchOutletHomeOptions,
 } from "@/lib/public-api";
@@ -47,12 +50,15 @@ const MODE_TONE = {
 function buildCatalogOptions(
   quick: ReturnType<typeof parsePublicQuickMode>,
   date: string | undefined,
+  timeZone: string,
 ): FetchOutletHomeOptions {
   if (quick === "pre-order") {
-    return {
-      orderTiming: "pre_order",
-      ...(date ? { date } : {}),
-    };
+    const now = Date.now();
+    const validDate =
+      date && isValidPreorderDateParam(date, timeZone, now)
+        ? date
+        : earliestPreorderCalendarDay(timeZone, now);
+    return { orderTiming: "pre_order", date: validDate };
   }
   if (quick === "take-away") {
     return { orderTiming: "instant", fulfillmentType: "pickup" };
@@ -64,32 +70,32 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const { q = "", quick, date } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
   const quickMode = parsePublicQuickMode(quick);
-  const catalogOptions = buildCatalogOptions(quickMode, date);
+  const catalogOptions = buildCatalogOptions(
+    quickMode,
+    date,
+    runtime.market.timezone,
+  );
 
-  const [outlets, persistedCode] = await Promise.all([
-    fetchActiveOutlets(runtime),
-    readSelectedOutletCookie(),
-  ]);
+  const persistedCode = await readSelectedOutletCookie();
 
-  const selectedOutlet =
-    (persistedCode
-      ? outlets.find((entry) => entry.code === persistedCode)
-      : null) ?? outlets[0] ?? null;
+  const bootstrap = await fetchHomepageBootstrap(runtime, {
+    ...catalogOptions,
+    outletCode: persistedCode,
+  });
+
+  const selectedOutlet = bootstrap?.selectedOutlet ?? null;
+  const home = bootstrap?.home ?? null;
 
   const trimmedQuery = q.trim();
   const hasQuery = trimmedQuery.length > 0;
 
-  const [home, items] = selectedOutlet
-    ? await Promise.all([
-        fetchOutletHome(runtime, selectedOutlet.code, catalogOptions),
-        hasQuery
-          ? fetchOutletMenuItems(runtime, selectedOutlet.code, {
-              ...catalogOptions,
-              search: trimmedQuery,
-            })
-          : Promise.resolve([] as Awaited<ReturnType<typeof fetchOutletMenuItems>>),
-      ])
-    : [null, [] as Awaited<ReturnType<typeof fetchOutletMenuItems>>];
+  const items =
+    selectedOutlet && hasQuery
+      ? await fetchOutletMenuItems(runtime, selectedOutlet.code, {
+          ...catalogOptions,
+          search: trimmedQuery,
+        })
+      : ([] as Awaited<ReturnType<typeof fetchOutletMenuItems>>);
 
   const kitchenById = new Map<string, PublicKitchenDto>();
   for (const kitchen of home?.kitchens ?? []) {

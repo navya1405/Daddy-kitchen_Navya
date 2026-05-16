@@ -10,9 +10,11 @@ const dbMocks = vi.hoisted(() => ({
   kitchenFindMany: vi.fn(),
   kitchenFindFirst: vi.fn(),
   categoryFindMany: vi.fn(),
+  categoryGroupBy: vi.fn(),
   categoryCount: vi.fn(),
   menuItemFindMany: vi.fn(),
   menuItemFindFirst: vi.fn(),
+  menuItemGroupBy: vi.fn(),
   menuItemCount: vi.fn(),
   outletBannerFindFirst: vi.fn(),
   preOrderSlotFindMany: vi.fn(),
@@ -37,11 +39,13 @@ vi.mock("@repo/db", () => ({
     },
     category: {
       findMany: dbMocks.categoryFindMany,
+      groupBy: dbMocks.categoryGroupBy,
       count: dbMocks.categoryCount,
     },
     menuItem: {
       findMany: dbMocks.menuItemFindMany,
       findFirst: dbMocks.menuItemFindFirst,
+      groupBy: dbMocks.menuItemGroupBy,
       count: dbMocks.menuItemCount,
     },
     outletBanner: {
@@ -69,9 +73,11 @@ describe("public catalog routes", () => {
     dbMocks.kitchenFindMany.mockReset();
     dbMocks.kitchenFindFirst.mockReset();
     dbMocks.categoryFindMany.mockReset();
+    dbMocks.categoryGroupBy.mockReset();
     dbMocks.categoryCount.mockReset();
     dbMocks.menuItemFindMany.mockReset();
     dbMocks.menuItemFindFirst.mockReset();
+    dbMocks.menuItemGroupBy.mockReset();
     dbMocks.menuItemCount.mockReset();
     dbMocks.outletBannerFindFirst.mockReset();
     dbMocks.outletBannerFindFirst.mockResolvedValue(null);
@@ -98,8 +104,12 @@ describe("public catalog routes", () => {
         },
       },
     ]);
-    dbMocks.menuItemCount.mockResolvedValue(6);
-    dbMocks.categoryCount.mockResolvedValue(2);
+    dbMocks.menuItemGroupBy.mockResolvedValue([
+      { kitchenId: "44444444-4444-4444-8444-444444444444", _count: { _all: 6 } },
+    ]);
+    dbMocks.categoryGroupBy.mockResolvedValue([
+      { kitchenId: "44444444-4444-4444-8444-444444444444", _count: { _all: 2 } },
+    ]);
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
@@ -169,7 +179,12 @@ describe("public catalog routes", () => {
         sortOrder: 0,
       },
     ]);
-    dbMocks.menuItemCount.mockResolvedValue(4);
+    dbMocks.menuItemGroupBy.mockResolvedValue([
+      {
+        categoryId: "66666666-6666-4666-8666-666666666666",
+        _count: { _all: 4 },
+      },
+    ]);
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
@@ -716,8 +731,12 @@ describe("public catalog routes", () => {
         preOrderSlotItems: [],
       },
     ]);
-    dbMocks.menuItemCount.mockResolvedValue(6);
-    dbMocks.categoryCount.mockResolvedValue(2);
+    dbMocks.menuItemGroupBy.mockResolvedValue([
+      { kitchenId: "44444444-4444-4444-8444-444444444444", _count: { _all: 6 } },
+    ]);
+    dbMocks.categoryGroupBy.mockResolvedValue([
+      { kitchenId: "44444444-4444-4444-8444-444444444444", _count: { _all: 2 } },
+    ]);
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())

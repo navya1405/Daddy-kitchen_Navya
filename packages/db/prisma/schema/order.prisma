@@ -182,6 +182,7 @@ model PreOrderSlot {
 
   @@unique([outletId, code])
   @@index([outletId, fulfillmentDate])
+  @@index([outletId, isActive, fulfillmentDate], map: "pre_order_slots_public_outlet_date_idx")
   @@index([kitchenId, fulfillmentDate])
   @@map("pre_order_slots")
 }
@@ -202,6 +203,8 @@ model PreOrderSlotItem {
 
   @@unique([slotId, menuItemId])
   @@index([menuItemId])
+  @@index([menuItemId, isActive], map: "pre_order_slot_items_public_menu_item_idx")
+  @@index([slotId, isActive], map: "pre_order_slot_items_public_slot_idx")
   @@map("pre_order_slot_items")
 }
 

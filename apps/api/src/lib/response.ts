@@ -1,6 +1,31 @@
 import { createApiSuccess } from "@repo/shared";
 import type { Response } from "express";
 
+type PublicCacheOptions = {
+  maxAgeSeconds: number;
+  staleWhileRevalidateSeconds?: number;
+};
+
+export function setPublicCacheHeaders(
+  response: Response,
+  options: PublicCacheOptions,
+) {
+  const directives = [
+    "public",
+    `max-age=${options.maxAgeSeconds}`,
+    `s-maxage=${options.maxAgeSeconds}`,
+  ];
+
+  if (options.staleWhileRevalidateSeconds) {
+    directives.push(
+      `stale-while-revalidate=${options.staleWhileRevalidateSeconds}`,
+    );
+  }
+
+  response.setHeader("Cache-Control", directives.join(", "));
+  response.vary("x-dk-market");
+}
+
 export function sendSuccess<T>(
   response: Response,
   data: T,

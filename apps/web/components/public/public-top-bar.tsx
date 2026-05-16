@@ -5,24 +5,34 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ChevronDown, MapPin } from "lucide-react";
+import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
-import { useOutletByCode } from "@/hooks/use-outlets";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
 
 import { HeaderCartButton } from "./header-cart-button";
 
-export function PublicTopBar() {
+type PublicTopBarProps = {
+  initialOutlets: PublicOutletMetadataDto[];
+  initialSelectedOutlet: PublicOutletMetadataDto | null;
+};
+
+export function PublicTopBar({
+  initialOutlets,
+  initialSelectedOutlet,
+}: PublicTopBarProps) {
   const pathname = usePathname();
   const runtime = useRuntime();
   const openDialog = useOutletSelectorStore((s) => s.openDialog);
-  const [persistedCode, setPersistedCode] = useState<string | null>(null);
+  const [persistedCode, setPersistedCode] = useState<string | null>(
+    initialSelectedOutlet?.code ?? null,
+  );
 
   useEffect(() => {
     const stored = getSelectedOutlet(runtime.market);
-    setPersistedCode(stored?.code ?? null);
+    setPersistedCode(stored?.code ?? initialSelectedOutlet?.code ?? null);
     const unsub = useOutletSelectorStore.subscribe((state, prev) => {
       if (prev.open && !state.open) {
         const next = getSelectedOutlet(runtime.market);
@@ -30,10 +40,11 @@ export function PublicTopBar() {
       }
     });
     return unsub;
-  }, [runtime.market]);
+  }, [initialSelectedOutlet, runtime.market]);
 
-  const outletQuery = useOutletByCode(persistedCode);
-  const outlet = outletQuery.data;
+  const outlet = persistedCode
+    ? (initialOutlets.find((entry) => entry.code === persistedCode) ?? null)
+    : null;
 
   const hidePrefixes = ["/login", "/signup"];
   if (hidePrefixes.some((prefix) => pathname?.startsWith(prefix))) {
@@ -42,9 +53,7 @@ export function PublicTopBar() {
 
   const locationLine = outlet
     ? [outlet.name, outlet.city, outlet.address].filter(Boolean).join(", ")
-    : persistedCode
-      ? "Loading…"
-      : "Tap to choose your outlet";
+    : "Tap to choose your outlet";
 
   return (
     <header className="border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">

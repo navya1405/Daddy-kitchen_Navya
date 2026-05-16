@@ -7,6 +7,8 @@ import type {
   PublicCatalogHomeQuery,
   PublicCategoryDto,
   PublicFulfillmentType,
+  PublicHomepageBootstrapDto,
+  PublicHomepageBootstrapQuery,
   PublicKitchenDto,
   PublicListCategoriesQuery,
   PublicListKitchensQuery,
@@ -20,6 +22,7 @@ import type {
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
+import { logger, type AppLogger } from "@/lib/logger.js";
 import { toPublicOutletMetadataDto } from "@/modules/metadata/metadata.schemas";
 
 const publicKitchenStatuses = ["open", "pre_order_only"] as const;
@@ -44,33 +47,9 @@ type PublicPreOrderSlotRow = Prisma.PreOrderSlotGetPayload<{
 type PublicCartMenuItemRow = Prisma.MenuItemGetPayload<{
   include: { category: true };
 }>;
-type DecimalLike = { toNumber(): number };
-type PublicOutletMetadataRow = {
-  id: string;
-  code: string;
-  name: string;
-  market: PublicOutletMetadataDto["market"];
-  city: string | null;
-  address: string | null;
-  postalCode: string | null;
-  timezone: string | null;
-  latitude: DecimalLike | null;
-  longitude: DecimalLike | null;
-  defaultDeliveryRadiusKm: DecimalLike | null;
-  operatingHours: unknown | null;
-  deliveryZones: Array<{
-    id: string;
-    type: PublicOutletMetadataDto["deliveryZones"][number]["type"];
-    code: string;
-    name: string;
-    radiusKm: DecimalLike | null;
-    polygon: unknown | null;
-    feeMinor: number;
-    minimumOrderMinor: number;
-    estimatedMinutes: number | null;
-    sortOrder: number;
-    isDefault: boolean;
-  }>;
+type PublicKitchenCounts = {
+  menuItemCounts: Map<string, number>;
+  categoryCounts: Map<string, number>;
 };
 
 const publicOutletMetadataArgs = {
@@ -110,6 +89,62 @@ const publicOutletMetadataArgs = {
 type PublicOutletMetadataRecord = Prisma.OutletGetPayload<
   typeof publicOutletMetadataArgs
 >;
+type CatalogHomeTimingDetails = Record<
+  string,
+  string | number | boolean | null | undefined
+>;
+
+function timingDurationMs(startedAt: bigint) {
+  return Number(
+    (Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2),
+  );
+}
+
+function logCatalogHomeTiming(
+  log: AppLogger,
+  event: string,
+  startedAt: bigint,
+  details: CatalogHomeTimingDetails,
+) {
+  log.info(
+    {
+      event,
+      durationMs: timingDurationMs(startedAt),
+      ...details,
+    },
+    event,
+  );
+}
+
+async function timeCatalogHomeStep<T>(
+  log: AppLogger,
+  event: string,
+  details: CatalogHomeTimingDetails,
+  task: () => Promise<T>,
+  resultDetails: (result: T) => CatalogHomeTimingDetails = () => ({}),
+): Promise<T> {
+  const startedAt = process.hrtime.bigint();
+
+  try {
+    const result = await task();
+    logCatalogHomeTiming(log, event, startedAt, {
+      ...details,
+      ...resultDetails(result),
+    });
+    return result;
+  } catch (error) {
+    log.warn(
+      {
+        event: `${event}.failed`,
+        durationMs: timingDurationMs(startedAt),
+        ...details,
+        err: error,
+      },
+      `${event}.failed`,
+    );
+    throw error;
+  }
+}
 
 function parseCatalogDate(date: string | undefined): Date | undefined {
   return date ? new Date(`${date}T00:00:00.000Z`) : undefined;
@@ -342,6 +377,23 @@ async function requirePublicOutletMetadata(
   return toPublicOutletMetadataDto(outlet as PublicOutletMetadataRecord);
 }
 
+async function listPublicOutletMetadata(
+  market: Market,
+): Promise<PublicOutletMetadataDto[]> {
+  const outlets = await prisma.outlet.findMany({
+    where: {
+      market,
+      isActive: true,
+    },
+    orderBy: [{ name: "asc" }, { createdAt: "desc" }],
+    ...publicOutletMetadataArgs,
+  });
+
+  return outlets.map((outlet) =>
+    toPublicOutletMetadataDto(outlet as PublicOutletMetadataRecord),
+  );
+}
+
 async function requirePublicKitchen(
   market: Market,
   outletId: string,
@@ -360,36 +412,10 @@ async function requirePublicKitchen(
   return kitchen;
 }
 
-async function toPublicKitchenDto(
-  market: Market,
-  query: PublicListKitchensQuery,
+function toPublicKitchenDto(
   kitchen: PublicKitchenRow,
-): Promise<PublicKitchenDto> {
-  const [menuItemCount, categoryCount] = await Promise.all([
-    prisma.menuItem.count({
-      where: publicMenuItemWhere({
-        market,
-        query,
-        outletId: kitchen.outletId,
-        kitchenId: kitchen.id,
-      }),
-    }),
-    prisma.category.count({
-      where: {
-        kitchenId: kitchen.id,
-        isActive: true,
-        menuItems: {
-          some: publicMenuItemWhere({
-            market,
-            query,
-            outletId: kitchen.outletId,
-            kitchenId: kitchen.id,
-          }),
-        },
-      },
-    }),
-  ]);
-
+  counts: PublicKitchenCounts,
+): PublicKitchenDto {
   return {
     id: kitchen.id,
     outletId: kitchen.outletId,
@@ -402,27 +428,57 @@ async function toPublicKitchenDto(
     status: kitchen.status,
     sortOrder: kitchen.sortOrder,
     acceptsPreOrders: kitchen.acceptsPreOrders,
-    menuItemCount,
-    categoryCount,
+    menuItemCount: counts.menuItemCounts.get(kitchen.id) ?? 0,
+    categoryCount: counts.categoryCounts.get(kitchen.id) ?? 0,
   };
 }
 
-async function toPublicCategoryDto(
+async function countPublicKitchenContents(
   market: Market,
   outletId: string,
-  query: PublicListCategoriesQuery,
-  category: PublicCategoryRow,
-): Promise<PublicCategoryDto> {
-  const menuItemCount = await prisma.menuItem.count({
-    where: publicMenuItemWhere({
-      market,
-      query,
-      outletId,
-      kitchenId: category.kitchenId,
-      categoryId: category.id,
-    }),
-  });
+  query: PublicCatalogModeQuery,
+  kitchenIds: string[],
+): Promise<PublicKitchenCounts> {
+  if (kitchenIds.length === 0) {
+    return { menuItemCounts: new Map(), categoryCounts: new Map() };
+  }
 
+  const [menuItemCounts, categoryCounts] = await Promise.all([
+    prisma.menuItem.groupBy({
+      by: ["kitchenId"],
+      where: {
+        ...publicMenuItemWhere({ market, outletId, query }),
+        kitchenId: { in: kitchenIds },
+      },
+      _count: { _all: true },
+    }),
+    prisma.category.groupBy({
+      by: ["kitchenId"],
+      where: {
+        kitchenId: { in: kitchenIds },
+        isActive: true,
+        menuItems: {
+          some: publicMenuItemWhere({ market, outletId, query }),
+        },
+      },
+      _count: { _all: true },
+    }),
+  ]);
+
+  return {
+    menuItemCounts: new Map(
+      menuItemCounts.map((entry) => [entry.kitchenId, entry._count._all]),
+    ),
+    categoryCounts: new Map(
+      categoryCounts.map((entry) => [entry.kitchenId, entry._count._all]),
+    ),
+  };
+}
+
+function toPublicCategoryDtoWithCount(
+  category: PublicCategoryRow,
+  menuItemCount: number,
+): PublicCategoryDto {
   return {
     id: category.id,
     kitchenId: category.kitchenId,
@@ -433,6 +489,29 @@ async function toPublicCategoryDto(
     sortOrder: category.sortOrder,
     menuItemCount,
   };
+}
+
+async function countPublicCategoryMenuItems(
+  market: Market,
+  outletId: string,
+  query: PublicCatalogModeQuery,
+  categoryIds: string[],
+  kitchenId?: string,
+): Promise<Map<string, number>> {
+  if (categoryIds.length === 0) {
+    return new Map();
+  }
+
+  const counts = await prisma.menuItem.groupBy({
+    by: ["categoryId"],
+    where: {
+      ...publicMenuItemWhere({ market, outletId, query, kitchenId }),
+      categoryId: { in: categoryIds },
+    },
+    _count: { _all: true },
+  });
+
+  return new Map(counts.map((entry) => [entry.categoryId, entry._count._all]));
 }
 
 function toPublicMenuItemDto(
@@ -594,10 +673,14 @@ export async function listPublicKitchens(
     include: { brand: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
-
-  return Promise.all(
-    kitchens.map((kitchen) => toPublicKitchenDto(market, query, kitchen)),
+  const counts = await countPublicKitchenContents(
+    market,
+    outlet.id,
+    query,
+    kitchens.map((kitchen) => kitchen.id),
   );
+
+  return kitchens.map((kitchen) => toPublicKitchenDto(kitchen, counts));
 }
 
 export async function listPublicCategories(
@@ -622,10 +705,63 @@ export async function listPublicCategories(
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
 
-  return Promise.all(
-    categories.map((category) =>
-      toPublicCategoryDto(market, outletId, query, category),
-    ),
+  const counts = await countPublicCategoryMenuItems(
+    market,
+    outletId,
+    query,
+    categories.map((category) => category.id),
+    kitchenId,
+  );
+
+  return categories.map((category) =>
+    toPublicCategoryDtoWithCount(category, counts.get(category.id) ?? 0),
+  );
+}
+
+export async function listPublicCategoriesForOutlet(
+  market: Market,
+  outletCode: string,
+  query: PublicListCategoriesQuery,
+  kitchenIds?: string[],
+): Promise<PublicCategoryDto[]> {
+  const outlet = await requirePublicOutlet(market, outletCode);
+  const outletId = outlet.id;
+
+  const allowedKitchens = await prisma.kitchen.findMany({
+    where: {
+      ...publicKitchenWhere(market, outletId, query),
+      ...(kitchenIds && kitchenIds.length > 0
+        ? { id: { in: kitchenIds } }
+        : {}),
+    },
+    select: { id: true },
+  });
+  const allowedKitchenIds = allowedKitchens.map((kitchen) => kitchen.id);
+
+  if (allowedKitchenIds.length === 0) {
+    return [];
+  }
+
+  const categories = await prisma.category.findMany({
+    where: {
+      kitchenId: { in: allowedKitchenIds },
+      isActive: true,
+      menuItems: {
+        some: publicMenuItemWhere({ market, outletId, query }),
+      },
+    },
+    orderBy: [{ kitchenId: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
+  });
+
+  const counts = await countPublicCategoryMenuItems(
+    market,
+    outletId,
+    query,
+    categories.map((category) => category.id),
+  );
+
+  return categories.map((category) =>
+    toPublicCategoryDtoWithCount(category, counts.get(category.id) ?? 0),
   );
 }
 
@@ -804,52 +940,139 @@ export async function getPublicCatalogHome(
   market: Market,
   outletCode: string,
   query: PublicCatalogHomeQuery,
+  options: { logger?: AppLogger } = {},
 ): Promise<PublicCatalogHomeDto> {
-  const outlet = await requirePublicOutletMetadata(market, outletCode);
+  const log = options.logger ?? logger;
+  const timingContext = {
+    market,
+    outletCode,
+    orderTiming: query.orderTiming,
+    fulfillmentType: query.fulfillmentType ?? null,
+    hasDate: Boolean(query.date),
+  } satisfies CatalogHomeTimingDetails;
+  const totalStartedAt = process.hrtime.bigint();
+
+  try {
+    const outlet = await timeCatalogHomeStep(
+      log,
+      "catalog.home.outlet_metadata",
+      timingContext,
+      () => requirePublicOutletMetadata(market, outletCode),
+      (result) => ({
+        outletId: result.id,
+        deliveryZoneCount: result.deliveryZones.length,
+      }),
+    );
+    return await buildPublicCatalogHomeFromOutlet({
+      market,
+      outletCode,
+      query,
+      outlet,
+      log,
+      timingContext,
+      totalStartedAt,
+    });
+  } catch (error) {
+    log.warn(
+      {
+        event: "catalog.home.total.failed",
+        durationMs: timingDurationMs(totalStartedAt),
+        ...timingContext,
+        err: error,
+      },
+      "catalog.home.total.failed",
+    );
+    throw error;
+  }
+}
+
+async function buildPublicCatalogHomeFromOutlet(options: {
+  market: Market;
+  outletCode: string;
+  query: PublicCatalogHomeQuery;
+  outlet: PublicOutletMetadataDto;
+  log: AppLogger;
+  timingContext: CatalogHomeTimingDetails;
+  totalStartedAt: bigint;
+}): Promise<PublicCatalogHomeDto> {
+  const {
+    market,
+    query,
+    outlet,
+    log,
+    timingContext,
+    totalStartedAt,
+  } = options;
   const outletId = outlet.id;
 
   const includePreOrderSlots =
     query.orderTiming === "pre_order" && Boolean(query.date);
 
   const [kitchens, featuredMenuItems] = await Promise.all([
-    prisma.kitchen
-      .findMany({
-        where: publicKitchenWhere(market, outletId, query),
-        include: { brand: true },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      })
-      .then((rows) =>
-        Promise.all(rows.map((kitchen) => toPublicKitchenDto(market, query, kitchen))),
-      ),
-    prisma.menuItem.findMany({
-      where: publicMenuItemWhere({
-        market,
-        outletId,
-        query,
-      }),
-      include: {
-        category: true,
-        preOrderSlotItems: {
-          where: activePreOrderSlotItemWhere({
-            outletId,
-            date: query.date,
-          }),
-          include: { slot: true },
-          orderBy: [{ createdAt: "asc" }],
-        },
+    timeCatalogHomeStep(
+      log,
+      "catalog.home.kitchens_counts",
+      { ...timingContext, outletId },
+      async () => {
+        const rows = await prisma.kitchen.findMany({
+          where: publicKitchenWhere(market, outletId, query),
+          include: { brand: true },
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        });
+        const counts = await countPublicKitchenContents(
+          market,
+          outletId,
+          query,
+          rows.map((kitchen) => kitchen.id),
+        );
+
+        return rows.map((kitchen) => toPublicKitchenDto(kitchen, counts));
       },
-      orderBy: publicMenuItemsOrderBy(undefined),
-      take: 6,
-    }),
+      (result) => ({ kitchenCount: result.length }),
+    ),
+    timeCatalogHomeStep(
+      log,
+      "catalog.home.featured_items",
+      { ...timingContext, outletId },
+      () =>
+        prisma.menuItem.findMany({
+          where: publicMenuItemWhere({
+            market,
+            outletId,
+            query,
+          }),
+          include: {
+            category: true,
+            preOrderSlotItems: {
+              where: activePreOrderSlotItemWhere({
+                outletId,
+                date: query.date,
+              }),
+              include: { slot: true },
+              orderBy: [{ createdAt: "asc" }],
+            },
+          },
+          orderBy: publicMenuItemsOrderBy(undefined),
+          take: 6,
+        }),
+      (result) => ({ featuredItemCount: result.length }),
+    ),
   ]);
 
-  const bannerRow = await prisma.outletBanner.findFirst({
-    where: {
-      outletId,
-      isActive: true,
-    },
-    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
-  });
+  const bannerRow = await timeCatalogHomeStep(
+    log,
+    "catalog.home.banner_lookup",
+    { ...timingContext, outletId },
+    () =>
+      prisma.outletBanner.findFirst({
+        where: {
+          outletId,
+          isActive: true,
+        },
+        orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+      }),
+    (result) => ({ hasBanner: Boolean(result) }),
+  );
 
   const featuredItems = featuredMenuItems.map((menuItem) =>
     toPublicMenuItemDto(menuItem, {
@@ -857,7 +1080,7 @@ export async function getPublicCatalogHome(
     }),
   );
 
-  return {
+  const result = {
     outlet,
     kitchens,
     featuredItems,
@@ -870,5 +1093,63 @@ export async function getPublicCatalogHome(
           displayOrder: bannerRow.sortOrder,
         }
       : null,
-  };
+  } satisfies PublicCatalogHomeDto;
+
+  logCatalogHomeTiming(log, "catalog.home.total", totalStartedAt, {
+    ...timingContext,
+    outletId,
+    kitchenCount: kitchens.length,
+    featuredItemCount: featuredItems.length,
+    hasBanner: Boolean(bannerRow),
+  });
+
+  return result;
+}
+
+export async function getPublicHomepageBootstrap(
+  market: Market,
+  query: PublicHomepageBootstrapQuery,
+  options: { logger?: AppLogger } = {},
+): Promise<PublicHomepageBootstrapDto> {
+  const log = options.logger ?? logger;
+  const outletCode = query.outletCode ?? null;
+  const timingContext = {
+    market,
+    outletCode,
+    orderTiming: query.orderTiming,
+    fulfillmentType: query.fulfillmentType ?? null,
+    hasDate: Boolean(query.date),
+  } satisfies CatalogHomeTimingDetails;
+  const totalStartedAt = process.hrtime.bigint();
+
+  const outlets = await timeCatalogHomeStep(
+    log,
+    "catalog.home.bootstrap_outlets",
+    timingContext,
+    () => listPublicOutletMetadata(market),
+    (result) => ({ outletCount: result.length }),
+  );
+  const selectedOutlet =
+    (outletCode ? outlets.find((outlet) => outlet.code === outletCode) : null) ??
+    outlets[0] ??
+    null;
+
+  if (!selectedOutlet) {
+    return { outlets, selectedOutlet: null, home: null };
+  }
+
+  const home = await buildPublicCatalogHomeFromOutlet({
+    market,
+    outletCode: selectedOutlet.code,
+    query,
+    outlet: selectedOutlet,
+    log,
+    timingContext: {
+      ...timingContext,
+      outletCode: selectedOutlet.code,
+    },
+    totalStartedAt,
+  });
+
+  return { outlets, selectedOutlet, home };
 }

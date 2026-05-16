@@ -13,11 +13,19 @@ import { useRuntime } from "@/providers/runtime-provider";
 
 const outletListSchema = z.array(PublicOutletMetadataDtoSchema);
 
-export function useOutlets() {
+const OUTLET_METADATA_STALE_MS = 10 * 60 * 1000;
+
+export function useOutlets(options: {
+  enabled?: boolean;
+  initialData?: PublicOutletMetadataDto[];
+} = {}) {
   const runtime = useRuntime();
 
   return useQuery<PublicOutletMetadataDto[]>({
     queryKey: ["public", "outlets", runtime.market],
+    enabled: options.enabled ?? true,
+    initialData: options.initialData,
+    staleTime: OUTLET_METADATA_STALE_MS,
     queryFn: ({ signal }) =>
       requestPublicApi({
         runtime,
@@ -34,6 +42,7 @@ export function useOutletByCode(code: string | null) {
   return useQuery<PublicOutletMetadataDto>({
     enabled: Boolean(code),
     queryKey: ["public", "outlet", runtime.market, code],
+    staleTime: OUTLET_METADATA_STALE_MS,
     queryFn: ({ signal }) =>
       requestPublicApi({
         runtime,

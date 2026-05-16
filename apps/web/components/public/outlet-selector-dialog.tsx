@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MapPin, PenLine } from "lucide-react";
+import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import {
   Dialog,
@@ -30,6 +31,7 @@ type Phase = "locating" | "manual_address" | "manual" | "unserviceable";
 type OutletSelectorDialogProps = {
   open: boolean;
   startWithManualAddress: boolean;
+  initialOutlets: PublicOutletMetadataDto[];
   onOpenChange: (open: boolean) => void;
   onSelected: (code: string) => void;
 };
@@ -37,6 +39,7 @@ type OutletSelectorDialogProps = {
 export function OutletSelectorDialog({
   open,
   startWithManualAddress,
+  initialOutlets,
   onOpenChange,
   onSelected,
 }: OutletSelectorDialogProps) {
@@ -50,11 +53,10 @@ export function OutletSelectorDialog({
   const [addressFormError, setAddressFormError] = useState<string | null>(null);
   const [addressLookupBusy, setAddressLookupBusy] = useState(false);
 
-  const outletsQuery = useOutlets();
   const serviceability = useServiceability();
   const attemptedRef = useRef(false);
   const geoRunIdRef = useRef(0);
-  const locateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const locateTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -224,6 +226,10 @@ export function OutletSelectorDialog({
   }
 
   const showOutletList = phase === "manual" || phase === "unserviceable";
+  const outletsQuery = useOutlets({
+    enabled: showOutletList,
+    initialData: initialOutlets,
+  });
 
   const dialogTitle =
     phase === "locating"

@@ -1,13 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarClock, ChevronRight, UtensilsCrossed, Zap } from "lucide-react";
 
 import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
 import { HomeEntry } from "@/components/public/home-entry";
 import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import {
+  defaultPreorderSlotForDay,
+  earliestPreorderCalendarDay,
+  isValidPreorderDateParam,
+} from "@/lib/pre-order-schedule";
 import { parsePublicQuickMode, type PublicQuickMode } from "@/lib/public-quick-mode";
-import { fetchActiveOutlets, fetchOutletHome, resolvePreorderCatalogOptions } from "@/lib/public-api";
+import { fetchHomepageBootstrap, resolvePreorderCatalogOptions } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
 import type { HomeOffer } from "@/lib/mocks/offers";
@@ -21,11 +28,10 @@ type ShowcaseKitchen = {
 
 function resolveKitchenHref(
   kitchenSlug: string,
-  outlets: { code: string }[],
+  outletCode: string | null,
 ): string {
-  const defaultOutlet = outlets[0];
-  if (!defaultOutlet) return "/search";
-  return `/outlets/${defaultOutlet.code}/${encodeURIComponent(kitchenSlug)}`;
+  if (!outletCode) return "/search";
+  return `/outlets/${outletCode}/${encodeURIComponent(kitchenSlug)}`;
 }
 
 const KITCHENS_SECTION_COPY: Record<
@@ -52,6 +58,20 @@ const KITCHENS_SECTION_COPY: Record<
 type PublicHomePageProps = {
   searchParams: Promise<{ quick?: string; date?: string; orderTiming?: string }>;
 };
+
+type TimingDetails = Record<string, string | number | boolean | null | undefined>;
+
+function logHomepageTiming(
+  event: string,
+  startedAt: number,
+  details: TimingDetails = {},
+) {
+  console.info("public_homepage.performance", {
+    event,
+    durationMs: Number((performance.now() - startedAt).toFixed(2)),
+    ...details,
+  });
+}
 
 function buildShowcaseFromHome(
   kitchens: { id: string; name: string; slug: string; brandLogoUrl: string | null }[],
@@ -81,28 +101,91 @@ function buildOffersFromHome(
 }
 
 export default async function PublicHomePage({ searchParams }: PublicHomePageProps) {
-  const runtime = await getRequestRuntimeConfig();
-  const outlets = await fetchActiveOutlets(runtime);
-  const raw = await searchParams;
+  const pageStartedAt = performance.now();
+  const [runtime, raw, persistedCode] = await Promise.all([
+    getRequestRuntimeConfig(),
+    searchParams,
+    readSelectedOutletCookie(),
+  ]);
   const quickMode = parsePublicQuickMode(raw.quick);
+
+  if (quickMode === "pre-order") {
+    const tz = runtime.market.timezone;
+    const now = Date.now();
+    const dateValid =
+      raw.date && isValidPreorderDateParam(raw.date, tz, now);
+    if (!dateValid) {
+      const date = earliestPreorderCalendarDay(tz, now);
+      const slot = defaultPreorderSlotForDay(date, tz, now);
+      if (slot) {
+        const params = new URLSearchParams({
+          quick: "pre-order",
+          date,
+          slot,
+          orderTiming: "pre_order",
+        });
+        redirect(`/?${params.toString()}`);
+      }
+    }
+  }
+
   const preorderCatalog = resolvePreorderCatalogOptions(
     { quick: raw.quick, orderTiming: raw.orderTiming, date: raw.date },
     runtime.market.timezone,
   );
   const kitchensCopy = KITCHENS_SECTION_COPY[quickMode];
 
-  const persistedCode = await readSelectedOutletCookie();
-  const persistedOutlet = persistedCode
-    ? outlets.find((entry) => entry.code === persistedCode) ?? null
-    : null;
-  const defaultOutletCode = persistedOutlet?.code ?? outlets[0]?.code ?? null;
-  const home = defaultOutletCode
-    ? await fetchOutletHome(
-        runtime,
-        defaultOutletCode,
-        preorderCatalog ?? {},
-      )
-    : null;
+  const bootstrapStartedAt = performance.now();
+  const bootstrap = await fetchHomepageBootstrap(runtime, {
+    ...(preorderCatalog ?? {}),
+    outletCode: persistedCode,
+  });
+
+  if (!bootstrap) {
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 pb-12 pt-10 sm:px-6">
+        <PageStatusPanel
+          title="We couldn't load the homepage"
+          description="Something went wrong reaching our kitchens. Please refresh the page or try again shortly."
+        />
+      </div>
+    );
+  }
+
+  const outlets = bootstrap.outlets ?? [];
+  const home = bootstrap.home ?? null;
+  const defaultOutletCode = bootstrap.selectedOutlet?.code ?? null;
+
+  logHomepageTiming("public_homepage.fetch_bootstrap", bootstrapStartedAt, {
+    market: runtime.market.market,
+    outletCode: defaultOutletCode,
+    requestedOutletCode: persistedCode,
+    outletCount: outlets.length,
+    quickMode,
+    orderTiming: preorderCatalog?.orderTiming ?? "instant",
+    fulfillmentType: preorderCatalog?.fulfillmentType ?? "delivery",
+    hasDate: Boolean(preorderCatalog?.date),
+    hasHome: Boolean(home),
+  });
+
+  if (!defaultOutletCode) {
+    logHomepageTiming(
+      "public_homepage.fetch_outlet_home.skipped",
+      performance.now(),
+      {
+        market: runtime.market.market,
+        reason: "no_outlet",
+      },
+    );
+  }
+
+  logHomepageTiming("public_homepage.render_data_ready", pageStartedAt, {
+    market: runtime.market.market,
+    outletCount: outlets.length,
+    outletCode: defaultOutletCode,
+    quickMode,
+    hasHome: Boolean(home),
+  });
 
   const showcaseSource = home ? buildShowcaseFromHome(home.kitchens) : [];
   const showcaseOffset = quickMode === "delivery" ? 0 : quickMode === "pre-order" ? 2 : 4;
@@ -143,7 +226,7 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
         <HomeDiscoverShell>
           <HomeEntry
             quickMode={quickMode}
-            fallbackOutletCode={outlets[0]?.code ?? null}
+            fallbackOutletCode={defaultOutletCode ?? outlets[0]?.code ?? null}
           />
         </HomeDiscoverShell>
       </Suspense>
@@ -184,7 +267,7 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
                 <KitchenShowcaseCard
                   key={kitchen.slug}
                   kitchen={kitchen}
-                  href={resolveKitchenHref(kitchen.slug, outlets)}
+                  href={resolveKitchenHref(kitchen.slug, defaultOutletCode)}
                 />
               ))}
             </div>

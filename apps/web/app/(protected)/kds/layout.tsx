@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Kitchen display prototype screens (static route).",
 };
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export default function KdsAreaLayout({
   children,

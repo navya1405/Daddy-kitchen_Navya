@@ -13,12 +13,16 @@ import {
 } from "@/lib/delivery-address-draft";
 import { type SavedAddress, usePreferencesStore } from "@/stores/user-preferences";
 
+const EMPTY_SAVED_ADDRESSES: SavedAddress[] = [];
+
 function uid() {
   return `addr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
 export function SavedAddressesClient() {
-  const savedAddresses = usePreferencesStore((s) => s.savedAddresses);
+  const savedAddresses = usePreferencesStore((s) =>
+    Array.isArray(s.savedAddresses) ? s.savedAddresses : EMPTY_SAVED_ADDRESSES,
+  );
   const selectedAddress = usePreferencesStore((s) => s.selectedAddress);
   const setSelectedAddress = usePreferencesStore((s) => s.setSelectedAddress);
   const addSavedAddress = usePreferencesStore((s) => s.addSavedAddress);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment } from "react";
+import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import {
   Breadcrumb,
@@ -12,7 +13,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { useOutletByCode } from "@/hooks/use-outlets";
 import { cn } from "@/lib/utils";
 
 function humanizeSegment(slug: string): string {
@@ -145,13 +145,14 @@ function OutletCrumb({
   code,
   href,
   isCurrent,
+  outlets,
 }: {
   code: string;
   href: string;
   isCurrent: boolean;
+  outlets: PublicOutletMetadataDto[];
 }) {
-  const q = useOutletByCode(code);
-  const label = q.data?.name?.trim() || code;
+  const label = outlets.find((outlet) => outlet.code === code)?.name?.trim() || code;
 
   return (
     <BreadcrumbItem>
@@ -166,7 +167,11 @@ function OutletCrumb({
   );
 }
 
-export function PublicBreadcrumbsBar() {
+type PublicBreadcrumbsBarProps = {
+  initialOutlets: PublicOutletMetadataDto[];
+};
+
+export function PublicBreadcrumbsBar({ initialOutlets }: PublicBreadcrumbsBarProps) {
   const pathname = usePathname() ?? "/";
   if (pathname === "/" || pathname === "") return null;
   if (pathname.startsWith("/login") || pathname.startsWith("/signup")) {
@@ -206,6 +211,7 @@ export function PublicBreadcrumbsBar() {
                     code={seg.code}
                     href={seg.href}
                     isCurrent={seg.isCurrent}
+                    outlets={initialOutlets}
                   />
                 ) : null}
                 {seg.kind === "current" ? (

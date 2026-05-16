@@ -65,6 +65,7 @@ model Outlet {
   banners                 OutletBanner[]
 
   @@index([market])
+  @@index([market, isActive, deletedAt, name, createdAt], map: "outlets_public_metadata_idx")
   @@index([status])
   @@index([deletedAt])
   @@index([deletedBy])
@@ -97,6 +98,7 @@ model OutletBanner {
   deletedByUser   User?                 @relation("OutletBannerDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
 
   @@index([outletId, placement, isActive, sortOrder])
+  @@index([outletId, isActive, deletedAt, sortOrder, updatedAt], map: "outlet_banners_public_lookup_idx")
   @@index([outletId, status])
   @@index([startsAt, endsAt])
   @@index([createdByUserId])
@@ -139,6 +141,8 @@ model Kitchen {
 
   @@unique([outletId, brandId])
   @@unique([outletId, slug])
+  @@index([outletId, isActive, deletedAt, status, acceptsInstant, isAcceptingOrders, sortOrder], map: "kitchens_public_instant_idx")
+  @@index([outletId, isActive, deletedAt, acceptsPreOrders, status, sortOrder], map: "kitchens_public_preorder_idx")
   @@index([brandId])
   @@index([deletedAt])
   @@index([deletedBy])
@@ -174,6 +178,7 @@ model DeliveryZone {
   @@unique([outletId, code])
   @@index([market, code])
   @@index([outletId, isActive])
+  @@index([outletId, isActive, deletedAt, sortOrder, createdAt], map: "delivery_zones_public_metadata_idx")
   @@index([deletedAt])
   @@index([deletedBy])
   @@map("delivery_zones")
