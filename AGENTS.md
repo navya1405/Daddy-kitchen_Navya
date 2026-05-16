@@ -9,6 +9,8 @@ Short contributor and AI cheat sheet for this repo.
 - `docs/module-resolution.md` for import rules
 - `docs/frontend.md` before changing `apps/web`
 - `docs/backend.md` before changing `apps/api`
+- `docs/media-mgmt-implementation.md` before changing media upload/storage behavior
+- `docs/soft-delete-plan.md` before changing deletes, Prisma models with `deletedAt`, or retention/erasure behavior
 - `docs/not/infra.md` before changing `infra/` or `env/`
 
 ## Workspace
@@ -32,6 +34,8 @@ packages/db       Prisma schema, client, migrations, seed
 - Money stays in minor units (`priceMinor`); use `formatMoney()` in web UI
 - Auth lives in `apps/web`; authorization lives in `apps/api` plus DB
 - Do not expose raw Prisma models from API responses
+- Media uses direct-to-S3 presigned uploads, persisted CDN URLs, and signed CloudFront URLs for private reads; see `docs/media-mgmt-implementation.md`
+- Soft-delete policy lives in `docs/soft-delete-plan.md`; use `@repo/db`'s extended Prisma client and `$unfiltered` only for intentional admin/reporting/retention paths
 - Web design tokens and role themes live in `apps/web/app/globals.css`
 
 ## Prisma Workflow
@@ -51,6 +55,7 @@ packages/db       Prisma schema, client, migrations, seed
 - `apps/api/src/docs/swagger.ts` owns dev-only Swagger/OpenAPI setup and shared doc components
 - `apps/api/src/server.ts` and `apps/api/src/bootstrap/*` own startup and shutdown
 - Keep Prisma access in services, not controllers
+- Do not add hard deletes for soft-deletable models or delete APIs for immutable Tier-A models; see `docs/soft-delete-plan.md`
 - Use `req.context` for market-aware behavior and `req.requestLogger` for request-scoped logs
 - Keep route OpenAPI JSDoc concise; move shared doc shapes to `src/docs/swagger.ts`
 

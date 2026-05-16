@@ -58,6 +58,10 @@ import {
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import {
+  deleteAdminMediaAsset,
+  deleteAdminMediaAssetByUrl,
+} from "@/services/admin/media.service";
 
 type MenuManagerProps = {
   market: Market;
@@ -144,6 +148,8 @@ export function MenuManager({ market }: MenuManagerProps) {
         });
 
         if (payload.imageFile) {
+          let uploadedAssetId: string | null = null;
+
           try {
             const uploadedAsset = await menuItemImageUpload.upload(
               payload.imageFile,
@@ -151,6 +157,7 @@ export function MenuManager({ market }: MenuManagerProps) {
                 entityId: createdItem.id,
               },
             );
+            uploadedAssetId = uploadedAsset.id;
 
             await updateMenuItem.mutateAsync({
               id: createdItem.id,
@@ -160,6 +167,10 @@ export function MenuManager({ market }: MenuManagerProps) {
               },
             });
           } catch (error) {
+            if (uploadedAssetId) {
+              await deleteMediaAssetIfPresent(market, uploadedAssetId);
+            }
+
             setEditState({
               mode: "edit",
               item: createdItem,
@@ -175,32 +186,46 @@ export function MenuManager({ market }: MenuManagerProps) {
         }
       } else {
         let imageUrl: string | null | undefined;
+        let uploadedAssetId: string | null = null;
 
-        if (payload.imageFile) {
-          const uploadedAsset = await menuItemImageUpload.upload(
-            payload.imageFile,
-            {
-              entityId: editState.item.id,
+        try {
+          if (payload.imageFile) {
+            const uploadedAsset = await menuItemImageUpload.upload(
+              payload.imageFile,
+              {
+                entityId: editState.item.id,
+              },
+            );
+            uploadedAssetId = uploadedAsset.id;
+            imageUrl = uploadedAsset.cdnUrl;
+          } else if (payload.imageAction === "remove") {
+            imageUrl = null;
+          }
+
+          await updateMenuItem.mutateAsync({
+            id: editState.item.id,
+            data: {
+              categoryId: payload.categoryId,
+              name: payload.name,
+              description: payload.description,
+              imageUrl,
+              priceMinor: payload.priceMinor,
+              foodType: payload.foodType,
+              allergens: payload.allergens,
+              isActive: payload.isActive,
             },
-          );
-          imageUrl = uploadedAsset.cdnUrl;
-        } else if (payload.imageAction === "remove") {
-          imageUrl = null;
+          });
+        } catch (error) {
+          if (uploadedAssetId) {
+            await deleteMediaAssetIfPresent(market, uploadedAssetId);
+          }
+
+          throw error;
         }
 
-        await updateMenuItem.mutateAsync({
-          id: editState.item.id,
-          data: {
-            categoryId: payload.categoryId,
-            name: payload.name,
-            description: payload.description,
-            imageUrl,
-            priceMinor: payload.priceMinor,
-            foodType: payload.foodType,
-            allergens: payload.allergens,
-            isActive: payload.isActive,
-          },
-        });
+        if (imageUrl !== undefined && editState.item.imageUrl) {
+          await deleteMediaUrlIfPresent(market, editState.item.imageUrl);
+        }
       }
 
       menuItemImageUpload.reset();
@@ -786,6 +811,22 @@ function MenuItemCard({
       </div>
     </li>
   );
+}
+
+async function deleteMediaUrlIfPresent(market: Market, cdnUrl: string) {
+  try {
+    await deleteAdminMediaAssetByUrl({ market, data: { cdnUrl } });
+  } catch {
+    // Best-effort cleanup. Startup media cleanup handles leftovers.
+  }
+}
+
+async function deleteMediaAssetIfPresent(market: Market, id: string) {
+  try {
+    await deleteAdminMediaAsset({ market, id });
+  } catch {
+    // Best-effort cleanup. Startup media cleanup handles leftovers.
+  }
 }
 
 function QuickPriceForm({

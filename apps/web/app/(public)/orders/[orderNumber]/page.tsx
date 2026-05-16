@@ -1,15 +1,19 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
+  ArrowLeft,
   Check,
   ChefHat,
+  ChevronDown,
   Clock,
+  MapPin,
   PartyPopper,
   UtensilsCrossed,
+  Wallet,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import { fetchOrderDetails } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
@@ -21,10 +25,33 @@ type OrderConfirmationPageProps = {
 };
 
 const STATUS_STEPS = ["placed", "preparing", "ready", "completed"] as const;
+const STATUS_STEP_BY_STATUS = {
+  placed: "placed",
+  confirmed: "placed",
+  amended: "placed",
+  preparing: "preparing",
+  ready: "ready",
+  dispatched: "ready",
+  delivered: "completed",
+  collected: "completed",
+  completed: "completed",
+  cancelled: "completed",
+  refunded: "completed",
+} as const;
 
 const STATUS_CONFIG = {
   placed: {
     label: "Order Placed",
+    color: "text-primary-700",
+    bg: "bg-primary-100",
+  },
+  confirmed: {
+    label: "Confirmed",
+    color: "text-primary-700",
+    bg: "bg-primary-100",
+  },
+  amended: {
+    label: "Updated",
     color: "text-primary-700",
     bg: "bg-primary-100",
   },
@@ -34,11 +61,28 @@ const STATUS_CONFIG = {
     bg: "bg-amber-100",
   },
   ready: { label: "Ready", color: "text-green-700", bg: "bg-green-100" },
+  dispatched: {
+    label: "Dispatched",
+    color: "text-green-700",
+    bg: "bg-green-100",
+  },
+  delivered: {
+    label: "Delivered",
+    color: "text-slate-700",
+    bg: "bg-slate-100",
+  },
+  collected: {
+    label: "Collected",
+    color: "text-slate-700",
+    bg: "bg-slate-100",
+  },
   completed: {
     label: "Completed",
     color: "text-slate-700",
     bg: "bg-slate-100",
   },
+  cancelled: { label: "Cancelled", color: "text-red-700", bg: "bg-red-100" },
+  refunded: { label: "Refunded", color: "text-slate-700", bg: "bg-slate-100" },
 };
 
 const STEP_ICONS = {
@@ -48,12 +92,21 @@ const STEP_ICONS = {
   completed: Check,
 };
 
+function shortOrderNumber(publicId: string) {
+  return publicId.slice(-6).toUpperCase();
+}
+
 export default async function OrderConfirmationPage({
   params,
 }: OrderConfirmationPageProps) {
   const { orderNumber } = await params;
   const runtime = await getRequestRuntimeConfig();
-  const orderDetails = await fetchOrderDetails(runtime, orderNumber);
+  const headerStore = await headers();
+  const orderDetails = await fetchOrderDetails(
+    runtime,
+    orderNumber,
+    headerStore.get("cookie"),
+  );
 
   if (!orderDetails) {
     notFound();
@@ -62,157 +115,301 @@ export default async function OrderConfirmationPage({
   const { order, outlet, items } = orderDetails;
   const locale = runtime.market.locale;
   const statusConfig = STATUS_CONFIG[order.status];
-  const currentStepIndex = STATUS_STEPS.indexOf(order.status);
-
+  const currentStepIndex = STATUS_STEPS.indexOf(
+    STATUS_STEP_BY_STATUS[order.status],
+  );
   const fmt = (minor: number) => formatMoney(minor, order.currency, locale);
+  const shortId = shortOrderNumber(order.orderNumber);
+  const paymentLabel =
+    order.paymentMethod === "pay_at_pickup"
+      ? "Pay at pickup"
+      : "Cash on delivery";
+  const placedDate = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(order.createdAt));
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      {/* ── Order Confirmation Header ── */}
-      <div className="mb-8">
-        {order.status === "placed" && (
-          <div className="mb-3 flex items-center gap-2 text-2xl font-semibold">
-            <PartyPopper className="size-7 text-primary-500" />
-            <span>Order Confirmed!</span>
+    <div className="mx-auto -mb-24 w-full max-w-3xl px-4 pt-2 sm:px-6 sm:pt-4">
+      {/* ── Back nav ── */}
+      <Button
+        variant="ghost"
+        size="sm"
+        asChild
+        className="-ml-2 mb-2 rounded-full text-muted-foreground"
+      >
+        <Link href={`/outlets/${outlet.code}`}>
+          <ArrowLeft className="mr-1 size-4" />
+          Back to menu
+        </Link>
+      </Button>
+
+      {/* ── Hero ── */}
+      <section className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-primary-50 via-card to-card p-5 shadow-xs">
+        <div className="absolute -right-12 -top-12 size-40 rounded-full bg-primary-100/60 blur-2xl" />
+        <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            {order.status === "placed" ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                <PartyPopper className="size-3.5" />
+                Order Confirmed
+              </span>
+            ) : (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${statusConfig.bg} ${statusConfig.color}`}
+              >
+                {statusConfig.label}
+              </span>
+            )}
+            <span className="rounded-full border border-primary-100 bg-white/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-foreground backdrop-blur-sm">
+              #{shortId}
+            </span>
           </div>
-        )}
 
-        <p className="text-muted-foreground">Hi, {order.guestName}!</p>
-
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            #{order.orderNumber}
+          <h1 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+            Thanks, {order.guestName.split(" ")[0]}!
           </h1>
+
+          <div className="mt-3 flex items-start gap-2.5 text-sm">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="truncate font-semibold leading-tight">
+                {outlet.name}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {outlet.city} · Placed {placedDate}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Live status ── */}
+      <section className="mt-3 rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Live status
+          </p>
           <span
-            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${statusConfig.bg} ${statusConfig.color}`}
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusConfig.bg} ${statusConfig.color}`}
           >
             {statusConfig.label}
           </span>
         </div>
 
-        <p className="mt-1 text-sm text-muted-foreground">
-          {outlet.name}, {outlet.city}
-        </p>
-      </div>
+        <ol className="mt-5 flex items-start">
+          {STATUS_STEPS.map((step, index) => {
+            const Icon = STEP_ICONS[step];
+            const isActive = index <= currentStepIndex;
+            const isCurrent = index === currentStepIndex;
+            const isLast = index === STATUS_STEPS.length - 1;
 
-      {/* ── Status Timeline ── */}
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="text-lg">Order Status</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-start justify-between">
-            {STATUS_STEPS.map((step, index) => {
-              const Icon = STEP_ICONS[step];
-              const isActive = index <= currentStepIndex;
-              const isCurrent = index === currentStepIndex;
-
-              return (
-                <div key={step} className="flex flex-1 flex-col items-center">
-                  <div className="relative flex w-full items-center">
-                    {index > 0 && (
-                      <div
-                        className={`absolute left-0 right-1/2 top-1/2 h-0.5 -translate-y-1/2 ${
-                          index <= currentStepIndex
-                            ? "bg-primary-500"
-                            : "bg-muted"
-                        }`}
-                      />
-                    )}
-                    {index < STATUS_STEPS.length - 1 && (
-                      <div
-                        className={`absolute left-1/2 right-0 top-1/2 h-0.5 -translate-y-1/2 ${
-                          index < currentStepIndex
-                            ? "bg-primary-500"
-                            : "bg-muted"
-                        }`}
-                      />
-                    )}
-                    <div
-                      className={`relative z-10 mx-auto flex size-10 items-center justify-center rounded-full border-2 ${
-                        isCurrent
-                          ? "border-primary-500 bg-primary-500 text-white"
-                          : isActive
-                            ? "border-primary-500 bg-primary-50 text-primary-600"
-                            : "border-muted bg-background text-muted-foreground"
+            return (
+              <li key={step} className="flex flex-1 flex-col items-center">
+                <div className="relative flex w-full items-center justify-center">
+                  {index > 0 ? (
+                    <span
+                      className={`absolute left-0 right-1/2 top-1/2 h-[2px] -translate-y-1/2 ${
+                        isActive ? "bg-primary" : "bg-primary-100"
                       }`}
-                    >
-                      <Icon className="size-4" />
-                    </div>
-                  </div>
+                    />
+                  ) : null}
+                  {!isLast ? (
+                    <span
+                      className={`absolute left-1/2 right-0 top-1/2 h-[2px] -translate-y-1/2 ${
+                        index < currentStepIndex
+                          ? "bg-primary"
+                          : "bg-primary-100"
+                      }`}
+                    />
+                  ) : null}
                   <span
-                    className={`mt-2 text-center text-xs font-medium ${
-                      isActive ? "text-foreground" : "text-muted-foreground"
+                    className={`relative z-10 flex size-9 items-center justify-center rounded-full transition-colors sm:size-10 ${
+                      isCurrent
+                        ? "bg-primary text-white shadow-[0_0_0_6px] shadow-primary/15"
+                        : isActive
+                          ? "bg-primary-100 text-primary"
+                          : "bg-muted text-muted-foreground"
                     }`}
                   >
-                    {STATUS_CONFIG[step].label}
+                    <Icon className="size-4" />
                   </span>
                 </div>
+                <span
+                  className={`mt-2 text-center text-[11px] font-medium leading-tight sm:text-xs ${
+                    isActive ? "text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  {STATUS_CONFIG[step].label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <details className="group mt-5 border-t border-primary-100 pt-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <span>Show order details</span>
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+            <div className="flex justify-between gap-3 sm:flex-col sm:gap-0.5">
+              <dt className="text-muted-foreground">Reference</dt>
+              <dd className="break-all text-right font-mono text-foreground sm:text-left">
+                {order.orderNumber}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 sm:flex-col sm:gap-0.5">
+              <dt className="text-muted-foreground">Placed</dt>
+              <dd className="text-right text-foreground sm:text-left">
+                {placedDate}
+              </dd>
+            </div>
+          </dl>
+        </details>
+      </section>
+
+      {/* ── Items ── */}
+      <section className="mt-3 rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Your order
+          </p>
+          <span className="text-xs text-muted-foreground">
+            {items.length} {items.length === 1 ? "item" : "items"}
+          </span>
+        </div>
+
+        <ul className="mt-3 divide-y divide-primary-100/70">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-start justify-between gap-3 py-3 first:pt-1 last:pb-0"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold leading-tight">
+                  {item.menuItemName}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {item.kitchen.name} · Qty {item.quantity}
+                </p>
+              </div>
+              <p className="shrink-0 text-sm font-semibold tabular-nums">
+                {fmt(item.lineTotalMinor)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ── Payment + Bill side by side ── */}
+      <section className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
+        <div className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Payment
+          </p>
+          <div className="mt-3 flex items-center gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary">
+              <Wallet className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight">
+                {paymentLabel}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {order.paymentStatus === "pending"
+                  ? "Due at handoff"
+                  : "Settled"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Bill summary
+          </p>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Subtotal</dt>
+              <dd className="tabular-nums">{fmt(order.subtotalMinor)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Delivery</dt>
+              <dd className="tabular-nums">{fmt(order.deliveryFeeMinor)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">{order.taxLabel}</dt>
+              <dd className="tabular-nums">{fmt(order.taxMinor)}</dd>
+            </div>
+            {order.discountMinor > 0 ? (
+              <div className="flex justify-between text-green-700">
+                <dt>Discount</dt>
+                <dd className="tabular-nums">-{fmt(order.discountMinor)}</dd>
+              </div>
+            ) : null}
+            <div className="mt-1 flex items-center justify-between border-t border-primary-100 pt-2.5">
+              <dt className="text-base font-semibold">Total</dt>
+              <dd className="text-lg font-extrabold tabular-nums">
+                {fmt(order.totalMinor)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      {/* ── Timeline ──       {orderDetails.events.length ? (
+        <section className="mt-3 rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Timeline
+          </p>
+          <ol className="mt-4 space-y-4">
+            {orderDetails.events.map((event, idx) => {
+              const cfg = STATUS_CONFIG[event.status];
+              const isLast = idx === orderDetails.events.length - 1;
+              return (
+                <li key={event.id} className="relative flex gap-3">
+                  {!isLast ? (
+                    <span className="absolute left-[11px] top-6 h-[calc(100%-8px)] w-px bg-primary-100" />
+                  ) : null}
+                  <span
+                    className={`relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${cfg.bg}`}
+                  >
+                    <span className={`size-2 rounded-full ${cfg.color} bg-current`} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="font-semibold leading-tight">{cfg.label}</p>
+                      <time className="text-xs text-muted-foreground">
+                        {new Intl.DateTimeFormat(locale, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }).format(new Date(event.createdAt))}
+                      </time>
+                    </div>
+                    {event.note ? (
+                      <p className="mt-1 text-xs text-muted-foreground">{event.note}</p>
+                    ) : null}
+                  </div>
+                </li>
               );
             })}
-          </div>
-        </CardContent>
-      </Card>
+          </ol>
+        </section>
+      ) : null}
 
-      <div className="grid gap-6 md:grid-cols-[1fr_auto]">
-        {/* ── Order Items ── */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Your Order</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="divide-y divide-border">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start justify-between py-3 first:pt-0 last:pb-0"
-                >
-                  <div>
-                    <p className="font-medium">{item.menuItemName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.kitchen.name} &middot; Qty {item.quantity}
-                    </p>
-                  </div>
-                  <p className="text-sm font-medium">
-                    {fmt(item.lineTotalMinor)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* ── Order Summary ── */}
-        <Card className="h-fit md:w-64">
-          <CardHeader>
-            <CardTitle className="text-lg">Summary</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
-                <dd>{fmt(order.subtotalMinor)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{order.taxLabel}</dt>
-                <dd>{fmt(order.taxMinor)}</dd>
-              </div>
-              <div className="flex justify-between border-t border-border pt-2 font-semibold">
-                <dt>Total</dt>
-                <dd>{fmt(order.totalMinor)}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
-
+      */}
       {/* ── Actions ── */}
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Button asChild>
-          <Link href={`/outlets/${outlet.code}`}>Back to Menu</Link>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Button asChild className="h-11 rounded-2xl sm:flex-1">
+          <Link href={`/outlets/${outlet.code}`}>Back to menu</Link>
         </Button>
-        <Button asChild variant="outline">
-          <Link href="/">Track Another Order</Link>
+        <Button
+          asChild
+          variant="outline"
+          className="h-11 rounded-2xl sm:flex-1"
+        >
+          <Link href="/">Track another order</Link>
         </Button>
       </div>
     </div>

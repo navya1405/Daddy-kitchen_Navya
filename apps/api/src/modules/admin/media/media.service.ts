@@ -5,6 +5,7 @@ import {
   mediaTargetMimeTypes,
   publicMediaTargets,
   type ConfirmUploadRequest,
+  type DeleteMediaByUrlRequest,
   type MediaAssetDto,
   type MediaDownloadQuery,
   type MediaDownloadResponse,
@@ -20,8 +21,8 @@ import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import {
-  createPresignedGetUrl,
   createPresignedPutUrl,
+  createSignedCloudFrontUrl,
   deleteObject,
   headObject,
 } from "@/lib/s3.js";
@@ -44,23 +45,9 @@ export async function createAdminPresignedUpload(
   input: PresignedUploadRequest,
 ): Promise<PresignedUploadResult> {
   const { bucket, cdnBaseUrl } = requireMediaStorageConfig();
-  const mimeType = input.mimeType.trim().toLowerCase();
-
-  if (!isPublicMediaTarget(input.target)) {
-    throw new ValidationError(
-      "Private media upload targets are not supported yet.",
-      [{ target: input.target }],
-      "MEDIA_TARGET_UNSUPPORTED",
-    );
-  }
-
-  if (!input.entityId) {
-    throw new ValidationError(
-      "entityId is required for public media uploads.",
-      [{ target: input.target }],
-      "MEDIA_ENTITY_REQUIRED",
-    );
-  }
+  const mimeType = normalizeMimeType(input.mimeType);
+  const isPublic = isPublicMediaTarget(input.target);
+  const entityId = input.entityId;
 
   if (!mediaTargetMimeTypes[input.target].includes(mimeType)) {
     throw new ValidationError(
@@ -70,13 +57,23 @@ export async function createAdminPresignedUpload(
     );
   }
 
-  await requireAccessibleEntity(authorization, input.target, input.entityId);
+  if (isPublic) {
+    if (!entityId) {
+      throw new ValidationError(
+        "entityId is required for public media uploads.",
+        [{ target: input.target }],
+        "MEDIA_ENTITY_REQUIRED",
+      );
+    }
+
+    await requireAccessibleEntity(authorization, input.target, entityId);
+  }
 
   const maxSizeBytes = mediaTargetMaxSize[input.target];
   const objectKey = buildObjectKey({
     market,
     target: input.target,
-    entityId: input.entityId,
+    entityId,
     fileName: input.fileName,
     mimeType,
   });
@@ -93,12 +90,12 @@ export async function createAdminPresignedUpload(
     data: {
       market,
       target: input.target,
-      entityId: input.entityId,
+      entityId: isPublic ? entityId : null,
       objectKey,
       cdnUrl,
       fileName: input.fileName,
       mimeType,
-      isPublic: true,
+      isPublic,
       uploadedByUserId: authorization.user.id,
     },
   });
@@ -136,6 +133,9 @@ export async function confirmAdminMediaUpload(
   }
 
   const maxSizeBytes = mediaTargetMaxSize[mediaAsset.target as MediaTarget];
+  const uploadedMimeType = objectMetadata.contentType
+    ? normalizeMimeType(objectMetadata.contentType)
+    : null;
 
   if (
     objectMetadata.contentLength !== null &&
@@ -156,12 +156,32 @@ export async function confirmAdminMediaUpload(
     );
   }
 
+  if (
+    uploadedMimeType &&
+    !mediaTargetMimeTypes[mediaAsset.target as MediaTarget].includes(
+      uploadedMimeType,
+    )
+  ) {
+    await deleteObject(bucket, mediaAsset.objectKey);
+
+    throw new ValidationError(
+      "Uploaded MIME type is not allowed for this media target.",
+      [
+        {
+          target: mediaAsset.target,
+          mimeType: uploadedMimeType,
+        },
+      ],
+      "MEDIA_MIME_TYPE_INVALID",
+    );
+  }
+
   const updatedMediaAsset = await prisma.mediaAsset.update({
     where: { id: mediaAsset.id },
     data: {
       uploadedAt: mediaAsset.uploadedAt ?? new Date(),
       sizeBytes: objectMetadata.contentLength ?? mediaAsset.sizeBytes,
-      mimeType: objectMetadata.contentType ?? mediaAsset.mimeType,
+      mimeType: uploadedMimeType ?? mediaAsset.mimeType,
     },
   });
 
@@ -190,13 +210,33 @@ export async function deleteAdminMediaAsset(
   return { success: true };
 }
 
+export async function deleteAdminMediaAssetByUrl(
+  authorization: AuthorizationContext,
+  market: Market,
+  input: DeleteMediaByUrlRequest,
+): Promise<{ success: true }> {
+  const bucket = requireMediaBucketConfig();
+
+  const mediaAsset = await prisma.mediaAsset.findFirst({
+    where: { cdnUrl: input.cdnUrl },
+  });
+
+  if (!mediaAsset || mediaAsset.market !== market) {
+    throw new NotFoundError("Media asset not found.");
+  }
+
+  await requireAccessibleMediaAsset(authorization, mediaAsset);
+  await deleteObject(bucket, mediaAsset.objectKey);
+  await prisma.mediaAsset.delete({ where: { id: mediaAsset.id } });
+
+  return { success: true };
+}
+
 export async function getAdminMediaDownload(
   authorization: AuthorizationContext,
   market: Market,
   input: MediaDownloadQuery,
 ): Promise<MediaDownloadResponse> {
-  const bucket = requireMediaBucketConfig();
-
   const mediaAsset = await prisma.mediaAsset.findUnique({
     where: { objectKey: input.key },
   });
@@ -215,14 +255,59 @@ export async function getAdminMediaDownload(
     );
   }
 
+  const { cdnBaseUrl, cloudFrontKeyPairId, cloudFrontPrivateKey } =
+    requirePrivateDownloadConfig();
+
   return {
-    downloadUrl: await createPresignedGetUrl(
-      bucket,
-      mediaAsset.objectKey,
+    downloadUrl: createSignedCloudFrontUrl(
+      buildCdnUrl(cdnBaseUrl, mediaAsset.objectKey),
+      cloudFrontKeyPairId,
+      cloudFrontPrivateKey,
       PRIVATE_DOWNLOAD_TTL_SECONDS,
     ),
     expiresInSeconds: PRIVATE_DOWNLOAD_TTL_SECONDS,
   };
+}
+
+function requirePrivateDownloadConfig() {
+  const env = readEnv();
+
+  if (!env.CDN_BASE_URL) {
+    throw new ExternalServiceError(
+      "CDN base URL is not configured for this environment.",
+      [{ field: "CDN_BASE_URL" }],
+      "MEDIA_CDN_UNAVAILABLE",
+    );
+  }
+
+  if (!env.CF_KEY_PAIR_ID || !env.CF_PRIVATE_KEY) {
+    throw new ExternalServiceError(
+      "CloudFront signing is not configured for private media downloads.",
+      [
+        { field: "CF_KEY_PAIR_ID" },
+        { field: "CF_PRIVATE_KEY" },
+      ],
+      "MEDIA_CDN_SIGNING_UNAVAILABLE",
+    );
+  }
+
+  if (isPemKey(env.CF_KEY_PAIR_ID)) {
+    throw new ExternalServiceError(
+      "CF_KEY_PAIR_ID must be the CloudFront public key ID, not the public key PEM.",
+      [{ field: "CF_KEY_PAIR_ID" }],
+      "MEDIA_CDN_SIGNING_INVALID",
+    );
+  }
+
+  return {
+    cdnBaseUrl: env.CDN_BASE_URL,
+    cloudFrontKeyPairId: env.CF_KEY_PAIR_ID,
+    cloudFrontPrivateKey: env.CF_PRIVATE_KEY,
+  };
+}
+
+function isPemKey(value: string) {
+  return value.includes("-----BEGIN ") || value.includes("-----END ");
 }
 
 function requireMediaBucketConfig() {
@@ -371,17 +456,18 @@ function getInaccessibleEntityMessage(target: MediaTarget) {
 function buildObjectKey(input: {
   market: Market;
   target: MediaTarget;
-  entityId: string;
+  entityId?: string;
   fileName: string;
   mimeType: string;
 }) {
   const extension = resolveFileExtension(input.fileName, input.mimeType);
+  const isPublic = isPublicMediaTarget(input.target);
 
   return [
     input.market.toLowerCase(),
-    "public",
+    isPublic ? "public" : "private",
     toMediaTargetSlug(input.target),
-    input.entityId,
+    isPublic ? input.entityId : getUtcDateSegment(),
     `${randomUUID()}.${extension}`,
   ].join("/");
 }
@@ -398,6 +484,14 @@ function isPublicMediaTarget(
   target: MediaTarget,
 ): target is (typeof publicMediaTargets)[number] {
   return (publicMediaTargets as readonly string[]).includes(target);
+}
+
+function getUtcDateSegment() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function normalizeMimeType(mimeType: string) {
+  return mimeType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
 }
 
 function resolveFileExtension(fileName: string, mimeType: string) {

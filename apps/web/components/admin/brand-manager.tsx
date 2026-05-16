@@ -1,0 +1,220 @@
+"use client";
+
+import { useState } from "react";
+import { AlertCircle, Loader2, Save } from "lucide-react";
+
+import type { BrandDto, Market } from "@repo/shared";
+
+import { ImageUpload } from "@/components/admin/image-upload";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useAdminBrands, useUpdateAdminBrand } from "@/hooks/admin/brand/use-brands";
+import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
+import {
+  deleteAdminMediaAsset,
+  deleteAdminMediaAssetByUrl,
+} from "@/services/admin/media.service";
+
+type BrandManagerProps = {
+  market: Market;
+};
+
+export function BrandManager({ market }: BrandManagerProps) {
+  const brandsQuery = useAdminBrands(market);
+  const brands = brandsQuery.data ?? [];
+
+  return (
+    <section className="space-y-6">
+      <header className="space-y-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          Admin Console
+        </p>
+        <h1 className="text-2xl font-semibold text-foreground">
+          Brand Management
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Update brand details and logos for the kitchens assigned to this outlet.
+        </p>
+      </header>
+
+      {brandsQuery.isPending ? (
+        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> Loading brands...
+        </div>
+      ) : brandsQuery.isError ? (
+        <PageStatusPanel
+          title="Couldn't load brands"
+          description={
+            brandsQuery.error instanceof Error
+              ? brandsQuery.error.message
+              : "We couldn't fetch brands for this outlet."
+          }
+          actions={
+            <Button variant="outline" onClick={() => void brandsQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      ) : brands.length === 0 ? (
+        <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+          No brands are attached to this outlet yet.
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {brands.map((brand) => (
+            <BrandCard key={brand.id} brand={brand} market={market} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
+  const [name, setName] = useState(brand.name);
+  const [description, setDescription] = useState(brand.description ?? "");
+  const [selectedLogoFile, setSelectedLogoFile] = useState<File | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const logoUpload = useMediaUpload("brand_logo", market);
+  const updateBrand = useUpdateAdminBrand(market);
+  const currentLogoUrl = removeLogo ? null : brand.logoUrl;
+
+  async function handleSave() {
+    setError(null);
+    logoUpload.clearError();
+
+    let uploadedLogo: Awaited<ReturnType<typeof logoUpload.upload>> | null = null;
+
+    try {
+      let logoUrl: string | null | undefined;
+
+      if (selectedLogoFile) {
+        uploadedLogo = await logoUpload.upload(selectedLogoFile, {
+          entityId: brand.id,
+        });
+        logoUrl = uploadedLogo.cdnUrl;
+      } else if (removeLogo) {
+        logoUrl = null;
+      }
+
+      await updateBrand.mutateAsync({
+        id: brand.id,
+        data: {
+          name: name.trim(),
+          description: description.trim().length > 0 ? description.trim() : null,
+          ...(logoUrl !== undefined ? { logoUrl } : {}),
+        },
+      });
+
+      if (logoUrl !== undefined && brand.logoUrl) {
+        await deleteMediaUrlIfPresent(market, brand.logoUrl);
+      }
+
+      setSelectedLogoFile(null);
+      setRemoveLogo(false);
+      logoUpload.reset();
+    } catch (saveError) {
+      if (uploadedLogo) {
+        await deleteMediaAssetIfPresent(market, uploadedLogo.id);
+      }
+
+      setError(
+        saveError instanceof Error ? saveError.message : "Couldn't save brand.",
+      );
+    }
+  }
+
+  const isBusy = updateBrand.isPending || logoUpload.isUploading;
+
+  return (
+    <article className="space-y-4 rounded-lg border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="truncate text-lg font-semibold text-foreground">
+            {brand.name}
+          </h2>
+          <p className="text-sm text-muted-foreground">{brand.code}</p>
+        </div>
+        <Badge variant="outline">{brand.isActive ? "Active" : "Inactive"}</Badge>
+      </div>
+
+      {(error || logoUpload.error) && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t save brand</AlertTitle>
+          <AlertDescription>{error ?? logoUpload.error}</AlertDescription>
+        </Alert>
+      )}
+
+      <ImageUpload
+        target="brand_logo"
+        label="Brand logo"
+        previewAlt={`${brand.name} logo preview`}
+        description="Upload a brand logo. JPEG, PNG, WEBP, or SVG only. Up to 2 MB."
+        selectedFile={selectedLogoFile}
+        initialUrl={currentLogoUrl}
+        disabled={isBusy}
+        isUploading={logoUpload.isUploading}
+        progress={logoUpload.progress}
+        uploadError={logoUpload.error}
+        onFileChange={(file) => {
+          setSelectedLogoFile(file);
+          setRemoveLogo(false);
+        }}
+        onRemoveImage={() => {
+          setSelectedLogoFile(null);
+          setRemoveLogo(Boolean(brand.logoUrl));
+        }}
+      />
+
+      <div className="grid gap-3">
+        <label className="space-y-1 text-sm font-medium text-foreground">
+          <span>Name</span>
+          <Input
+            value={name}
+            disabled={isBusy}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label className="space-y-1 text-sm font-medium text-foreground">
+          <span>Description</span>
+          <Textarea
+            rows={3}
+            value={description}
+            disabled={isBusy}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="flex justify-end">
+        <Button onClick={handleSave} disabled={isBusy || name.trim().length < 2}>
+          {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+          Save Brand
+        </Button>
+      </div>
+    </article>
+  );
+}
+
+async function deleteMediaUrlIfPresent(market: Market, cdnUrl: string) {
+  try {
+    await deleteAdminMediaAssetByUrl({ market, data: { cdnUrl } });
+  } catch {
+    // Cleanup is best-effort; stale media cleanup handles leftovers.
+  }
+}
+
+async function deleteMediaAssetIfPresent(market: Market, id: string) {
+  try {
+    await deleteAdminMediaAsset({ market, id });
+  } catch {
+    // Cleanup is best-effort; stale media cleanup handles leftovers.
+  }
+}

@@ -123,6 +123,23 @@ model OrderStatusLog {
   @@map("order_status_logs")
 }
 
+model OrderIdempotencyKey {
+  id           String   @id @default(uuid()) @db.Uuid
+  market       Market
+  key          String
+  requestHash  String   @map("request_hash")
+  orderId      String?  @map("order_id") @db.Uuid
+  responseJson Json?    @map("response_json")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([market, key])
+  @@index([orderId])
+  @@index([expiresAt])
+  @@map("order_idempotency_keys")
+}
+
 model PreOrder {
   id                String        @id @default(uuid()) @db.Uuid
   orderId           String        @unique @map("order_id") @db.Uuid

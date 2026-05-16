@@ -10,6 +10,8 @@ Keep docs lean. One fact, one home.
 - `module-resolution.md` - import and package rules
 - `frontend.md` - `apps/web` invariants and key paths
 - `backend.md` - `apps/api` invariants and key paths
+- `media-mgmt-implementation.md` - implemented media storage, API, and frontend upload behavior
+- `soft-delete-plan.md` - implemented soft-delete, retention, erasure, and audit policy
 - Backend docs include dev-only Swagger/OpenAPI notes for `apps/api`
 - `./not/infra.md` - deployment, Docker, env strategy, and operational scripts
 

@@ -54,13 +54,13 @@ type PublicHomePageProps = {
 };
 
 function buildShowcaseFromHome(
-  kitchens: { id: string; name: string; slug: string }[],
+  kitchens: { id: string; name: string; slug: string; brandLogoUrl: string | null }[],
 ): ShowcaseKitchen[] {
   return kitchens.slice(0, 6).map((kitchen) => ({
     slug: kitchen.slug,
     name: kitchen.name,
-    tagline: "",
-    imageUrl: "/images/signature-bowl.jpg",
+    tagline: "Live menu",
+    imageUrl: kitchen.brandLogoUrl ?? "/images/signature-bowl.jpg",
   }));
 }
 
@@ -193,6 +193,18 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
       ) : null}
 
       {offers.length > 0 ? <HomeOffersCarousel offers={offers} /> : null}
+
+      {home?.banner ? (
+        <section className="mt-8 pb-2 sm:mt-10" aria-label="Test banner section">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <img
+              src={home.banner.imageUrl}
+              alt="Outlet banner"
+              className="h-44 w-full object-cover sm:h-56 md:h-64"
+            />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -18,6 +18,9 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 - `apps/web/lib/api/client.ts` - client-side API client
 - `apps/web/providers/query-provider.tsx` - React Query provider
 - `apps/web/stores/cart.ts` - cart store
+- `apps/web/services/admin/media.service.ts` - admin media upload/delete/download service calls
+- `apps/web/hooks/admin/media/` - admin media upload, delete, and private download hooks
+- `apps/web/components/admin/image-upload.tsx` - reusable admin image upload control
 - `apps/web/components.json` - shadcn registry config
 
 ## Recommended Skills
@@ -38,6 +41,7 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 - Use `lucide-react` for icons.
 - Use `cn()` from `@/lib/utils` for class composition.
 - Money stays in minor units. Format with `formatMoney()`.
+- Media upload behavior and storage conventions live in `docs/media-mgmt-implementation.md`.
 
 ## Auth
 
@@ -53,6 +57,16 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 - Client-side API work should go through `apps/web/lib/api/client.ts` and feature services.
 - Validate API payloads with Zod where contracts matter.
 - Keep server data in server fetches or React Query. Do not mirror it into Zustand just to render it.
+
+## Media Uploads
+
+- Use `useMediaUpload(target, market)` for admin browser-to-S3 uploads.
+- Use `ImageUpload` for admin image fields instead of creating one-off file inputs.
+- Use `mediaTargetMimeTypes` and `mediaTargetMaxSize` from `@repo/shared` for validation; do not duplicate media limits in components.
+- Public image uploads must pass the owning entity id so the API can authorize the target entity.
+- Persist the returned `cdnUrl` on entities that store image URLs.
+- When replacing or removing a persisted image URL, call the media delete-by-url service so the S3 object and `MediaAsset` row are removed too.
+- Use `useAdminMediaDownload(market)` for private media downloads; public media should render directly from its CDN URL.
 
 ## State Ownership
 

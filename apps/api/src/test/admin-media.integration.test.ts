@@ -11,6 +11,7 @@ const mediaServiceMocks = vi.hoisted(() => ({
   confirmAdminMediaUpload: vi.fn(),
   createAdminPresignedUpload: vi.fn(),
   deleteAdminMediaAsset: vi.fn(),
+  deleteAdminMediaAssetByUrl: vi.fn(),
   getAdminMediaDownload: vi.fn(),
 }));
 
@@ -22,6 +23,7 @@ vi.mock("@/modules/admin/media/media.service.js", () => ({
   confirmAdminMediaUpload: mediaServiceMocks.confirmAdminMediaUpload,
   createAdminPresignedUpload: mediaServiceMocks.createAdminPresignedUpload,
   deleteAdminMediaAsset: mediaServiceMocks.deleteAdminMediaAsset,
+  deleteAdminMediaAssetByUrl: mediaServiceMocks.deleteAdminMediaAssetByUrl,
   getAdminMediaDownload: mediaServiceMocks.getAdminMediaDownload,
 }));
 
@@ -32,6 +34,7 @@ describe("admin media routes", () => {
     mediaServiceMocks.confirmAdminMediaUpload.mockReset();
     mediaServiceMocks.createAdminPresignedUpload.mockReset();
     mediaServiceMocks.deleteAdminMediaAsset.mockReset();
+    mediaServiceMocks.deleteAdminMediaAssetByUrl.mockReset();
     mediaServiceMocks.getAdminMediaDownload.mockReset();
 
     authorizationMocks.readAuthorizationContext.mockResolvedValue(
@@ -73,6 +76,17 @@ describe("admin media routes", () => {
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
     expect(mediaServiceMocks.deleteAdminMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it("returns a validation envelope for invalid media url deletes", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .delete("/api/v1/admin/media/by-url")
+      .send({ cdnUrl: "not-a-url" });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(mediaServiceMocks.deleteAdminMediaAssetByUrl).not.toHaveBeenCalled();
   });
 
   it("returns a validation envelope for invalid download queries", async () => {
@@ -151,6 +165,39 @@ describe("admin media routes", () => {
       authorization,
       "UK",
       "77777777-7777-4777-8777-777777777777",
+    );
+  });
+
+  it("deletes a media asset by CDN URL", async () => {
+    const authorization = createAuthorizationContext({
+      hasAdminAccess: true,
+      hasSuperAdminAccess: false,
+      isGlobalSuperAdmin: false,
+    });
+
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    mediaServiceMocks.deleteAdminMediaAssetByUrl.mockResolvedValue({
+      success: true,
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .delete("/api/v1/admin/media/by-url")
+      .set("x-dk-market", "IN")
+      .send({
+        cdnUrl:
+          "https://cdn.example.com/in/public/banner/77777777-7777-4777-8777-777777777777/image.jpg",
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { success: true } });
+    expect(mediaServiceMocks.deleteAdminMediaAssetByUrl).toHaveBeenCalledWith(
+      authorization,
+      "IN",
+      {
+        cdnUrl:
+          "https://cdn.example.com/in/public/banner/77777777-7777-4777-8777-777777777777/image.jpg",
+      },
     );
   });
 

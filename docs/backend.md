@@ -22,6 +22,10 @@ This doc keeps only the backend rules that define the current API shape and requ
 - `apps/api/src/middleware/validate.ts` - Zod request validation
 - `apps/api/src/middleware/error-handler.ts` - API error normalization
 - `apps/api/src/modules/admin/media/media.routes.ts` - admin media upload, confirm, delete, download routes
+- `apps/api/src/modules/admin/media/media-cleanup.ts` - startup cleanup for stale unconfirmed media
+- `apps/api/src/modules/admin/banner/banner.routes.ts` - admin banner CRUD routes
+- `apps/api/src/modules/retention/soft-delete-retention.ts` - soft-delete retention, purge, and account erasure support
+- `packages/db/src/extensions/soft-delete.ts` - extended Prisma client for soft-delete scoping and audit hooks
 
 ## Recommended Skills
 
@@ -71,6 +75,7 @@ Current top-level mounts:
 Admin submodules currently include:
 
 - catalog management under `/admin`
+- banner management under `/admin/banners`
 - media management under `/admin/media`
 
 ## Service Boundaries
@@ -79,16 +84,30 @@ Admin submodules currently include:
 - Routes also own concise OpenAPI JSDoc for their endpoint summaries, params, and request-body references.
 - Controllers are thin HTTP adapters.
 - Prisma access stays in services, not controllers.
+- Soft-delete behavior is centralized in `@repo/db`; read `soft-delete-plan.md` before adding deletes, `$unfiltered` reads, raw SQL over soft-deletable models, or retention/erasure changes.
 - Use `req.context` for market-aware behavior.
 - Use `req.requestLogger` for request-scoped logging.
 - Read validated inputs through helpers in `apps/api/src/lib/request.ts`.
 - Prefer repo-local skills over generic Express playbooks when working on repeated backend workflows.
 - Media uploads go direct from admin UI to object storage. API issues presigned URLs, confirms uploads, and records metadata. API does not proxy file bytes.
+- Media API behavior and storage conventions live in `docs/media-mgmt-implementation.md`.
+
+## Media Management
+
+- Media routes are mounted under `/admin/media`.
+- `POST /admin/media/presigned-upload` creates a pending `MediaAsset` and returns a 5-minute S3 presigned `PUT` URL plus a CDN URL.
+- `POST /admin/media/confirm` verifies the S3 object with `HeadObject`, revalidates MIME/size, and marks the asset uploaded.
+- `DELETE /admin/media/:id` deletes by media asset id.
+- `DELETE /admin/media/by-url` deletes by persisted CDN URL for forms that only store the entity image URL.
+- `GET /admin/media/download` returns 60-second signed CloudFront URLs for private assets only.
+- Public media targets require an authorized `entityId`; private targets use a UTC date key segment.
+- Keep media access market-aware through `req.context`; never expose raw S3 URLs in API responses intended for persisted app data.
 
 ## Auth And Responses
 
 - Main auth lives in `apps/web`; `apps/api` reads the session and enforces authorization.
 - Use `attachAuthorizationContext` plus the `require*Access` middleware helpers for protected routes.
+- `attachAuthorizationContext` also seeds Prisma audit context for soft-delete actor, market, and request id.
 - Success responses use the shared `{ data }` envelope via `sendSuccess()`.
 - Errors use the shared `{ error }` envelope through `AppError` subclasses and the global error handler.
 
@@ -101,6 +120,7 @@ Admin submodules currently include:
 - `/health` is operator-facing status output.
 - Rate limiting is global under `API_BASE_PATH`: 15 minutes / 300 requests, with `/livez`, `/readyz`, and `/health` skipped.
 - API startup also runs stale media cleanup for unconfirmed uploads older than 24 hours when media storage is configured.
+- API startup runs the soft-delete retention job outside tests; policy details live in `soft-delete-plan.md`.
 
 ## Verification
 

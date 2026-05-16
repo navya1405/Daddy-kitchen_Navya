@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export {
   ConfirmUploadRequestSchema,
+  DeleteMediaByUrlRequestSchema,
   MediaDownloadQuerySchema,
   PresignedUploadRequestSchema,
 } from "@repo/shared";

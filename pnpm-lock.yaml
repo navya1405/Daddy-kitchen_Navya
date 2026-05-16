@@ -29,6 +29,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1035.0
         version: 3.1035.0
+      '@aws-sdk/cloudfront-signer':
+        specifier: ^3.1036.0
+        version: 3.1036.0
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.1035.0
         version: 3.1035.0
@@ -392,6 +395,10 @@ packages:
 
   '@aws-sdk/client-s3@3.1035.0':
     resolution: {integrity: sha512-Bh1h96CjHMpxg6Rn2G4EE30YiiBh9w/7WmSZIfwLB0X/6lblaJcHggcryrq2uNN2Bx1/CNErMjTpGQzqhA7Rhg==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/cloudfront-signer@3.1036.0':
+    resolution: {integrity: sha512-AXEl7lGvlbWbN0Xi0dd0XVfzVnA39dUyMILPcTk6Q5DkwmPgp6M/K6A6Ejbjajhoe8C1AUF4O1+hDc7DPxnBxg==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/core@3.974.4':
@@ -5884,6 +5891,12 @@ snapshots:
       tslib: 2.8.1
     transitivePeerDependencies:
       - aws-crt
+
+  '@aws-sdk/cloudfront-signer@3.1036.0':
+    dependencies:
+      '@smithy/core': 3.23.17
+      '@smithy/url-parser': 4.2.14
+      tslib: 2.8.1
 
   '@aws-sdk/core@3.974.4':
     dependencies:
