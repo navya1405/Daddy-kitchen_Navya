@@ -7,6 +7,7 @@ import { useCallback, useTransition } from "react";
 import {
   parsePublicQuickMode,
   PUBLIC_QUICK_TAB_OPTIONS,
+  publicQuickModeToUrlMode,
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,9 @@ export function PublicQuickTabsSearch() {
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  const quickMode = parsePublicQuickMode(searchParams.get("quick"));
+  const quickMode = parsePublicQuickMode(
+    searchParams.get("mode") ?? searchParams.get("quick"),
+  );
 
   const stripPreorder = useCallback((keys: URLSearchParams) => {
     keys.delete("date");
@@ -54,10 +57,11 @@ export function PublicQuickTabsSearch() {
   function setQuick(quick: PublicQuickMode) {
     const next = new URLSearchParams(searchParams.toString());
     const isHome = pathname === "/" || pathname === "";
+    next.delete("quick");
     if (isHome && quick === "delivery") {
-      next.delete("quick");
+      next.delete("mode");
     } else {
-      next.set("quick", quick);
+      next.set("mode", publicQuickModeToUrlMode(quick));
     }
     if (quick !== "pre-order") {
       stripPreorder(next);

@@ -4,6 +4,7 @@ import type { Response } from "express";
 type PublicCacheOptions = {
   maxAgeSeconds: number;
   staleWhileRevalidateSeconds?: number;
+  tags?: string[];
 };
 
 export function setPublicCacheHeaders(
@@ -23,6 +24,9 @@ export function setPublicCacheHeaders(
   }
 
   response.setHeader("Cache-Control", directives.join(", "));
+  if (options.tags?.length) {
+    response.setHeader("x-dk-cache-tags", options.tags.join(","));
+  }
   response.vary("x-dk-market");
 }
 

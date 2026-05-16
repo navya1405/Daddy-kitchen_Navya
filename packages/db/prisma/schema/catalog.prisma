@@ -76,6 +76,7 @@ model MenuItem {
   @@index([kitchenId, isActive, deletedAt, isAvailable, isPreOrderOnly, isDeliveryAvailable, sortOrder], map: "menu_items_public_delivery_idx")
   @@index([kitchenId, isActive, deletedAt, isAvailable, isPreOrderOnly, isPickupAvailable, sortOrder], map: "menu_items_public_pickup_idx")
   @@index([categoryId, isActive, deletedAt, isAvailable, sortOrder], map: "menu_items_public_category_idx")
+  @@index([kitchenId, isActive, deletedAt, isAvailable, availableFromDate, availableToDate], map: "menu_items_public_preorder_dates_idx")
   @@index([brandId])
   @@index([categoryId])
   @@index([deletedAt])

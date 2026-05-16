@@ -6,7 +6,8 @@ import { PublicBreadcrumbsBar } from "@/components/public/public-breadcrumbs-bar
 import { PublicPreorderRow } from "@/components/public/public-preorder-row";
 import { PublicSearchBar } from "@/components/public/public-search-bar";
 import { PublicTopBar } from "@/components/public/public-top-bar";
-import { fetchHomepageBootstrap } from "@/lib/public-api";
+import { SelectedOutletValidator } from "@/components/public/selected-outlet-validator";
+import { fetchActiveOutlets } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
 
@@ -19,14 +20,9 @@ export default async function PublicLayout({
     getRequestRuntimeConfig(),
     readSelectedOutletCookie(),
   ]);
-  const bootstrap = await fetchHomepageBootstrap(runtime, {
-    outletCode: selectedOutletCode,
-  });
-  const outlets = bootstrap?.outlets ?? [];
+  const outlets = await fetchActiveOutlets(runtime);
   const selectedOutlet = selectedOutletCode
-    ? (bootstrap?.selectedOutlet ??
-      outlets.find((outlet) => outlet.code === selectedOutletCode) ??
-      null)
+    ? (outlets.find((outlet) => outlet.code === selectedOutletCode) ?? null)
     : null;
 
   return (
@@ -49,6 +45,7 @@ export default async function PublicLayout({
       </main>
       <PublicBottomDock locale={runtime.market.locale} />
       <OutletSelectorMount initialOutlets={outlets} />
+      <SelectedOutletValidator />
     </div>
   );
 }

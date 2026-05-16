@@ -7,10 +7,10 @@ import { OutletSelectorDialog } from "@/components/public/outlet-selector-dialog
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
 
 type OutletSelectorMountProps = {
-  initialOutlets: PublicOutletMetadataDto[];
+  initialOutlets?: PublicOutletMetadataDto[];
 };
 
-export function OutletSelectorMount({ initialOutlets }: OutletSelectorMountProps) {
+export function OutletSelectorMount({ initialOutlets = [] }: OutletSelectorMountProps) {
   const router = useRouter();
   const pathname = usePathname();
   const open = useOutletSelectorStore((s) => s.open);

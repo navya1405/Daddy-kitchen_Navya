@@ -15,7 +15,10 @@ function writeCookie(value: string | null) {
 }
 
 export type SelectedOutlet = {
-  code: string;
+  version: 1;
+  selectedOutletCode: string;
+  displayName?: string | null;
+  city?: string | null;
   market: Market;
   savedAt: number;
 };
@@ -32,7 +35,8 @@ export function getSelectedOutlet(market: Market): SelectedOutlet | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SelectedOutlet>;
     if (
-      typeof parsed?.code !== "string" ||
+      parsed.version !== 1 ||
+      typeof parsed?.selectedOutletCode !== "string" ||
       (parsed.market !== "UK" && parsed.market !== "IN") ||
       typeof parsed.savedAt !== "number"
     ) {
@@ -46,10 +50,21 @@ export function getSelectedOutlet(market: Market): SelectedOutlet | null {
   }
 }
 
-export function setSelectedOutlet(code: string, market: Market): void {
+export function setSelectedOutlet(
+  code: string,
+  market: Market,
+  display?: { name?: string | null; city?: string | null },
+): void {
   if (!isBrowser()) return;
   try {
-    const value: SelectedOutlet = { code, market, savedAt: Date.now() };
+    const value: SelectedOutlet = {
+      version: 1,
+      selectedOutletCode: code,
+      displayName: display?.name ?? null,
+      city: display?.city ?? null,
+      market,
+      savedAt: Date.now(),
+    };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     writeCookie(code);
   } catch {

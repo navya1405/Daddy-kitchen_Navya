@@ -6,7 +6,6 @@ import {
   PublicOrderCreateDtoSchema,
   PublicCartValidationDtoSchema,
   PublicMenuItemDtoSchema,
-  PublicPreOrderSlotDtoSchema,
   type PublicCheckoutQuoteDto,
   type PublicCheckoutQuoteRequest,
   type PublicOrderCreateDto,
@@ -14,14 +13,82 @@ import {
   type PublicCartValidateRequest,
   type PublicCartValidationDto,
   type PublicMenuItemDto,
-  type PublicPreOrderSlotDto,
 } from "@repo/shared";
 import { z } from "zod";
 
 import { requestPublicApi } from "@/lib/api/public-fetch";
 import { useRuntime } from "@/providers/runtime-provider";
 
-const preOrderSlotListSchema = z.array(PublicPreOrderSlotDtoSchema);
+const menuItemListSchema = z.array(PublicMenuItemDtoSchema);
+
+type PublicCatalogModeParams = {
+  orderTiming?: "instant" | "pre_order";
+  fulfillmentType?: "delivery" | "pickup" | "walk_in";
+  date?: string | null;
+};
+
+function buildCatalogSearch(params: PublicCatalogModeParams) {
+  const orderTiming = params.orderTiming ?? "instant";
+  const fulfillmentType =
+    params.fulfillmentType ?? (orderTiming === "instant" ? "delivery" : undefined);
+  const search = new URLSearchParams();
+  if (orderTiming === "instant" && fulfillmentType === "delivery") {
+    search.set("mode", "delivery");
+  } else if (orderTiming === "instant" && fulfillmentType === "pickup") {
+    search.set("mode", "takeaway");
+  } else {
+    search.set("orderTiming", orderTiming);
+    if (fulfillmentType) search.set("fulfillmentType", fulfillmentType);
+  }
+  if (params.date) search.set("date", params.date);
+  return search;
+}
+
+function buildPreorderSearch(params: PublicCatalogModeParams) {
+  const search = new URLSearchParams();
+  if (params.date) search.set("date", params.date);
+  return search;
+}
+
+export function usePublicCatalogSearch(params: {
+  outletCode: string | null;
+  query: string;
+  mode: PublicCatalogModeParams;
+}) {
+  const runtime = useRuntime();
+  const trimmed = params.query.trim();
+
+  return useQuery<PublicMenuItemDto[]>({
+    enabled: Boolean(params.outletCode) && trimmed.length >= 2,
+    queryKey: [
+      "public",
+      "catalog-search",
+      runtime.market,
+      params.outletCode,
+      params.mode.orderTiming ?? "instant",
+      params.mode.fulfillmentType ?? "delivery",
+      params.mode.date ?? "none",
+      trimmed,
+    ],
+    staleTime: 60 * 1000,
+    queryFn: ({ signal }) => {
+      const isPreorder = params.mode.orderTiming === "pre_order";
+      const search = isPreorder
+        ? buildPreorderSearch(params.mode)
+        : buildCatalogSearch(params.mode);
+      search.set("q", trimmed);
+
+      return requestPublicApi({
+        runtime,
+        path: isPreorder
+          ? `/preorder/outlets/${encodeURIComponent(params.outletCode!)}/search?${search.toString()}`
+          : `/catalog/outlets/${encodeURIComponent(params.outletCode!)}/search?${search.toString()}`,
+        schema: menuItemListSchema,
+        signal,
+      });
+    },
+  });
+}
 
 export function usePublicMenuItem(params: {
   outletCode: string;
@@ -49,40 +116,6 @@ export function usePublicMenuItem(params: {
         schema: PublicMenuItemDtoSchema,
         signal,
       }),
-  });
-}
-
-export function usePublicPreOrderSlots(params: {
-  outletCode: string;
-  date: string | null;
-  kitchenId?: string;
-  enabled?: boolean;
-}) {
-  const runtime = useRuntime();
-  const enabled = Boolean(params.enabled && params.date);
-
-  return useQuery<PublicPreOrderSlotDto[]>({
-    enabled,
-    queryKey: [
-      "public",
-      "pre-order-slots",
-      runtime.market,
-      params.outletCode,
-      params.kitchenId ?? "all",
-      params.date,
-    ],
-    queryFn: ({ signal }) => {
-      const search = new URLSearchParams();
-      if (params.date) search.set("date", params.date);
-      if (params.kitchenId) search.set("kitchenId", params.kitchenId);
-
-      return requestPublicApi({
-        runtime,
-        path: `/catalog/outlets/${encodeURIComponent(params.outletCode)}/pre-order-slots?${search.toString()}`,
-        schema: preOrderSlotListSchema,
-        signal,
-      });
-    },
   });
 }
 

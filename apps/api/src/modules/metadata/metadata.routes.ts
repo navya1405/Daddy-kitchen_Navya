@@ -7,6 +7,7 @@ import { validate } from "@/middleware/validate.js";
 import {
   getOutletByCodeController,
   getOutletController,
+  getOutletStatusController,
 } from "./metadata.controller";
 
 export const metadataRouter: ExpressRouter = Router();
@@ -22,6 +23,12 @@ export const metadataRouter: ExpressRouter = Router();
  *         description: Outlet metadata list.
  */
 metadataRouter.get("/outlets", getOutletController);
+
+metadataRouter.get(
+  "/outlets/:code/status",
+  validate({ params: publicOutletLookupParamsSchema }),
+  getOutletStatusController,
+);
 
 /**
  * @openapi

@@ -118,6 +118,12 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
       out.push({ key: "cart", kind: "current", label: "Cart" });
     } else if (third === "checkout") {
       out.push({ key: "checkout", kind: "current", label: "Checkout" });
+    } else if (third === "kitchens" && parts[3]) {
+      out.push({
+        key: `kitchen-${parts[3]}`,
+        kind: "current",
+        label: humanizeSegment(parts[3]),
+      });
     } else {
       out.push({
         key: `kitchen-${third}`,

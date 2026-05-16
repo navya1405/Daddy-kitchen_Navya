@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CheckoutForm } from "@/components/public/checkout-form";
-import { fetchOutletByCode } from "@/lib/public-api";
+import { fetchOutletByCode, fetchOutletStatus } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type CheckoutPageProps = {
@@ -11,9 +11,12 @@ type CheckoutPageProps = {
 export default async function CheckoutPage({ params }: CheckoutPageProps) {
   const { outletCode } = await params;
   const runtime = await getRequestRuntimeConfig();
-  const outlet = await fetchOutletByCode(runtime, outletCode);
+  const [outlet, status] = await Promise.all([
+    fetchOutletByCode(runtime, outletCode),
+    fetchOutletStatus(runtime, outletCode),
+  ]);
 
-  if (!outlet) {
+  if (!outlet || !status?.active) {
     notFound();
   }
 

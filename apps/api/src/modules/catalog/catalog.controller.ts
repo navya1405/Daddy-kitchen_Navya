@@ -3,18 +3,13 @@ import type {
   PublicCartValidationDto,
   PublicCatalogHomeDto,
   PublicCatalogHomeQuery,
-  PublicCategoryDto,
   PublicHomepageBootstrapDto,
   PublicHomepageBootstrapQuery,
-  PublicKitchenDto,
-  PublicListCategoriesQuery,
-  PublicListOutletCategoriesQuery,
-  PublicListKitchensQuery,
+  PublicKitchenMenuDto,
+  PublicKitchenSlugParams,
   PublicListMenuItemsQuery,
-  PublicListPreOrderSlotsQuery,
   PublicMenuItemDto,
   PublicMenuItemParams,
-  PublicPreOrderSlotDto,
 } from "@repo/shared";
 import type { Request, Response } from "express";
 
@@ -30,36 +25,27 @@ import {
   validatePublicCart,
   getPublicCatalogHome,
   getPublicHomepageBootstrap,
+  getPublicKitchenMenu,
   getPublicMenuItem,
-  listPublicCategories,
-  listPublicCategoriesForOutlet,
-  listPublicKitchens,
   listPublicMenuItems,
-  listPublicPreOrderSlots,
 } from "./catalog.service.js";
 
-const CATALOG_CACHE_SECONDS = 60;
-const CATALOG_STALE_SECONDS = 5 * 60;
-const PRE_ORDER_SLOT_CACHE_SECONDS = 30;
-const PRE_ORDER_SLOT_STALE_SECONDS = 60;
+const CATALOG_CACHE_SECONDS = 5 * 60;
+const CATALOG_STALE_SECONDS = 60 * 60;
+function durationMs(startedAt: bigint) {
+  return Number((Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2));
+}
 
-function setCatalogCacheHeaders(res: Response) {
+export function publicCatalogCacheTags(outletCode?: string) {
+  return ["public-catalog", ...(outletCode ? [`public-catalog:${outletCode}`] : [])];
+}
+
+export function setCatalogCacheHeaders(res: Response, outletCode?: string) {
   setPublicCacheHeaders(res, {
     maxAgeSeconds: CATALOG_CACHE_SECONDS,
     staleWhileRevalidateSeconds: CATALOG_STALE_SECONDS,
+    tags: publicCatalogCacheTags(outletCode),
   });
-}
-
-export async function listPublicKitchensController(
-  req: Request,
-  res: Response,
-) {
-  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
-  const query = requireValidatedQuery<PublicListKitchensQuery>(req);
-  const data = await listPublicKitchens(readRequestMarket(req), outletCode, query);
-  setCatalogCacheHeaders(res);
-
-  return sendSuccess<PublicKitchenDto[]>(res, data);
 }
 
 export async function validatePublicCartController(req: Request, res: Response) {
@@ -86,9 +72,35 @@ export async function getPublicCatalogHomeController(
       logger: req.requestLogger,
     },
   );
-  setCatalogCacheHeaders(res);
+  setCatalogCacheHeaders(res, outletCode);
 
   return sendSuccess<PublicCatalogHomeDto>(res, data);
+}
+
+export async function getPublicKitchenMenuController(
+  req: Request,
+  res: Response,
+) {
+  const params = requireValidatedParams<PublicKitchenSlugParams>(req);
+  const query = requireValidatedQuery<PublicCatalogHomeQuery>(req);
+  const startedAt = process.hrtime.bigint();
+  const data = await getPublicKitchenMenu(readRequestMarket(req), params, query);
+  setCatalogCacheHeaders(res, params.outletCode);
+  req.requestLogger.info(
+    {
+      event: "catalog.kitchen_menu.total",
+      durationMs: durationMs(startedAt),
+      outletCode: params.outletCode,
+      kitchenSlug: params.kitchenSlug,
+      categoryCount: data.categories.length,
+      itemCount: data.menuItems.length,
+      orderTiming: query.orderTiming,
+      fulfillmentType: query.fulfillmentType ?? null,
+    },
+    "catalog.kitchen_menu.total",
+  );
+
+  return sendSuccess<PublicKitchenMenuDto>(res, data);
 }
 
 export async function getPublicHomepageBootstrapController(
@@ -104,56 +116,29 @@ export async function getPublicHomepageBootstrapController(
   return sendSuccess<PublicHomepageBootstrapDto>(res, data);
 }
 
-export async function listPublicCategoriesController(
-  req: Request,
-  res: Response,
-) {
-  const { outletCode, kitchenId } = requireValidatedParams<{
-    outletCode: string;
-    kitchenId: string;
-  }>(req);
-  const query = requireValidatedQuery<PublicListCategoriesQuery>(req);
-  const data = await listPublicCategories(
-    readRequestMarket(req),
-    outletCode,
-    kitchenId,
-    query,
-  );
-  setCatalogCacheHeaders(res);
-
-  return sendSuccess<PublicCategoryDto[]>(res, data);
-}
-
-export async function listPublicOutletCategoriesController(
+export async function searchPublicMenuItemsController(
   req: Request,
   res: Response,
 ) {
   const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
-  const query = requireValidatedQuery<PublicListOutletCategoriesQuery>(req);
-  const { kitchenIds, ...modeQuery } = query;
-  const data = await listPublicCategoriesForOutlet(
-    readRequestMarket(req),
-    outletCode,
-    modeQuery,
-    kitchenIds,
+  const query = requireValidatedQuery<PublicListMenuItemsQuery & { q?: string }>(req);
+  const startedAt = process.hrtime.bigint();
+  const data = await listPublicMenuItems(readRequestMarket(req), outletCode, {
+    ...query,
+    search: query.search ?? query.q,
+  });
+  setCatalogCacheHeaders(res, outletCode);
+  req.requestLogger.info(
+    {
+      event: "catalog.search.total",
+      durationMs: durationMs(startedAt),
+      outletCode,
+      mode: query.fulfillmentType ?? null,
+      orderTiming: query.orderTiming,
+      itemCount: data.length,
+    },
+    "catalog.search.total",
   );
-  setCatalogCacheHeaders(res);
-
-  return sendSuccess<PublicCategoryDto[]>(res, data);
-}
-
-export async function listPublicMenuItemsController(
-  req: Request,
-  res: Response,
-) {
-  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
-  const query = requireValidatedQuery<PublicListMenuItemsQuery>(req);
-  const data = await listPublicMenuItems(
-    readRequestMarket(req),
-    outletCode,
-    query,
-  );
-  setCatalogCacheHeaders(res);
 
   return sendSuccess<PublicMenuItemDto[]>(res, data);
 }
@@ -161,26 +146,7 @@ export async function listPublicMenuItemsController(
 export async function getPublicMenuItemController(req: Request, res: Response) {
   const params = requireValidatedParams<PublicMenuItemParams>(req);
   const data = await getPublicMenuItem(readRequestMarket(req), params);
-  setCatalogCacheHeaders(res);
+  setCatalogCacheHeaders(res, params.outletCode);
 
   return sendSuccess<PublicMenuItemDto>(res, data);
-}
-
-export async function listPublicPreOrderSlotsController(
-  req: Request,
-  res: Response,
-) {
-  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
-  const query = requireValidatedQuery<PublicListPreOrderSlotsQuery>(req);
-  const data = await listPublicPreOrderSlots(
-    readRequestMarket(req),
-    outletCode,
-    query,
-  );
-  setPublicCacheHeaders(res, {
-    maxAgeSeconds: PRE_ORDER_SLOT_CACHE_SECONDS,
-    staleWhileRevalidateSeconds: PRE_ORDER_SLOT_STALE_SECONDS,
-  });
-
-  return sendSuccess<PublicPreOrderSlotDto[]>(res, data);
 }

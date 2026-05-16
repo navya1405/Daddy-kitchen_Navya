@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 
 import { KitchenDetailView } from "@/components/public/kitchen-detail-view";
 import {
-  fetchOutletMenu,
-  resolvePreorderCatalogOptions,
+  fetchKitchenMenu,
+  resolvePublicCatalogOptions,
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
@@ -13,6 +13,7 @@ type KitchenMenuPageProps = {
     kitchenSlug: string;
   }>;
   searchParams: Promise<{
+    mode?: string;
     quick?: string;
     orderTiming?: string;
     date?: string;
@@ -24,25 +25,26 @@ export default async function KitchenMenuPage({
   searchParams,
 }: KitchenMenuPageProps) {
   const { outletCode, kitchenSlug } = await params;
-  const { quick, orderTiming, date } = await searchParams;
+  const { mode, quick, orderTiming, date } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
 
-  const catalogOpts = resolvePreorderCatalogOptions(
-    { quick, orderTiming, date },
+  const catalogOpts = resolvePublicCatalogOptions(
+    { mode, quick, orderTiming, date },
     runtime.market.timezone,
   );
 
-  const outletMenu = await fetchOutletMenu(
+  const outletMenu = await fetchKitchenMenu(
     runtime,
     outletCode,
-    catalogOpts ?? {},
+    kitchenSlug,
+    catalogOpts,
   );
 
   if (!outletMenu) {
     notFound();
   }
 
-  const kitchen = outletMenu.kitchens.find((k) => k.slug === kitchenSlug);
+  const kitchen = outletMenu.kitchens[0];
 
   if (!kitchen) {
     notFound();

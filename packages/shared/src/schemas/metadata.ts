@@ -40,16 +40,27 @@ export const PublicOutletMetadataDtoSchema = z.object({
   deliveryZones: z.array(PublicDeliveryZoneDtoSchema),
 });
 
+export const PublicOutletStatusDtoSchema = z.object({
+  code: z.string(),
+  active: z.boolean(),
+  open: z.boolean(),
+  deliveryAvailable: z.boolean(),
+  pickupAvailable: z.boolean(),
+  updatedAt: z.string(),
+});
+
 export const publicOutletLookupParamsSchema = z.object({
   code: publicOutletCodeSchema,
 });
 
 export const publicDeliveryZoneDtoSchema = PublicDeliveryZoneDtoSchema;
 export const publicOutletMetadataDtoSchema = PublicOutletMetadataDtoSchema;
+export const publicOutletStatusDtoSchema = PublicOutletStatusDtoSchema;
 export { marketSchema, publicOutletCodeSchema };
 
 export type PublicDeliveryZoneDto = z.infer<typeof PublicDeliveryZoneDtoSchema>;
 export type PublicOutletMetadataDto = z.infer<typeof PublicOutletMetadataDtoSchema>;
+export type PublicOutletStatusDto = z.infer<typeof PublicOutletStatusDtoSchema>;
 export type PublicOutletLookupParams = z.infer<
   typeof publicOutletLookupParamsSchema
 >;

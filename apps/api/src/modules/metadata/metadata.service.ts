@@ -1,5 +1,5 @@
 import { prisma, type Market, type Prisma } from "@repo/db";
-import type { PublicOutletMetadataDto } from "@repo/shared";
+import type { PublicOutletMetadataDto, PublicOutletStatusDto } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
 
@@ -78,4 +78,66 @@ export async function getOutletMetadataByCode(
   }
 
   return toPublicOutletMetadataDto(outlet as PublicOutletMetadataRecord);
+}
+
+export async function getOutletStatusByCode(
+  market: Market,
+  code: string,
+): Promise<PublicOutletStatusDto> {
+  const outlet = await prisma.outlet.findFirst({
+    where: { code, market },
+    select: {
+      code: true,
+      isActive: true,
+      updatedAt: true,
+      deliveryZones: {
+        where: { isActive: true },
+        select: { id: true },
+        take: 1,
+      },
+      kitchens: {
+        where: {
+          isActive: true,
+          status: "open",
+          isAcceptingOrders: true,
+        },
+        select: {
+          acceptsInstant: true,
+          menuItems: {
+            where: { isActive: true, isAvailable: true },
+            select: {
+              isDeliveryAvailable: true,
+              isPickupAvailable: true,
+            },
+            take: 25,
+          },
+        },
+      },
+    },
+  });
+
+  if (!outlet) {
+    throw new NotFoundError("Outlet not found.");
+  }
+
+  const openKitchens = outlet.kitchens.filter((kitchen) => kitchen.acceptsInstant);
+  const hasDeliveryZone = outlet.deliveryZones.length > 0;
+
+  return {
+    code: outlet.code,
+    active: outlet.isActive,
+    open: outlet.isActive && openKitchens.length > 0,
+    deliveryAvailable:
+      outlet.isActive &&
+      hasDeliveryZone &&
+      openKitchens.some((kitchen) =>
+        kitchen.menuItems.some((item) => item.isDeliveryAvailable),
+      ),
+    pickupAvailable:
+      outlet.isActive &&
+      openKitchens.some((kitchen) =>
+        kitchen.menuItems.some((item) => item.isPickupAvailable),
+      ),
+    updatedAt: outlet.updatedAt.toISOString(),
+  };
 }

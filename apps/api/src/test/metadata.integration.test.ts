@@ -249,4 +249,72 @@ describe("metadata routes", () => {
       },
     });
   });
+
+  it("returns outlet status for validity checks", async () => {
+    dbMocks.findFirst.mockResolvedValue({
+      code: "BLR-01",
+      isActive: true,
+      updatedAt: new Date("2026-05-17T09:00:00.000Z"),
+      deliveryZones: [{ id: "44444444-4444-4444-4444-444444444444" }],
+      kitchens: [
+        {
+          acceptsInstant: true,
+          menuItems: [
+            {
+              isDeliveryAvailable: true,
+              isPickupAvailable: false,
+            },
+          ],
+        },
+      ],
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/metadata/outlets/BLR-01/status")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.findFirst).toHaveBeenCalledWith({
+      where: { code: "BLR-01", market: "IN" },
+      select: {
+        code: true,
+        isActive: true,
+        updatedAt: true,
+        deliveryZones: {
+          where: { isActive: true },
+          select: { id: true },
+          take: 1,
+        },
+        kitchens: {
+          where: {
+            isActive: true,
+            status: "open",
+            isAcceptingOrders: true,
+          },
+          select: {
+            acceptsInstant: true,
+            menuItems: {
+              where: { isActive: true, isAvailable: true },
+              select: {
+                isDeliveryAvailable: true,
+                isPickupAvailable: true,
+              },
+              take: 25,
+            },
+          },
+        },
+      },
+    });
+    expect(response.body).toEqual({
+      data: {
+        code: "BLR-01",
+        active: true,
+        open: true,
+        deliveryAvailable: true,
+        pickupAvailable: false,
+        updatedAt: "2026-05-17T09:00:00.000Z",
+      },
+    });
+  });
 });

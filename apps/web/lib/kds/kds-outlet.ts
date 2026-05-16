@@ -28,11 +28,11 @@ export function useCurrentOutletCode(): string {
 
   useEffect(() => {
     setMounted(true);
-    setCode(getSelectedOutlet(runtime.market)?.code ?? null);
+    setCode(getSelectedOutlet(runtime.market)?.selectedOutletCode ?? null);
 
     const unsub = useOutletSelectorStore.subscribe((state, prev) => {
       if (prev.open && !state.open) {
-        setCode(getSelectedOutlet(runtime.market)?.code ?? null);
+        setCode(getSelectedOutlet(runtime.market)?.selectedOutletCode ?? null);
       }
     });
     return unsub;

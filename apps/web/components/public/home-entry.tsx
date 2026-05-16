@@ -8,7 +8,7 @@ import { preorderUrlSearchParams } from "@/lib/pre-order-schedule";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
-import type { PublicQuickMode } from "@/lib/public-quick-mode";
+import { publicQuickModeToUrlMode, type PublicQuickMode } from "@/lib/public-quick-mode";
 
 type HomeEntryProps = {
   quickMode: PublicQuickMode;
@@ -23,17 +23,20 @@ export function HomeEntry({ quickMode, fallbackOutletCode }: HomeEntryProps) {
   const [persistedCode, setPersistedCode] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  const preorderQs = useMemo(() => {
-    if (quickMode !== "pre-order") return "";
+  const modeQs = useMemo(() => {
+    if (quickMode === "delivery") return "";
+    if (quickMode !== "pre-order") {
+      return `?mode=${publicQuickModeToUrlMode(quickMode)}`;
+    }
     const d = searchParams.get("date");
-    if (!d) return "";
+    if (!d) return "?mode=preorder";
     return preorderUrlSearchParams({ date: d, slot: searchParams.get("slot") });
   }, [quickMode, searchParams]);
 
   useEffect(() => {
     const stored = getSelectedOutlet(runtime.market);
     if (stored) {
-      setPersistedCode(stored.code);
+      setPersistedCode(stored.selectedOutletCode);
     } else {
       openDialog();
     }
@@ -42,7 +45,7 @@ export function HomeEntry({ quickMode, fallbackOutletCode }: HomeEntryProps) {
 
   function handleOrderRequest() {
     if (persistedCode) {
-      router.push(`/outlets/${persistedCode}${preorderQs}`);
+      router.push(`/outlets/${persistedCode}${modeQs}`);
       return;
     }
     openDialog();
@@ -50,9 +53,9 @@ export function HomeEntry({ quickMode, fallbackOutletCode }: HomeEntryProps) {
 
   // While hydrating, fall back to a sensible href so SSR + first paint match.
   const orderHref = persistedCode
-    ? `/outlets/${persistedCode}${preorderQs}`
+    ? `/outlets/${persistedCode}${modeQs}`
     : fallbackOutletCode
-      ? `/outlets/${fallbackOutletCode}${preorderQs}`
+      ? `/outlets/${fallbackOutletCode}${modeQs}`
       : "/search";
 
   return (

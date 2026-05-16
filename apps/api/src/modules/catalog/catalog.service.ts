@@ -10,6 +10,8 @@ import type {
   PublicHomepageBootstrapDto,
   PublicHomepageBootstrapQuery,
   PublicKitchenDto,
+  PublicKitchenMenuDto,
+  PublicKitchenSlugParams,
   PublicListCategoriesQuery,
   PublicListKitchensQuery,
   PublicListMenuItemsQuery,
@@ -19,6 +21,10 @@ import type {
   PublicMenuItemSort,
   PublicOutletMetadataDto,
   PublicPreOrderSlotDto,
+  PublicPreorderHomeDto,
+  PublicPreorderKitchenMenuDto,
+  PublicPreorderQuery,
+  PublicPreorderSearchQuery,
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
@@ -31,16 +37,19 @@ type PublicCatalogModeQuery = {
   orderTiming: PublicListMenuItemsQuery["orderTiming"];
   fulfillmentType?: PublicFulfillmentType;
   date?: string;
+  slot?: string;
 };
 
 type PublicKitchenRow = Prisma.KitchenGetPayload<{ include: { brand: true } }>;
 type PublicCategoryRow = Prisma.CategoryGetPayload<Prisma.CategoryDefaultArgs>;
+type PublicPreOrderSlotItemRow = Prisma.PreOrderSlotItemGetPayload<{
+  include: { slot: true };
+}>;
 type PublicMenuItemRow = Prisma.MenuItemGetPayload<{
   include: {
     category: true;
-    preOrderSlotItems: { include: { slot: true } };
   };
-}>;
+}> & { preOrderSlotItems?: PublicPreOrderSlotItemRow[] };
 type PublicPreOrderSlotRow = Prisma.PreOrderSlotGetPayload<{
   include: { items: { select: { id: true } } };
 }>;
@@ -220,6 +229,7 @@ function fulfillmentAvailabilityWhere(
 function activePreOrderSlotItemWhere(filters: {
   outletId: string;
   date?: string;
+  slot?: string;
 }): Prisma.PreOrderSlotItemWhereInput {
   return {
     isActive: true,
@@ -227,6 +237,7 @@ function activePreOrderSlotItemWhere(filters: {
       outletId: filters.outletId,
       isActive: true,
       fulfillmentDate: parseCatalogDate(filters.date),
+      code: filters.slot,
     },
   };
 }
@@ -275,6 +286,7 @@ function publicMenuItemWhere(filters: {
             some: activePreOrderSlotItemWhere({
               outletId: filters.outletId,
               date: filters.query.date,
+              slot: filters.query.slot,
             }),
           },
         },
@@ -297,6 +309,7 @@ function publicMenuItemWhere(filters: {
             some: activePreOrderSlotItemWhere({
               outletId: filters.outletId,
               date: filters.query.date,
+              slot: filters.query.slot,
             }),
           },
         },
@@ -543,7 +556,7 @@ function toPublicMenuItemDto(
     sortOrder: menuItem.sortOrder,
     ...(options.includePreOrderSlots
       ? {
-          preOrderSlots: menuItem.preOrderSlotItems.map((slotItem) => ({
+          preOrderSlots: (menuItem.preOrderSlotItems ?? []).map((slotItem) => ({
             id: slotItem.id,
             slotId: slotItem.slotId,
             code: slotItem.slot.code,
@@ -768,7 +781,7 @@ export async function listPublicCategoriesForOutlet(
 export async function listPublicMenuItems(
   market: Market,
   outletCode: string,
-  query: PublicListMenuItemsQuery,
+  query: PublicListMenuItemsQuery & { slot?: string },
 ): Promise<PublicMenuItemDto[]> {
   const outlet = await requirePublicOutlet(market, outletCode);
   const outletId = outlet.id;
@@ -792,21 +805,60 @@ export async function listPublicMenuItems(
     }),
     include: {
       category: true,
-      preOrderSlotItems: {
-        where: activePreOrderSlotItemWhere({
-          outletId,
-          date: query.date,
-        }),
-        include: { slot: true },
-        orderBy: [{ createdAt: "asc" }],
-      },
+      ...(includePreOrderSlots
+        ? {
+            preOrderSlotItems: {
+              where: activePreOrderSlotItemWhere({
+                outletId,
+                date: query.date,
+                slot: query.slot,
+              }),
+              include: { slot: true },
+              orderBy: [{ createdAt: "asc" }],
+            },
+          }
+        : {}),
     },
     orderBy: publicMenuItemsOrderBy(query.sort),
   });
 
   return menuItems.map((menuItem) =>
-    toPublicMenuItemDto(menuItem, { includePreOrderSlots }),
+    toPublicMenuItemDto(menuItem as PublicMenuItemRow, { includePreOrderSlots }),
   );
+}
+
+export async function getPublicKitchenMenu(
+  market: Market,
+  params: PublicKitchenSlugParams,
+  query: PublicCatalogHomeQuery,
+): Promise<PublicKitchenMenuDto> {
+  const outlet = await requirePublicOutletMetadata(market, params.outletCode);
+  const kitchenRow = await prisma.kitchen.findFirst({
+    where: {
+      ...publicKitchenWhere(market, outlet.id, query),
+      slug: params.kitchenSlug,
+    },
+    include: { brand: true },
+  });
+
+  if (!kitchenRow) {
+    throw new NotFoundError("Kitchen not found for this outlet.");
+  }
+
+  const counts = await countPublicKitchenContents(market, outlet.id, query, [
+    kitchenRow.id,
+  ]);
+  const kitchen = toPublicKitchenDto(kitchenRow, counts);
+
+  const [categories, menuItems] = await Promise.all([
+    listPublicCategories(market, params.outletCode, kitchen.id, query),
+    listPublicMenuItems(market, params.outletCode, {
+      ...query,
+      kitchenId: kitchen.id,
+    }),
+  ]);
+
+  return { outlet, kitchen, categories, menuItems };
 }
 
 export async function getPublicMenuItem(
@@ -868,6 +920,68 @@ export async function listPublicPreOrderSlots(
   });
 
   return slots.map(toPublicPreOrderSlotDto);
+}
+
+function toPreorderCatalogQuery(
+  query: PublicPreorderQuery,
+): PublicCatalogHomeQuery & { slot?: string } {
+  return {
+    orderTiming: "pre_order",
+    fulfillmentType: undefined,
+    date: query.date,
+    ...(query.slot ? { slot: query.slot } : {}),
+  };
+}
+
+export async function getPublicPreorderHome(
+  market: Market,
+  outletCode: string,
+): Promise<PublicPreorderHomeDto> {
+  const outlet = await requirePublicOutletMetadata(market, outletCode);
+  const kitchenRows = await prisma.kitchen.findMany({
+    where: {
+      ...publicBaseKitchenWhere(market, outlet.id),
+      acceptsPreOrders: true,
+    },
+    include: { brand: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+
+  const emptyCounts: PublicKitchenCounts = {
+    menuItemCounts: new Map(),
+    categoryCounts: new Map(),
+  };
+  const kitchens = kitchenRows.map((kitchen) =>
+    toPublicKitchenDto(kitchen, emptyCounts),
+  );
+
+  return { outlet, kitchens };
+}
+
+export async function getPublicPreorderKitchenMenu(
+  market: Market,
+  params: PublicKitchenSlugParams,
+  query: PublicPreorderQuery,
+): Promise<PublicPreorderKitchenMenuDto> {
+  const catalogQuery = toPreorderCatalogQuery(query);
+  const menu = await getPublicKitchenMenu(market, params, catalogQuery);
+  const eligibleSlots = await listPublicPreOrderSlots(market, params.outletCode, {
+    date: query.date,
+    kitchenId: menu.kitchen.id,
+  });
+
+  return { ...menu, eligibleSlots };
+}
+
+export async function searchPublicPreorderMenuItems(
+  market: Market,
+  outletCode: string,
+  query: PublicPreorderSearchQuery,
+): Promise<PublicMenuItemDto[]> {
+  return listPublicMenuItems(market, outletCode, {
+    ...toPreorderCatalogQuery(query),
+    search: query.q,
+  });
 }
 
 export async function validatePublicCart(
@@ -1005,9 +1119,6 @@ async function buildPublicCatalogHomeFromOutlet(options: {
   } = options;
   const outletId = outlet.id;
 
-  const includePreOrderSlots =
-    query.orderTiming === "pre_order" && Boolean(query.date);
-
   const [kitchens, featuredMenuItems] = await Promise.all([
     timeCatalogHomeStep(
       log,
@@ -1043,14 +1154,6 @@ async function buildPublicCatalogHomeFromOutlet(options: {
           }),
           include: {
             category: true,
-            preOrderSlotItems: {
-              where: activePreOrderSlotItemWhere({
-                outletId,
-                date: query.date,
-              }),
-              include: { slot: true },
-              orderBy: [{ createdAt: "asc" }],
-            },
           },
           orderBy: publicMenuItemsOrderBy(undefined),
           take: 6,
@@ -1075,9 +1178,7 @@ async function buildPublicCatalogHomeFromOutlet(options: {
   );
 
   const featuredItems = featuredMenuItems.map((menuItem) =>
-    toPublicMenuItemDto(menuItem, {
-      includePreOrderSlots,
-    }),
+    toPublicMenuItemDto(menuItem),
   );
 
   const result = {

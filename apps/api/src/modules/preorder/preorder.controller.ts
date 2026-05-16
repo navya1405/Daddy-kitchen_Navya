@@ -1,0 +1,116 @@
+import type {
+  PublicKitchenSlugParams,
+  PublicMenuItemDto,
+  PublicPreorderHomeDto,
+  PublicPreorderKitchenMenuDto,
+  PublicPreorderQuery,
+  PublicPreorderSearchQuery,
+} from "@repo/shared";
+import type { Request, Response } from "express";
+
+import {
+  readRequestMarket,
+  requireValidatedParams,
+  requireValidatedQuery,
+} from "@/lib/request.js";
+import { sendSuccess, setPublicCacheHeaders } from "@/lib/response.js";
+import {
+  getPublicPreorderHome,
+  getPublicPreorderKitchenMenu,
+  searchPublicPreorderMenuItems,
+} from "@/modules/catalog/catalog.service.js";
+
+const PREORDER_CACHE_SECONDS = 5 * 60;
+const PREORDER_STALE_SECONDS = 60 * 60;
+
+function durationMs(startedAt: bigint) {
+  return Number((Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2));
+}
+
+function setPreorderCacheHeaders(res: Response, outletCode: string) {
+  setPublicCacheHeaders(res, {
+    maxAgeSeconds: PREORDER_CACHE_SECONDS,
+    staleWhileRevalidateSeconds: PREORDER_STALE_SECONDS,
+    tags: ["public-preorder", `public-preorder:${outletCode}`],
+  });
+}
+
+export async function getPublicPreorderHomeController(
+  req: Request,
+  res: Response,
+) {
+  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
+  const startedAt = process.hrtime.bigint();
+  const data = await getPublicPreorderHome(readRequestMarket(req), outletCode);
+  setPreorderCacheHeaders(res, outletCode);
+  req.requestLogger.info(
+    {
+      event: "preorder.home.total",
+      durationMs: durationMs(startedAt),
+      outletCode,
+      kitchenCount: data.kitchens.length,
+    },
+    "preorder.home.total",
+  );
+
+  return sendSuccess<PublicPreorderHomeDto>(res, data);
+}
+
+export async function getPublicPreorderKitchenMenuController(
+  req: Request,
+  res: Response,
+) {
+  const params = requireValidatedParams<PublicKitchenSlugParams>(req);
+  const query = requireValidatedQuery<PublicPreorderQuery>(req);
+  const startedAt = process.hrtime.bigint();
+  const data = await getPublicPreorderKitchenMenu(
+    readRequestMarket(req),
+    params,
+    query,
+  );
+  setPreorderCacheHeaders(res, params.outletCode);
+  req.requestLogger.info(
+    {
+      event: "preorder.kitchen_menu.total",
+      durationMs: durationMs(startedAt),
+      outletCode: params.outletCode,
+      kitchenSlug: params.kitchenSlug,
+      date: query.date,
+      slot: query.slot ?? null,
+      categoryCount: data.categories.length,
+      itemCount: data.menuItems.length,
+      slotCount: data.eligibleSlots.length,
+    },
+    "preorder.kitchen_menu.total",
+  );
+
+  return sendSuccess<PublicPreorderKitchenMenuDto>(res, data);
+}
+
+export async function searchPublicPreorderMenuItemsController(
+  req: Request,
+  res: Response,
+) {
+  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
+  const query = requireValidatedQuery<PublicPreorderSearchQuery>(req);
+  const startedAt = process.hrtime.bigint();
+  const data = await searchPublicPreorderMenuItems(
+    readRequestMarket(req),
+    outletCode,
+    query,
+  );
+  setPreorderCacheHeaders(res, outletCode);
+  req.requestLogger.info(
+    {
+      event: "preorder.search.total",
+      durationMs: durationMs(startedAt),
+      outletCode,
+      date: query.date,
+      slot: query.slot ?? null,
+      itemCount: data.length,
+    },
+    "preorder.search.total",
+  );
+
+  return sendSuccess<PublicMenuItemDto[]>(res, data);
+}

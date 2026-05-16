@@ -28,7 +28,9 @@ export function PublicPreorderRow() {
   const runtime = useRuntime();
   const [isPending, startTransition] = useTransition();
 
-  const quickMode = parsePublicQuickMode(searchParams.get("quick"));
+  const quickMode = parsePublicQuickMode(
+    searchParams.get("mode") ?? searchParams.get("quick"),
+  );
   const tz = marketTimeZone(runtime.market);
 
   const minYmd = useMemo(
@@ -44,7 +46,9 @@ export function PublicPreorderRow() {
     (draft: URLSearchParams, dateStr: string, slotStr: string) => {
       draft.set("date", dateStr);
       draft.set("slot", slotStr);
-      draft.set("orderTiming", "pre_order");
+      draft.set("mode", "preorder");
+      draft.delete("quick");
+      draft.delete("orderTiming");
     },
     [],
   );

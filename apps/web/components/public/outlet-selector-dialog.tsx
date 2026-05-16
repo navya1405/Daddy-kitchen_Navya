@@ -113,7 +113,9 @@ export function OutletSelectorDialog({
           if (geoRunIdRef.current !== runId) return;
 
           if (result.serviceable && result.outlet) {
-            setSelectedOutlet(result.outlet.code, runtime.market);
+            setSelectedOutlet(result.outlet.code, runtime.market, {
+              name: result.outlet.name,
+            });
             onSelected(result.outlet.code);
             return;
           }
@@ -164,7 +166,11 @@ export function OutletSelectorDialog({
   }
 
   function handlePick(code: string) {
-    setSelectedOutlet(code, runtime.market);
+    const outlet = outletsQuery.data?.find((entry) => entry.code === code);
+    setSelectedOutlet(code, runtime.market, {
+      name: outlet?.name ?? null,
+      city: outlet?.city ?? null,
+    });
     onSelected(code);
   }
 
@@ -209,7 +215,9 @@ export function OutletSelectorDialog({
       });
 
       if (result.serviceable && result.outlet) {
-        setSelectedOutlet(result.outlet.code, runtime.market);
+        setSelectedOutlet(result.outlet.code, runtime.market, {
+          name: result.outlet.name,
+        });
         onSelected(result.outlet.code);
         return;
       }

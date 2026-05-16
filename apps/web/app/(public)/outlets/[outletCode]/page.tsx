@@ -1,15 +1,16 @@
 import { notFound } from "next/navigation";
 
-import { OutletRestaurantView } from "@/components/public/outlet-restaurant-view";
+import { OutletKitchenListView } from "@/components/public/outlet-kitchen-list-view";
 import {
   eligibleSlotsForCalendarDay,
   formatPreorderSummary,
 } from "@/lib/pre-order-schedule";
 import {
-  fetchOutletByCode,
-  fetchOutletMenu,
-  resolvePreorderCatalogOptions,
+  fetchOutletHome,
+  fetchPreorderHome,
+  resolvePublicCatalogOptions,
 } from "@/lib/public-api";
+import { parsePublicQuickMode, publicQuickModeToUrlMode } from "@/lib/public-quick-mode";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type OutletMenuPageProps = {
@@ -18,6 +19,7 @@ type OutletMenuPageProps = {
   }>;
   searchParams: Promise<{
     kitchen?: string;
+    mode?: string;
     quick?: string;
     orderTiming?: string;
     date?: string;
@@ -30,31 +32,34 @@ export default async function OutletMenuPage({
   searchParams,
 }: OutletMenuPageProps) {
   const { outletCode } = await params;
-  const { kitchen, quick, orderTiming, date, slot } = await searchParams;
+  const { mode, quick, orderTiming, date, slot } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
 
-  const outlet = await fetchOutletByCode(runtime, outletCode);
-  if (!outlet) {
-    notFound();
-  }
-
-  const catalogOpts = resolvePreorderCatalogOptions(
-    { quick, orderTiming, date },
+  const catalogOpts = resolvePublicCatalogOptions(
+    { mode, quick, orderTiming, date },
     runtime.market.timezone,
   );
 
-  const outletMenu = await fetchOutletMenu(
-    runtime,
-    outletCode,
-    catalogOpts ?? {},
-  );
+  const home = catalogOpts.orderTiming === "pre_order"
+    ? await fetchPreorderHome(runtime, outletCode)
+    : await fetchOutletHome(runtime, outletCode, catalogOpts);
 
-  if (!outletMenu) {
+  if (!home) {
     notFound();
   }
 
+  const quickMode = parsePublicQuickMode(mode ?? quick);
+  const modeParams = new URLSearchParams();
+  if (quickMode !== "delivery") {
+    modeParams.set("mode", publicQuickModeToUrlMode(quickMode));
+  }
+  if (catalogOpts.orderTiming === "pre_order") {
+    if (catalogOpts.date) modeParams.set("date", catalogOpts.date);
+    if (slot) modeParams.set("slot", slot);
+  }
+
   const preorderSummary =
-    catalogOpts?.date && slot &&
+    catalogOpts.date && slot &&
     eligibleSlotsForCalendarDay(catalogOpts.date, runtime.market.timezone, Date.now()).includes(slot) ?
       formatPreorderSummary(
         runtime.market.locale,
@@ -65,10 +70,10 @@ export default async function OutletMenuPage({
     : null;
 
   return (
-    <OutletRestaurantView
-      outletMenu={outletMenu}
+    <OutletKitchenListView
+      home={home}
       locale={runtime.market.locale}
-      initialKitchenSlug={kitchen}
+      modeQuery={modeParams.toString()}
       preorderSummary={preorderSummary}
     />
   );

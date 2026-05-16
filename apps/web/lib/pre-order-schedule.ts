@@ -175,7 +175,7 @@ export function preorderUrlSearchParams(args: {
   slot?: string | null;
 }): string {
   const p = new URLSearchParams({
-    orderTiming: "pre_order",
+    mode: "preorder",
     date: args.date,
   });
   const s = args.slot?.trim();

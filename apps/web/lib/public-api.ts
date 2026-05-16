@@ -1,13 +1,16 @@
 import type { AppRuntimeConfig } from "@repo/config";
 import {
   apiErrorSchema,
-  PublicCategoryDtoSchema,
   PublicCatalogHomeDtoSchema,
   PublicHomepageBootstrapDtoSchema,
+  PublicKitchenMenuDtoSchema,
   PublicMenuItemDtoSchema,
   PublicOrderDetailDtoSchema,
   PublicOrderTimelineDtoSchema,
   PublicOutletMetadataDtoSchema,
+  PublicOutletStatusDtoSchema,
+  PublicPreorderHomeDtoSchema,
+  PublicPreorderKitchenMenuDtoSchema,
   type PublicCategoryDto,
   type PublicCatalogHomeDto,
   type PublicCustomerOrderStatus,
@@ -18,6 +21,7 @@ import {
   type PublicOrderTimelineEventDto,
   type PublicOrderTiming,
   type PublicOutletMetadataDto,
+  type PublicOutletStatusDto,
 } from "@repo/shared";
 import { z } from "zod";
 
@@ -28,6 +32,7 @@ import {
   earliestPreorderCalendarDay,
   isValidPreorderDateParam,
 } from "@/lib/pre-order-schedule";
+import { parsePublicQuickMode } from "@/lib/public-quick-mode";
 
 const FALLBACK_DISH_IMAGE = "/images/signature-bowl.jpg";
 
@@ -203,12 +208,11 @@ function createOutletMenu(
 }
 
 const publicOutletMetadataListSchema = z.array(PublicOutletMetadataDtoSchema);
-const publicCategoryListSchema = z.array(PublicCategoryDtoSchema);
 const publicMenuItemListSchema = z.array(PublicMenuItemDtoSchema);
 
 const PUBLIC_CACHE_REVALIDATE_SECONDS = {
   outletMetadata: 10 * 60,
-  catalogHome: 60,
+  catalogHome: 5 * 60,
   menu: 60,
 } as const;
 
@@ -222,6 +226,7 @@ async function fetchPublicApiData<T>(options: {
   schema: z.ZodType<T>;
   headers?: Record<string, string>;
   cache?: PublicApiCachePolicy;
+  tags?: string[];
 }): Promise<T | null> {
   try {
     const apiUrl = new URL(
@@ -231,7 +236,7 @@ async function fetchPublicApiData<T>(options: {
     const cachePolicy = options.cache ?? { mode: "no-store" };
     const cacheOptions =
       cachePolicy.mode === "revalidate"
-        ? { next: { revalidate: cachePolicy.seconds } }
+        ? { next: { revalidate: cachePolicy.seconds, tags: options.tags } }
         : { cache: "no-store" as const };
 
     const response = await fetch(apiUrl, {
@@ -302,6 +307,20 @@ export async function fetchOutletByCode(
   return fromApi ?? findMockOutlet(runtime.market.market, code);
 }
 
+export async function fetchOutletStatus(
+  runtime: PublicApiRuntimeConfig,
+  code: string,
+): Promise<PublicOutletStatusDto | null> {
+  if (!code.trim()) return null;
+
+  return fetchPublicApiData({
+    runtime,
+    path: `/metadata/outlets/${encodeURIComponent(code)}/status`,
+    schema: PublicOutletStatusDtoSchema,
+    cache: { mode: "no-store" },
+  });
+}
+
 export type FetchOutletHomeOptions = {
   orderTiming?: PublicOrderTiming;
   fulfillmentType?: PublicFulfillmentType;
@@ -313,18 +332,28 @@ export type FetchHomepageBootstrapOptions = FetchOutletHomeOptions & {
 };
 
 /** Resolves `/catalog/*` filters from quick mode + optional explicit `orderTiming` + `date` (validated in outlet TZ). */
-export function resolvePreorderCatalogOptions(
+export function resolvePublicCatalogOptions(
   input: {
+    mode?: string | null;
     quick?: string | null;
     orderTiming?: string | null;
     date?: string | null;
   },
   timeZone: string,
   nowMs = Date.now(),
-): FetchOutletHomeOptions | undefined {
-  const preorder =
-    input.quick === "pre-order" || input.orderTiming === "pre_order";
-  if (!preorder) return undefined;
+): FetchOutletHomeOptions {
+  const quickMode = parsePublicQuickMode(
+    input.mode ?? input.quick ?? (input.orderTiming === "pre_order" ? "preorder" : null),
+  );
+
+  if (quickMode === "take-away") {
+    return { orderTiming: "instant", fulfillmentType: "pickup" };
+  }
+
+  if (quickMode !== "pre-order") {
+    return { orderTiming: "instant", fulfillmentType: "delivery" };
+  }
+
   const date = input.date?.trim();
   if (date && isValidPreorderDateParam(date, timeZone, nowMs)) {
     return { orderTiming: "pre_order", date };
@@ -335,17 +364,52 @@ export function resolvePreorderCatalogOptions(
   };
 }
 
+export function resolvePreorderCatalogOptions(
+  input: {
+    mode?: string | null;
+    quick?: string | null;
+    orderTiming?: string | null;
+    date?: string | null;
+  },
+  timeZone: string,
+  nowMs = Date.now(),
+): FetchOutletHomeOptions | undefined {
+  const options = resolvePublicCatalogOptions(input, timeZone, nowMs);
+  return options.orderTiming === "pre_order" ? options : undefined;
+}
+
 function buildCatalogSearch(options: FetchOutletHomeOptions = {}) {
   const orderTiming = options.orderTiming ?? "instant";
   const fulfillmentType =
     options.fulfillmentType ??
     (orderTiming === "instant" ? "delivery" : undefined);
 
-  const search = new URLSearchParams({ orderTiming });
-  if (fulfillmentType) search.set("fulfillmentType", fulfillmentType);
+  const search = new URLSearchParams();
+  if (orderTiming === "instant" && fulfillmentType === "delivery") {
+    search.set("mode", "delivery");
+  } else if (orderTiming === "instant" && fulfillmentType === "pickup") {
+    search.set("mode", "takeaway");
+  } else {
+    search.set("orderTiming", orderTiming);
+    if (fulfillmentType) search.set("fulfillmentType", fulfillmentType);
+  }
   if (options.date) search.set("date", options.date);
 
   return search;
+}
+
+function buildPreorderSearch(options: FetchOutletHomeOptions = {}) {
+  const search = new URLSearchParams();
+  if (options.date) search.set("date", options.date);
+  return search;
+}
+
+function publicCatalogTags(outletCode: string) {
+  return ["public-catalog", `public-catalog:${outletCode}`];
+}
+
+function publicPreorderTags(outletCode: string) {
+  return ["public-preorder", `public-preorder:${outletCode}`];
 }
 
 function toOutletSummary(
@@ -442,6 +506,25 @@ export async function fetchOutletHome(
     runtime,
     path: `/catalog/outlets/${encodeURIComponent(outletCode)}/home?${search.toString()}`,
     schema: PublicCatalogHomeDtoSchema,
+    tags: publicCatalogTags(outletCode),
+    cache: {
+      mode: "revalidate",
+      seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.catalogHome,
+    },
+  });
+}
+
+export async function fetchPreorderHome(
+  runtime: PublicApiRuntimeConfig,
+  outletCode: string,
+) {
+  if (!outletCode.trim()) return null;
+
+  return fetchPublicApiData({
+    runtime,
+    path: `/preorder/outlets/${encodeURIComponent(outletCode)}/home`,
+    schema: PublicPreorderHomeDtoSchema,
+    tags: publicPreorderTags(outletCode),
     cache: {
       mode: "revalidate",
       seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.catalogHome,
@@ -462,6 +545,7 @@ export async function fetchHomepageBootstrap(
     runtime,
     path: `/catalog/home/bootstrap?${search.toString()}`,
     schema: PublicHomepageBootstrapDtoSchema,
+    tags: options.outletCode ? publicCatalogTags(options.outletCode) : ["public-catalog"],
     cache: {
       mode: "revalidate",
       seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.catalogHome,
@@ -469,66 +553,43 @@ export async function fetchHomepageBootstrap(
   });
 }
 
-export async function fetchOutletMenu(
+export async function fetchKitchenMenu(
   runtime: PublicApiRuntimeConfig,
   outletCode: string,
+  kitchenSlug: string,
   options: FetchOutletHomeOptions = {},
 ): Promise<OutletMenu | null> {
-  if (!outletCode.trim()) {
+  if (!outletCode.trim() || !kitchenSlug.trim()) {
     return null;
   }
 
   const search = buildCatalogSearch(options);
-  const home = await fetchOutletHome(runtime, outletCode, options);
+  const isPreorder = options.orderTiming === "pre_order";
+  const preorderSearch = buildPreorderSearch(options);
+  const kitchenMenu = await fetchPublicApiData({
+    runtime,
+    path: isPreorder
+      ? `/preorder/outlets/${encodeURIComponent(outletCode)}/kitchens/${encodeURIComponent(kitchenSlug)}/menu?${preorderSearch.toString()}`
+      : `/catalog/outlets/${encodeURIComponent(outletCode)}/kitchens/${encodeURIComponent(kitchenSlug)}/menu?${search.toString()}`,
+    schema: isPreorder ? PublicPreorderKitchenMenuDtoSchema : PublicKitchenMenuDtoSchema,
+    tags: isPreorder ? publicPreorderTags(outletCode) : publicCatalogTags(outletCode),
+    cache: {
+      mode: "revalidate",
+      seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.menu,
+    },
+  });
 
-  if (!home) {
-    return null;
-  }
-
-  const categoriesSearch = new URLSearchParams(search);
-  if (home.kitchens.length > 0) {
-    categoriesSearch.set(
-      "kitchenIds",
-      home.kitchens.map((kitchen) => kitchen.id).join(","),
-    );
-  }
-
-  const [menuItems, categories] = await Promise.all([
-    fetchPublicApiData({
-      runtime,
-      path: `/catalog/outlets/${encodeURIComponent(outletCode)}/menu-items?${search.toString()}`,
-      schema: publicMenuItemListSchema,
-      cache: {
-        mode: "revalidate",
-        seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.menu,
-      },
-    }),
-    fetchPublicApiData({
-      runtime,
-      path: `/catalog/outlets/${encodeURIComponent(outletCode)}/categories?${categoriesSearch.toString()}`,
-      schema: publicCategoryListSchema,
-      cache: {
-        mode: "revalidate",
-        seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.menu,
-      },
-    }),
-  ]);
-
-  if (!menuItems || !categories) {
+  if (!kitchenMenu) {
     const mockOutlet = findMockOutlet(runtime.market.market, outletCode);
-    if (!mockOutlet) {
-      return null;
-    }
-
-    return createOutletMenu(runtime, mockOutlet);
+    return mockOutlet ? createOutletMenu(runtime, mockOutlet) : null;
   }
 
   return buildOutletMenu(
     runtime,
-    home.outlet,
-    home.kitchens,
-    categories,
-    menuItems,
+    kitchenMenu.outlet,
+    [kitchenMenu.kitchen],
+    kitchenMenu.categories,
+    kitchenMenu.menuItems,
   );
 }
 
@@ -543,13 +604,19 @@ export async function fetchOutletMenuItems(
 
   const search = buildCatalogSearch(params);
   if (params.search) {
-    search.set("search", params.search);
+    search.set("q", params.search);
   }
+  const isPreorder = params.orderTiming === "pre_order";
+  const preorderSearch = buildPreorderSearch(params);
+  if (params.search) preorderSearch.set("q", params.search);
 
   return fetchPublicApiData({
     runtime,
-    path: `/catalog/outlets/${encodeURIComponent(outletCode)}/menu-items?${search.toString()}`,
+    path: isPreorder
+      ? `/preorder/outlets/${encodeURIComponent(outletCode)}/search?${preorderSearch.toString()}`
+      : `/catalog/outlets/${encodeURIComponent(outletCode)}/search?${search.toString()}`,
     schema: publicMenuItemListSchema,
+    tags: isPreorder ? publicPreorderTags(outletCode) : publicCatalogTags(outletCode),
     cache: {
       mode: "revalidate",
       seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.menu,
