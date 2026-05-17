@@ -2,12 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChefHat } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { PUBLIC_PRIMARY_NAV } from "@/lib/public-nav";
+import { PUBLIC_PRIMARY_NAV, type PublicPrimaryNavItem } from "@/lib/public-nav";
 
-export function PublicBottomNav() {
+export type PublicStaffNavTarget = "kds" | "counter" | null;
+
+type PublicBottomNavProps = {
+  staffNavTarget: PublicStaffNavTarget;
+};
+
+function getStaffNavItem(target: Exclude<PublicStaffNavTarget, null>): PublicPrimaryNavItem {
+  if (target === "counter") {
+    return {
+      href: "/counter",
+      label: "Counter",
+      Icon: ChefHat,
+      match: (p) => p.startsWith("/counter") || p.startsWith("/kds/counter"),
+    };
+  }
+
+  return {
+    href: "/kds",
+    label: "KDS",
+    Icon: ChefHat,
+    match: (p) => p.startsWith("/kds") && !p.startsWith("/kds/counter"),
+  };
+}
+
+export function PublicBottomNav({ staffNavTarget }: PublicBottomNavProps) {
   const pathname = usePathname() ?? "/";
+  const navItems = staffNavTarget
+    ? [
+        ...PUBLIC_PRIMARY_NAV.slice(0, 1),
+        getStaffNavItem(staffNavTarget),
+        ...PUBLIC_PRIMARY_NAV.slice(1),
+      ]
+    : PUBLIC_PRIMARY_NAV;
 
   return (
     <nav
@@ -15,7 +47,7 @@ export function PublicBottomNav() {
       className="w-full rounded-2xl border border-border bg-card py-2"
     >
       <div className="flex justify-between gap-1 px-1 sm:justify-around sm:px-4">
-        {PUBLIC_PRIMARY_NAV.map(({ href, label, Icon, match }) => {
+        {navItems.map(({ href, label, Icon, match }) => {
           const active = match(pathname);
           return (
             <Link

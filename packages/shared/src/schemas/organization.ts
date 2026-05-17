@@ -5,12 +5,12 @@ const membershipRoleSchema = z.enum([
   "super_admin",
   "owner",
   "outlet_admin",
-  "restaurant_manager",
-  "kitchen_manager",
-  "delivery_staff",
   "kitchen_staff",
+  "counter_staff",
+  "delivery_staff",
   "reports_viewer",
 ]);
+export const AdminStaffRoleSchema = z.enum(["kitchen_staff", "counter_staff"]);
 
 const optionalNullableTrimmedString = (max: number) =>
   z.string().trim().max(max).nullable().optional();
@@ -98,10 +98,71 @@ export const OutletMembershipDtoSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const AdminStaffUserDtoSchema = BasicUserDtoSchema.extend({
+  memberships: z.array(
+    z.object({
+      id: z.string().uuid(),
+      outletId: z.string().uuid().nullable(),
+      outletCode: z.string().nullable(),
+      outletName: z.string().nullable(),
+      role: membershipRoleSchema,
+      isActive: z.boolean(),
+    }),
+  ),
+});
+
+export const AdminStaffRoleAssignmentDtoSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string().uuid(),
+  userName: z.string(),
+  userEmail: z.string().email(),
+  outletId: z.string().uuid(),
+  outletCode: z.string(),
+  outletName: z.string(),
+  role: AdminStaffRoleSchema,
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const AdminCreateStaffRoleAssignmentSchema = z.object({
+  userId: z.string().uuid(),
+  outletId: z.string().uuid().optional(),
+  role: AdminStaffRoleSchema,
+});
+
+export const AdminUpdateStaffRoleAssignmentSchema = z
+  .object({
+    role: AdminStaffRoleSchema.optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one staff role field must be updated.",
+  });
+
 export const outletDtoSchema = OutletDtoSchema;
 export const basicUserDtoSchema = BasicUserDtoSchema;
 export const outletMembershipDtoSchema = OutletMembershipDtoSchema;
+export const adminStaffRoleSchema = AdminStaffRoleSchema;
+export const adminStaffUserDtoSchema = AdminStaffUserDtoSchema;
+export const adminStaffRoleAssignmentDtoSchema =
+  AdminStaffRoleAssignmentDtoSchema;
+export const adminCreateStaffRoleAssignmentSchema =
+  AdminCreateStaffRoleAssignmentSchema;
+export const adminUpdateStaffRoleAssignmentSchema =
+  AdminUpdateStaffRoleAssignmentSchema;
 
 export type OutletDto = z.infer<typeof OutletDtoSchema>;
 export type BasicUserDto = z.infer<typeof BasicUserDtoSchema>;
 export type OutletMembershipDto = z.infer<typeof OutletMembershipDtoSchema>;
+export type AdminStaffRole = z.infer<typeof AdminStaffRoleSchema>;
+export type AdminStaffUserDto = z.infer<typeof AdminStaffUserDtoSchema>;
+export type AdminStaffRoleAssignmentDto = z.infer<
+  typeof AdminStaffRoleAssignmentDtoSchema
+>;
+export type AdminCreateStaffRoleAssignmentInput = z.infer<
+  typeof AdminCreateStaffRoleAssignmentSchema
+>;
+export type AdminUpdateStaffRoleAssignmentInput = z.infer<
+  typeof AdminUpdateStaffRoleAssignmentSchema
+>;

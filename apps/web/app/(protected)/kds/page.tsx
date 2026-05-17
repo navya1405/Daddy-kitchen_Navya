@@ -1,8 +1,8 @@
-import { KdsHomeEntry } from "@/components/kds/kds-home-entry";
+import { redirectToKdsMembershipHome } from "@/lib/kds-auth";
 
 /** Root `/kds` — station pick (kitchen vs counter); workspace routes live under `/kds/incoming`, `/kds/counter`, etc. */
 export const dynamic = "force-dynamic";
 
-export default function KdsHomePage() {
-  return <KdsHomeEntry />;
+export default async function KdsHomePage() {
+  await redirectToKdsMembershipHome();
 }

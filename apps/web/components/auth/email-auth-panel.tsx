@@ -78,6 +78,13 @@ export function EmailAuthPanel({
     });
   }
 
+  function redirectAfterAuth() {
+    startTransition(() => {
+      router.replace(callbackURL);
+      router.refresh();
+    });
+  }
+
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsBusy(true);
@@ -95,7 +102,7 @@ export function EmailAuthPanel({
       return;
     }
 
-    refreshPage();
+    redirectAfterAuth();
     setIsBusy(false);
   }
 
@@ -117,7 +124,7 @@ export function EmailAuthPanel({
       return;
     }
 
-    refreshPage();
+    redirectAfterAuth();
     setIsBusy(false);
   }
 

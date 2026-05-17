@@ -173,6 +173,26 @@ function createOpenApiSpec(config: ApiConfig) {
               format: "uuid",
             },
           },
+          StaffRoleAssignmentIdParam: {
+            in: "path",
+            name: "id",
+            required: true,
+            description: "Staff role assignment id.",
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
+          AdminStaffUserSearchQuery: {
+            in: "query",
+            name: "search",
+            required: false,
+            description: "Search users by name or email.",
+            schema: {
+              type: "string",
+              maxLength: 120,
+            },
+          },
           SlugParam: {
             in: "path",
             name: "slug",
@@ -634,6 +654,118 @@ function createOpenApiSpec(config: ApiConfig) {
             properties: {
               userId: { type: "string", format: "uuid" },
               role: { type: "string", enum: ["outlet_admin"] },
+            },
+          },
+          AdminStaffRole: {
+            type: "string",
+            enum: ["kitchen_staff", "counter_staff"],
+          },
+          AdminStaffUser: {
+            type: "object",
+            required: ["id", "name", "email", "memberships"],
+            properties: {
+              id: { type: "string", format: "uuid" },
+              name: { type: "string" },
+              email: { type: "string", format: "email" },
+              memberships: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: [
+                    "id",
+                    "outletId",
+                    "outletCode",
+                    "outletName",
+                    "role",
+                    "isActive",
+                  ],
+                  properties: {
+                    id: { type: "string", format: "uuid" },
+                    outletId: { type: "string", format: "uuid", nullable: true },
+                    outletCode: { type: "string", nullable: true },
+                    outletName: { type: "string", nullable: true },
+                    role: {
+                      type: "string",
+                      enum: ["super_admin", "owner", "outlet_admin", "kitchen_staff", "counter_staff", "delivery_staff", "reports_viewer"],
+                    },
+                    isActive: { type: "boolean" },
+                  },
+                },
+              },
+            },
+          },
+          AdminStaffUserListResponse: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: {
+                type: "array",
+                items: { $ref: "#/components/schemas/AdminStaffUser" },
+              },
+            },
+          },
+          AdminStaffRoleAssignment: {
+            type: "object",
+            required: [
+              "id",
+              "userId",
+              "userName",
+              "userEmail",
+              "outletId",
+              "outletCode",
+              "outletName",
+              "role",
+              "isActive",
+              "createdAt",
+              "updatedAt",
+            ],
+            properties: {
+              id: { type: "string", format: "uuid" },
+              userId: { type: "string", format: "uuid" },
+              userName: { type: "string" },
+              userEmail: { type: "string", format: "email" },
+              outletId: { type: "string", format: "uuid" },
+              outletCode: { type: "string" },
+              outletName: { type: "string" },
+              role: { $ref: "#/components/schemas/AdminStaffRole" },
+              isActive: { type: "boolean" },
+              createdAt: { type: "string", format: "date-time" },
+              updatedAt: { type: "string", format: "date-time" },
+            },
+          },
+          AdminStaffRoleAssignmentResponse: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: { $ref: "#/components/schemas/AdminStaffRoleAssignment" },
+            },
+          },
+          AdminStaffRoleAssignmentListResponse: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: {
+                type: "array",
+                items: {
+                  $ref: "#/components/schemas/AdminStaffRoleAssignment",
+                },
+              },
+            },
+          },
+          AdminCreateStaffRoleAssignmentInput: {
+            type: "object",
+            required: ["userId", "role"],
+            properties: {
+              userId: { type: "string", format: "uuid" },
+              outletId: { type: "string", format: "uuid" },
+              role: { $ref: "#/components/schemas/AdminStaffRole" },
+            },
+          },
+          AdminUpdateStaffRoleAssignmentInput: {
+            type: "object",
+            properties: {
+              role: { $ref: "#/components/schemas/AdminStaffRole" },
+              isActive: { type: "boolean" },
             },
           },
           HealthDependency: {

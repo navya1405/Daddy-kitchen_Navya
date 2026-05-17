@@ -17,11 +17,22 @@ import { HeaderCartButton } from "./header-cart-button";
 type PublicTopBarProps = {
   initialOutlets: PublicOutletMetadataDto[];
   initialSelectedOutlet: PublicOutletMetadataDto | null;
+  user: {
+    name: string;
+    email: string;
+  } | null;
 };
+
+function getDisplayName(user: PublicTopBarProps["user"]) {
+  if (!user) return "";
+
+  return user.name.trim().split(/\s+/)[0] || user.email;
+}
 
 export function PublicTopBar({
   initialOutlets,
   initialSelectedOutlet,
+  user,
 }: PublicTopBarProps) {
   const pathname = usePathname();
   const runtime = useRuntime();
@@ -54,6 +65,7 @@ export function PublicTopBar({
   const locationLine = outlet
     ? [outlet.name, outlet.city, outlet.address].filter(Boolean).join(", ")
     : "Tap to choose your outlet";
+  const displayName = getDisplayName(user);
 
   return (
     <header className="border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -86,13 +98,25 @@ export function PublicTopBar({
           </button>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
-          <Button
-            variant="outline"
-            asChild
-            className="h-10 rounded-xl border-border bg-card px-5 text-[0.8125rem] font-semibold text-primary shadow-none hover:bg-muted hover:text-primary"
-          >
-            <Link href="/login">Login</Link>
-          </Button>
+          {user ? (
+            <Button
+              variant="outline"
+              asChild
+              className="h-10 max-w-[9rem] rounded-xl border-border bg-card px-4 text-[0.8125rem] font-semibold text-primary shadow-none hover:bg-muted hover:text-primary"
+            >
+              <Link href="/account" title={user.email}>
+                <span className="truncate">Hi, {displayName}</span>
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              asChild
+              className="h-10 rounded-xl border-border bg-card px-5 text-[0.8125rem] font-semibold text-primary shadow-none hover:bg-muted hover:text-primary"
+            >
+              <Link href="/login">Login</Link>
+            </Button>
+          )}
           <HeaderCartButton variant="dark" />
         </div>
       </div>

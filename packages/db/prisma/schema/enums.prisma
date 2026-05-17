@@ -19,10 +19,9 @@ enum MembershipRole {
   super_admin
   owner
   outlet_admin
-  restaurant_manager
-  kitchen_manager
-  delivery_staff
   kitchen_staff
+  counter_staff
+  delivery_staff
   reports_viewer
 }
 

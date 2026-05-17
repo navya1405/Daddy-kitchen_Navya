@@ -76,6 +76,8 @@ const seededPassword = process.env.SEED_PASSWORD ?? "something";
 export const SEEDED_AUTH_USERS: {
   superAdmin: SeedAuthUser;
   outletAdminByMarket: Record<SeedMarket, SeedAuthUser>;
+  kitchenStaffByMarket: Record<SeedMarket, SeedAuthUser[]>;
+  counterStaffByMarket: Record<SeedMarket, SeedAuthUser[]>;
 } = {
   superAdmin: {
     name: "Daddy's Kitchen Super Admin",
@@ -93,5 +95,57 @@ export const SEEDED_AUTH_USERS: {
       email: "in-admin@daddyskitchen.com",
       password: seededPassword,
     },
+  },
+  kitchenStaffByMarket: {
+    UK: [
+      {
+        name: "Daddy's Kitchen UK Kitchen Staff 1",
+        email: "uk-kitchen-staff-1@daddyskitchen.com",
+        password: seededPassword,
+      },
+      {
+        name: "Daddy's Kitchen UK Kitchen Staff 2",
+        email: "uk-kitchen-staff-2@daddyskitchen.com",
+        password: seededPassword,
+      },
+    ],
+    IN: [
+      {
+        name: "Daddy's Kitchen IN Kitchen Staff 1",
+        email: "in-kitchen-staff-1@daddyskitchen.com",
+        password: seededPassword,
+      },
+      {
+        name: "Daddy's Kitchen IN Kitchen Staff 2",
+        email: "in-kitchen-staff-2@daddyskitchen.com",
+        password: seededPassword,
+      },
+    ],
+  },
+  counterStaffByMarket: {
+    UK: [
+      {
+        name: "Daddy's Kitchen UK Counter Staff 1",
+        email: "uk-counter-staff-1@daddyskitchen.com",
+        password: seededPassword,
+      },
+      {
+        name: "Daddy's Kitchen UK Counter Staff 2",
+        email: "uk-counter-staff-2@daddyskitchen.com",
+        password: seededPassword,
+      },
+    ],
+    IN: [
+      {
+        name: "Daddy's Kitchen IN Counter Staff 1",
+        email: "in-counter-staff-1@daddyskitchen.com",
+        password: seededPassword,
+      },
+      {
+        name: "Daddy's Kitchen IN Counter Staff 2",
+        email: "in-counter-staff-2@daddyskitchen.com",
+        password: seededPassword,
+      },
+    ],
   },
 };

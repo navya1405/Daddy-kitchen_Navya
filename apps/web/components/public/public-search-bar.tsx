@@ -18,6 +18,7 @@ export function PublicSearchBar() {
 
   const urlQ = searchParams.get("q") ?? "";
   const [value, setValue] = useState(urlQ);
+  const isHomePath = pathname === "/";
 
   useEffect(() => {
     if (pathname === SEARCH_PATH) setValue(urlQ);
@@ -32,6 +33,8 @@ export function PublicSearchBar() {
     const qs = params.toString();
     return qs ? `${SEARCH_PATH}?${qs}` : SEARCH_PATH;
   }
+
+  if (!isHomePath) return null;
 
   return (
     <form

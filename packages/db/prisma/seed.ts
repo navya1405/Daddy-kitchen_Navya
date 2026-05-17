@@ -307,6 +307,20 @@ async function ensureMemberships(input: {
   };
 }
 
+async function ensureStaffUsers(market: "UK" | "IN") {
+  const kitchenStaff = SEEDED_AUTH_USERS.kitchenStaffByMarket[market];
+  const counterStaff = SEEDED_AUTH_USERS.counterStaffByMarket[market];
+
+  for (const seedUser of [...kitchenStaff, ...counterStaff]) {
+    await ensureAuthUser(seedUser);
+  }
+
+  return {
+    kitchenStaff,
+    counterStaff,
+  };
+}
+
 async function main() {
   const market = getMarket();
   const currencyCode = getCurrencyCode(market);
@@ -410,6 +424,7 @@ async function main() {
     firstOutletCode,
     market,
   });
+  const staffUsers = await ensureStaffUsers(market);
 
   console.log(
     `Seed complete for market ${market} with ${outletSeeds.length} outlets and ${BRAND_SEEDS.length} brand kitchens per outlet.`,
@@ -421,6 +436,12 @@ async function main() {
   console.log(
     `- outlet admin (${memberships.firstOutletCode} only): ${memberships.outletAdminEmail} / ${memberships.outletAdminPassword}`,
   );
+  for (const user of staffUsers.kitchenStaff) {
+    console.log(`- kitchen staff: ${user.email} / ${user.password}`);
+  }
+  for (const user of staffUsers.counterStaff) {
+    console.log(`- counter staff: ${user.email} / ${user.password}`);
+  }
 }
 
 main()

@@ -11,5 +11,13 @@ export function getPortalRedirectPath(
     return "/admin";
   }
 
+  if (memberships.some((membership) => membership.role === "kitchen_staff")) {
+    return "/kds";
+  }
+
+  if (memberships.some((membership) => membership.role === "counter_staff")) {
+    return "/counter";
+  }
+
   return null;
 }

@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import {
-  ArrowLeft,
   ArrowUpDown,
   Clock,
   MapPin,
@@ -157,16 +155,6 @@ export function KitchenDetailView({
   return (
     <div className="min-h-full bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-6">
-        {/* Breadcrumb back-link */}
-        <Link
-          href={`/outlets/${outlet.code}`}
-          className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-border bg-card px-3.5 py-2 text-[0.8125rem] font-bold text-foreground transition-colors hover:border-primary hover:text-primary sm:mb-5"
-          aria-label={`Back to ${outlet.name}`}
-        >
-          <ArrowLeft className="size-4" strokeWidth={2.25} />
-          {outlet.name}
-        </Link>
-
         <section
           className="overflow-hidden rounded-2xl border-2 border-border bg-card sm:rounded-3xl"
           aria-label="Kitchen"
@@ -442,5 +430,4 @@ function FoodDot({ kind }: { kind: "veg" | "non-veg" }) {
     />
   );
 }
-
 

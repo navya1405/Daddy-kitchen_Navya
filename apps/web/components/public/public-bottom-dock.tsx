@@ -3,7 +3,10 @@
 import { usePathname } from "next/navigation";
 
 import { CartBottomSheet } from "@/components/public/cart-drawer";
-import { PublicBottomNav } from "@/components/public/public-bottom-nav";
+import {
+  PublicBottomNav,
+  type PublicStaffNavTarget,
+} from "@/components/public/public-bottom-nav";
 import { useEtaMs } from "@/lib/use-eta-countdown";
 import { useCartItems } from "@/stores/cart";
 import { useLiveOrder } from "@/stores/public-orders";
@@ -11,13 +14,14 @@ import { cn } from "@/lib/utils";
 
 type PublicBottomDockProps = {
   locale: string;
+  staffNavTarget: PublicStaffNavTarget;
 };
 
 /**
  * Tab bar flush to the bottom (with safe-area inset). Cart chip sits above it
  * with a small gap — only when the cart has items.
  */
-export function PublicBottomDock({ locale }: PublicBottomDockProps) {
+export function PublicBottomDock({ locale, staffNavTarget }: PublicBottomDockProps) {
   const pathname = usePathname();
   const items = useCartItems();
   const liveOrder = useLiveOrder();
@@ -37,7 +41,7 @@ export function PublicBottomDock({ locale }: PublicBottomDockProps) {
       )}
     >
       <div className="pointer-events-auto w-full max-w-6xl">
-        <PublicBottomNav />
+        <PublicBottomNav staffNavTarget={staffNavTarget} />
       </div>
       {showFloatingCart ? (
         <div className="pointer-events-auto w-full max-w-6xl">
