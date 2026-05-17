@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
 import { PublicBreadcrumbsBar } from "@/components/public/public-breadcrumbs-bar";
-import { PublicPreorderRow } from "@/components/public/public-preorder-row";
 import { PublicSearchBar } from "@/components/public/public-search-bar";
 import { PublicTopBar } from "@/components/public/public-top-bar";
 import { SelectedOutletValidator } from "@/components/public/selected-outlet-validator";
@@ -34,9 +33,6 @@ export default async function PublicLayout({
         />
         <Suspense fallback={null}>
           <PublicSearchBar />
-        </Suspense>
-        <Suspense fallback={null}>
-          <PublicPreorderRow />
         </Suspense>
       </div>
       <PublicBreadcrumbsBar initialOutlets={outlets} />

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarClock, ChevronRight, UtensilsCrossed, Zap } from "lucide-react";
 
 import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
@@ -12,7 +13,13 @@ import {
   publicQuickModeToUrlMode,
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
-import { fetchActiveOutlets, fetchOutletHome, fetchPreorderHome, resolvePublicCatalogOptions } from "@/lib/public-api";
+import {
+  fetchActiveOutlets,
+  fetchOutletHome,
+  fetchPreorderHome,
+  resolvePublicCatalogOptions,
+  type FetchOutletHomeOptions,
+} from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
 import type { HomeOffer } from "@/lib/mocks/offers";
@@ -34,17 +41,10 @@ function resolveKitchenHref(
   return `/outlets/${outletCode}/kitchens/${encodeURIComponent(kitchenSlug)}${qs}`;
 }
 
-function buildModeQuery(
-  quickMode: PublicQuickMode,
-  raw: { date?: string; slot?: string },
-) {
+function buildModeQuery(quickMode: PublicQuickMode) {
   const params = new URLSearchParams();
   if (quickMode !== "delivery") {
     params.set("mode", publicQuickModeToUrlMode(quickMode));
-  }
-  if (quickMode === "pre-order") {
-    if (raw.date) params.set("date", raw.date);
-    if (raw.slot) params.set("slot", raw.slot);
   }
   return params.toString();
 }
@@ -71,7 +71,13 @@ const KITCHENS_SECTION_COPY: Record<
 };
 
 type PublicHomePageProps = {
-  searchParams: Promise<{ quick?: string; mode?: string; date?: string; slot?: string; orderTiming?: string }>;
+  searchParams: Promise<{
+    quick?: string;
+    mode?: string;
+    orderTiming?: string;
+    date?: string;
+    slot?: string;
+  }>;
 };
 
 type TimingDetails = Record<string, string | number | boolean | null | undefined>;
@@ -124,10 +130,16 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
   ]);
   const quickMode = parsePublicQuickMode(raw.mode ?? raw.quick);
 
-  const catalogOptions = resolvePublicCatalogOptions(
-    { mode: raw.mode, quick: raw.quick, orderTiming: raw.orderTiming, date: raw.date },
-    runtime.market.timezone,
-  );
+  if (quickMode === "pre-order" && (raw.date || raw.slot || raw.orderTiming || raw.quick)) {
+    redirect("/?mode=preorder");
+  }
+
+  const catalogOptions: FetchOutletHomeOptions = quickMode === "pre-order"
+    ? { orderTiming: "pre_order" }
+    : resolvePublicCatalogOptions(
+        { mode: raw.mode, quick: raw.quick, orderTiming: raw.orderTiming },
+        runtime.market.timezone,
+      );
   const kitchensCopy = KITCHENS_SECTION_COPY[quickMode];
 
   const outletsStartedAt = performance.now();
@@ -135,20 +147,24 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
   const isPreorder = quickMode === "pre-order";
 
   const outletsPromise = fetchActiveOutlets(runtime);
-  const outlets = await outletsPromise;
+  const preorderHomePromise = persistedCode && isPreorder
+    ? fetchPreorderHome(runtime, persistedCode)
+    : Promise.resolve(null);
+  const catalogHomePromise = persistedCode && !isPreorder
+    ? fetchOutletHome(runtime, persistedCode, catalogOptions)
+    : Promise.resolve(null);
+  const [outlets, preorderHomeCandidate, catalogHomeCandidate] = await Promise.all([
+    outletsPromise,
+    preorderHomePromise,
+    catalogHomePromise,
+  ]);
   const selectedOutlet = persistedCode
     ? (outlets.find((outlet) => outlet.code === persistedCode) ?? null)
     : null;
   const defaultOutletCode = selectedOutlet?.code ?? null;
 
-  const preorderHome =
-    defaultOutletCode && isPreorder
-      ? await fetchPreorderHome(runtime, defaultOutletCode)
-      : null;
-  const catalogHome =
-    defaultOutletCode && !isPreorder
-      ? await fetchOutletHome(runtime, defaultOutletCode, catalogOptions)
-      : null;
+  const preorderHome = defaultOutletCode && isPreorder ? preorderHomeCandidate : null;
+  const catalogHome = defaultOutletCode && !isPreorder ? catalogHomeCandidate : null;
   const home = preorderHome ?? catalogHome;
 
   logHomepageTiming("public_homepage.fetch_outlets", outletsStartedAt, {
@@ -210,7 +226,7 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
       ? buildOffersFromHome(catalogHome.featuredItems, defaultOutletCode)
       : [];
 
-  const modeQuery = buildModeQuery(quickMode, raw);
+  const modeQuery = buildModeQuery(quickMode);
 
   const seeAllKitchensHref = defaultOutletCode
     ? `/outlets/${encodeURIComponent(defaultOutletCode)}`

@@ -1,10 +1,9 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { HomeHero } from "@/components/public/home-hero";
-import { preorderUrlSearchParams } from "@/lib/pre-order-schedule";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
@@ -17,7 +16,6 @@ type HomeEntryProps = {
 
 export function HomeEntry({ quickMode, fallbackOutletCode }: HomeEntryProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const runtime = useRuntime();
   const openDialog = useOutletSelectorStore((s) => s.openDialog);
   const [persistedCode, setPersistedCode] = useState<string | null>(null);
@@ -25,13 +23,8 @@ export function HomeEntry({ quickMode, fallbackOutletCode }: HomeEntryProps) {
 
   const modeQs = useMemo(() => {
     if (quickMode === "delivery") return "";
-    if (quickMode !== "pre-order") {
-      return `?mode=${publicQuickModeToUrlMode(quickMode)}`;
-    }
-    const d = searchParams.get("date");
-    if (!d) return "?mode=preorder";
-    return preorderUrlSearchParams({ date: d, slot: searchParams.get("slot") });
-  }, [quickMode, searchParams]);
+    return `?mode=${publicQuickModeToUrlMode(quickMode)}`;
+  }, [quickMode]);
 
   useEffect(() => {
     const stored = getSelectedOutlet(runtime.market);

@@ -2,10 +2,6 @@ import { notFound } from "next/navigation";
 
 import { OutletKitchenListView } from "@/components/public/outlet-kitchen-list-view";
 import {
-  eligibleSlotsForCalendarDay,
-  formatPreorderSummary,
-} from "@/lib/pre-order-schedule";
-import {
   fetchOutletHome,
   fetchPreorderHome,
   resolvePublicCatalogOptions,
@@ -23,7 +19,6 @@ type OutletMenuPageProps = {
     quick?: string;
     orderTiming?: string;
     date?: string;
-    slot?: string;
   }>;
 };
 
@@ -32,7 +27,7 @@ export default async function OutletMenuPage({
   searchParams,
 }: OutletMenuPageProps) {
   const { outletCode } = await params;
-  const { mode, quick, orderTiming, date, slot } = await searchParams;
+  const { mode, quick, orderTiming, date } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
 
   const catalogOpts = resolvePublicCatalogOptions(
@@ -53,28 +48,13 @@ export default async function OutletMenuPage({
   if (quickMode !== "delivery") {
     modeParams.set("mode", publicQuickModeToUrlMode(quickMode));
   }
-  if (catalogOpts.orderTiming === "pre_order") {
-    if (catalogOpts.date) modeParams.set("date", catalogOpts.date);
-    if (slot) modeParams.set("slot", slot);
-  }
-
-  const preorderSummary =
-    catalogOpts.date && slot &&
-    eligibleSlotsForCalendarDay(catalogOpts.date, runtime.market.timezone, Date.now()).includes(slot) ?
-      formatPreorderSummary(
-        runtime.market.locale,
-        runtime.market.timezone,
-        catalogOpts.date,
-        slot,
-      )
-    : null;
 
   return (
     <OutletKitchenListView
       home={home}
       locale={runtime.market.locale}
       modeQuery={modeParams.toString()}
-      preorderSummary={preorderSummary}
+      preorderSummary={null}
     />
   );
 }
