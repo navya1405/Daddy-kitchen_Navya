@@ -2,41 +2,57 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChefHat } from "lucide-react";
+import { ChefHat, ShieldCheck, Store } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { PUBLIC_PRIMARY_NAV, type PublicPrimaryNavItem } from "@/lib/public-nav";
 
-export type PublicStaffNavTarget = "kds" | "counter" | null;
+export type PublicRoleNavTarget = "superadmin" | "admin" | "kds" | "counter";
 
 type PublicBottomNavProps = {
-  staffNavTarget: PublicStaffNavTarget;
+  roleNavTargets: PublicRoleNavTarget[];
 };
 
-function getStaffNavItem(target: Exclude<PublicStaffNavTarget, null>): PublicPrimaryNavItem {
-  if (target === "counter") {
-    return {
-      href: "/counter",
-      label: "Counter",
-      Icon: ChefHat,
-      match: (p) => p.startsWith("/counter"),
-    };
+function getRoleNavItem(target: PublicRoleNavTarget): PublicPrimaryNavItem {
+  switch (target) {
+    case "superadmin":
+      return {
+        href: "/superadmin",
+        label: "Super",
+        Icon: ShieldCheck,
+        match: (p) => p.startsWith("/superadmin"),
+      };
+    case "admin":
+      return {
+        href: "/admin",
+        label: "Admin",
+        Icon: Store,
+        match: (p) => p.startsWith("/admin"),
+      };
+    case "counter":
+      return {
+        href: "/counter",
+        label: "Counter",
+        Icon: ChefHat,
+        match: (p) => p.startsWith("/counter"),
+      };
+    case "kds":
+      return {
+        href: "/kds",
+        label: "KDS",
+        Icon: ChefHat,
+        match: (p) => p.startsWith("/kds"),
+      };
   }
-
-  return {
-    href: "/kds",
-    label: "KDS",
-    Icon: ChefHat,
-    match: (p) => p.startsWith("/kds"),
-  };
 }
 
-export function PublicBottomNav({ staffNavTarget }: PublicBottomNavProps) {
+export function PublicBottomNav({ roleNavTargets }: PublicBottomNavProps) {
   const pathname = usePathname() ?? "/";
-  const navItems = staffNavTarget
+  const roleNavItems = roleNavTargets.map(getRoleNavItem);
+  const navItems = roleNavItems.length
     ? [
         ...PUBLIC_PRIMARY_NAV.slice(0, 1),
-        getStaffNavItem(staffNavTarget),
+        ...roleNavItems,
         ...PUBLIC_PRIMARY_NAV.slice(1),
       ]
     : PUBLIC_PRIMARY_NAV;

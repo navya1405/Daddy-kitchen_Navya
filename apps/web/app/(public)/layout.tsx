@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
+import type { PublicRoleNavTarget } from "@/components/public/public-bottom-nav";
 import { PublicBreadcrumbsBar } from "@/components/public/public-breadcrumbs-bar";
 import { PublicSearchBar } from "@/components/public/public-search-bar";
 import { PublicTopBar } from "@/components/public/public-top-bar";
@@ -31,15 +32,21 @@ export default async function PublicLayout({
   const authState = session
     ? await readAdminAuthState(session.user.id, runtime.market.market)
     : null;
-  const staffNavTarget = authState?.memberships.some(
-    (membership) => membership.role === "kitchen_staff",
-  )
-    ? "kds"
-    : authState?.memberships.some(
-          (membership) => membership.role === "counter_staff",
-        )
-      ? "counter"
-      : null;
+  const roleNavTargets: PublicRoleNavTarget[] = [];
+  const memberships = authState?.memberships ?? [];
+
+  if (memberships.some((membership) => membership.role === "super_admin")) {
+    roleNavTargets.push("superadmin");
+  }
+  if (memberships.some((membership) => membership.role === "outlet_admin")) {
+    roleNavTargets.push("admin");
+  }
+  if (memberships.some((membership) => membership.role === "kitchen_staff")) {
+    roleNavTargets.push("kds");
+  }
+  if (memberships.some((membership) => membership.role === "counter_staff")) {
+    roleNavTargets.push("counter");
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -59,7 +66,7 @@ export default async function PublicLayout({
       </main>
       <PublicBottomDock
         locale={runtime.market.locale}
-        staffNavTarget={staffNavTarget}
+        roleNavTargets={roleNavTargets}
       />
       <OutletSelectorMount initialOutlets={outlets} />
       <SelectedOutletValidator />
