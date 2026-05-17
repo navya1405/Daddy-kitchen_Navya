@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 
 import type { KdsOrderCardDto } from "@repo/shared";
 
-import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 
 function formatOrderRef(ref: string) {
@@ -152,7 +151,7 @@ export function KdsCompletedScreen() {
                 </td>
                 <td className="px-4 py-3">
                   <Button asChild size="sm" variant="outline" className="rounded-full">
-                    <Link href={`${KDS_BASE_PATH}/completed/${row.id}`}>
+                    <Link href={`/kds/completed/${row.id}`}>
                       View →
                     </Link>
                   </Button>

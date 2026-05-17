@@ -19,7 +19,7 @@ function getStaffNavItem(target: Exclude<PublicStaffNavTarget, null>): PublicPri
       href: "/counter",
       label: "Counter",
       Icon: ChefHat,
-      match: (p) => p.startsWith("/counter") || p.startsWith("/kds/counter"),
+      match: (p) => p.startsWith("/counter"),
     };
   }
 
@@ -27,7 +27,7 @@ function getStaffNavItem(target: Exclude<PublicStaffNavTarget, null>): PublicPri
     href: "/kds",
     label: "KDS",
     Icon: ChefHat,
-    match: (p) => p.startsWith("/kds") && !p.startsWith("/kds/counter"),
+    match: (p) => p.startsWith("/kds"),
   };
 }
 

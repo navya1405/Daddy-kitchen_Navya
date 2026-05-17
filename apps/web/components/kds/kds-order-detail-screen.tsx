@@ -6,7 +6,6 @@ import { ArrowLeftIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 
-import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
 import {
   formatDuration,
@@ -64,7 +63,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
                 : "Order not found."}
             </p>
             <Button asChild variant="secondary">
-              <Link href={`${KDS_BASE_PATH}/active`}>Back to Active</Link>
+              <Link href="/kds/active">Back to Active</Link>
             </Button>
           </>
         ) : (
@@ -83,7 +82,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
           size="icon"
           variant="outline"
         >
-          <Link href={`${KDS_BASE_PATH}/active`} aria-label="Close detail">
+          <Link href="/kds/active" aria-label="Close detail">
             <XIcon className="size-4" />
           </Link>
         </Button>
@@ -247,7 +246,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
 
         <div className="mt-8 flex flex-wrap justify-end gap-3">
           <Button asChild variant="outline" className="rounded-xl">
-            <Link href={`${KDS_BASE_PATH}/active`}>
+            <Link href="/kds/active">
               <ArrowLeftIcon className="mr-2 size-4" />
               Back to board
             </Link>

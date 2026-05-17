@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 
 import type { KdsOrderCardDto } from "@repo/shared";
 
-import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
@@ -284,7 +283,7 @@ export function KdsIncomingScreen() {
             upcoming bookings.
           </div>
           <Button asChild className="mt-4 rounded-full" variant="outline">
-            <Link href={`${KDS_BASE_PATH}/pre-orders`}>Open Pre-Orders</Link>
+            <Link href="/kds/pre-orders">Open Pre-Orders</Link>
           </Button>
         </section>
       </div>

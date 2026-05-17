@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 
 import type { KdsOrderCardDto, KdsOrderItemDto } from "@repo/shared";
 
-import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
 import { formatDuration, useLiveSeconds } from "@/components/kds/kds-live-clock";
 
@@ -370,7 +369,7 @@ function ActiveOrderCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Link
           className="text-lg font-bold hover:underline"
-          href={`${KDS_BASE_PATH}/order/${order.id}`}
+          href={`/kds/order/${order.id}`}
         >
           {formatOrderRef(order.displayReference)}
         </Link>

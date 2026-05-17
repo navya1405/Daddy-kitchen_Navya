@@ -6,8 +6,7 @@ import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 
-import { KdsBackCompletedLink } from "@/components/kds/kds-main-chrome";
-import { KDS_BASE_PATH } from "@/components/kds/kds-routes";
+import { KdsBackCompletedLink } from "@/components/kds/kds-back-completed-link";
 import { useKdsOrder } from "@/hooks/kds/use-kds-order";
 
 type Props = {
@@ -62,7 +61,7 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
               : "The order could not be loaded."}
           </p>
           <Button asChild className="mt-6 rounded-full">
-            <Link href={`${KDS_BASE_PATH}/completed`}>
+            <Link href="/kds/completed">
               ← Back to Completed Log
             </Link>
           </Button>
@@ -280,7 +279,7 @@ export function KdsCompletedDetailScreen({ slug }: Props) {
             className="w-full rounded-2xl border-[#DDD3C5] bg-[#F3EBDD] py-8 text-lg font-semibold hover:bg-[#EDE4D4]"
             variant="secondary"
           >
-            <Link href={`${KDS_BASE_PATH}/completed`}>
+            <Link href="/kds/completed">
               ← Back to Completed Log
             </Link>
           </Button>

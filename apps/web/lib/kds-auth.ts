@@ -2,10 +2,6 @@ import type { MembershipRole } from "@repo/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import {
-  KDS_COUNTER_PATH,
-  KDS_KITCHEN_INCOMING,
-} from "@/components/kds/kds-routes";
 import { readAdminAuthState } from "@/lib/admin-auth";
 import { auth } from "@/lib/auth";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
@@ -44,11 +40,11 @@ export async function redirectToKdsMembershipHome() {
   const memberships = await readKdsMemberships();
 
   if (memberships.some((membership) => membership.role === "kitchen_staff")) {
-    redirect(KDS_KITCHEN_INCOMING);
+    redirect("/kds/incoming");
   }
 
   if (memberships.some((membership) => membership.role === "counter_staff")) {
-    redirect(KDS_COUNTER_PATH);
+    redirect("/counter");
   }
 
   redirect("/account");
