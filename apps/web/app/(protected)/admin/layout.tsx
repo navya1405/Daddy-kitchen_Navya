@@ -34,7 +34,7 @@ export default async function AdminLayout({
   return (
     <div
       data-role="admin"
-      className="min-h-screen bg-background text-foreground"
+      className="fixed inset-0 overflow-hidden bg-background text-foreground"
     >
       <AdminShell authState={adminState}>{children}</AdminShell>
     </div>

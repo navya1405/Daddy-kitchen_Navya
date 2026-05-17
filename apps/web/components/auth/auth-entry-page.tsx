@@ -16,7 +16,7 @@ export function AuthEntryPage({ market, mode }: AuthEntryPageProps) {
           marketLabel={market}
           signedIn={false}
           mode={mode}
-          callbackURL="/account"
+          callbackURL="/auth/redirect"
           title={isSignIn ? "Welcome back" : "Create your account"}
           description={
             isSignIn

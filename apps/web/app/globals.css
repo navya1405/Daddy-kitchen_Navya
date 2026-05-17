@@ -223,58 +223,40 @@
 
 /* ============================================
    ADMIN THEME
-   Dark chrome sidebar, warm orange/coral primary, cream cards
+   Inherits public blue palette; only the dark sidebar
+   shell is overridden so the workspace chrome feels
+   distinct from the public surfaces.
    ============================================ */
 
 [data-role="admin"],
 .theme-admin {
-  --background: #fff7f1;
-  --foreground: #1f1f1f;
-
-  --primary: var(--brand-primary);
-  --primary-foreground: #ffffff;
-
-  --accent: #ea580c;
-  --accent-foreground: #ffffff;
-
-  --secondary: #ffe9d8;
-  --secondary-foreground: #9a4b2f;
-
-  --muted: #fbe4d0;
-  --muted-foreground: #8a8480;
+  --background: #eef2f7;
+  --foreground: #0f172a;
 
   --card: #ffffff;
-  --card-foreground: #1f1f1f;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #1f1f1f;
+  --popover-foreground: #0f172a;
 
-  --border: #f3dcc6;
-  --input: #f3dcc6;
-  --ring: rgb(249 115 22 / 0.4);
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
 
-  --destructive: #cc4444;
-  --destructive-foreground: #ffffff;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --info: #0284c7;
+  --border: #d6dde7;
+  --input: #d6dde7;
 
-  --surface-warm: #fef1e3;
-  --surface-cool: #faf6f3;
+  --surface-warm: #e8eef6;
+  --surface-cool: #eef2f7;
 
-  --sidebar: #1f1f1f;
-  --sidebar-foreground: #a0a0a0;
-  --sidebar-primary: var(--brand-primary);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2a2a2a;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #ea580c;
-  --sidebar-ring: rgb(249 115 22 / 0.35);
-
-  --chart-1: var(--brand-primary);
-  --chart-2: #fb923c;
-  --chart-3: #fdba74;
-  --chart-4: #ffedd5;
-  --chart-5: #a0a0a0;
+  --sidebar: #0b0f1a;
+  --sidebar-foreground: #94a3b8;
+  --sidebar-primary: #f8fafc;
+  --sidebar-primary-foreground: #0b0f1a;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: rgb(248 250 252 / 0.08);
+  --sidebar-ring: rgb(248 250 252 / 0.25);
 }
 
 /* ============================================

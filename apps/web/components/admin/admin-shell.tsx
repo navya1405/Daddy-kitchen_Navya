@@ -80,29 +80,33 @@ export function AdminShell({ authState, children }: AdminShellProps) {
   const hasManyOutlets = assignedOutlets.length > 1;
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[260px_1fr]">
+    <div className="min-h-screen md:grid md:h-screen md:grid-cols-[260px_1fr] md:overflow-hidden">
       {/* SIDEBAR */}
       <aside className="hidden flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="bg-primary px-5 py-3">
-          <p className="text-base font-bold text-white leading-tight">
+        <div className="border-b border-sidebar-border px-5 py-4">
+          <p className="text-base font-bold text-sidebar-primary leading-tight">
             Daddy&apos;s Kitchen
           </p>
-          <p className="text-[11px] font-bold text-white/70 mt-0.5">
+          <p className="text-[11px] font-semibold text-sidebar-foreground mt-0.5">
             Admin Console
           </p>
-          <p className="text-[11px] text-white/70">Outlet Operations</p>
+          <p className="text-[11px] text-sidebar-foreground/70">
+            Outlet Operations
+          </p>
           {isHydrated ? (
-            <div className="mt-3 rounded-md border border-white/20 bg-white/10 px-2.5 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/70">
+            <div className="mt-3 rounded-md border border-sidebar-border bg-sidebar-accent/40 px-2.5 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/70">
                 Assigned outlet
               </p>
               {primaryOutlet ? (
-                <p className="mt-1 text-xs font-semibold text-white">
+                <p className="mt-1 text-xs font-semibold text-sidebar-primary">
                   {primaryOutlet.name} ({primaryOutlet.code})
                   {hasManyOutlets ? ` +${assignedOutlets.length - 1} more` : ""}
                 </p>
               ) : (
-                <p className="mt-1 text-xs text-white/80">No outlet assignment</p>
+                <p className="mt-1 text-xs text-sidebar-foreground">
+                  No outlet assignment
+                </p>
               )}
             </div>
           ) : null}
@@ -141,7 +145,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
       </aside>
 
       {/* RIGHT COLUMN */}
-      <div className="flex flex-col">
+      <div className="flex flex-col md:h-screen md:overflow-y-auto">
         <header className="border-b border-border bg-card px-4 py-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] md:hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -157,11 +161,11 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                   showCloseButton={false}
                   className="theme-admin w-[88vw] max-w-sm gap-0 border-sidebar-border/30 bg-sidebar p-0 text-sidebar-foreground"
                 >
-                  <SheetHeader className="border-b border-sidebar-border/20 bg-primary px-5 py-5 text-left">
-                    <SheetTitle className="text-base font-bold text-white">
+                  <SheetHeader className="border-b border-sidebar-border px-5 py-5 text-left">
+                    <SheetTitle className="text-base font-bold text-sidebar-primary">
                       Daddy&apos;s Kitchen
                     </SheetTitle>
-                    <SheetDescription className="text-xs text-white/75">
+                    <SheetDescription className="text-xs text-sidebar-foreground">
                       Admin Console navigation
                     </SheetDescription>
                   </SheetHeader>
@@ -207,7 +211,9 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                 {isHydrated && primaryOutlet ? (
                   <p className="text-xs text-muted-foreground">
                     Outlet: {primaryOutlet.name} ({primaryOutlet.code})
-                    {hasManyOutlets ? ` +${assignedOutlets.length - 1} more` : ""}
+                    {hasManyOutlets
+                      ? ` +${assignedOutlets.length - 1} more`
+                      : ""}
                   </p>
                 ) : null}
               </div>
@@ -222,8 +228,8 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           {!authState.hasAdminAccess && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3">
               <p className="text-sm text-destructive font-medium">
-                This user is authenticated, but lacks an active admin
-                membership for the current market.
+                This user is authenticated, but lacks an active admin membership
+                for the current market.
               </p>
             </div>
           )}
@@ -248,7 +254,7 @@ function SidebarNavItem({
       <button
         type="button"
         disabled
-        className="block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground disabled:cursor-not-allowed"
+        className="block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground/40 disabled:cursor-not-allowed"
       >
         {item.label}
       </button>
@@ -261,7 +267,7 @@ function SidebarNavItem({
       onClick={onSelect}
       className={
         isActive
-          ? "relative block w-full rounded-r-xl bg-sidebar-primary px-6 py-2.5 text-left text-[13px] font-semibold text-white before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:bg-white"
+          ? "relative block w-full rounded-r-xl bg-white px-6 py-2.5 text-left text-[13px] font-bold text-slate-950 shadow-sm before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:bg-slate-950"
           : "block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       }
     >

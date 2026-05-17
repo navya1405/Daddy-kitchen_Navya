@@ -1,8 +1,6 @@
-import type { ProtectedAccountData } from "@repo/shared";
+import type { MembershipRole } from "@repo/db";
 
-export function getPortalRedirectPath(
-  memberships: ProtectedAccountData["memberships"],
-) {
+export function getPortalRedirectPath(memberships: Array<{ role: MembershipRole }>) {
   if (memberships.some((membership) => membership.role === "super_admin")) {
     return "/superadmin";
   }
