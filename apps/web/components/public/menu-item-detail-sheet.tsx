@@ -2,7 +2,9 @@
 
 import { Flame, Leaf, Loader2, Minus, Plus, Sparkles } from "lucide-react";
 
+import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { usePublicMenuItem } from "@/hooks/use-public-catalog";
+import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { useCartStore } from "@/stores/cart";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +42,7 @@ type MenuItemDetailSheetProps = {
     name: string;
   };
   locale: string;
+  cartMode: CartMode;
 };
 
 export function MenuItemDetailSheet({
@@ -51,10 +54,12 @@ export function MenuItemDetailSheet({
   item,
   category,
   locale,
+  cartMode,
 }: MenuItemDetailSheetProps) {
   const addItem = useCartStore((s) => s.addItem);
   const items = useCartStore((s) => s.items);
   const cartOutletCode = useCartStore((s) => s.outletCode);
+  const currentMode = useCartStore((s) => s.mode);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
 
   const detailQuery = usePublicMenuItem({
@@ -65,7 +70,7 @@ export function MenuItemDetailSheet({
   });
 
   const quantity =
-    item && cartOutletCode === outletCode
+    item && cartOutletCode === outletCode && cartModesMatch(currentMode, cartMode)
       ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
       : 0;
 
@@ -185,7 +190,7 @@ export function MenuItemDetailSheet({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() =>
-                        addItem(outletCode, outletName, {
+                        addItem(outletCode, outletName, cartMode, {
                           menuItemId: item.id,
                           name: displayName,
                           priceMinor: displayPriceMinor,
@@ -201,23 +206,19 @@ export function MenuItemDetailSheet({
                     </Button>
                   </div>
                 ) : (
-                  <Button
+                  <AddToCartButton
+                    outletCode={outletCode}
+                    outletName={outletName}
+                    menuItemId={item.id}
+                    name={displayName}
+                    priceMinor={displayPriceMinor}
+                    currency={displayCurrency}
+                    kitchenId={kitchen.id}
+                    kitchenName={kitchen.name}
+                    cartMode={cartMode}
                     size="lg"
-                    onClick={() =>
-                      addItem(outletCode, outletName, {
-                        menuItemId: item.id,
-                        name: displayName,
-                        priceMinor: displayPriceMinor,
-                        currency: displayCurrency,
-                        kitchenId: kitchen.id,
-                        kitchenName: kitchen.name,
-                      })
-                    }
                     className="rounded-full"
-                  >
-                    <Plus data-icon="inline-start" />
-                    Add to cart
-                  </Button>
+                  />
                 )}
               </div>
             </div>

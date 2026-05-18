@@ -5,13 +5,21 @@ import { ArrowLeft, Minus, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 
 import { usePublicCartValidation } from "@/hooks/use-public-catalog";
+import {
+  cartModeBadgeClass,
+  cartModeDisplayLabel,
+  cartModeLabel,
+  normalizeCartMode,
+} from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import {
+  useCartMode,
   useCartOutletCode,
   useCartStore,
   useCartSubtotalMinor,
 } from "@/stores/cart";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 type OutletCartViewProps = {
   outletCode: string;
@@ -30,20 +38,35 @@ export function OutletCartView({
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const subtotalMinor = useCartSubtotalMinor();
+  const cartMode = normalizeCartMode(useCartMode());
 
   const requestItems = useMemo(
     () => items.map(({ menuItemId, quantity, note }) => ({ menuItemId, quantity, note })),
     [items],
   );
 
+  const validationBody = useMemo(
+    () => ({
+      orderTiming: cartMode.orderTiming,
+      fulfillmentType:
+        cartMode.orderTiming === "instant" ? cartMode.fulfillmentType : undefined,
+      date: cartMode.orderTiming === "pre_order" ? cartMode.date ?? undefined : undefined,
+      items: requestItems,
+    }),
+    [
+      cartMode.date,
+      cartMode.fulfillmentType,
+      cartMode.orderTiming,
+      requestItems,
+    ],
+  );
   const validation = usePublicCartValidation({
     outletCode,
-    enabled: cartOutlet === outletCode && requestItems.length > 0,
-    body: {
-      orderTiming: "instant",
-      fulfillmentType: "delivery",
-      items: requestItems,
-    },
+    enabled:
+      cartOutlet === outletCode &&
+      requestItems.length > 0 &&
+      (cartMode.orderTiming !== "pre_order" || Boolean(cartMode.date)),
+    body: validationBody,
   });
 
   const validatedLinesById = useMemo(
@@ -67,7 +90,10 @@ export function OutletCartView({
 
   const currency = validation.data?.currencyCode ?? items[0]?.currency ?? "INR";
   const hasUnavailableItems = (validation.data?.unavailableItems.length ?? 0) > 0;
-  const canProceed = !validation.isFetching && !hasUnavailableItems;
+  const isPreorderCart = cartMode.orderTiming === "pre_order";
+  const canProceed = !isPreorderCart && !validation.isFetching && !hasUnavailableItems;
+  const modeLabel = cartModeLabel(cartMode);
+  const modeDisplayLabel = cartModeDisplayLabel(cartMode);
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -82,7 +108,15 @@ export function OutletCartView({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               Cart
             </p>
-            <h1 className="text-2xl font-extrabold leading-tight">{outletName}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-extrabold leading-tight">{outletName}</h1>
+              <Badge
+                variant="outline"
+                className={`rounded-full px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.12em] ${cartModeBadgeClass(cartMode)}`}
+              >
+                {modeDisplayLabel}
+              </Badge>
+            </div>
           </div>
         </header>
 
@@ -95,7 +129,7 @@ export function OutletCartView({
 
         {validation.data?.unavailableItems.length ? (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <p className="font-semibold">Some items are no longer available for delivery.</p>
+            <p className="font-semibold">Some items are no longer available for this order type.</p>
             <div className="mt-3 space-y-2">
               {validation.data.unavailableItems.map((item) => {
                 const stored = items.find((cartItem) => cartItem.menuItemId === item.menuItemId);
@@ -221,13 +255,22 @@ export function OutletCartView({
             <span className="font-semibold">{items.length}</span>
           </div>
           <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Order type</span>
+            <Badge
+              variant="outline"
+              className={`rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold ${cartModeBadgeClass(cartMode)}`}
+            >
+              {modeDisplayLabel}
+            </Badge>
+          </div>
+          <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Current subtotal</span>
             <span className="font-semibold">
               {formatMoney(validation.data?.subtotalMinor ?? subtotalMinor, currency, locale)}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Delivery minimum</span>
+            <span className="text-muted-foreground">Order minimum</span>
             <span className="font-semibold">
               {formatMoney(validation.data?.minimumOrderMinor ?? 0, currency, locale)}
             </span>
@@ -236,7 +279,13 @@ export function OutletCartView({
 
         {validation.data && !validation.data.minimumOrderMet ? (
           <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            Add more items or switch to pickup at checkout to continue.
+            Add more items to continue with this {modeLabel} cart.
+          </div>
+        ) : null}
+
+        {isPreorderCart ? (
+          <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+            Preorder checkout is coming soon. Your preorder cart is kept separate for now.
           </div>
         ) : null}
 

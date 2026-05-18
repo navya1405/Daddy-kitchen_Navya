@@ -17,5 +17,9 @@ export function getPortalRedirectPath(memberships: Array<{ role: MembershipRole 
     return "/counter";
   }
 
+  if (memberships.some((membership) => membership.role === "delivery_staff")) {
+    return "/delivery";
+  }
+
   return null;
 }

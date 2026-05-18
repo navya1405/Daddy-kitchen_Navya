@@ -658,7 +658,7 @@ function createOpenApiSpec(config: ApiConfig) {
           },
           AdminStaffRole: {
             type: "string",
-            enum: ["kitchen_staff", "counter_staff"],
+            enum: ["kitchen_staff", "counter_staff", "delivery_staff"],
           },
           AdminStaffUser: {
             type: "object",

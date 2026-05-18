@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChefHat, ShieldCheck, Store } from "lucide-react";
+import { Bike, ChefHat, ShieldCheck, Store } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { PUBLIC_PRIMARY_NAV, type PublicPrimaryNavItem } from "@/lib/public-nav";
 
-export type PublicRoleNavTarget = "superadmin" | "admin" | "kds" | "counter";
+export type PublicRoleNavTarget =
+  | "superadmin"
+  | "admin"
+  | "kds"
+  | "counter"
+  | "delivery";
 
 type PublicBottomNavProps = {
   roleNavTargets: PublicRoleNavTarget[];
@@ -42,6 +47,13 @@ function getRoleNavItem(target: PublicRoleNavTarget): PublicPrimaryNavItem {
         label: "KDS",
         Icon: ChefHat,
         match: (p) => p.startsWith("/kds"),
+      };
+    case "delivery":
+      return {
+        href: "/delivery",
+        label: "Delivery",
+        Icon: Bike,
+        match: (p) => p.startsWith("/delivery"),
       };
   }
 }

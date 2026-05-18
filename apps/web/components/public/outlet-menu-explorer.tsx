@@ -1,13 +1,19 @@
 import { KitchenMenuSection } from "@/components/public/kitchen-menu-section";
 import { MenuDishCard } from "@/components/public/menu-dish-card";
+import { DEFAULT_CART_MODE, type CartMode } from "@/lib/cart-mode";
 import type { OutletMenu } from "@/lib/public-api";
 
 type OutletMenuExplorerProps = {
   outletMenu: OutletMenu;
   locale: string;
+  cartMode?: CartMode;
 };
 
-function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
+function PopularPicks({
+  outletMenu,
+  locale,
+  cartMode = DEFAULT_CART_MODE,
+}: OutletMenuExplorerProps) {
   const picks = outletMenu.kitchens
     .flatMap((kitchen) =>
       kitchen.categories.flatMap((category) =>
@@ -43,6 +49,7 @@ function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
             locale={locale}
             outletCode={outletMenu.outlet.code}
             outletName={outletMenu.outlet.name}
+            cartMode={cartMode}
             kitchen={kitchen}
             category={category}
           />
@@ -52,10 +59,14 @@ function PopularPicks({ outletMenu, locale }: OutletMenuExplorerProps) {
   );
 }
 
-function OutletMenuExplorer({ outletMenu, locale }: OutletMenuExplorerProps) {
+function OutletMenuExplorer({
+  outletMenu,
+  locale,
+  cartMode = DEFAULT_CART_MODE,
+}: OutletMenuExplorerProps) {
   return (
     <div className="grid gap-7 sm:gap-8">
-      <PopularPicks outletMenu={outletMenu} locale={locale} />
+      <PopularPicks outletMenu={outletMenu} locale={locale} cartMode={cartMode} />
       {outletMenu.kitchens.map((kitchen) => (
         <KitchenMenuSection
           key={kitchen.id}
@@ -63,6 +74,7 @@ function OutletMenuExplorer({ outletMenu, locale }: OutletMenuExplorerProps) {
           locale={locale}
           outletCode={outletMenu.outlet.code}
           outletName={outletMenu.outlet.name}
+          cartMode={cartMode}
         />
       ))}
     </div>

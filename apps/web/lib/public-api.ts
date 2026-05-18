@@ -117,6 +117,7 @@ type OrderDetails = {
     id: string;
     orderNumber: string;
     status: PublicCustomerOrderStatus;
+    fulfillmentType: PublicFulfillmentType;
     guestName: string;
     currency: string;
     taxLabel: "VAT" | "GST";
@@ -670,6 +671,7 @@ export async function fetchOrderDetails(
       id: order.publicId,
       orderNumber: order.publicId,
       status: order.status,
+      fulfillmentType: order.fulfillmentType,
       guestName: order.customer.name,
       currency: order.currencyCode,
       taxLabel: runtime.market.taxMode,

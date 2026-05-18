@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { MenuDishCard } from "@/components/public/menu-dish-card";
+import type { CartMode } from "@/lib/cart-mode";
 import type { Kitchen, MenuCategory } from "@/lib/public-api";
 
 function slugify(value: string) {
@@ -23,6 +24,7 @@ type KitchenMenuSectionProps = {
   locale: string;
   outletCode: string;
   outletName: string;
+  cartMode: CartMode;
   /** When true, omit the kitchen heading (useful on single-kitchen pages that already show the name in the hero). */
   hideHeader?: boolean;
 };
@@ -32,6 +34,7 @@ export function KitchenMenuSection({
   locale,
   outletCode,
   outletName,
+  cartMode,
   hideHeader = false,
 }: KitchenMenuSectionProps) {
   return (
@@ -90,6 +93,7 @@ export function KitchenMenuSection({
                   locale={locale}
                   outletCode={outletCode}
                   outletName={outletName}
+                  cartMode={cartMode}
                   kitchen={kitchen}
                   category={category}
                 />

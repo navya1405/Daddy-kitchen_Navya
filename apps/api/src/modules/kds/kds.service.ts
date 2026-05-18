@@ -67,7 +67,7 @@ const allowedOrderTransitions: Partial<Record<OrderStatus, OrderStatus[]>> = {
   confirmed: ["preparing", "cancelled"],
   preparing: ["ready", "cancelled"],
   ready: ["collected", "dispatched"],
-  dispatched: ["delivered"],
+  dispatched: ["delivered", "completed"],
   delivered: ["completed"],
   collected: ["completed"],
 };
@@ -267,7 +267,7 @@ function statusFilterForView(station: KdsStation, view: KdsView): OrderStatus[] 
     if (view === "queue") return ["confirmed"];
     if (view === "active") return ["preparing"];
     if (view === "preorders") return ["placed", "confirmed", "preparing", "ready", "cancelled", "collected", "dispatched", "delivered", "completed"];
-    if (view === "completed") return ["ready", "cancelled", "completed"];
+    if (view === "ready" || view === "completed") return ["ready"];
   }
 
   if (station === "counter") {

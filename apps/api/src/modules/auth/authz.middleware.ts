@@ -78,3 +78,23 @@ export function requireSuperAdminAccess(
 
   next();
 }
+
+export function requireDeliveryStaff(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) {
+  const authorization = requireAuthorization(req);
+
+  const hasDeliveryStaffMembership = authorization.memberships.some(
+    (membership) => membership.role === "delivery_staff",
+  );
+
+  if (!hasDeliveryStaffMembership) {
+    throw new ForbiddenError(
+      "Active delivery_staff membership required.",
+    );
+  }
+
+  next();
+}

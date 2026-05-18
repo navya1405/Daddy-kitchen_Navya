@@ -47,6 +47,9 @@ export default async function PublicLayout({
   if (memberships.some((membership) => membership.role === "counter_staff")) {
     roleNavTargets.push("counter");
   }
+  if (memberships.some((membership) => membership.role === "delivery_staff")) {
+    roleNavTargets.push("delivery");
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">

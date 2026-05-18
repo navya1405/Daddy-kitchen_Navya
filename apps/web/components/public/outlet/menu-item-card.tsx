@@ -5,6 +5,7 @@ import { Flame, Leaf, Minus, Plus, Sparkles, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DEFAULT_CART_MODE, cartModesMatch } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cart";
@@ -29,15 +30,16 @@ export function MenuItemCard({
   const addItem = useCartStore((s) => s.addItem);
   const items = useCartStore((s) => s.items);
   const cartOutletCode = useCartStore((s) => s.outletCode);
+  const currentMode = useCartStore((s) => s.mode);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const quantity =
-    cartOutletCode === outletCode
+    cartOutletCode === outletCode && cartModesMatch(currentMode, DEFAULT_CART_MODE)
       ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
       : 0;
 
   const handleAdd = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    addItem(outletCode, outletName, {
+    addItem(outletCode, outletName, DEFAULT_CART_MODE, {
       menuItemId: item.id,
       name: item.name,
       priceMinor: item.priceMinor,

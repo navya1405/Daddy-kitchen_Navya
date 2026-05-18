@@ -1,0 +1,61 @@
+import { useCallback } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import type {
+  DeliveryFailedRequest,
+  DeliveryOrderDetailDto,
+} from "@repo/shared";
+
+import { deliveryKeys } from "@/lib/delivery/delivery-query-keys";
+import {
+  markDeliveryDelivered,
+  markDeliveryFailed,
+  markDeliveryPickedUp,
+} from "@/services/delivery/delivery.service";
+
+function useInvalidateDelivery() {
+  const qc = useQueryClient();
+  return useCallback(() => {
+    qc.invalidateQueries({ queryKey: deliveryKeys.orders() });
+  }, [qc]);
+}
+
+export function useMarkDeliveryPickedUp() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateDelivery();
+
+  return useMutation({
+    mutationFn: (vars: { orderId: string }) => markDeliveryPickedUp(vars.orderId),
+    onSuccess: (detail: DeliveryOrderDetailDto) => {
+      qc.setQueryData(deliveryKeys.order(detail.id), detail);
+      invalidate();
+    },
+  });
+}
+
+export function useMarkDeliveryDelivered() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateDelivery();
+
+  return useMutation({
+    mutationFn: (vars: { orderId: string }) => markDeliveryDelivered(vars.orderId),
+    onSuccess: (detail: DeliveryOrderDetailDto) => {
+      qc.setQueryData(deliveryKeys.order(detail.id), detail);
+      invalidate();
+    },
+  });
+}
+
+export function useMarkDeliveryFailed() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateDelivery();
+
+  return useMutation({
+    mutationFn: (vars: { orderId: string; body: DeliveryFailedRequest }) =>
+      markDeliveryFailed(vars.orderId, vars.body),
+    onSuccess: (detail: DeliveryOrderDetailDto) => {
+      qc.setQueryData(deliveryKeys.order(detail.id), detail);
+      invalidate();
+    },
+  });
+}

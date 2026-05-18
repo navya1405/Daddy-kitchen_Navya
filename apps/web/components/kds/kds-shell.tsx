@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   { href: "/kds/queue", label: "Queue" },
   { href: "/kds/active", label: "Active" },
   { href: "/kds/pre-orders", label: "Pre-Orders" },
-  { href: "/kds/completed", label: "Completed" },
+  { href: "/kds/ready", label: "Ready" },
 ] as const;
 
 export function KdsShell({ children }: KdsShellProps) {
@@ -29,8 +29,8 @@ export function KdsShell({ children }: KdsShellProps) {
   const outletCode = useCurrentOutletCode();
   const openOutletPicker = useOpenOutletPicker();
   const isOrderDetail = pathname.startsWith("/kds/order/");
-  const isCompletedDetail = pathname.startsWith("/kds/completed/");
-  const compactTabs = isOrderDetail || isCompletedDetail;
+  const isReadyDetail = pathname.startsWith("/kds/ready/");
+  const compactTabs = isOrderDetail || isReadyDetail;
 
   return (
     <div className="min-h-screen bg-surface-warm text-foreground">
@@ -55,7 +55,7 @@ export function KdsShell({ children }: KdsShellProps) {
 
           {compactTabs ? (
             <p className="hidden max-w-md text-center text-xs font-semibold tracking-normal text-muted-foreground md:block md:pt-1">
-              {isCompletedDetail ? "Completed Orders · View Detail" : "Active"}
+              {isReadyDetail ? "Ready Handoff - View Detail" : "Active"}
             </p>
           ) : (
             <nav className="hidden flex-wrap items-center justify-center gap-4 lg:flex xl:gap-8">

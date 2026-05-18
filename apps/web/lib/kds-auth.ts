@@ -8,7 +8,7 @@ import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type KdsMembershipRole = Extract<
   MembershipRole,
-  "kitchen_staff" | "counter_staff"
+  "kitchen_staff" | "counter_staff" | "delivery_staff"
 >;
 
 async function readKdsMemberships() {
@@ -45,6 +45,10 @@ export async function redirectToKdsMembershipHome() {
 
   if (memberships.some((membership) => membership.role === "counter_staff")) {
     redirect("/counter");
+  }
+
+  if (memberships.some((membership) => membership.role === "delivery_staff")) {
+    redirect("/delivery");
   }
 
   redirect("/account");

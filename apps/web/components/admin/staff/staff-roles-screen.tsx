@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Bike,
   Check,
   ChefHat,
   Loader2,
@@ -80,6 +81,12 @@ const STAFF_ROLES: ReadonlyArray<RoleOption> = [
     hint: "Counter / POS access",
     icon: Store,
   },
+  {
+    value: "delivery_staff",
+    label: "Delivery Staff",
+    hint: "Rider / delivery access",
+    icon: Bike,
+  },
 ];
 
 function roleLabel(role: AdminStaffRole) {
@@ -126,8 +133,9 @@ export function StaffRolesScreen() {
             Staff &amp; Roles
           </h1>
           <p className="text-sm text-muted-foreground">
-            Assign kitchen and counter staff to outlets. Kitchen Staff use the
-            KDS, Counter Staff use the counter screen.
+            Assign kitchen, counter, and delivery staff to outlets. Kitchen
+            Staff use the KDS, Counter Staff use the counter screen, and
+            Delivery Staff use the rider workspace.
           </p>
         </div>
         <Button className="gap-1" onClick={() => setAssignOpen(true)}>
@@ -516,7 +524,7 @@ function RoleCardPicker({
   onChange: (next: AdminStaffRole) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {STAFF_ROLES.map((role) => {
         const isSelected = role.value === value;
         const Icon = role.icon;
@@ -740,16 +748,15 @@ function DeactivateDialog({
 }
 
 function RoleBadge({ role }: { role: AdminStaffRole }) {
-  const isKitchen = role === "kitchen_staff";
+  const toneByRole: Record<AdminStaffRole, string> = {
+    kitchen_staff: "bg-amber-100 text-amber-700",
+    counter_staff: "bg-sky-100 text-sky-700",
+    delivery_staff: "bg-violet-100 text-violet-700",
+  };
   return (
     <Badge
       variant="outline"
-      className={cn(
-        "border-transparent",
-        isKitchen
-          ? "bg-amber-100 text-amber-700"
-          : "bg-sky-100 text-sky-700",
-      )}
+      className={cn("border-transparent", toneByRole[role])}
     >
       {roleLabel(role)}
     </Badge>

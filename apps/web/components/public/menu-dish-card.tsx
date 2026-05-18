@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { MenuItemDetailSheet } from "@/components/public/menu-item-detail-sheet";
+import type { CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Kitchen, MenuCategory, MenuItem } from "@/lib/public-api";
@@ -127,6 +128,7 @@ export type MenuDishCardProps = {
   outletName: string;
   kitchen: Kitchen;
   category: MenuCategory;
+  cartMode: CartMode;
   meta?: ReactNode;
 };
 
@@ -137,6 +139,7 @@ export function MenuDishCard({
   outletName,
   kitchen,
   category,
+  cartMode,
   meta,
 }: MenuDishCardProps) {
   const diet = dietaryForItem(item);
@@ -212,6 +215,7 @@ export function MenuDishCard({
                   currency={item.currency}
                   kitchenId={kitchen.id}
                   kitchenName={kitchen.name}
+                  cartMode={cartMode}
                   variant="outline"
                   size="lg"
                   label="ADD"
@@ -236,6 +240,7 @@ export function MenuDishCard({
         item={item}
         category={{ name: category.name }}
         locale={locale}
+        cartMode={cartMode}
       />
     </>
   );

@@ -17,4 +17,6 @@ export const kdsKeys = {
   orders: (code: string) => [...kdsKeys.outlet(code), "order"] as const,
   order: (code: string, id: string) =>
     [...kdsKeys.orders(code), id] as const,
+  deliveryStaff: (code: string) =>
+    [...kdsKeys.outlet(code), "delivery-staff"] as const,
 };

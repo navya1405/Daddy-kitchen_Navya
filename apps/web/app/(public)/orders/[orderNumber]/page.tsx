@@ -9,6 +9,7 @@ import {
   Clock,
   MapPin,
   PartyPopper,
+  Truck,
   UtensilsCrossed,
   Wallet,
 } from "lucide-react";
@@ -24,14 +25,29 @@ type OrderConfirmationPageProps = {
   }>;
 };
 
-const STATUS_STEPS = ["placed", "preparing", "ready", "completed"] as const;
+type StatusStep = "placed" | "preparing" | "ready" | "dispatched" | "completed";
+
+const PICKUP_STATUS_STEPS: readonly StatusStep[] = [
+  "placed",
+  "preparing",
+  "ready",
+  "completed",
+] as const;
+const DELIVERY_STATUS_STEPS: readonly StatusStep[] = [
+  "placed",
+  "preparing",
+  "ready",
+  "dispatched",
+  "completed",
+] as const;
+
 const STATUS_STEP_BY_STATUS = {
   placed: "placed",
   confirmed: "placed",
   amended: "placed",
   preparing: "preparing",
   ready: "ready",
-  dispatched: "ready",
+  dispatched: "dispatched",
   delivered: "completed",
   collected: "completed",
   completed: "completed",
@@ -62,7 +78,7 @@ const STATUS_CONFIG = {
   },
   ready: { label: "Ready", color: "text-green-700", bg: "bg-green-100" },
   dispatched: {
-    label: "Dispatched",
+    label: "Out for delivery",
     color: "text-green-700",
     bg: "bg-green-100",
   },
@@ -89,6 +105,7 @@ const STEP_ICONS = {
   placed: Clock,
   preparing: ChefHat,
   ready: UtensilsCrossed,
+  dispatched: Truck,
   completed: Check,
 };
 
@@ -115,9 +132,14 @@ export default async function OrderConfirmationPage({
   const { order, outlet, items } = orderDetails;
   const locale = runtime.market.locale;
   const statusConfig = STATUS_CONFIG[order.status];
-  const currentStepIndex = STATUS_STEPS.indexOf(
-    STATUS_STEP_BY_STATUS[order.status],
-  );
+  const statusSteps =
+    order.fulfillmentType === "delivery"
+      ? DELIVERY_STATUS_STEPS
+      : PICKUP_STATUS_STEPS;
+  const currentStep = STATUS_STEP_BY_STATUS[order.status];
+  const currentStepIndex = statusSteps.includes(currentStep)
+    ? statusSteps.indexOf(currentStep)
+    : statusSteps.length - 1;
   const fmt = (minor: number) => formatMoney(minor, order.currency, locale);
   const shortId = shortOrderNumber(order.orderNumber);
   const paymentLabel =
@@ -198,11 +220,11 @@ export default async function OrderConfirmationPage({
         </div>
 
         <ol className="mt-5 flex items-start">
-          {STATUS_STEPS.map((step, index) => {
+          {statusSteps.map((step, index) => {
             const Icon = STEP_ICONS[step];
             const isActive = index <= currentStepIndex;
             const isCurrent = index === currentStepIndex;
-            const isLast = index === STATUS_STEPS.length - 1;
+            const isLast = index === statusSteps.length - 1;
 
             return (
               <li key={step} className="flex flex-1 flex-col items-center">

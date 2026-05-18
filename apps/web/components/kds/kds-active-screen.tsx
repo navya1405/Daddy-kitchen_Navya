@@ -4,12 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 import type { KdsOrderCardDto, KdsOrderItemDto } from "@repo/shared";
@@ -22,7 +16,6 @@ import {
   useUpdateKdsOrderItemStatus,
   useUpdateKdsOrderStatus,
 } from "@/hooks/kds/use-kds-order-actions";
-import { useSetKdsDeliveryAssignment } from "@/hooks/kds/use-kds-delivery-actions";
 import {
   updateKdsOrderItemStatus as updateKdsOrderItemStatusRequest,
 } from "@/services/kds/kds.service";
@@ -90,14 +83,9 @@ export function KdsActiveScreen() {
 
   const itemStatus = useUpdateKdsOrderItemStatus();
   const orderStatus = useUpdateKdsOrderStatus();
-  const assignDelivery = useSetKdsDeliveryAssignment();
   const outletCode = useCurrentOutletCode();
   const qc = useQueryClient();
 
-  const [dispatchTarget, setDispatchTarget] =
-    useState<KdsOrderCardDto | null>(null);
-  const [partnerInput, setPartnerInput] = useState("");
-  const [dispatchError, setDispatchError] = useState<string | null>(null);
   const [itemError, setItemError] = useState<string | null>(null);
   const [bulkPendingId, setBulkPendingId] = useState<string | null>(null);
 
@@ -167,33 +155,6 @@ export function KdsActiveScreen() {
     } finally {
       setBulkPendingId(null);
     }
-  }
-
-  function openDispatch(order: KdsOrderCardDto) {
-    setDispatchTarget(order);
-    setPartnerInput("");
-    setDispatchError(null);
-  }
-
-  function confirmDispatch() {
-    if (!dispatchTarget) return;
-    const partnerUserId = partnerInput.trim() || null;
-    assignDelivery.mutate(
-      {
-        orderId: dispatchTarget.id,
-        body: { partnerUserId, status: "assigned" },
-      },
-      {
-        onSuccess: () => {
-          setDispatchTarget(null);
-        },
-        onError: (err) => {
-          setDispatchError(
-            err instanceof Error ? err.message : "Failed to assign delivery.",
-          );
-        },
-      },
-    );
   }
 
   const orders = query.data?.orders ?? [];
@@ -276,7 +237,6 @@ export function KdsActiveScreen() {
               onAdvanceItem={(item) => advanceItem(order, item)}
               onAllReady={() => markAllReady(order)}
               onMarkReady={() => markReady(order)}
-              onAssignDelivery={() => openDispatch(order)}
             />
           ))}
           {!query.isLoading && orders.length === 0 ? (
@@ -287,51 +247,6 @@ export function KdsActiveScreen() {
         </div>
       </div>
 
-      <Dialog
-        open={!!dispatchTarget}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDispatchTarget(null);
-            setDispatchError(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-lg sm:max-w-lg">
-          {dispatchTarget ? (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold">
-                  Assign delivery — {formatOrderRef(dispatchTarget.displayReference)}
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3 text-sm">
-                <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Partner user ID (optional)
-                </label>
-                <input
-                  className="w-full rounded-xl border border-input bg-white px-3 py-2 text-sm"
-                  value={partnerInput}
-                  placeholder="UUID — leave blank for unassigned"
-                  onChange={(e) => setPartnerInput(e.target.value)}
-                />
-                {dispatchError ? (
-                  <p className="text-xs font-semibold text-destructive">
-                    {dispatchError}
-                  </p>
-                ) : null}
-                <Button
-                  className="w-full rounded-xl py-6 text-base font-bold"
-                  type="button"
-                  disabled={assignDelivery.isPending}
-                  onClick={confirmDispatch}
-                >
-                  {assignDelivery.isPending ? "Assigning…" : "Assign & dispatch"}
-                </Button>
-              </div>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
@@ -343,7 +258,6 @@ function ActiveOrderCard({
   onAdvanceItem,
   onAllReady,
   onMarkReady,
-  onAssignDelivery,
 }: {
   order: KdsOrderCardDto;
   busy: boolean;
@@ -351,13 +265,11 @@ function ActiveOrderCard({
   onAdvanceItem: (item: KdsOrderItemDto) => void;
   onAllReady: () => void;
   onMarkReady: () => void;
-  onAssignDelivery: () => void;
 }) {
   const initialElapsed = elapsedSeconds(order);
   const live = useLiveSeconds(initialElapsed);
   const tone = urgencyTone(live);
   const ready = allItemsReady(order.items);
-  const isDelivery = order.fulfillmentType === "delivery";
 
   return (
     <article
@@ -433,16 +345,6 @@ function ActiveOrderCard({
         >
           {busy ? "Updating…" : ready ? "Mark Ready ✓" : "Awaiting items"}
         </Button>
-        {isDelivery && order.status === "ready" ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full rounded-xl"
-            onClick={onAssignDelivery}
-          >
-            Assign delivery
-          </Button>
-        ) : null}
       </div>
     </article>
   );

@@ -27,6 +27,7 @@ export function useSetKdsDeliveryAssignment() {
     }) => setKdsDeliveryAssignment(outletCode, vars.orderId, vars.body),
     onSuccess: (detail: KdsOrderDetailDto) => {
       qc.setQueryData(kdsKeys.order(outletCode, detail.id), detail);
+      qc.invalidateQueries({ queryKey: kdsKeys.deliveryStaff(outletCode) });
       invalidate();
     },
   });

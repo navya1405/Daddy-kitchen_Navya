@@ -1,7 +1,7 @@
-import { KdsCompletedScreen } from "@/components/kds/kds-completed-screen";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default function KdsCompletedPage() {
-  return <KdsCompletedScreen />;
+  redirect("/kds/ready");
 }

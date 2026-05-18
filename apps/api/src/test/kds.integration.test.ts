@@ -214,6 +214,19 @@ describe("KDS routes", () => {
     ]);
   });
 
+  it("loads order detail without matching the generic list route", async () => {
+    dbMocks.orderFindFirst.mockResolvedValue(orderRow());
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get(`/api/v1/kds/outlets/VIZAG-01/orders/${orderId}`)
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.id).toBe(orderId);
+    expect(dbMocks.orderFindMany).not.toHaveBeenCalled();
+  });
+
   it("accepts a placed order and writes an order status log", async () => {
     dbMocks.orderFindFirst.mockResolvedValue(orderRow());
     dbMocks.orderUpdate.mockResolvedValue(
@@ -292,6 +305,25 @@ describe("KDS routes", () => {
     expect(response.status).toBe(200);
     expect(response.body.data.orders).toHaveLength(1);
     expect(response.body.data.orders[0].fulfillmentType).toBe("pickup");
+  });
+
+  it("requests only ready orders for the kitchen ready handoff view", async () => {
+    dbMocks.orderFindMany.mockResolvedValue([
+      orderRow({ status: "ready", readyAt: new Date("2026-05-14T12:10:00.000Z") }),
+    ]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/kds/outlets/VIZAG-01/kitchen/ready")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.orders).toHaveLength(1);
+    expect(dbMocks.orderFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: { in: ["ready"] } }),
+      }),
+    );
   });
 
   it("collects balance and updates paid and due totals", async () => {
@@ -392,6 +424,79 @@ describe("KDS routes", () => {
           order: { connect: { id: deliveryOrderId } },
           outlet: { connect: { id: outletId } },
         }),
+      }),
+    );
+  });
+
+  it("moves delivery orders from ready to dispatched when picked up", async () => {
+    dbMocks.orderFindFirst.mockResolvedValue(
+      orderRow({
+        id: deliveryOrderId,
+        status: "ready",
+        fulfillmentType: "delivery",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+      }),
+    );
+    dbMocks.deliveryAssignmentUpsert.mockResolvedValue({
+      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    });
+    dbMocks.orderUpdate.mockResolvedValue(
+      orderRow({
+        id: deliveryOrderId,
+        status: "dispatched",
+        fulfillmentType: "delivery",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+      }),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`)
+      .set("x-dk-market", "IN")
+      .send({ status: "picked_up" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("dispatched");
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "dispatched" }),
+      }),
+    );
+  });
+
+  it("moves dispatched delivery orders directly to completed when delivered", async () => {
+    dbMocks.orderFindFirst.mockResolvedValue(
+      orderRow({
+        id: deliveryOrderId,
+        status: "dispatched",
+        fulfillmentType: "delivery",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+      }),
+    );
+    dbMocks.deliveryAssignmentUpsert.mockResolvedValue({
+      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    });
+    dbMocks.orderUpdate.mockResolvedValue(
+      orderRow({
+        id: deliveryOrderId,
+        status: "completed",
+        fulfillmentType: "delivery",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+        completedAt: new Date("2026-05-14T12:30:00.000Z"),
+      }),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`)
+      .set("x-dk-market", "IN")
+      .send({ status: "completed" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("completed");
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "completed" }),
       }),
     );
   });

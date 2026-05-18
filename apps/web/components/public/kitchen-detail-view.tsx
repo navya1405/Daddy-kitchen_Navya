@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Kitchen, MarketSnapshot, MenuItem, OutletMenu } from "@/lib/public-api";
@@ -93,12 +94,14 @@ type KitchenDetailViewProps = {
   kitchen: Kitchen;
   market: MarketSnapshot;
   locale: string;
+  cartMode: CartMode;
 };
 
 export function KitchenDetailView({
   outlet,
   kitchen,
   locale,
+  cartMode,
 }: KitchenDetailViewProps) {
   const [menuSearch, setMenuSearch] = useState("");
   const [food, setFood] = useState<FoodFilter>("all");
@@ -405,6 +408,7 @@ export function KitchenDetailView({
               locale={locale}
               outletCode={outlet.code}
               outletName={outlet.name}
+              cartMode={cartMode}
               hideHeader
             />
           ) : null}
@@ -430,4 +434,3 @@ function FoodDot({ kind }: { kind: "veg" | "non-veg" }) {
     />
   );
 }
-

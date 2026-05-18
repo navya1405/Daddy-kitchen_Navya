@@ -13,6 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { DEFAULT_CART_MODE, cartModesMatch } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 
 import type { EnrichedMenuItem } from "./types";
@@ -37,10 +38,11 @@ export function MenuItemDetail({
   const addItem = useCartStore((s) => s.addItem);
   const items = useCartStore((s) => s.items);
   const cartOutletCode = useCartStore((s) => s.outletCode);
+  const currentMode = useCartStore((s) => s.mode);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
 
   const quantity =
-    item && cartOutletCode === outletCode
+    item && cartOutletCode === outletCode && cartModesMatch(currentMode, DEFAULT_CART_MODE)
       ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
       : 0;
 
@@ -129,7 +131,7 @@ export function MenuItemDetail({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() =>
-                        addItem(outletCode, outletName, {
+                        addItem(outletCode, outletName, DEFAULT_CART_MODE, {
                           menuItemId: item.id,
                           name: item.name,
                           priceMinor: item.priceMinor,
@@ -148,7 +150,7 @@ export function MenuItemDetail({
                   <Button
                     size="lg"
                     onClick={() =>
-                      addItem(outletCode, outletName, {
+                      addItem(outletCode, outletName, DEFAULT_CART_MODE, {
                         menuItemId: item.id,
                         name: item.name,
                         priceMinor: item.priceMinor,

@@ -12,7 +12,11 @@ import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
-const staffRoles: AdminStaffRole[] = ["kitchen_staff", "counter_staff"];
+const staffRoles: AdminStaffRole[] = [
+  "kitchen_staff",
+  "counter_staff",
+  "delivery_staff",
+];
 
 export async function listAdminStaffUsers(input: {
   authorization: AuthorizationContext;

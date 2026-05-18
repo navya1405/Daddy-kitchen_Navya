@@ -2,8 +2,22 @@
 
 import { Bebas_Neue } from "next/font/google";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  cartModeFromQuickMode,
+  cartModeLabel,
+  cartModeToQuickMode,
+} from "@/lib/cart-mode";
 import {
   parsePublicQuickMode,
   PUBLIC_QUICK_TAB_OPTIONS,
@@ -11,6 +25,7 @@ import {
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
 import { cn } from "@/lib/utils";
+import { useCartItems, useCartMode, useClearCart } from "@/stores/cart";
 
 /** Condensed display face for fulfillment tabs (distinct from body UI). */
 const fulfillmentTabFont = Bebas_Neue({
@@ -25,6 +40,10 @@ export function PublicQuickTabsSearch() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const [pendingQuick, setPendingQuick] = useState<PublicQuickMode | null>(null);
+  const cartItems = useCartItems();
+  const cartMode = useCartMode();
+  const clearCart = useClearCart();
 
   const quickMode = parsePublicQuickMode(
     searchParams.get("mode") ?? searchParams.get("quick"),
@@ -54,7 +73,7 @@ export function PublicQuickTabsSearch() {
     [pathname, router],
   );
 
-  function setQuick(quick: PublicQuickMode) {
+  function applyQuick(quick: PublicQuickMode) {
     const next = new URLSearchParams(searchParams.toString());
     const isHome = pathname === "/" || pathname === "";
     next.delete("quick");
@@ -66,6 +85,19 @@ export function PublicQuickTabsSearch() {
     stripPreorder(next);
     replaceUrl(next);
   }
+
+  function setQuick(quick: PublicQuickMode) {
+    if (cartItems.length > 0 && cartModeToQuickMode(cartMode) !== quick) {
+      setPendingQuick(quick);
+      return;
+    }
+
+    applyQuick(quick);
+  }
+
+  const pendingModeLabel = pendingQuick
+    ? cartModeLabel(cartModeFromQuickMode(pendingQuick))
+    : "this mode";
 
   return (
     <div className="w-full bg-background pt-2 sm:pt-2.5">
@@ -101,6 +133,35 @@ export function PublicQuickTabsSearch() {
           );
         })}
       </div>
+
+      <Dialog
+        open={Boolean(pendingQuick)}
+        onOpenChange={(open) => !open && setPendingQuick(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Clear current cart?</DialogTitle>
+            <DialogDescription>
+              Switching to {pendingModeLabel} will clear your current {cartModeLabel(cartMode)} cart.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingQuick(null)}>
+              Keep cart
+            </Button>
+            <Button
+              onClick={() => {
+                if (!pendingQuick) return;
+                clearCart();
+                applyQuick(pendingQuick);
+                setPendingQuick(null);
+              }}
+            >
+              Clear and switch
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

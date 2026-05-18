@@ -3,6 +3,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
+
 export type CartItem = {
   menuItemId: string;
   name: string;
@@ -20,6 +22,7 @@ type CartState = {
   items: CartItem[];
   outletCode: string | null;
   outletName: string | null;
+  mode: CartMode | null;
   lastAddedItem: CartItem | null;
   sheetOpen: boolean;
 };
@@ -28,6 +31,7 @@ type CartActions = {
   addItem: (
     outletCode: string,
     outletName: string,
+    mode: CartMode,
     item: AddItemInput,
   ) => void;
   removeItem: (menuItemId: string) => void;
@@ -42,6 +46,7 @@ const initialState: CartState = {
   items: [],
   outletCode: null,
   outletName: null,
+  mode: null,
   lastAddedItem: null,
   sheetOpen: false,
 };
@@ -67,16 +72,21 @@ export const useCartStore = create<CartStore>()(
     (set) => ({
       ...initialState,
 
-      addItem: (outletCode, outletName, input) => {
+      addItem: (outletCode, outletName, mode, input) => {
         set((state) => {
           const qty = input.quantity ?? 1;
 
-          // Switching outlets replaces the cart.
-          if (!state.outletCode || state.outletCode !== outletCode) {
+          // Switching outlet or fulfillment context replaces the cart.
+          if (
+            !state.outletCode ||
+            state.outletCode !== outletCode ||
+            !cartModesMatch(state.mode, mode)
+          ) {
             const fresh: CartItem = { ...input, quantity: qty };
             return {
               outletCode,
               outletName,
+              mode,
               items: [fresh],
               lastAddedItem: fresh,
             };
@@ -159,6 +169,7 @@ export const useCartStore = create<CartStore>()(
         items: state.items,
         outletCode: state.outletCode,
         outletName: state.outletName,
+        mode: state.mode,
       }),
     },
   ),
@@ -180,6 +191,8 @@ export const useCartSubtotalMinor = () =>
 export const useCartOutletCode = () => useCartStore((s) => s.outletCode);
 
 export const useCartOutletName = () => useCartStore((s) => s.outletName);
+
+export const useCartMode = () => useCartStore((s) => s.mode);
 
 export const useCartLastAdded = () => useCartStore((s) => s.lastAddedItem);
 

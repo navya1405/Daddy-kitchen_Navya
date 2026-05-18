@@ -10,7 +10,11 @@ const membershipRoleSchema = z.enum([
   "delivery_staff",
   "reports_viewer",
 ]);
-export const AdminStaffRoleSchema = z.enum(["kitchen_staff", "counter_staff"]);
+export const AdminStaffRoleSchema = z.enum([
+  "kitchen_staff",
+  "counter_staff",
+  "delivery_staff",
+]);
 
 const optionalNullableTrimmedString = (max: number) =>
   z.string().trim().max(max).nullable().optional();

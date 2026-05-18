@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { KitchenDetailView } from "@/components/public/kitchen-detail-view";
+import { cartModeFromCatalogOptions } from "@/lib/cart-mode";
 import {
   fetchKitchenMenu,
   resolvePublicCatalogOptions,
@@ -17,6 +18,7 @@ type KitchenMenuPageProps = {
     quick?: string;
     orderTiming?: string;
     date?: string;
+    slot?: string;
   }>;
 };
 
@@ -25,7 +27,7 @@ export default async function KitchenMenuPage({
   searchParams,
 }: KitchenMenuPageProps) {
   const { outletCode, kitchenSlug } = await params;
-  const { mode, quick, orderTiming, date } = await searchParams;
+  const { mode, quick, orderTiming, date, slot } = await searchParams;
   const runtime = await getRequestRuntimeConfig();
 
   const catalogOpts = resolvePublicCatalogOptions(
@@ -56,6 +58,7 @@ export default async function KitchenMenuPage({
       kitchen={kitchen}
       market={outletMenu.market}
       locale={runtime.market.locale}
+      cartMode={cartModeFromCatalogOptions({ ...catalogOpts, slot })}
     />
   );
 }

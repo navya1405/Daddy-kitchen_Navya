@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 import type {
   ApiSuccess,
+  DeliveryStaffAvailabilityDto,
   KdsCollectBalanceRequest,
   KdsDeliveryAssignmentRequest,
   KdsDeliveryStatusRequest,
@@ -55,6 +56,15 @@ export async function getKdsOrder(
   const response = await apiClient.get<ApiSuccess<KdsOrderDetailDto>>(
     `${base(outletCode)}/orders/${orderId}`,
   );
+  return response.data.data;
+}
+
+export async function listKdsDeliveryStaff(
+  outletCode: string,
+): Promise<DeliveryStaffAvailabilityDto[]> {
+  const response = await apiClient.get<
+    ApiSuccess<DeliveryStaffAvailabilityDto[]>
+  >(`${base(outletCode)}/delivery-staff`);
   return response.data.data;
 }
 

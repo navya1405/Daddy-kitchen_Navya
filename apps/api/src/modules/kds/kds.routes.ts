@@ -1,6 +1,8 @@
 import { Router, type Router as ExpressRouter } from "express";
 
 import { validate } from "@/middleware/validate.js";
+import { listDeliveryStaffAvailabilityController } from "@/modules/delivery/delivery.controller.js";
+import { deliveryStaffAvailabilityParamsSchema } from "@/modules/delivery/delivery.schemas.js";
 
 import {
   acceptKdsOrderController,
@@ -33,31 +35,21 @@ export const kdsRouter: ExpressRouter = Router();
 
 /**
  * @openapi
- * /kds/outlets/{outletCode}/{station}/{view}:
+ * /kds/outlets/{outletCode}/delivery-staff:
  *   get:
  *     tags: [KDS]
- *     summary: List KDS orders for an outlet station view
+ *     summary: List delivery staff ranked by current assignment load
  *     parameters:
  *       - $ref: '#/components/parameters/OutletCodeParam'
- *       - $ref: '#/components/parameters/KdsStationParam'
- *       - $ref: '#/components/parameters/KdsViewParam'
- *       - $ref: '#/components/parameters/KdsListSearchQuery'
- *       - $ref: '#/components/parameters/KdsListTimingQuery'
- *       - $ref: '#/components/parameters/KdsListFulfillmentTypeQuery'
- *       - $ref: '#/components/parameters/KdsListCategoryIdsQuery'
  *       - $ref: '#/components/parameters/MarketHeader'
  *     responses:
  *       200:
- *         description: KDS order list.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/KdsOrderListResponse'
+ *         description: Delivery staff availability list.
  */
 kdsRouter.get(
-  "/outlets/:outletCode/:station/:view",
-  validate({ params: kdsListParamsSchema, query: kdsListQuerySchema }),
-  listKdsOrdersController,
+  "/outlets/:outletCode/delivery-staff",
+  validate({ params: deliveryStaffAvailabilityParamsSchema }),
+  listDeliveryStaffAvailabilityController,
 );
 
 /**
@@ -329,4 +321,33 @@ kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/delivery-status",
   validate({ params: kdsOrderParamsSchema, body: KdsDeliveryStatusRequestSchema }),
   updateKdsDeliveryStatusController,
+);
+
+/**
+ * @openapi
+ * /kds/outlets/{outletCode}/{station}/{view}:
+ *   get:
+ *     tags: [KDS]
+ *     summary: List KDS orders for an outlet station view
+ *     parameters:
+ *       - $ref: '#/components/parameters/OutletCodeParam'
+ *       - $ref: '#/components/parameters/KdsStationParam'
+ *       - $ref: '#/components/parameters/KdsViewParam'
+ *       - $ref: '#/components/parameters/KdsListSearchQuery'
+ *       - $ref: '#/components/parameters/KdsListTimingQuery'
+ *       - $ref: '#/components/parameters/KdsListFulfillmentTypeQuery'
+ *       - $ref: '#/components/parameters/KdsListCategoryIdsQuery'
+ *       - $ref: '#/components/parameters/MarketHeader'
+ *     responses:
+ *       200:
+ *         description: KDS order list.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/KdsOrderListResponse'
+ */
+kdsRouter.get(
+  "/outlets/:outletCode/:station/:view",
+  validate({ params: kdsListParamsSchema, query: kdsListQuerySchema }),
+  listKdsOrdersController,
 );

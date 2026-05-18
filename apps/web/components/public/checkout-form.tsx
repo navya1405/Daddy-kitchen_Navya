@@ -3,13 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PublicCheckoutQuoteRequest, PublicOrderCreateRequest } from "@repo/shared";
 
 import { usePublicCheckoutQuote, usePublicOrderCreate } from "@/hooks/use-public-catalog";
+import {
+  cartModeBadgeClass,
+  cartModeDisplayLabel,
+  cartModeLabel,
+  normalizeCartMode,
+} from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
-import { useCartOutletCode, useCartStore, useCartSubtotalMinor } from "@/stores/cart";
+import {
+  useCartMode,
+  useCartOutletCode,
+  useCartStore,
+  useCartSubtotalMinor,
+} from "@/stores/cart";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,11 +42,12 @@ export function CheckoutForm({
   const items = useCartStore((s) => s.items);
   const cartSubtotalMinor = useCartSubtotalMinor();
   const cartOutlet = useCartOutletCode();
+  const cartMode = normalizeCartMode(useCartMode());
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [fulfillmentType, setFulfillmentType] = useState<"delivery" | "pickup">(
-    "delivery",
+    cartMode.orderTiming === "instant" ? cartMode.fulfillmentType : "delivery",
   );
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -44,6 +57,12 @@ export function CheckoutForm({
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
+
+  useEffect(() => {
+    if (cartMode.orderTiming === "instant") {
+      setFulfillmentType(cartMode.fulfillmentType);
+    }
+  }, [cartMode.fulfillmentType, cartMode.orderTiming]);
 
   const requestItems = useMemo(
     () => items.map(({ menuItemId, quantity, note }) => ({ menuItemId, quantity, note })),
@@ -99,6 +118,7 @@ export function CheckoutForm({
     enabled:
       cartOutlet === outletCode &&
       requestItems.length > 0 &&
+      cartMode.orderTiming === "instant" &&
       contactComplete &&
       deliveryComplete,
     body: quoteBody,
@@ -131,7 +151,9 @@ export function CheckoutForm({
   }
 
   const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
-  const quoteReady = quote.data?.canPlaceOrder === true;
+  const isPreorderCart = cartMode.orderTiming === "pre_order";
+  const modeDisplayLabel = cartModeDisplayLabel(cartMode);
+  const quoteReady = !isPreorderCart && quote.data?.canPlaceOrder === true;
   const paymentMethod: PublicOrderCreateRequest["paymentMethod"] =
     fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
   const displayedSubtotalMinor = quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
@@ -149,7 +171,7 @@ export function CheckoutForm({
     );
 
   async function placeOrder() {
-    if (!quoteReady || createOrder.isPending) return;
+    if (isPreorderCart || !quoteReady || createOrder.isPending) return;
 
     try {
       const order = await createOrder.mutateAsync({
@@ -182,7 +204,15 @@ export function CheckoutForm({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               Checkout
             </p>
-            <h1 className="text-2xl font-extrabold leading-tight">{outletName}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-extrabold leading-tight">{outletName}</h1>
+              <Badge
+                variant="outline"
+                className={`rounded-full px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.12em] ${cartModeBadgeClass(cartMode)}`}
+              >
+                {modeDisplayLabel}
+              </Badge>
+            </div>
           </div>
         </header>
 
@@ -190,6 +220,10 @@ export function CheckoutForm({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             Fulfillment
           </p>
+          <div className={`mt-3 rounded-2xl border px-4 py-3 text-sm ${cartModeBadgeClass(cartMode)}`}>
+            <span className="font-semibold">This checkout is for {modeDisplayLabel}.</span>{" "}
+            <span>Switch tabs to start a different cart.</span>
+          </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             {(["delivery", "pickup"] as const).map((option) => {
               const active = option === fulfillmentType;
@@ -199,7 +233,7 @@ export function CheckoutForm({
                   key={option}
                   type="button"
                   variant={active ? "default" : "outline"}
-                  onClick={() => setFulfillmentType(option)}
+                  disabled={!active}
                   className="h-11 rounded-2xl capitalize"
                 >
                   {option}
@@ -208,10 +242,19 @@ export function CheckoutForm({
             })}
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            Delivery quotes include the active delivery fee and minimum order. Pickup has no
-            delivery fee.
+            Fulfillment is set by your {cartModeLabel(cartMode)} cart. Switch tabs to start a
+            different cart.
           </p>
         </section>
+
+        {isPreorderCart ? (
+          <section className="rounded-3xl border border-primary-100 bg-primary/5 p-5 text-sm text-muted-foreground">
+            <p className="font-semibold text-foreground">Preorder checkout is coming soon.</p>
+            <p className="mt-1">
+              This preorder cart is kept separate, but order placement is not enabled yet.
+            </p>
+          </section>
+        ) : null}
 
         <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
