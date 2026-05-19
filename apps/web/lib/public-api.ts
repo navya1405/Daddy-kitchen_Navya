@@ -125,7 +125,9 @@ type OrderDetails = {
     subtotalMinor: number;
     deliveryFeeMinor: number;
     taxMinor: number;
+    feeMinor: number;
     discountMinor: number;
+    donationMinor: number;
     totalMinor: number;
     paidMinor: number;
     balanceDueMinor: number;
@@ -133,6 +135,14 @@ type OrderDetails = {
     paymentStatus: "pending" | null;
     createdAt: string;
   };
+  adjustments: Array<{
+    kind: "tax" | "fee" | "donation" | "discount";
+    code: string;
+    name: string;
+    amountMinor: number;
+    rateBps?: number | null;
+    taxableAmountMinor?: number | null;
+  }>;
   outlet: {
     id: string;
     code: string;
@@ -679,7 +689,9 @@ export async function fetchOrderDetails(
       subtotalMinor: order.totals.subtotalMinor,
       deliveryFeeMinor: order.totals.deliveryFeeMinor,
       taxMinor: order.totals.taxMinor,
+      feeMinor: order.totals.feeMinor,
       discountMinor: order.totals.discountMinor,
+      donationMinor: order.totals.donationMinor,
       totalMinor: order.totals.totalMinor,
       paidMinor: order.totals.paidMinor,
       balanceDueMinor: order.totals.balanceDueMinor,
@@ -687,6 +699,7 @@ export async function fetchOrderDetails(
       paymentStatus: order.payment?.status ?? null,
       createdAt: order.placedAt,
     },
+    adjustments: order.adjustments,
     outlet: {
       id: order.outlet.id,
       code: order.outlet.code,

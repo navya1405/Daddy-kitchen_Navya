@@ -1,6 +1,8 @@
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 
+import { Prisma } from "@prisma/client";
+
 import { createPrismaClient } from "../src/client";
 import { BRAND_CATALOGS, BRAND_SEEDS } from "./seeds/catalog";
 import {
@@ -321,6 +323,102 @@ async function ensureStaffUsers(market: "UK" | "IN") {
   };
 }
 
+type PricingRuleSeed = {
+  code: string;
+  name: string;
+  kind: "tax" | "fee" | "donation" | "discount";
+  calculationType: "percentage" | "fixed";
+  rateBps?: number | null;
+  amountMinor?: number | null;
+  appliesTo: "items_after_discount" | "delivery_fee";
+  isTaxable?: boolean;
+  isCustomerOptional?: boolean;
+  metadata?: Record<string, unknown>;
+};
+
+const PRICING_RULE_SEEDS: Record<"UK" | "IN", PricingRuleSeed[]> = {
+  IN: [
+    {
+      code: "IN_CGST_FOOD",
+      name: "CGST 2.5%",
+      kind: "tax",
+      calculationType: "percentage",
+      rateBps: 250,
+      appliesTo: "items_after_discount",
+    },
+    {
+      code: "IN_SGST_FOOD",
+      name: "SGST 2.5%",
+      kind: "tax",
+      calculationType: "percentage",
+      rateBps: 250,
+      appliesTo: "items_after_discount",
+    },
+    {
+      code: "IN_FOOD_BANK_DONATION",
+      name: "Food bank donation",
+      kind: "donation",
+      calculationType: "fixed",
+      amountMinor: 500,
+      appliesTo: "items_after_discount",
+      isCustomerOptional: true,
+      metadata: { donation: { allowedAmountsMinor: [500, 1000, 2000] } },
+    },
+  ],
+  UK: [
+    {
+      code: "UK_VAT_FOOD",
+      name: "VAT 20%",
+      kind: "tax",
+      calculationType: "percentage",
+      rateBps: 2000,
+      appliesTo: "items_after_discount",
+    },
+    {
+      code: "UK_FOOD_BANK_DONATION",
+      name: "Food bank donation",
+      kind: "donation",
+      calculationType: "fixed",
+      amountMinor: 50,
+      appliesTo: "items_after_discount",
+      isCustomerOptional: true,
+      metadata: { donation: { allowedAmountsMinor: [50, 100, 200] } },
+    },
+  ],
+};
+
+async function seedPricingRules(input: {
+  market: "UK" | "IN";
+  currencyCode: string;
+}) {
+  const seeds = PRICING_RULE_SEEDS[input.market];
+  for (const seed of seeds) {
+    const baseData = {
+      market: input.market,
+      name: seed.name,
+      kind: seed.kind,
+      calculationType: seed.calculationType,
+      rateBps: seed.calculationType === "percentage" ? (seed.rateBps ?? null) : null,
+      amountMinor: seed.calculationType === "fixed" ? (seed.amountMinor ?? null) : null,
+      currencyCode: input.currencyCode,
+      appliesTo: seed.appliesTo,
+      isTaxable: seed.isTaxable ?? false,
+      isCustomerOptional: seed.isCustomerOptional ?? false,
+      isActive: true,
+      ...(seed.metadata ? { metadata: seed.metadata as Prisma.InputJsonValue } : {}),
+    };
+
+    await prisma.pricingRule.upsert({
+      where: { market_code: { market: input.market, code: seed.code } },
+      update: baseData,
+      create: {
+        code: seed.code,
+        ...baseData,
+      },
+    });
+  }
+}
+
 async function main() {
   const market = getMarket();
   const currencyCode = getCurrencyCode(market);
@@ -418,6 +516,8 @@ async function main() {
   if (!firstOutletId || !firstOutletCode) {
     throw new Error(`No outlet was seeded for market ${market}.`);
   }
+
+  await seedPricingRules({ market, currencyCode });
 
   const memberships = await ensureMemberships({
     firstOutletId,

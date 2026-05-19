@@ -115,6 +115,23 @@ enum PromoDiscountType {
   free_delivery
 }
 
+enum PricingRuleKind {
+  tax
+  fee
+  donation
+  discount
+}
+
+enum PricingCalculationType {
+  percentage
+  fixed
+}
+
+enum PricingRuleAppliesTo {
+  items_after_discount
+  delivery_fee
+}
+
 enum GiftCardStatus {
   active
   exhausted

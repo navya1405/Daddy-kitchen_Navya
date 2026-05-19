@@ -47,6 +47,8 @@ export const PublicCheckoutQuoteRequestSchema = z
     deliveryAddress: deliveryAddressSchema.optional(),
     latitude: z.number().gte(-90).lte(90).optional(),
     longitude: z.number().gte(-180).lte(180).optional(),
+    donationMinor: z.number().int().nonnegative().optional(),
+    couponCode: z.string().trim().max(64).optional(),
   })
   .superRefine((input, context) => {
     if (input.fulfillmentType !== "delivery") {
@@ -80,10 +82,21 @@ export const PublicCheckoutTotalsDtoSchema = z.object({
   subtotalMinor: z.number().int().nonnegative(),
   deliveryFeeMinor: z.number().int().nonnegative(),
   taxMinor: z.number().int().nonnegative(),
+  feeMinor: z.number().int().nonnegative(),
   discountMinor: z.number().int().nonnegative(),
+  donationMinor: z.number().int().nonnegative(),
   totalMinor: z.number().int().nonnegative(),
   minimumOrderMinor: z.number().int().nonnegative(),
   minimumOrderMet: z.boolean(),
+});
+
+export const PublicCheckoutAdjustmentDtoSchema = z.object({
+  kind: z.enum(["tax", "fee", "donation", "discount"]),
+  code: z.string(),
+  name: z.string(),
+  amountMinor: z.number().int().nonnegative(),
+  rateBps: z.number().int().nonnegative().nullable().optional(),
+  taxableAmountMinor: z.number().int().nonnegative().nullable().optional(),
 });
 
 export const PublicCheckoutQuoteDtoSchema = z.object({
@@ -93,6 +106,7 @@ export const PublicCheckoutQuoteDtoSchema = z.object({
   cart: PublicCartValidationDtoSchema,
   serviceability: PublicServiceabilityResultDtoSchema.nullable(),
   totals: PublicCheckoutTotalsDtoSchema,
+  adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
   warnings: z.array(z.string()),
   canPlaceOrder: z.boolean(),
 });
@@ -213,11 +227,14 @@ export const PublicOrderDetailDtoSchema = z.object({
     deliveryFeeMinor: z.number().int().nonnegative(),
     taxMinor: z.number().int().nonnegative(),
     discountMinor: z.number().int().nonnegative(),
+    feeMinor: z.number().int().nonnegative(),
+    donationMinor: z.number().int().nonnegative(),
     totalMinor: z.number().int().nonnegative(),
     paidMinor: z.number().int().nonnegative(),
     balanceDueMinor: z.number().int().nonnegative(),
   }),
   payment: PublicOrderPaymentSummaryDtoSchema.nullable(),
+  adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
   items: z.array(PublicOrderDetailItemDtoSchema),
   placedAt: z.string().datetime(),
 });
@@ -232,6 +249,9 @@ export type PublicCheckoutQuoteRequest = z.infer<
 >;
 export type PublicCheckoutTotalsDto = z.infer<
   typeof PublicCheckoutTotalsDtoSchema
+>;
+export type PublicCheckoutAdjustmentDto = z.infer<
+  typeof PublicCheckoutAdjustmentDtoSchema
 >;
 export type PublicCheckoutQuoteDto = z.infer<
   typeof PublicCheckoutQuoteDtoSchema

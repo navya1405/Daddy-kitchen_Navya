@@ -159,7 +159,9 @@ export function CheckoutForm({
   const displayedSubtotalMinor = quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
   const displayedDeliveryFeeMinor = quote.data?.totals.deliveryFeeMinor ?? 0;
   const displayedTaxMinor = quote.data?.totals.taxMinor ?? 0;
+  const displayedFeeMinor = quote.data?.totals.feeMinor ?? 0;
   const displayedDiscountMinor = quote.data?.totals.discountMinor ?? 0;
+  const displayedDonationMinor = quote.data?.totals.donationMinor ?? 0;
   const displayedTotalMinor =
     quote.data?.totals.totalMinor ??
     Math.max(
@@ -167,8 +169,14 @@ export function CheckoutForm({
       displayedSubtotalMinor +
         displayedDeliveryFeeMinor +
         displayedTaxMinor -
-        displayedDiscountMinor,
+        displayedDiscountMinor +
+        displayedFeeMinor +
+        displayedDonationMinor,
     );
+  const discountAdjustments = quote.data?.adjustments.filter((line) => line.kind === "discount") ?? [];
+  const feeAdjustments = quote.data?.adjustments.filter((line) => line.kind === "fee") ?? [];
+  const taxAdjustments = quote.data?.adjustments.filter((line) => line.kind === "tax") ?? [];
+  const donationAdjustments = quote.data?.adjustments.filter((line) => line.kind === "donation") ?? [];
 
   async function placeOrder() {
     if (isPreorderCart || !quoteReady || createOrder.isPending) return;
@@ -464,18 +472,58 @@ export function CheckoutForm({
               {formatMoney(displayedDeliveryFeeMinor, currency, locale)}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Tax</span>
-            <span className="font-semibold">
-              {formatMoney(displayedTaxMinor, currency, locale)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Discount</span>
-            <span className="font-semibold">
-              -{formatMoney(displayedDiscountMinor, currency, locale)}
-            </span>
-          </div>
+          {discountAdjustments.length ? (
+            discountAdjustments.map((line) => (
+              <div key={line.code} className="flex items-center justify-between">
+                <span className="text-muted-foreground">{line.name}</span>
+                <span className="font-semibold">-{formatMoney(line.amountMinor, currency, locale)}</span>
+              </div>
+            ))
+          ) : displayedDiscountMinor > 0 ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Discount</span>
+              <span className="font-semibold">-{formatMoney(displayedDiscountMinor, currency, locale)}</span>
+            </div>
+          ) : null}
+          {feeAdjustments.length ? (
+            feeAdjustments.map((line) => (
+              <div key={line.code} className="flex items-center justify-between">
+                <span className="text-muted-foreground">{line.name}</span>
+                <span className="font-semibold">{formatMoney(line.amountMinor, currency, locale)}</span>
+              </div>
+            ))
+          ) : displayedFeeMinor > 0 ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Fees</span>
+              <span className="font-semibold">{formatMoney(displayedFeeMinor, currency, locale)}</span>
+            </div>
+          ) : null}
+          {taxAdjustments.length ? (
+            taxAdjustments.map((line) => (
+              <div key={line.code} className="flex items-center justify-between">
+                <span className="text-muted-foreground">{line.name}</span>
+                <span className="font-semibold">{formatMoney(line.amountMinor, currency, locale)}</span>
+              </div>
+            ))
+          ) : displayedTaxMinor > 0 ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Tax</span>
+              <span className="font-semibold">{formatMoney(displayedTaxMinor, currency, locale)}</span>
+            </div>
+          ) : null}
+          {donationAdjustments.length ? (
+            donationAdjustments.map((line) => (
+              <div key={line.code} className="flex items-center justify-between">
+                <span className="text-muted-foreground">{line.name}</span>
+                <span className="font-semibold">{formatMoney(line.amountMinor, currency, locale)}</span>
+              </div>
+            ))
+          ) : displayedDonationMinor > 0 ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Food bank donation</span>
+              <span className="font-semibold">{formatMoney(displayedDonationMinor, currency, locale)}</span>
+            </div>
+          ) : null}
           <div className="border-t border-primary-100 pt-3">
             <div className="flex items-center justify-between text-base">
               <span className="font-semibold">Total</span>

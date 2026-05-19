@@ -9,6 +9,7 @@ const dbMocks = vi.hoisted(() => ({
   outletFindFirst: vi.fn(),
   outletFindMany: vi.fn(),
   menuItemFindMany: vi.fn(),
+  pricingRuleFindMany: vi.fn(),
 }));
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
@@ -27,6 +28,9 @@ vi.mock("@repo/db", () => ({
     },
     menuItem: {
       findMany: dbMocks.menuItemFindMany,
+    },
+    pricingRule: {
+      findMany: dbMocks.pricingRuleFindMany,
     },
   },
   Prisma: {
@@ -168,6 +172,8 @@ describe("public checkout quote route", () => {
     dbMocks.outletFindFirst.mockReset();
     dbMocks.outletFindMany.mockReset();
     dbMocks.menuItemFindMany.mockReset();
+    dbMocks.pricingRuleFindMany.mockReset();
+    dbMocks.pricingRuleFindMany.mockResolvedValue([]);
   });
 
   it("quotes a delivery checkout with serviceability fee and totals", async () => {
@@ -186,7 +192,9 @@ describe("public checkout quote route", () => {
       subtotalMinor: 1080,
       deliveryFeeMinor: 3000,
       taxMinor: 0,
+      feeMinor: 0,
       discountMinor: 0,
+      donationMinor: 0,
       totalMinor: 4080,
       minimumOrderMinor: 500,
       minimumOrderMet: true,
@@ -293,12 +301,74 @@ describe("public checkout quote route", () => {
       subtotalMinor: 1080,
       deliveryFeeMinor: 0,
       taxMinor: 0,
+      feeMinor: 0,
       discountMinor: 0,
+      donationMinor: 0,
       totalMinor: 1080,
       minimumOrderMinor: 0,
       minimumOrderMet: true,
     });
     expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
     expect(response.body.data.canPlaceOrder).toBe(true);
+  });
+
+  it("itemizes active CGST and SGST rules", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+    dbMocks.pricingRuleFindMany.mockResolvedValue([
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        market: "IN",
+        code: "CGST",
+        name: "CGST 2.5%",
+        kind: "tax",
+        calculationType: "percentage",
+        rateBps: 250,
+        amountMinor: null,
+        currencyCode: "INR",
+        appliesTo: "items_after_discount",
+        isTaxable: false,
+        isCustomerOptional: false,
+        isActive: true,
+        effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+        effectiveTo: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        market: "IN",
+        code: "SGST",
+        name: "SGST 2.5%",
+        kind: "tax",
+        calculationType: "percentage",
+        rateBps: 250,
+        amountMinor: null,
+        currencyCode: "INR",
+        appliesTo: "items_after_discount",
+        isTaxable: false,
+        isCustomerOptional: false,
+        isActive: true,
+        effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+        effectiveTo: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    ]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody());
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals.taxMinor).toBe(54);
+    expect(response.body.data.totals.totalMinor).toBe(4134);
+    expect(response.body.data.adjustments).toEqual([
+      expect.objectContaining({ code: "CGST", amountMinor: 27, taxableAmountMinor: 1080 }),
+      expect.objectContaining({ code: "SGST", amountMinor: 27, taxableAmountMinor: 1080 }),
+    ]);
   });
 });

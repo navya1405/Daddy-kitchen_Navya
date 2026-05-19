@@ -35,7 +35,9 @@ model Order {
   subtotalMinor         Int                 @map("subtotal_minor")
   deliveryFeeMinor      Int                 @default(0) @map("delivery_fee_minor")
   taxMinor              Int                 @default(0) @map("tax_minor")
+  feeMinor              Int                 @default(0) @map("fee_minor")
   discountMinor         Int                 @default(0) @map("discount_minor")
+  donationMinor         Int                 @default(0) @map("donation_minor")
   giftCardMinor         Int                 @default(0) @map("gift_card_minor")
   totalMinor            Int                 @map("total_minor")
   paidMinor             Int                 @default(0) @map("paid_minor")
@@ -53,6 +55,7 @@ model Order {
   deliveryZone          DeliveryZone?       @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
   savedAddress          SavedAddress?       @relation(fields: [savedAddressId], references: [id], onDelete: SetNull)
   items                 OrderItem[]
+  adjustments           OrderAdjustment[]
   statusLogs            OrderStatusLog[]
   preOrder              PreOrder?
   amendments            OrderAmendment[]
@@ -70,6 +73,55 @@ model Order {
   @@index([market])
   @@index([fulfillmentType])
   @@map("orders")
+}
+
+model PricingRule {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  market             Market
+  code               String
+  name               String
+  kind               PricingRuleKind
+  calculationType    PricingCalculationType @map("calculation_type")
+  rateBps            Int?                   @map("rate_bps")
+  amountMinor        Int?                   @map("amount_minor")
+  currencyCode       String                 @map("currency_code")
+  appliesTo          PricingRuleAppliesTo   @map("applies_to")
+  isTaxable          Boolean                @default(false) @map("is_taxable")
+  isCustomerOptional Boolean                @default(false) @map("is_customer_optional")
+  isActive           Boolean                @default(true) @map("is_active")
+  effectiveFrom      DateTime               @default(now()) @map("effective_from")
+  effectiveTo        DateTime?              @map("effective_to")
+  metadata           Json?
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+  orderAdjustments   OrderAdjustment[]
+
+  @@unique([market, code])
+  @@index([market, isActive, effectiveFrom, effectiveTo])
+  @@map("pricing_rules")
+}
+
+model OrderAdjustment {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  orderId            String                 @map("order_id") @db.Uuid
+  pricingRuleId      String?                @map("pricing_rule_id") @db.Uuid
+  kind               PricingRuleKind
+  code               String
+  name               String
+  calculationType    PricingCalculationType @map("calculation_type")
+  rateBps            Int?                   @map("rate_bps")
+  amountMinor        Int                    @map("amount_minor")
+  taxableAmountMinor Int?                   @map("taxable_amount_minor")
+  currencyCode       String                 @map("currency_code")
+  metadata           Json?
+  createdAt          DateTime               @default(now()) @map("created_at")
+  order              Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  pricingRule        PricingRule?           @relation(fields: [pricingRuleId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([pricingRuleId])
+  @@index([kind])
+  @@map("order_adjustments")
 }
 
 model OrderItem {

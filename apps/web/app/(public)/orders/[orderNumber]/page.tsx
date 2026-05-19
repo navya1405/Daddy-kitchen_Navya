@@ -141,6 +141,10 @@ export default async function OrderConfirmationPage({
     ? statusSteps.indexOf(currentStep)
     : statusSteps.length - 1;
   const fmt = (minor: number) => formatMoney(minor, order.currency, locale);
+  const discountAdjustments = orderDetails.adjustments.filter((line) => line.kind === "discount");
+  const feeAdjustments = orderDetails.adjustments.filter((line) => line.kind === "fee");
+  const taxAdjustments = orderDetails.adjustments.filter((line) => line.kind === "tax");
+  const donationAdjustments = orderDetails.adjustments.filter((line) => line.kind === "donation");
   const shortId = shortOrderNumber(order.orderNumber);
   const paymentLabel =
     order.paymentMethod === "pay_at_pickup"
@@ -360,14 +364,56 @@ export default async function OrderConfirmationPage({
               <dt className="text-muted-foreground">Delivery</dt>
               <dd className="tabular-nums">{fmt(order.deliveryFeeMinor)}</dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">{order.taxLabel}</dt>
-              <dd className="tabular-nums">{fmt(order.taxMinor)}</dd>
-            </div>
-            {order.discountMinor > 0 ? (
+            {discountAdjustments.length ? (
+              discountAdjustments.map((line) => (
+                <div key={line.code} className="flex justify-between text-green-700">
+                  <dt>{line.name}</dt>
+                  <dd className="tabular-nums">-{fmt(line.amountMinor)}</dd>
+                </div>
+              ))
+            ) : order.discountMinor > 0 ? (
               <div className="flex justify-between text-green-700">
                 <dt>Discount</dt>
                 <dd className="tabular-nums">-{fmt(order.discountMinor)}</dd>
+              </div>
+            ) : null}
+            {feeAdjustments.length ? (
+              feeAdjustments.map((line) => (
+                <div key={line.code} className="flex justify-between">
+                  <dt className="text-muted-foreground">{line.name}</dt>
+                  <dd className="tabular-nums">{fmt(line.amountMinor)}</dd>
+                </div>
+              ))
+            ) : order.feeMinor > 0 ? (
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Fees</dt>
+                <dd className="tabular-nums">{fmt(order.feeMinor)}</dd>
+              </div>
+            ) : null}
+            {taxAdjustments.length ? (
+              taxAdjustments.map((line) => (
+                <div key={line.code} className="flex justify-between">
+                  <dt className="text-muted-foreground">{line.name}</dt>
+                  <dd className="tabular-nums">{fmt(line.amountMinor)}</dd>
+                </div>
+              ))
+            ) : order.taxMinor > 0 ? (
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">{order.taxLabel}</dt>
+                <dd className="tabular-nums">{fmt(order.taxMinor)}</dd>
+              </div>
+            ) : null}
+            {donationAdjustments.length ? (
+              donationAdjustments.map((line) => (
+                <div key={line.code} className="flex justify-between">
+                  <dt className="text-muted-foreground">{line.name}</dt>
+                  <dd className="tabular-nums">{fmt(line.amountMinor)}</dd>
+                </div>
+              ))
+            ) : order.donationMinor > 0 ? (
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Food bank donation</dt>
+                <dd className="tabular-nums">{fmt(order.donationMinor)}</dd>
               </div>
             ) : null}
             <div className="mt-1 flex items-center justify-between border-t border-primary-100 pt-2.5">

@@ -15,7 +15,7 @@ import { ConflictError } from "@/errors/conflict-error.js";
 import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
-import { quoteCheckout } from "@/modules/checkout/checkout.service.js";
+import { quoteCheckoutForOrder } from "@/modules/checkout/checkout.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
 const idempotencyTtlHours = 24;
@@ -35,6 +35,7 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     items: { orderBy: { sortOrder: "asc" } };
+    adjustments: { orderBy: { createdAt: "asc" } };
     payments: { orderBy: { createdAt: "asc" }; take: 1 };
   };
 }>;
@@ -233,12 +234,22 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       subtotalMinor: row.subtotalMinor,
       deliveryFeeMinor: row.deliveryFeeMinor,
       taxMinor: row.taxMinor,
+      feeMinor: row.feeMinor,
       discountMinor: row.discountMinor,
+      donationMinor: row.donationMinor,
       totalMinor: row.totalMinor,
       paidMinor: row.paidMinor,
       balanceDueMinor: row.balanceDueMinor,
     },
     payment: toPaymentSummary(row.payments[0], row),
+    adjustments: row.adjustments.map((adjustment) => ({
+      kind: adjustment.kind,
+      code: adjustment.code,
+      name: adjustment.name,
+      amountMinor: adjustment.amountMinor,
+      rateBps: adjustment.rateBps,
+      taxableAmountMinor: adjustment.taxableAmountMinor,
+    })),
     items: row.items.map((item) => ({
       id: item.id,
       menuItemId: item.menuItemId,
@@ -322,7 +333,7 @@ export async function createGuestOrder(
     }
   }
 
-  const quote = await quoteCheckout(market, body);
+  const quote = await quoteCheckoutForOrder(market, body);
 
   if (!quote.canPlaceOrder) {
     throw new ValidationError("Order cannot be placed with the current cart.", [
@@ -384,7 +395,9 @@ export async function createGuestOrder(
         subtotalMinor: quote.totals.subtotalMinor,
         deliveryFeeMinor: quote.totals.deliveryFeeMinor,
         taxMinor: quote.totals.taxMinor,
+        feeMinor: quote.totals.feeMinor,
         discountMinor: quote.totals.discountMinor,
+        donationMinor: quote.totals.donationMinor,
         totalMinor: quote.totals.totalMinor,
         paidMinor: 0,
         balanceDueMinor: quote.totals.totalMinor,
@@ -410,6 +423,19 @@ export async function createGuestOrder(
               status: "pending",
             };
           }),
+        },
+        adjustments: {
+          create: quote.orderAdjustmentSnapshots.map((adjustment) => ({
+            pricingRuleId: adjustment.pricingRuleId,
+            kind: adjustment.kind,
+            code: adjustment.code,
+            name: adjustment.name,
+            calculationType: adjustment.calculationType,
+            rateBps: adjustment.rateBps,
+            amountMinor: adjustment.amountMinor,
+            taxableAmountMinor: adjustment.taxableAmountMinor,
+            currencyCode: adjustment.currencyCode,
+          })),
         },
         statusLogs: {
           create: {
@@ -465,6 +491,7 @@ export async function getPublicOrderDetail(input: {
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       items: { orderBy: { sortOrder: "asc" } },
+      adjustments: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "asc" }, take: 1 },
     },
   });

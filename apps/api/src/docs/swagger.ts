@@ -183,6 +183,16 @@ function createOpenApiSpec(config: ApiConfig) {
               format: "uuid",
             },
           },
+          PricingRuleIdParam: {
+            in: "path",
+            name: "id",
+            required: true,
+            description: "Pricing rule id.",
+            schema: {
+              type: "string",
+              format: "uuid",
+            },
+          },
           AdminStaffUserSearchQuery: {
             in: "query",
             name: "search",
@@ -766,6 +776,173 @@ function createOpenApiSpec(config: ApiConfig) {
             properties: {
               role: { $ref: "#/components/schemas/AdminStaffRole" },
               isActive: { type: "boolean" },
+            },
+          },
+          AdminPricingRule: {
+            type: "object",
+            required: [
+              "id",
+              "market",
+              "code",
+              "name",
+              "kind",
+              "calculationType",
+              "rateBps",
+              "amountMinor",
+              "currencyCode",
+              "appliesTo",
+              "isTaxable",
+              "isCustomerOptional",
+              "isActive",
+              "effectiveFrom",
+              "effectiveTo",
+              "metadata",
+              "createdAt",
+              "updatedAt",
+            ],
+            properties: {
+              id: { type: "string", format: "uuid" },
+              market: { type: "string", enum: ["UK", "IN"] },
+              code: { type: "string", example: "IN_CGST_FOOD" },
+              name: { type: "string", example: "CGST 2.5%" },
+              kind: {
+                type: "string",
+                enum: ["tax", "fee", "donation", "discount"],
+              },
+              calculationType: {
+                type: "string",
+                enum: ["percentage", "fixed"],
+              },
+              rateBps: { type: "integer", nullable: true, example: 250 },
+              amountMinor: { type: "integer", nullable: true, example: 500 },
+              currencyCode: { type: "string", example: "INR" },
+              appliesTo: {
+                type: "string",
+                enum: ["items_after_discount", "delivery_fee"],
+              },
+              isTaxable: { type: "boolean" },
+              isCustomerOptional: { type: "boolean" },
+              isActive: { type: "boolean" },
+              effectiveFrom: { type: "string", format: "date-time" },
+              effectiveTo: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              metadata: {
+                type: "object",
+                nullable: true,
+                properties: {
+                  donation: {
+                    type: "object",
+                    properties: {
+                      allowedAmountsMinor: {
+                        type: "array",
+                        items: { type: "integer" },
+                        example: [500, 1000, 2000],
+                      },
+                    },
+                  },
+                },
+              },
+              createdAt: { type: "string", format: "date-time" },
+              updatedAt: { type: "string", format: "date-time" },
+            },
+          },
+          AdminPricingRuleResponse: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: { $ref: "#/components/schemas/AdminPricingRule" },
+            },
+          },
+          AdminPricingRuleListResponse: {
+            type: "object",
+            required: ["data"],
+            properties: {
+              data: {
+                type: "array",
+                items: { $ref: "#/components/schemas/AdminPricingRule" },
+              },
+            },
+          },
+          AdminCreatePricingRuleInput: {
+            type: "object",
+            required: ["code", "name", "kind", "calculationType", "currencyCode", "appliesTo"],
+            properties: {
+              code: { type: "string", example: "IN_CGST_FOOD" },
+              name: { type: "string", example: "CGST 2.5%" },
+              kind: {
+                type: "string",
+                enum: ["tax", "fee", "donation", "discount"],
+              },
+              calculationType: {
+                type: "string",
+                enum: ["percentage", "fixed"],
+              },
+              rateBps: { type: "integer", minimum: 0, maximum: 5000, nullable: true },
+              amountMinor: { type: "integer", minimum: 0, nullable: true },
+              currencyCode: { type: "string", example: "INR" },
+              appliesTo: {
+                type: "string",
+                enum: ["items_after_discount", "delivery_fee"],
+              },
+              isTaxable: { type: "boolean" },
+              isCustomerOptional: { type: "boolean" },
+              isActive: { type: "boolean" },
+              effectiveFrom: { type: "string", format: "date-time" },
+              effectiveTo: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              metadata: {
+                type: "object",
+                nullable: true,
+                properties: {
+                  donation: {
+                    type: "object",
+                    properties: {
+                      allowedAmountsMinor: {
+                        type: "array",
+                        items: { type: "integer", minimum: 1 },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          AdminUpdatePricingRuleInput: {
+            type: "object",
+            properties: {
+              code: { type: "string" },
+              name: { type: "string" },
+              kind: {
+                type: "string",
+                enum: ["tax", "fee", "donation", "discount"],
+              },
+              calculationType: {
+                type: "string",
+                enum: ["percentage", "fixed"],
+              },
+              rateBps: { type: "integer", nullable: true },
+              amountMinor: { type: "integer", nullable: true },
+              currencyCode: { type: "string" },
+              appliesTo: {
+                type: "string",
+                enum: ["items_after_discount", "delivery_fee"],
+              },
+              isTaxable: { type: "boolean" },
+              isCustomerOptional: { type: "boolean" },
+              isActive: { type: "boolean" },
+              effectiveFrom: { type: "string", format: "date-time" },
+              effectiveTo: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              metadata: { type: "object", nullable: true },
             },
           },
           HealthDependency: {

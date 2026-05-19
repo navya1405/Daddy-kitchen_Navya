@@ -6,7 +6,14 @@ import type {
 } from "@repo/shared";
 
 import { validatePublicCart } from "@/modules/catalog/catalog.service.js";
+import { calculatePricingTotals } from "@/modules/pricing/pricing.service.js";
 import { resolveServiceability } from "@/modules/serviceability/serviceability.service.js";
+
+export type CheckoutQuoteForOrder = PublicCheckoutQuoteDto & {
+  orderAdjustmentSnapshots: Awaited<
+    ReturnType<typeof calculatePricingTotals>
+  >["orderAdjustmentSnapshots"];
+};
 
 type DeliveryZoneQuote = {
   id: string;
@@ -125,10 +132,10 @@ async function quoteDelivery(
   };
 }
 
-export async function quoteCheckout(
+export async function quoteCheckoutForOrder(
   market: Market,
   body: PublicCheckoutQuoteRequest,
-): Promise<PublicCheckoutQuoteDto> {
+): Promise<CheckoutQuoteForOrder> {
   const cart = await validatePublicCart(market, body.outletCode, {
     orderTiming: "instant",
     fulfillmentType: body.fulfillmentType,
@@ -143,13 +150,17 @@ export async function quoteCheckout(
   const deliveryFeeMinor = deliveryQuote?.deliveryFeeMinor ?? 0;
   const minimumOrderMinor = deliveryQuote?.minimumOrderMinor ?? 0;
   const subtotalMinor = cart.subtotalMinor;
-  const taxMinor = 0;
-  const discountMinor = 0;
-  const totalMinor = Math.max(
-    0,
-    subtotalMinor + deliveryFeeMinor + taxMinor - discountMinor,
-  );
   const minimumOrderMet = subtotalMinor >= minimumOrderMinor;
+  const pricing = await calculatePricingTotals({
+    market,
+    currencyCode: cart.currencyCode,
+    subtotalMinor,
+    deliveryFeeMinor,
+    minimumOrderMinor,
+    minimumOrderMet,
+    donationMinor: body.donationMinor,
+    couponCode: body.couponCode,
+  });
 
   warnings.push(...(deliveryQuote?.warnings ?? []));
 
@@ -167,19 +178,23 @@ export async function quoteCheckout(
       minimumOrderMet,
     },
     serviceability,
-    totals: {
-      subtotalMinor,
-      deliveryFeeMinor,
-      taxMinor,
-      discountMinor,
-      totalMinor,
-      minimumOrderMinor,
-      minimumOrderMet,
-    },
+    totals: pricing.totals,
+    adjustments: pricing.adjustments,
+    orderAdjustmentSnapshots: pricing.orderAdjustmentSnapshots,
     warnings,
     canPlaceOrder:
       cart.unavailableItems.length === 0 &&
       minimumOrderMet &&
       (body.fulfillmentType === "pickup" || serviceability?.serviceable === true),
   };
+}
+
+export async function quoteCheckout(
+  market: Market,
+  body: PublicCheckoutQuoteRequest,
+): Promise<PublicCheckoutQuoteDto> {
+  const { orderAdjustmentSnapshots: _orderAdjustmentSnapshots, ...quote } =
+    await quoteCheckoutForOrder(market, body);
+
+  return quote;
 }

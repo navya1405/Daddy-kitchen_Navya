@@ -10,6 +10,7 @@ const dbMocks = vi.hoisted(() => ({
   outletFindFirst: vi.fn(),
   outletFindMany: vi.fn(),
   menuItemFindMany: vi.fn(),
+  pricingRuleFindMany: vi.fn(),
   orderIdempotencyKeyFindUnique: vi.fn(),
   orderIdempotencyKeyCreate: vi.fn(),
   orderIdempotencyKeyDeleteMany: vi.fn(),
@@ -26,6 +27,9 @@ const mockPrisma = vi.hoisted(() => ({
   },
   menuItem: {
     findMany: dbMocks.menuItemFindMany,
+  },
+  pricingRule: {
+    findMany: dbMocks.pricingRuleFindMany,
   },
   orderIdempotencyKey: {
     findUnique: dbMocks.orderIdempotencyKeyFindUnique,
@@ -240,7 +244,9 @@ function persistedOrder(overrides: Record<string, unknown> = {}) {
     subtotalMinor: 1080,
     deliveryFeeMinor: 3000,
     taxMinor: 0,
+    feeMinor: 0,
     discountMinor: 0,
+    donationMinor: 0,
     totalMinor: 4080,
     paidMinor: 0,
     balanceDueMinor: 4080,
@@ -265,6 +271,7 @@ function persistedOrder(overrides: Record<string, unknown> = {}) {
         kitchenId: "55555555-5555-4555-8555-555555555555",
       },
     ],
+    adjustments: [],
     payments: [
       {
         gateway: "cod",
@@ -307,6 +314,7 @@ describe("public guest order creation route", () => {
     dbMocks.orderIdempotencyKeyCreate.mockResolvedValue({ id: "idem-1" });
     dbMocks.orderIdempotencyKeyUpdate.mockResolvedValue({ id: "idem-1" });
     dbMocks.orderCreate.mockResolvedValue({ id: orderId, publicId: "ord_public_123" });
+    dbMocks.pricingRuleFindMany.mockResolvedValue([]);
   });
 
   it("creates a guest delivery order, payment, status log, and tracking cookie", async () => {
@@ -333,7 +341,9 @@ describe("public guest order creation route", () => {
         subtotalMinor: 1080,
         deliveryFeeMinor: 3000,
         taxMinor: 0,
+        feeMinor: 0,
         discountMinor: 0,
+        donationMinor: 0,
         totalMinor: 4080,
         minimumOrderMinor: 500,
         minimumOrderMet: true,
@@ -357,6 +367,9 @@ describe("public guest order creation route", () => {
           userId: null,
           deliveryZoneId: zoneId,
           balanceDueMinor: 4080,
+          feeMinor: 0,
+          donationMinor: 0,
+          adjustments: { create: [] },
           items: expect.objectContaining({
             create: [
               expect.objectContaining({
@@ -395,7 +408,9 @@ describe("public guest order creation route", () => {
           subtotalMinor: 1080,
           deliveryFeeMinor: 3000,
           taxMinor: 0,
+          feeMinor: 0,
           discountMinor: 0,
+          donationMinor: 0,
           totalMinor: 4080,
           minimumOrderMinor: 500,
           minimumOrderMet: true,

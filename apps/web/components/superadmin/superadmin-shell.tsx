@@ -36,6 +36,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
     href: "/superadmin/outlets",
     enabled: true,
   },
+  { label: "Pricing Rules", href: "/superadmin/pricing", enabled: true },
   { label: "Admin Users", href: "/superadmin/admin-users", enabled: false },
   {
     label: "Platform Analytics",
@@ -53,6 +54,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
 const PAGE_TITLES: Record<string, string> = {
   "/superadmin": "Owner Dashboard — All Outlets",
   "/superadmin/outlets": "Outlet Management",
+  "/superadmin/pricing": "Pricing Rules",
 };
 
 export function SuperadminShell({ authState, children }: SuperadminShellProps) {

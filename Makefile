@@ -26,7 +26,7 @@ BUILD_STAGE := $(if $(STAGE_INPUT),$(STAGE),production)
 BUILD_ENV_FILE := env/.env.$(BUILD_STAGE).$(MARKET)
 MIGRATION_NAME ?=
 
-.PHONY: help dev dev-web dev-api build lint typecheck format db-generate db-migrate db-migrate-deploy db-push db-seed db-studio uk in india development staging production prod
+.PHONY: help dev dev-web dev-api build lint typecheck format db-generate db-migrate db-migrate-deploy db-push db-reset db-seed db-studio uk in india development staging production prod
 
 help:
 	@printf "Daddy's Kitchen make targets\n\n"
@@ -111,6 +111,9 @@ db-migrate-deploy: ensure-env
 
 db-push: ensure-env
 	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:push
+
+db-reset: ensure-env
+	pnpm exec dotenv -e $(ENV_FILE) -- pnpm --filter @repo/db exec prisma migrate reset --force
 
 db-seed: ensure-env
 	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:seed

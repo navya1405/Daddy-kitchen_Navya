@@ -21,10 +21,13 @@ import {
   AdminUpdateOutletSchema,
   outletIdParamsSchema,
 } from "@/modules/superadmin/superadmin.schemas.js";
+import { pricingRouter } from "@/modules/superadmin/pricing/pricing.routes.js";
 
 export const superAdminRouter: ExpressRouter = Router();
 
 superAdminRouter.use(attachAuthorizationContext, requireSuperAdminAccess);
+
+superAdminRouter.use("/pricing-rules", pricingRouter);
 
 /**
  * @openapi
