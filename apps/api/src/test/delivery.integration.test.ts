@@ -115,6 +115,30 @@ function nonDeliveryAuthorization() {
   });
 }
 
+function kitchenAuthorization() {
+  return createAuthorizationContext({
+    user: {
+      id: riderUserId,
+      name: "Kitchen Staff",
+      email: "kitchen@example.com",
+    },
+    memberships: [
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        role: "kitchen_staff",
+        outletId,
+        outletCode,
+        outletName: "Mumbai Outlet",
+        outletCity: "Mumbai",
+      },
+    ],
+    accessibleOutlets: [],
+    hasAdminAccess: false,
+    hasSuperAdminAccess: false,
+    isGlobalSuperAdmin: false,
+  });
+}
+
 function cardOrderRow(overrides: Record<string, unknown> = {}) {
   return {
     id: orderId,
@@ -248,6 +272,9 @@ describe("delivery routes", () => {
   });
 
   it("lists KDS delivery staff ordered by active assignment load", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      kitchenAuthorization(),
+    );
     const busyRiderId = "77777777-7777-4777-8777-777777777777";
     dbMocks.outletFindFirst.mockResolvedValue({ id: outletId });
     dbMocks.userFindMany.mockResolvedValue([

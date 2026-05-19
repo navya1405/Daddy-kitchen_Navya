@@ -1,6 +1,11 @@
 import { Router, type Router as ExpressRouter } from "express";
 
 import { validate } from "@/middleware/validate.js";
+import {
+  attachAuthorizationContext,
+  requireOutletStaffRole,
+  requireSignedInUser,
+} from "@/modules/auth/authz.middleware.js";
 import { listDeliveryStaffAvailabilityController } from "@/modules/delivery/delivery.controller.js";
 import { deliveryStaffAvailabilityParamsSchema } from "@/modules/delivery/delivery.schemas.js";
 
@@ -33,6 +38,15 @@ import {
 
 export const kdsRouter: ExpressRouter = Router();
 
+kdsRouter.use(attachAuthorizationContext, requireSignedInUser);
+
+const requireKitchenStaff = requireOutletStaffRole("kitchen_staff");
+const requireCounterStaff = requireOutletStaffRole("counter_staff");
+const requireKitchenOrCounterStaff = requireOutletStaffRole(
+  "kitchen_staff",
+  "counter_staff",
+);
+
 /**
  * @openapi
  * /kds/outlets/{outletCode}/delivery-staff:
@@ -49,6 +63,7 @@ export const kdsRouter: ExpressRouter = Router();
 kdsRouter.get(
   "/outlets/:outletCode/delivery-staff",
   validate({ params: deliveryStaffAvailabilityParamsSchema }),
+  requireKitchenStaff,
   listDeliveryStaffAvailabilityController,
 );
 
@@ -73,6 +88,7 @@ kdsRouter.get(
 kdsRouter.get(
   "/outlets/:outletCode/orders/:orderId",
   validate({ params: kdsOrderParamsSchema }),
+  requireKitchenOrCounterStaff,
   getKdsOrderController,
 );
 
@@ -103,6 +119,7 @@ kdsRouter.get(
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/accept",
   validate({ params: kdsOrderParamsSchema, body: KdsOrderAcceptRequestSchema }),
+  requireKitchenStaff,
   acceptKdsOrderController,
 );
 
@@ -133,6 +150,7 @@ kdsRouter.post(
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/cancel",
   validate({ params: kdsOrderParamsSchema, body: KdsOrderCancelRequestSchema }),
+  requireKitchenStaff,
   cancelKdsOrderController,
 );
 
@@ -163,6 +181,7 @@ kdsRouter.post(
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/status",
   validate({ params: kdsOrderParamsSchema, body: KdsOrderStatusRequestSchema }),
+  requireKitchenStaff,
   updateKdsOrderStatusController,
 );
 
@@ -197,6 +216,7 @@ kdsRouter.post(
     params: kdsOrderItemParamsSchema,
     body: KdsOrderItemStatusRequestSchema,
   }),
+  requireKitchenStaff,
   updateKdsOrderItemStatusController,
 );
 
@@ -227,6 +247,7 @@ kdsRouter.post(
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/collect-balance",
   validate({ params: kdsOrderParamsSchema, body: KdsCollectBalanceRequestSchema }),
+  requireCounterStaff,
   collectKdsOrderBalanceController,
 );
 
@@ -257,6 +278,7 @@ kdsRouter.post(
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/handover",
   validate({ params: kdsOrderParamsSchema, body: KdsHandoverRequestSchema }),
+  requireCounterStaff,
   handoverKdsOrderController,
 );
 
@@ -290,6 +312,7 @@ kdsRouter.post(
     params: kdsOrderParamsSchema,
     body: KdsDeliveryAssignmentRequestSchema,
   }),
+  requireKitchenStaff,
   setKdsDeliveryAssignmentController,
 );
 
@@ -320,6 +343,7 @@ kdsRouter.post(
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/delivery-status",
   validate({ params: kdsOrderParamsSchema, body: KdsDeliveryStatusRequestSchema }),
+  requireKitchenStaff,
   updateKdsDeliveryStatusController,
 );
 
@@ -349,5 +373,10 @@ kdsRouter.post(
 kdsRouter.get(
   "/outlets/:outletCode/:station/:view",
   validate({ params: kdsListParamsSchema, query: kdsListQuerySchema }),
+  (req, res, next) => {
+    const guard =
+      req.params.station === "counter" ? requireCounterStaff : requireKitchenStaff;
+    return guard(req, res, next);
+  },
   listKdsOrdersController,
 );

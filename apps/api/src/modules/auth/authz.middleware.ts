@@ -1,4 +1,5 @@
 import { runWithPrismaContext } from "@repo/db";
+import type { MembershipRole } from "@repo/db";
 import type { NextFunction, Request, Response } from "express";
 
 import { ForbiddenError } from "@/errors/forbidden-error.js";
@@ -97,4 +98,22 @@ export function requireDeliveryStaff(
   }
 
   next();
+}
+
+export function requireOutletStaffRole(...roles: MembershipRole[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const authorization = requireAuthorization(req);
+    const outletCode = req.params.outletCode;
+
+    const hasOutletStaffMembership = authorization.memberships.some(
+      (membership) =>
+        roles.includes(membership.role) && membership.outletCode === outletCode,
+    );
+
+    if (!hasOutletStaffMembership) {
+      throw new ForbiddenError("Active outlet staff membership required.");
+    }
+
+    next();
+  };
 }

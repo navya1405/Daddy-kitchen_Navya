@@ -57,6 +57,33 @@ const outlet = {
   name: "Vizag Outlet",
 };
 
+function staffAuthorization(
+  role: "kitchen_staff" | "counter_staff" | "delivery_staff",
+  outletCode = outlet.code,
+) {
+  return {
+    user: {
+      id: "44444444-4444-4444-8444-444444444444",
+      name: "Ops Staff",
+      email: "ops@example.com",
+    },
+    memberships: [
+      {
+        id: "55555555-5555-4555-8555-555555555555",
+        role,
+        outletId,
+        outletCode,
+        outletName: outlet.name,
+        outletCity: "Visakhapatnam",
+      },
+    ],
+    accessibleOutlets: [],
+    hasAdminAccess: false,
+    hasSuperAdminAccess: false,
+    isGlobalSuperAdmin: false,
+  };
+}
+
 function preOrderAt(date: Date) {
   return {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -146,10 +173,68 @@ describe("KDS routes", () => {
   beforeEach(() => {
     vi.resetModules();
     authorizationMocks.readAuthorizationContext.mockReset();
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("kitchen_staff"),
+    );
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
     dbMocks.transaction.mockImplementation(async (callback) => callback(mockPrisma));
     dbMocks.outletFindFirst.mockResolvedValue(outlet);
+  });
+
+  it("returns 401 when KDS request has no session", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/kds/outlets/VIZAG-01/kitchen/incoming")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(401);
+    expect(dbMocks.orderFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 when staff role does not match the station", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("counter_staff"),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/kds/outlets/VIZAG-01/kitchen/incoming")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(403);
+    expect(dbMocks.orderFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 when staff belongs to another outlet", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("kitchen_staff", "OTHER-01"),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/kds/outlets/VIZAG-01/kitchen/incoming")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(403);
+    expect(dbMocks.orderFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 when delivery staff calls KDS delivery status route", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("delivery_staff"),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`)
+      .set("x-dk-market", "IN")
+      .send({ status: "picked_up" });
+
+    expect(response.status).toBe(403);
+    expect(dbMocks.orderFindFirst).not.toHaveBeenCalled();
+    expect(dbMocks.deliveryAssignmentUpsert).not.toHaveBeenCalled();
   });
 
   it("lists incoming instant orders and pre-orders inside the due window", async () => {
@@ -286,6 +371,9 @@ describe("KDS routes", () => {
   });
 
   it("only exposes ready pickup orders in the counter ready view", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("counter_staff"),
+    );
     dbMocks.orderFindMany.mockResolvedValue([
       orderRow({ status: "ready", readyAt: new Date("2026-05-14T12:10:00.000Z") }),
       orderRow({
@@ -327,6 +415,9 @@ describe("KDS routes", () => {
   });
 
   it("collects balance and updates paid and due totals", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("counter_staff"),
+    );
     dbMocks.orderFindFirst.mockResolvedValue(orderRow());
     dbMocks.paymentCreate.mockResolvedValue({ id: "payment-2" });
     dbMocks.orderUpdate.mockResolvedValue(
@@ -362,6 +453,9 @@ describe("KDS routes", () => {
   });
 
   it("prevents pickup handover while balance is due", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      staffAuthorization("counter_staff"),
+    );
     dbMocks.orderFindFirst.mockResolvedValue(
       orderRow({ status: "ready", readyAt: new Date("2026-05-14T12:10:00.000Z") }),
     );
