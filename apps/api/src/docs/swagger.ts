@@ -951,6 +951,7 @@ function createOpenApiSpec(config: ApiConfig) {
             properties: {
               name: {
                 type: "string",
+                enum: ["database", "mediaStorage", "cloudFrontSigning"],
                 example: "database",
               },
               required: {
@@ -959,7 +960,7 @@ function createOpenApiSpec(config: ApiConfig) {
               },
               status: {
                 type: "string",
-                enum: ["unknown", "ready", "failed"],
+                enum: ["unknown", "ready", "failed", "unconfigured"],
                 example: "ready",
               },
               checkedAt: {

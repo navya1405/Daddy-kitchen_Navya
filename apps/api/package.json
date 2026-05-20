@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "API_LOG_FORMAT=pretty tsx watch src/server.ts",
     "build": "tsup",
     "start": "tsx src/server.ts",
     "test": "vitest run",

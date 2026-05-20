@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { CounterShell } from "@/components/counter/counter-shell";
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { requireKdsMembership } from "@/lib/kds-auth";
 
 export const metadata: Metadata = {
@@ -17,12 +18,24 @@ export default async function CounterLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  await requireKdsMembership("counter_staff");
+  const membershipResult = await requireKdsMembership("counter_staff");
+
+  if (membershipResult.status === "unavailable") {
+    return <WorkspaceUnavailablePanel message={membershipResult.message} />;
+  }
 
   return (
     <div className="min-h-screen bg-surface-warm text-foreground">
       <CounterShell>{children}</CounterShell>
       <OutletSelectorMount />
+    </div>
+  );
+}
+
+function WorkspaceUnavailablePanel({ message }: { message: string }) {
+  return (
+    <div className="min-h-screen bg-surface-warm p-6 text-foreground">
+      <PageStatusPanel title="Counter unavailable" description={message} />
     </div>
   );
 }

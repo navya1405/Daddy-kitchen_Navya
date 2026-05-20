@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { DeliveryShell } from "@/components/delivery/delivery-shell";
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { requireKdsMembership } from "@/lib/kds-auth";
 
 export const metadata: Metadata = {
@@ -17,12 +18,24 @@ export default async function DeliveryLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  await requireKdsMembership("delivery_staff");
+  const membershipResult = await requireKdsMembership("delivery_staff");
+
+  if (membershipResult.status === "unavailable") {
+    return <WorkspaceUnavailablePanel message={membershipResult.message} />;
+  }
 
   return (
     <div className="min-h-screen bg-surface-warm text-foreground">
       <DeliveryShell>{children}</DeliveryShell>
       <OutletSelectorMount />
+    </div>
+  );
+}
+
+function WorkspaceUnavailablePanel({ message }: { message: string }) {
+  return (
+    <div className="min-h-screen bg-surface-warm p-6 text-foreground">
+      <PageStatusPanel title="Delivery workspace unavailable" description={message} />
     </div>
   );
 }

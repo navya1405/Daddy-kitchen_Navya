@@ -43,7 +43,7 @@ export async function getPublicPreorderHomeController(
   const startedAt = process.hrtime.bigint();
   const data = await getPublicPreorderHome(readRequestMarket(req), outletCode);
   setPreorderCacheHeaders(res, outletCode);
-  req.requestLogger.info(
+  req.requestLogger.debug(
     {
       event: "preorder.home.total",
       durationMs: durationMs(startedAt),
@@ -69,7 +69,7 @@ export async function getPublicPreorderKitchenMenuController(
     query,
   );
   setPreorderCacheHeaders(res, params.outletCode);
-  req.requestLogger.info(
+  req.requestLogger.debug(
     {
       event: "preorder.kitchen_menu.total",
       durationMs: durationMs(startedAt),
@@ -100,7 +100,7 @@ export async function searchPublicPreorderMenuItemsController(
     query,
   );
   setPreorderCacheHeaders(res, outletCode);
-  req.requestLogger.info(
+  req.requestLogger.debug(
     {
       event: "preorder.search.total",
       durationMs: durationMs(startedAt),

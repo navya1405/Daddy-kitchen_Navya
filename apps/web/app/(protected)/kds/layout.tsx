@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { KdsShell } from "@/components/kds/kds-shell";
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { requireKdsMembership } from "@/lib/kds-auth";
 
 export const metadata: Metadata = {
@@ -17,12 +18,24 @@ export default async function KdsLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  await requireKdsMembership("kitchen_staff");
+  const membershipResult = await requireKdsMembership("kitchen_staff");
+
+  if (membershipResult.status === "unavailable") {
+    return <WorkspaceUnavailablePanel message={membershipResult.message} />;
+  }
 
   return (
     <div className="min-h-screen bg-surface-warm text-foreground">
       <KdsShell>{children}</KdsShell>
       <OutletSelectorMount />
+    </div>
+  );
+}
+
+function WorkspaceUnavailablePanel({ message }: { message: string }) {
+  return (
+    <div className="min-h-screen bg-surface-warm p-6 text-foreground">
+      <PageStatusPanel title="Kitchen display unavailable" description={message} />
     </div>
   );
 }

@@ -3,9 +3,9 @@ import { z } from "zod";
 import { AppStageSchema, MarketSchema } from "@repo/shared";
 
 export const healthDependencySchema = z.object({
-  name: z.literal("database"),
-  required: z.literal(true),
-  status: z.enum(["unknown", "ready", "failed"]),
+  name: z.enum(["database", "mediaStorage", "cloudFrontSigning"]),
+  required: z.boolean(),
+  status: z.enum(["unknown", "ready", "failed", "unconfigured"]),
   checkedAt: z.string().nullable(),
   message: z.string().nullable(),
 });

@@ -8,10 +8,10 @@ import { PublicBreadcrumbsBar } from "@/components/public/public-breadcrumbs-bar
 import { PublicSearchBar } from "@/components/public/public-search-bar";
 import { PublicTopBar } from "@/components/public/public-top-bar";
 import { SelectedOutletValidator } from "@/components/public/selected-outlet-validator";
-import { readAdminAuthState } from "@/lib/admin-auth";
-import { auth } from "@/lib/auth";
+import { readAdminAuthStateSafely } from "@/lib/admin-auth";
 import { fetchActiveOutlets } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
+import { getServerSessionSafely } from "@/lib/safe-auth";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
 
 export default async function PublicLayout({
@@ -20,18 +20,21 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }>) {
   const requestHeaders = await headers();
-  const [runtime, selectedOutletCode, session] = await Promise.all([
+  const [runtime, selectedOutletCode, sessionResult] = await Promise.all([
     getRequestRuntimeConfig(),
     readSelectedOutletCookie(),
-    auth.api.getSession({ headers: requestHeaders }),
+    getServerSessionSafely({ headers: requestHeaders }),
   ]);
+  const session = sessionResult.status === "ok" ? sessionResult.session : null;
   const outlets = await fetchActiveOutlets(runtime);
   const selectedOutlet = selectedOutletCode
     ? (outlets.find((outlet) => outlet.code === selectedOutletCode) ?? null)
     : null;
-  const authState = session
-    ? await readAdminAuthState(session.user.id, runtime.market.market)
+  const authStateResult = session
+    ? await readAdminAuthStateSafely(session.user.id, runtime.market.market)
     : null;
+  const authState =
+    authStateResult?.status === "ok" ? authStateResult.authState : null;
   const roleNavTargets: PublicRoleNavTarget[] = [];
   const memberships = authState?.memberships ?? [];
 

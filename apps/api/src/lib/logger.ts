@@ -38,7 +38,7 @@ function createLoggerOptions(): LoggerOptions {
 }
 
 function createTransport() {
-  if (env.NODE_ENV !== "development" || !hasPinoPretty()) {
+  if (!shouldUsePrettyLogs() || !hasPinoPretty()) {
     return undefined;
   }
 
@@ -46,13 +46,25 @@ function createTransport() {
     target: "pino-pretty",
     options: {
       colorize: true,
-      singleLine: true,
+      singleLine: false,
+      hideObject: true,
       translateTime: "HH:MM:ss",
-      ignore: "pid,hostname,method,route,statusCode,durationMs,event",
-      messageFormat:
-        "{if method}{method} {route} → {statusCode} ({durationMs}ms){else}{if event}{event}{end}{end}{if requestId} [req:{requestId}]{end}",
+      ignore: "pid,hostname,service,stage,market,name,requestId,method,route,statusCode,durationMs,event,reason",
+      messageFormat: "{msg}",
     },
   });
+}
+
+function shouldUsePrettyLogs() {
+  if (process.env.API_LOG_FORMAT === "json") {
+    return false;
+  }
+
+  if (process.env.API_LOG_FORMAT === "pretty") {
+    return true;
+  }
+
+  return env.NODE_ENV === "development" || env.APP_STAGE === "development";
 }
 
 export type AppLogger = Logger;

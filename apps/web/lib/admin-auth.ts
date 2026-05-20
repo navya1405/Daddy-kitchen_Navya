@@ -134,3 +134,25 @@ export async function readAdminAuthState(
     isGlobalAdmin,
   };
 }
+
+export type SafeAdminAuthStateResult =
+  | { status: "ok"; authState: AdminAuthState | null }
+  | { status: "unavailable"; message: string };
+
+export async function readAdminAuthStateSafely(
+  userId: string,
+  market: Market,
+): Promise<SafeAdminAuthStateResult> {
+  try {
+    return {
+      status: "ok",
+      authState: await readAdminAuthState(userId, market),
+    };
+  } catch {
+    return {
+      status: "unavailable",
+      message:
+        "Authorization data is temporarily unavailable. Check that the database is running and try again.",
+    };
+  }
+}

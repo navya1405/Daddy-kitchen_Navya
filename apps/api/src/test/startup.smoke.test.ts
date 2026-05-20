@@ -2,16 +2,22 @@ import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const dependencyMocks = vi.hoisted(() => ({
+  logOperationalConfig: vi.fn(),
+  startDatabaseWatchdog: vi.fn(),
   verifyRequiredDependencies: vi.fn(),
 }));
 
 vi.mock("@/bootstrap/dependencies.js", () => ({
+  logOperationalConfig: dependencyMocks.logOperationalConfig,
+  startDatabaseWatchdog: dependencyMocks.startDatabaseWatchdog,
   verifyRequiredDependencies: dependencyMocks.verifyRequiredDependencies,
 }));
 
 describe("startup smoke tests", () => {
   beforeEach(() => {
     vi.resetModules();
+    dependencyMocks.logOperationalConfig.mockReset();
+    dependencyMocks.startDatabaseWatchdog.mockReset();
     dependencyMocks.verifyRequiredDependencies.mockReset();
   });
 
@@ -101,7 +107,9 @@ describe("startup smoke tests", () => {
       const response = await fetch(`http://127.0.0.1:${address.port}/smoke`);
 
       expect(response.status).toBe(204);
+      expect(dependencyMocks.logOperationalConfig).toHaveBeenCalledTimes(1);
       expect(dependencyMocks.verifyRequiredDependencies).toHaveBeenCalledTimes(1);
+      expect(dependencyMocks.startDatabaseWatchdog).not.toHaveBeenCalled();
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => {

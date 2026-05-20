@@ -86,7 +86,7 @@ export async function getPublicKitchenMenuController(
   const startedAt = process.hrtime.bigint();
   const data = await getPublicKitchenMenu(readRequestMarket(req), params, query);
   setCatalogCacheHeaders(res, params.outletCode);
-  req.requestLogger.info(
+  req.requestLogger.debug(
     {
       event: "catalog.kitchen_menu.total",
       durationMs: durationMs(startedAt),
@@ -128,7 +128,7 @@ export async function searchPublicMenuItemsController(
     search: query.search ?? query.q,
   });
   setCatalogCacheHeaders(res, outletCode);
-  req.requestLogger.info(
+  req.requestLogger.debug(
     {
       event: "catalog.search.total",
       durationMs: durationMs(startedAt),

@@ -115,7 +115,7 @@ function logCatalogHomeTiming(
   startedAt: bigint,
   details: CatalogHomeTimingDetails,
 ) {
-  log.info(
+  log.debug(
     {
       event,
       durationMs: timingDurationMs(startedAt),

@@ -32,7 +32,7 @@ export function requestLoggerMiddleware(
 
   res.setHeader(requestIdHeader, requestId);
 
-  req.requestLogger.info(
+  req.requestLogger.debug(
     {
       event: "request.started",
       route: req.originalUrl,
@@ -47,6 +47,10 @@ export function requestLoggerMiddleware(
     const level =
       res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
 
+    const method = req.method.padEnd(7);
+    const duration = `${durationMs.toFixed(2)}ms`.padStart(9);
+    const message = `${method} ${req.originalUrl} -> ${res.statusCode} ${duration}`;
+
     req.requestLogger[level](
       {
         event,
@@ -57,7 +61,7 @@ export function requestLoggerMiddleware(
         userId: req.authorization?.user.id,
         market: req.context?.market.market,
       },
-      event,
+      message,
     );
   });
 

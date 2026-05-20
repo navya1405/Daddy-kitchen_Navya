@@ -3,6 +3,7 @@ import { getSignedUrl as getCloudFrontSignedUrl } from "@aws-sdk/cloudfront-sign
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -67,6 +68,14 @@ export async function createPresignedGetUrl(
       Key: key,
     }),
     { expiresIn },
+  );
+}
+
+export async function headBucket(bucket: string) {
+  await getS3Client().send(
+    new HeadBucketCommand({
+      Bucket: bucket,
+    }),
   );
 }
 

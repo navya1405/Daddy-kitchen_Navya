@@ -2,9 +2,9 @@ import type { MembershipRole } from "@repo/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { readAdminAuthState } from "@/lib/admin-auth";
-import { auth } from "@/lib/auth";
+import { readAdminAuthStateSafely } from "@/lib/admin-auth";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
+import { getServerSessionSafely } from "@/lib/safe-auth";
 
 type KdsMembershipRole = Extract<
   MembershipRole,
@@ -13,31 +13,58 @@ type KdsMembershipRole = Extract<
 
 async function readKdsMemberships() {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
+  const sessionResult = await getServerSessionSafely({ headers: requestHeaders });
+
+  if (sessionResult.status === "unavailable") {
+    return sessionResult;
+  }
+
+  const session = sessionResult.session;
 
   if (!session) {
     redirect("/login");
   }
 
   const runtime = await getRequestRuntimeConfig();
-  const authState = await readAdminAuthState(
+  const authStateResult = await readAdminAuthStateSafely(
     session.user.id,
     runtime.market.market,
   );
 
-  return authState?.memberships ?? [];
+  if (authStateResult.status === "unavailable") {
+    return authStateResult;
+  }
+
+  return {
+    status: "ok" as const,
+    memberships: authStateResult.authState?.memberships ?? [],
+  };
 }
 
 export async function requireKdsMembership(role: KdsMembershipRole) {
-  const memberships = await readKdsMemberships();
+  const result = await readKdsMemberships();
+
+  if (result.status === "unavailable") {
+    return result;
+  }
+
+  const memberships = result.memberships;
 
   if (!memberships.some((membership) => membership.role === role)) {
     redirect("/account");
   }
+
+  return { status: "ok" as const };
 }
 
 export async function redirectToKdsMembershipHome() {
-  const memberships = await readKdsMemberships();
+  const result = await readKdsMemberships();
+
+  if (result.status === "unavailable") {
+    throw new Error(result.message);
+  }
+
+  const memberships = result.memberships;
 
   if (memberships.some((membership) => membership.role === "kitchen_staff")) {
     redirect("/kds/incoming");
