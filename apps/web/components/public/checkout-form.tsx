@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { PublicCheckoutQuoteRequest, PublicOrderCreateRequest } from "@repo/shared";
+import type {
+  PublicCheckoutQuoteRequest,
+  PublicOrderCreateRequest,
+} from "@repo/shared";
 
-import { usePublicCheckoutQuote, usePublicOrderCreate } from "@/hooks/use-public-catalog";
+import {
+  usePublicCheckoutQuote,
+  usePublicOrderCreate,
+} from "@/hooks/use-public-catalog";
 import {
   cartModeBadgeClass,
   cartModeDisplayLabel,
@@ -45,7 +51,9 @@ export function CheckoutForm({
   const cartMode = normalizeCartMode(useCartMode());
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
   const [fulfillmentType, setFulfillmentType] = useState<"delivery" | "pickup">(
     cartMode.orderTiming === "instant" ? cartMode.fulfillmentType : "delivery",
   );
@@ -57,6 +65,7 @@ export function CheckoutForm({
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
+  const [donationMinor, setDonationMinor] = useState(0);
 
   useEffect(() => {
     if (cartMode.orderTiming === "instant") {
@@ -65,7 +74,12 @@ export function CheckoutForm({
   }, [cartMode.fulfillmentType, cartMode.orderTiming]);
 
   const requestItems = useMemo(
-    () => items.map(({ menuItemId, quantity, note }) => ({ menuItemId, quantity, note })),
+    () =>
+      items.map(({ menuItemId, quantity, note }) => ({
+        menuItemId,
+        quantity,
+        note,
+      })),
     [items],
   );
 
@@ -98,6 +112,7 @@ export function CheckoutForm({
             }
           : undefined,
       items: requestItems,
+      donationMinor: donationMinor > 0 ? donationMinor : undefined,
     }),
     [
       addressLine1,
@@ -107,6 +122,7 @@ export function CheckoutForm({
       customerName,
       customerPhone,
       deliveryInstructions,
+      donationMinor,
       fulfillmentType,
       outletCode,
       postalCode,
@@ -118,19 +134,33 @@ export function CheckoutForm({
     enabled:
       cartOutlet === outletCode &&
       requestItems.length > 0 &&
-      cartMode.orderTiming === "instant" &&
-      contactComplete &&
-      deliveryComplete,
+      cartMode.orderTiming === "instant",
     body: quoteBody,
   });
   const createOrder = usePublicOrderCreate();
+
+  const quoteDonationOption = quote.data?.donationOption ?? null;
+
+  useEffect(() => {
+    if (!quoteDonationOption) {
+      return;
+    }
+    if (
+      donationMinor !== 0 &&
+      !quoteDonationOption.allowedAmountsMinor.includes(donationMinor)
+    ) {
+      setDonationMinor(0);
+    }
+  }, [quoteDonationOption, donationMinor]);
 
   if (createOrder.isPending || createOrder.isSuccess) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
         <RefreshCw className="size-6 animate-spin text-primary" />
         <p className="text-lg text-muted-foreground">
-          {createOrder.isSuccess ? "Order placed — redirecting…" : "Placing your order…"}
+          {createOrder.isSuccess
+            ? "Order placed — redirecting…"
+            : "Placing your order…"}
         </p>
       </div>
     );
@@ -154,9 +184,11 @@ export function CheckoutForm({
   const isPreorderCart = cartMode.orderTiming === "pre_order";
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = !isPreorderCart && quote.data?.canPlaceOrder === true;
+  const canSubmitOrder = quoteReady && contactComplete && deliveryComplete;
   const paymentMethod: PublicOrderCreateRequest["paymentMethod"] =
     fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
-  const displayedSubtotalMinor = quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
+  const displayedSubtotalMinor =
+    quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
   const displayedDeliveryFeeMinor = quote.data?.totals.deliveryFeeMinor ?? 0;
   const displayedTaxMinor = quote.data?.totals.taxMinor ?? 0;
   const displayedFeeMinor = quote.data?.totals.feeMinor ?? 0;
@@ -173,22 +205,104 @@ export function CheckoutForm({
         displayedFeeMinor +
         displayedDonationMinor,
     );
-  const discountAdjustments = quote.data?.adjustments.filter((line) => line.kind === "discount") ?? [];
-  const feeAdjustments = quote.data?.adjustments.filter((line) => line.kind === "fee") ?? [];
-  const taxAdjustments = quote.data?.adjustments.filter((line) => line.kind === "tax") ?? [];
-  const donationAdjustments = quote.data?.adjustments.filter((line) => line.kind === "donation") ?? [];
+  const discountAdjustments =
+    quote.data?.adjustments.filter((line) => line.kind === "discount") ?? [];
+  const feeAdjustments =
+    quote.data?.adjustments.filter((line) => line.kind === "fee") ?? [];
+  const taxAdjustments =
+    quote.data?.adjustments.filter((line) => line.kind === "tax") ?? [];
+  const donationAdjustments =
+    quote.data?.adjustments.filter((line) => line.kind === "donation") ?? [];
+  const donationCard = quoteDonationOption ? (
+    <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+        Optional
+      </p>
+      <h2 className="mt-1 text-xl font-extrabold">
+        {quoteDonationOption.name}
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Add a donation to your order. 100% of this amount goes to the cause and
+        is added on top of your total.
+      </p>
+
+      <div className="mt-4 grid gap-2">
+        <label
+          className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
+            donationMinor === 0
+              ? "border-primary bg-primary/5"
+              : "cursor-pointer border-primary-100 bg-background hover:border-primary/50"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={donationMinor === 0}
+            onChange={() => setDonationMinor(0)}
+            className="size-4 rounded border-primary-100 accent-primary"
+          />
+          <span className="font-semibold">No, thanks</span>
+        </label>
+        {quoteDonationOption.allowedAmountsMinor.map((amount) => {
+          const selected = donationMinor === amount;
+
+          return (
+            <label
+              key={amount}
+              className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
+                selected
+                  ? "border-primary bg-primary/5"
+                  : "cursor-pointer border-primary-100 bg-background hover:border-primary/50"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={selected}
+                onChange={(event) =>
+                  setDonationMinor(event.target.checked ? amount : 0)
+                }
+                className="size-4 rounded border-primary-100 accent-primary"
+              />
+              <span className="font-semibold">
+                {formatMoney(amount, quoteDonationOption.currencyCode, locale)}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  ) : null;
 
   async function placeOrder() {
-    if (isPreorderCart || !quoteReady || createOrder.isPending) return;
+    if (!canSubmitOrder || createOrder.isPending) return;
+
+    const orderBody: PublicOrderCreateRequest = {
+      outletCode,
+      fulfillmentType,
+      customer: {
+        name: customerName,
+        phone: customerPhone,
+        email: customerEmail,
+      },
+      deliveryAddress:
+        fulfillmentType === "delivery"
+          ? {
+              line1: addressLine1,
+              line2: addressLine2 || null,
+              city,
+              postalCode,
+              instructions: deliveryInstructions || null,
+            }
+          : undefined,
+      items: requestItems,
+      donationMinor: donationMinor > 0 ? donationMinor : undefined,
+      paymentMethod,
+      customerNote: null,
+    };
 
     try {
       const order = await createOrder.mutateAsync({
         idempotencyKey,
-        body: {
-          ...quoteBody,
-          paymentMethod,
-          customerNote: null,
-        },
+        body: orderBody,
       });
 
       setIdempotencyKey(crypto.randomUUID());
@@ -213,7 +327,9 @@ export function CheckoutForm({
               Checkout
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold leading-tight">{outletName}</h1>
+              <h1 className="text-2xl font-extrabold leading-tight">
+                {outletName}
+              </h1>
               <Badge
                 variant="outline"
                 className={`rounded-full px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.12em] ${cartModeBadgeClass(cartMode)}`}
@@ -228,8 +344,12 @@ export function CheckoutForm({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             Fulfillment
           </p>
-          <div className={`mt-3 rounded-2xl border px-4 py-3 text-sm ${cartModeBadgeClass(cartMode)}`}>
-            <span className="font-semibold">This checkout is for {modeDisplayLabel}.</span>{" "}
+          <div
+            className={`mt-3 rounded-2xl border px-4 py-3 text-sm ${cartModeBadgeClass(cartMode)}`}
+          >
+            <span className="font-semibold">
+              This checkout is for {modeDisplayLabel}.
+            </span>{" "}
             <span>Switch tabs to start a different cart.</span>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -250,16 +370,19 @@ export function CheckoutForm({
             })}
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            Fulfillment is set by your {cartModeLabel(cartMode)} cart. Switch tabs to start a
-            different cart.
+            Fulfillment is set by your {cartModeLabel(cartMode)} cart. Switch
+            tabs to start a different cart.
           </p>
         </section>
 
         {isPreorderCart ? (
           <section className="rounded-3xl border border-primary-100 bg-primary/5 p-5 text-sm text-muted-foreground">
-            <p className="font-semibold text-foreground">Preorder checkout is coming soon.</p>
+            <p className="font-semibold text-foreground">
+              Preorder checkout is coming soon.
+            </p>
             <p className="mt-1">
-              This preorder cart is kept separate, but order placement is not enabled yet.
+              This preorder cart is kept separate, but order placement is not
+              enabled yet.
             </p>
           </section>
         ) : null}
@@ -350,11 +473,15 @@ export function CheckoutForm({
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="deliveryInstructions">Delivery instructions</Label>
+                <Label htmlFor="deliveryInstructions">
+                  Delivery instructions
+                </Label>
                 <Textarea
                   id="deliveryInstructions"
                   value={deliveryInstructions}
-                  onChange={(event) => setDeliveryInstructions(event.target.value)}
+                  onChange={(event) =>
+                    setDeliveryInstructions(event.target.value)
+                  }
                   placeholder="Gate code, landmark, or handoff notes"
                   rows={3}
                 />
@@ -365,17 +492,21 @@ export function CheckoutForm({
 
         {quote.isError ? (
           <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            We could not quote this checkout right now. Check the details and retry once the API is
-            reachable again.
+            We could not quote this checkout right now. Check the details and
+            retry once the API is reachable again.
           </div>
         ) : null}
 
         {quote.data?.cart.unavailableItems.length ? (
           <section className="rounded-3xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
-            <p className="font-semibold">Some items must be removed before checkout can continue.</p>
+            <p className="font-semibold">
+              Some items must be removed before checkout can continue.
+            </p>
             <div className="mt-3 space-y-2">
               {quote.data.cart.unavailableItems.map((item) => {
-                const stored = items.find((cartItem) => cartItem.menuItemId === item.menuItemId);
+                const stored = items.find(
+                  (cartItem) => cartItem.menuItemId === item.menuItemId,
+                );
 
                 return (
                   <div
@@ -383,7 +514,9 @@ export function CheckoutForm({
                     className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2"
                   >
                     <div>
-                      <p className="font-semibold">{stored?.name ?? "Unavailable item"}</p>
+                      <p className="font-semibold">
+                        {stored?.name ?? "Unavailable item"}
+                      </p>
                       <p className="text-xs text-amber-900/80">{item.reason}</p>
                     </div>
                     <Button
@@ -408,7 +541,9 @@ export function CheckoutForm({
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 Quoted items
               </p>
-              <h2 className="mt-1 text-xl font-extrabold">Server-priced checkout</h2>
+              <h2 className="mt-1 text-xl font-extrabold">
+                Server-priced checkout
+              </h2>
             </div>
             {quote.isFetching ? (
               <RefreshCw className="size-4 animate-spin text-muted-foreground" />
@@ -425,7 +560,9 @@ export function CheckoutForm({
                     <div>
                       <p className="font-semibold">{line.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        Qty {line.quantity} · {formatMoney(line.unitPriceMinor, currency, locale)} each
+                        Qty {line.quantity} ·{" "}
+                        {formatMoney(line.unitPriceMinor, currency, locale)}{" "}
+                        each
                       </p>
                     </div>
                     <p className="font-semibold">
@@ -441,11 +578,16 @@ export function CheckoutForm({
                     <div>
                       <p className="font-semibold">{item.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        Qty {item.quantity} · {formatMoney(item.priceMinor, currency, locale)} each
+                        Qty {item.quantity} ·{" "}
+                        {formatMoney(item.priceMinor, currency, locale)} each
                       </p>
                     </div>
                     <p className="font-semibold">
-                      {formatMoney(item.priceMinor * item.quantity, currency, locale)}
+                      {formatMoney(
+                        item.priceMinor * item.quantity,
+                        currency,
+                        locale,
+                      )}
                     </p>
                   </div>
                 ))}
@@ -453,134 +595,182 @@ export function CheckoutForm({
         </section>
       </section>
 
-      <aside className="h-fit rounded-3xl border border-primary-100 bg-card p-5 shadow-sm lg:sticky lg:top-24">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Summary
-        </p>
-        <h2 className="mt-1 text-xl font-extrabold">Server quote</h2>
+      <aside className="h-fit space-y-4 lg:sticky lg:top-24">
+        {donationCard}
 
-        <div className="mt-5 space-y-3 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="font-semibold">
-              {formatMoney(displayedSubtotalMinor, currency, locale)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Delivery fee</span>
-            <span className="font-semibold">
-              {formatMoney(displayedDeliveryFeeMinor, currency, locale)}
-            </span>
-          </div>
-          {discountAdjustments.length ? (
-            discountAdjustments.map((line) => (
-              <div key={line.code} className="flex items-center justify-between">
-                <span className="text-muted-foreground">{line.name}</span>
-                <span className="font-semibold">-{formatMoney(line.amountMinor, currency, locale)}</span>
-              </div>
-            ))
-          ) : displayedDiscountMinor > 0 ? (
+        <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Summary
+          </p>
+          <h2 className="mt-1 text-xl font-extrabold">Server quote</h2>
+
+          <div className="mt-5 space-y-3 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Discount</span>
-              <span className="font-semibold">-{formatMoney(displayedDiscountMinor, currency, locale)}</span>
-            </div>
-          ) : null}
-          {feeAdjustments.length ? (
-            feeAdjustments.map((line) => (
-              <div key={line.code} className="flex items-center justify-between">
-                <span className="text-muted-foreground">{line.name}</span>
-                <span className="font-semibold">{formatMoney(line.amountMinor, currency, locale)}</span>
-              </div>
-            ))
-          ) : displayedFeeMinor > 0 ? (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Fees</span>
-              <span className="font-semibold">{formatMoney(displayedFeeMinor, currency, locale)}</span>
-            </div>
-          ) : null}
-          {taxAdjustments.length ? (
-            taxAdjustments.map((line) => (
-              <div key={line.code} className="flex items-center justify-between">
-                <span className="text-muted-foreground">{line.name}</span>
-                <span className="font-semibold">{formatMoney(line.amountMinor, currency, locale)}</span>
-              </div>
-            ))
-          ) : displayedTaxMinor > 0 ? (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Tax</span>
-              <span className="font-semibold">{formatMoney(displayedTaxMinor, currency, locale)}</span>
-            </div>
-          ) : null}
-          {donationAdjustments.length ? (
-            donationAdjustments.map((line) => (
-              <div key={line.code} className="flex items-center justify-between">
-                <span className="text-muted-foreground">{line.name}</span>
-                <span className="font-semibold">{formatMoney(line.amountMinor, currency, locale)}</span>
-              </div>
-            ))
-          ) : displayedDonationMinor > 0 ? (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Food bank donation</span>
-              <span className="font-semibold">{formatMoney(displayedDonationMinor, currency, locale)}</span>
-            </div>
-          ) : null}
-          <div className="border-t border-primary-100 pt-3">
-            <div className="flex items-center justify-between text-base">
-              <span className="font-semibold">Total</span>
-              <span className="text-lg font-extrabold">
-                {formatMoney(displayedTotalMinor, currency, locale)}
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="font-semibold">
+                {formatMoney(displayedSubtotalMinor, currency, locale)}
               </span>
             </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Delivery fee</span>
+              <span className="font-semibold">
+                {formatMoney(displayedDeliveryFeeMinor, currency, locale)}
+              </span>
+            </div>
+            {discountAdjustments.length ? (
+              discountAdjustments.map((line) => (
+                <div
+                  key={line.code}
+                  className="flex items-center justify-between"
+                >
+                  <span className="text-muted-foreground">{line.name}</span>
+                  <span className="font-semibold">
+                    -{formatMoney(line.amountMinor, currency, locale)}
+                  </span>
+                </div>
+              ))
+            ) : displayedDiscountMinor > 0 ? (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Discount</span>
+                <span className="font-semibold">
+                  -{formatMoney(displayedDiscountMinor, currency, locale)}
+                </span>
+              </div>
+            ) : null}
+            {feeAdjustments.length ? (
+              feeAdjustments.map((line) => (
+                <div
+                  key={line.code}
+                  className="flex items-center justify-between"
+                >
+                  <span className="text-muted-foreground">{line.name}</span>
+                  <span className="font-semibold">
+                    {formatMoney(line.amountMinor, currency, locale)}
+                  </span>
+                </div>
+              ))
+            ) : displayedFeeMinor > 0 ? (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Fees</span>
+                <span className="font-semibold">
+                  {formatMoney(displayedFeeMinor, currency, locale)}
+                </span>
+              </div>
+            ) : null}
+            {taxAdjustments.length ? (
+              taxAdjustments.map((line) => (
+                <div
+                  key={line.code}
+                  className="flex items-center justify-between"
+                >
+                  <span className="text-muted-foreground">{line.name}</span>
+                  <span className="font-semibold">
+                    {formatMoney(line.amountMinor, currency, locale)}
+                  </span>
+                </div>
+              ))
+            ) : displayedTaxMinor > 0 ? (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Tax</span>
+                <span className="font-semibold">
+                  {formatMoney(displayedTaxMinor, currency, locale)}
+                </span>
+              </div>
+            ) : null}
+            {donationAdjustments.length ? (
+              donationAdjustments.map((line) => (
+                <div
+                  key={line.code}
+                  className="flex items-center justify-between"
+                >
+                  <span className="text-muted-foreground">{line.name}</span>
+                  <span className="font-semibold">
+                    {formatMoney(line.amountMinor, currency, locale)}
+                  </span>
+                </div>
+              ))
+            ) : displayedDonationMinor > 0 ? (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Food bank donation
+                </span>
+                <span className="font-semibold">
+                  {formatMoney(displayedDonationMinor, currency, locale)}
+                </span>
+              </div>
+            ) : null}
+            <div className="border-t border-primary-100 pt-3">
+              <div className="flex items-center justify-between text-base">
+                <span className="font-semibold">Total</span>
+                <span className="text-lg font-extrabold">
+                  {formatMoney(displayedTotalMinor, currency, locale)}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        {quote.data && !quote.data.totals.minimumOrderMet ? (
-          <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            This cart is below the current minimum for {fulfillmentType}: {" "}
-            {formatMoney(quote.data.totals.minimumOrderMinor, currency, locale)}.
+          {quote.data && !quote.data.totals.minimumOrderMet ? (
+            <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+              This cart is below the current minimum for {fulfillmentType}:{" "}
+              {formatMoney(
+                quote.data.totals.minimumOrderMinor,
+                currency,
+                locale,
+              )}
+              .
+            </div>
+          ) : null}
+
+          {quote.data?.warnings.length ? (
+            <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+              {quote.data.warnings[0]}
+            </div>
+          ) : null}
+
+          <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
+            <p className="font-semibold">
+              {fulfillmentType === "delivery"
+                ? "Cash on delivery"
+                : "Pay at pickup"}
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              Online payment is coming soon. No payment is collected until
+              handoff.
+            </p>
           </div>
-        ) : null}
 
-        {quote.data?.warnings.length ? (
-          <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
-            {quote.data.warnings[0]}
-          </div>
-        ) : null}
+          {createOrder.isError ? (
+            <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              {createOrder.error.message ||
+                "We could not place this order. Please retry."}
+            </div>
+          ) : null}
 
-        <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
-          <p className="font-semibold">
-            {fulfillmentType === "delivery" ? "Cash on delivery" : "Pay at pickup"}
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            Online payment is coming soon. No payment is collected until handoff.
-          </p>
-        </div>
+          {!quote.data && !quote.isFetching ? (
+            <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+              Enter guest details
+              {fulfillmentType === "delivery" ? " and delivery address" : ""} to
+              get a server quote.
+            </div>
+          ) : null}
 
-        {createOrder.isError ? (
-          <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            {createOrder.error.message || "We could not place this order. Please retry."}
-          </div>
-        ) : null}
+          <Button
+            asChild
+            variant="outline"
+            className="mt-6 h-11 w-full rounded-2xl"
+          >
+            <Link href={`/outlets/${outletCode}/cart`}>Back to cart</Link>
+          </Button>
 
-        {!quote.data && !quote.isFetching ? (
-          <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
-            Enter guest details{fulfillmentType === "delivery" ? " and delivery address" : ""} to
-            get a server quote.
-          </div>
-        ) : null}
-
-        <Button asChild variant="outline" className="mt-6 h-11 w-full rounded-2xl">
-          <Link href={`/outlets/${outletCode}/cart`}>Back to cart</Link>
-        </Button>
-
-        <Button
-          type="button"
-          disabled={!quoteReady || createOrder.isPending}
-          onClick={placeOrder}
-          className="mt-3 h-11 w-full rounded-2xl"
-        >
-          {createOrder.isPending ? "Placing order..." : "Place order"}
-        </Button>
+          <Button
+            type="button"
+            disabled={!canSubmitOrder || createOrder.isPending}
+            onClick={placeOrder}
+            className="mt-3 h-11 w-full rounded-2xl"
+          >
+            {createOrder.isPending ? "Placing order..." : "Place order"}
+          </Button>
+        </section>
       </aside>
     </div>
   );

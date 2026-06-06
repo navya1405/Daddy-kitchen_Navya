@@ -80,20 +80,6 @@ type PublicHomePageProps = {
   }>;
 };
 
-type TimingDetails = Record<string, string | number | boolean | null | undefined>;
-
-function logHomepageTiming(
-  event: string,
-  startedAt: number,
-  details: TimingDetails = {},
-) {
-  console.info("public_homepage.performance", {
-    event,
-    durationMs: Number((performance.now() - startedAt).toFixed(2)),
-    ...details,
-  });
-}
-
 function buildShowcaseFromHome(
   kitchens: { id: string; name: string; slug: string; brandLogoUrl: string | null }[],
 ): ShowcaseKitchen[] {
@@ -122,7 +108,6 @@ function buildOffersFromHome(
 }
 
 export default async function PublicHomePage({ searchParams }: PublicHomePageProps) {
-  const pageStartedAt = performance.now();
   const [runtime, raw, persistedCode] = await Promise.all([
     getRequestRuntimeConfig(),
     searchParams,
@@ -142,8 +127,6 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
       );
   const kitchensCopy = KITCHENS_SECTION_COPY[quickMode];
 
-  const outletsStartedAt = performance.now();
-  const homeStartedAt = performance.now();
   const isPreorder = quickMode === "pre-order";
 
   const outletsPromise = fetchActiveOutlets(runtime);
@@ -167,13 +150,6 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
   const catalogHome = defaultOutletCode && !isPreorder ? catalogHomeCandidate : null;
   const home = preorderHome ?? catalogHome;
 
-  logHomepageTiming("public_homepage.fetch_outlets", outletsStartedAt, {
-    market: runtime.market.market,
-    outletCode: defaultOutletCode,
-    requestedOutletCode: persistedCode,
-    outletCount: outlets.length,
-  });
-
   if (defaultOutletCode && !home) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 pb-12 pt-10 sm:px-6">
@@ -184,35 +160,6 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
       </div>
     );
   }
-
-  logHomepageTiming("public_homepage.fetch_outlet_home", homeStartedAt, {
-    market: runtime.market.market,
-    outletCode: defaultOutletCode,
-    quickMode,
-    orderTiming: catalogOptions.orderTiming ?? "instant",
-    fulfillmentType: catalogOptions.fulfillmentType ?? null,
-    hasDate: Boolean(catalogOptions.date),
-    hasHome: Boolean(home),
-  });
-
-  if (!defaultOutletCode) {
-    logHomepageTiming(
-      "public_homepage.fetch_outlet_home.skipped",
-      performance.now(),
-      {
-        market: runtime.market.market,
-        reason: "no_outlet",
-      },
-    );
-  }
-
-  logHomepageTiming("public_homepage.render_data_ready", pageStartedAt, {
-    market: runtime.market.market,
-    outletCount: outlets.length,
-    outletCode: defaultOutletCode,
-    quickMode,
-    hasHome: Boolean(home),
-  });
 
   const showcaseSource = home ? buildShowcaseFromHome(home.kitchens) : [];
   const showcaseOffset = quickMode === "delivery" ? 0 : quickMode === "pre-order" ? 2 : 4;

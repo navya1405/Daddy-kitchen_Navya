@@ -197,7 +197,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 space-y-6 bg-background px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <main className="flex-1 space-y-6 bg-background px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
           {!authState.hasSuperAdminAccess && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3">
               <p className="text-sm text-destructive font-medium">

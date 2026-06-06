@@ -6,7 +6,10 @@ import type {
 } from "@repo/shared";
 
 import { validatePublicCart } from "@/modules/catalog/catalog.service.js";
-import { calculatePricingTotals } from "@/modules/pricing/pricing.service.js";
+import {
+  calculatePricingTotals,
+  getCustomerDonationOption,
+} from "@/modules/pricing/pricing.service.js";
 import { resolveServiceability } from "@/modules/serviceability/serviceability.service.js";
 
 export type CheckoutQuoteForOrder = PublicCheckoutQuoteDto & {
@@ -151,16 +154,22 @@ export async function quoteCheckoutForOrder(
   const minimumOrderMinor = deliveryQuote?.minimumOrderMinor ?? 0;
   const subtotalMinor = cart.subtotalMinor;
   const minimumOrderMet = subtotalMinor >= minimumOrderMinor;
-  const pricing = await calculatePricingTotals({
-    market,
-    currencyCode: cart.currencyCode,
-    subtotalMinor,
-    deliveryFeeMinor,
-    minimumOrderMinor,
-    minimumOrderMet,
-    donationMinor: body.donationMinor,
-    couponCode: body.couponCode,
-  });
+  const [pricing, donationOption] = await Promise.all([
+    calculatePricingTotals({
+      market,
+      currencyCode: cart.currencyCode,
+      subtotalMinor,
+      deliveryFeeMinor,
+      minimumOrderMinor,
+      minimumOrderMet,
+      donationMinor: body.donationMinor,
+      couponCode: body.couponCode,
+    }),
+    getCustomerDonationOption({
+      market,
+      currencyCode: cart.currencyCode,
+    }),
+  ]);
 
   warnings.push(...(deliveryQuote?.warnings ?? []));
 
@@ -180,6 +189,7 @@ export async function quoteCheckoutForOrder(
     serviceability,
     totals: pricing.totals,
     adjustments: pricing.adjustments,
+    donationOption,
     orderAdjustmentSnapshots: pricing.orderAdjustmentSnapshots,
     warnings,
     canPlaceOrder:

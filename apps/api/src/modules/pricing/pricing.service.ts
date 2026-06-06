@@ -120,6 +120,55 @@ export async function listAvailableDonationAmounts(input: {
     : [donationRule.amountMinor ?? 0].filter((value) => value > 0);
 }
 
+export type CustomerDonationOption = {
+  code: string;
+  name: string;
+  currencyCode: string;
+  defaultAmountMinor: number;
+  allowedAmountsMinor: number[];
+};
+
+/**
+ * Returns the active customer-optional donation rule for a market so the
+ * frontend can render a "round up / donate" picker. Returns null when no such
+ * rule is configured.
+ */
+export async function getCustomerDonationOption(input: {
+  market: Market;
+  currencyCode: string;
+  at?: Date;
+}): Promise<CustomerDonationOption | null> {
+  const rules = await loadActivePricingRules(
+    input.market,
+    input.currencyCode,
+    input.at ?? new Date(),
+  );
+  const donationRule = rules.find(
+    (rule) =>
+      rule.kind === "donation" &&
+      rule.isCustomerOptional &&
+      rule.calculationType === "fixed",
+  );
+
+  if (!donationRule) return null;
+
+  const metadata = readDonationMetadata(donationRule);
+  const allowed =
+    metadata.allowedAmountsMinor && metadata.allowedAmountsMinor.length > 0
+      ? metadata.allowedAmountsMinor
+      : [donationRule.amountMinor ?? 0].filter((value) => value > 0);
+
+  if (allowed.length === 0) return null;
+
+  return {
+    code: donationRule.code,
+    name: donationRule.name,
+    currencyCode: donationRule.currencyCode,
+    defaultAmountMinor: donationRule.amountMinor ?? allowed[0] ?? 0,
+    allowedAmountsMinor: allowed,
+  };
+}
+
 export async function calculatePricingTotals(
   input: PricingTotalsInput,
 ): Promise<PricingTotalsResult> {

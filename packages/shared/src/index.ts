@@ -250,6 +250,7 @@ export {
 export {
   PublicCheckoutQuoteRequestSchema,
   PublicCheckoutAdjustmentDtoSchema,
+  PublicCheckoutDonationOptionDtoSchema,
   PublicCheckoutTotalsDtoSchema,
   PublicCheckoutQuoteDtoSchema,
   PublicOrderCreateRequestSchema,
@@ -263,6 +264,7 @@ export {
   publicCustomerOrderStatusSchema,
   type PublicCheckoutQuoteRequest,
   type PublicCheckoutAdjustmentDto,
+  type PublicCheckoutDonationOptionDto,
   type PublicCheckoutTotalsDto,
   type PublicCheckoutQuoteDto,
   type PublicOrderPaymentMethod,

@@ -27,52 +27,71 @@ const deliveryAddressSchema = z.object({
     .transform((value) => (value === "" ? null : value)),
 });
 
-export const PublicCheckoutQuoteRequestSchema = z
-  .object({
-    outletCode: z
-      .string()
-      .trim()
-      .min(2)
-      .max(32)
-      .regex(/^[A-Za-z0-9-]+$/, {
-        message: "Outlet code must use letters, numbers, and hyphens only.",
-      }),
-    fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
-    items: z.array(PublicCartValidateItemSchema).min(1).max(100),
-    customer: z.object({
-      name: z.string().trim().min(2).max(120),
-      phone: z.string().trim().min(6).max(32),
-      email: z.string().trim().email().max(160),
+const quoteDeliveryAddressSchema = z.object({
+  line1: z.string().trim().max(160).optional(),
+  line2: z
+    .string()
+    .trim()
+    .max(160)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+  city: z.string().trim().max(80).optional(),
+  postalCode: z.string().trim().max(24).optional(),
+  instructions: z
+    .string()
+    .trim()
+    .max(250)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+});
+
+const customerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(6).max(32),
+  email: z.string().trim().email().max(160),
+});
+
+const quoteCustomerSchema = z.object({
+  name: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(32).optional(),
+  email: z.string().trim().max(160).optional(),
+});
+
+const checkoutRequestBaseSchema = z.object({
+  outletCode: z
+    .string()
+    .trim()
+    .min(2)
+    .max(32)
+    .regex(/^[A-Za-z0-9-]+$/, {
+      message: "Outlet code must use letters, numbers, and hyphens only.",
     }),
-    deliveryAddress: deliveryAddressSchema.optional(),
-    latitude: z.number().gte(-90).lte(90).optional(),
-    longitude: z.number().gte(-180).lte(180).optional(),
-    donationMinor: z.number().int().nonnegative().optional(),
-    couponCode: z.string().trim().max(64).optional(),
+  fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
+  items: z.array(PublicCartValidateItemSchema).min(1).max(100),
+  latitude: z.number().gte(-90).lte(90).optional(),
+  longitude: z.number().gte(-180).lte(180).optional(),
+  donationMinor: z.number().int().nonnegative().optional(),
+  couponCode: z.string().trim().max(64).optional(),
+});
+
+export const PublicCheckoutQuoteRequestSchema = checkoutRequestBaseSchema
+  .extend({
+    customer: quoteCustomerSchema.optional(),
+    deliveryAddress: quoteDeliveryAddressSchema.optional(),
   })
   .superRefine((input, context) => {
-    if (input.fulfillmentType !== "delivery") {
-      return;
-    }
-
-    const hasCoordinates =
-      typeof input.latitude === "number" && typeof input.longitude === "number";
-
-    if (!input.deliveryAddress && !hasCoordinates) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Delivery requires an address or coordinates.",
-        path: ["deliveryAddress"],
-      });
-    }
-
     if (
-      (typeof input.latitude === "number" && typeof input.longitude !== "number") ||
-      (typeof input.longitude === "number" && typeof input.latitude !== "number")
+      (typeof input.latitude === "number" &&
+        typeof input.longitude !== "number") ||
+      (typeof input.longitude === "number" &&
+        typeof input.latitude !== "number")
     ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Both latitude and longitude are required when using coordinates.",
+        message:
+          "Both latitude and longitude are required when using coordinates.",
         path: ["latitude"],
       });
     }
@@ -99,6 +118,14 @@ export const PublicCheckoutAdjustmentDtoSchema = z.object({
   taxableAmountMinor: z.number().int().nonnegative().nullable().optional(),
 });
 
+export const PublicCheckoutDonationOptionDtoSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  currencyCode: z.string(),
+  defaultAmountMinor: z.number().int().nonnegative(),
+  allowedAmountsMinor: z.array(z.number().int().nonnegative()).min(1),
+});
+
 export const PublicCheckoutQuoteDtoSchema = z.object({
   outlet: PublicCartValidationDtoSchema.shape.outlet,
   currencyCode: z.string(),
@@ -107,6 +134,7 @@ export const PublicCheckoutQuoteDtoSchema = z.object({
   serviceability: PublicServiceabilityResultDtoSchema.nullable(),
   totals: PublicCheckoutTotalsDtoSchema,
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
+  donationOption: PublicCheckoutDonationOptionDtoSchema.nullable(),
   warnings: z.array(z.string()),
   canPlaceOrder: z.boolean(),
 });
@@ -126,32 +154,67 @@ export const publicCustomerOrderStatusSchema = z.enum([
   "refunded",
 ]);
 
-export const PublicOrderCreateRequestSchema = PublicCheckoutQuoteRequestSchema.extend({
-  paymentMethod: publicOrderPaymentMethodSchema,
-  customerNote: z
-    .string()
-    .trim()
-    .max(500)
-    .nullable()
-    .optional()
-    .transform((value) => (value === "" ? null : value)),
-}).superRefine((input, context) => {
-  if (input.fulfillmentType === "delivery" && input.paymentMethod !== "cod") {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Delivery orders must use cash on delivery for now.",
-      path: ["paymentMethod"],
-    });
-  }
+export const PublicOrderCreateRequestSchema = checkoutRequestBaseSchema
+  .extend({
+    customer: customerSchema,
+    deliveryAddress: deliveryAddressSchema.optional(),
+    paymentMethod: publicOrderPaymentMethodSchema,
+    customerNote: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .transform((value) => (value === "" ? null : value)),
+  })
+  .superRefine((input, context) => {
+    if (input.fulfillmentType === "delivery") {
+      const hasCoordinates =
+        typeof input.latitude === "number" &&
+        typeof input.longitude === "number";
 
-  if (input.fulfillmentType === "pickup" && input.paymentMethod !== "pay_at_pickup") {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Pickup orders must use pay at pickup for now.",
-      path: ["paymentMethod"],
-    });
-  }
-});
+      if (!input.deliveryAddress && !hasCoordinates) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Delivery requires an address or coordinates.",
+          path: ["deliveryAddress"],
+        });
+      }
+    }
+
+    if (
+      (typeof input.latitude === "number" &&
+        typeof input.longitude !== "number") ||
+      (typeof input.longitude === "number" &&
+        typeof input.latitude !== "number")
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "Both latitude and longitude are required when using coordinates.",
+        path: ["latitude"],
+      });
+    }
+
+    if (input.fulfillmentType === "delivery" && input.paymentMethod !== "cod") {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Delivery orders must use cash on delivery for now.",
+        path: ["paymentMethod"],
+      });
+    }
+
+    if (
+      input.fulfillmentType === "pickup" &&
+      input.paymentMethod !== "pay_at_pickup"
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pickup orders must use pay at pickup for now.",
+        path: ["paymentMethod"],
+      });
+    }
+  });
 
 export const PublicOrderPaymentSummaryDtoSchema = z.object({
   method: publicOrderPaymentMethodSchema,
@@ -253,6 +316,9 @@ export type PublicCheckoutTotalsDto = z.infer<
 export type PublicCheckoutAdjustmentDto = z.infer<
   typeof PublicCheckoutAdjustmentDtoSchema
 >;
+export type PublicCheckoutDonationOptionDto = z.infer<
+  typeof PublicCheckoutDonationOptionDtoSchema
+>;
 export type PublicCheckoutQuoteDto = z.infer<
   typeof PublicCheckoutQuoteDtoSchema
 >;
@@ -268,9 +334,7 @@ export type PublicOrderCreateRequest = z.infer<
 export type PublicOrderPaymentSummaryDto = z.infer<
   typeof PublicOrderPaymentSummaryDtoSchema
 >;
-export type PublicOrderCreateDto = z.infer<
-  typeof PublicOrderCreateDtoSchema
->;
+export type PublicOrderCreateDto = z.infer<typeof PublicOrderCreateDtoSchema>;
 export type PublicOrderDetailItemDto = z.infer<
   typeof PublicOrderDetailItemDtoSchema
 >;
@@ -278,4 +342,6 @@ export type PublicOrderTimelineEventDto = z.infer<
   typeof PublicOrderTimelineEventDtoSchema
 >;
 export type PublicOrderDetailDto = z.infer<typeof PublicOrderDetailDtoSchema>;
-export type PublicOrderTimelineDto = z.infer<typeof PublicOrderTimelineDtoSchema>;
+export type PublicOrderTimelineDto = z.infer<
+  typeof PublicOrderTimelineDtoSchema
+>;

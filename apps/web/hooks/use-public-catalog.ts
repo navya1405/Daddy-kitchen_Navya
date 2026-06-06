@@ -30,7 +30,8 @@ type PublicCatalogModeParams = {
 function buildCatalogSearch(params: PublicCatalogModeParams) {
   const orderTiming = params.orderTiming ?? "instant";
   const fulfillmentType =
-    params.fulfillmentType ?? (orderTiming === "instant" ? "delivery" : undefined);
+    params.fulfillmentType ??
+    (orderTiming === "instant" ? "delivery" : undefined);
   const search = new URLSearchParams();
   if (orderTiming === "instant" && fulfillmentType === "delivery") {
     search.set("mode", "delivery");
@@ -137,7 +138,11 @@ export function usePublicCartValidation(params: {
       params.body.orderTiming,
       params.body.fulfillmentType ?? "none",
       params.body.date ?? "none",
-      params.body.items.map((item) => [item.menuItemId, item.quantity, item.note ?? null]),
+      params.body.items.map((item) => [
+        item.menuItemId,
+        item.quantity,
+        item.note ?? null,
+      ]),
     ],
     queryFn: ({ signal }) =>
       requestPublicApi({
@@ -166,9 +171,9 @@ export function usePublicCheckoutQuote(params: {
       runtime.market,
       params.body.outletCode,
       params.body.fulfillmentType,
-      params.body.customer.name,
-      params.body.customer.phone,
-      params.body.customer.email,
+      params.body.customer?.name ?? "none",
+      params.body.customer?.phone ?? "none",
+      params.body.customer?.email ?? "none",
       params.body.deliveryAddress?.line1 ?? "none",
       params.body.deliveryAddress?.line2 ?? "none",
       params.body.deliveryAddress?.city ?? "none",
@@ -176,7 +181,12 @@ export function usePublicCheckoutQuote(params: {
       params.body.deliveryAddress?.instructions ?? "none",
       params.body.latitude ?? "none",
       params.body.longitude ?? "none",
-      params.body.items.map((item) => [item.menuItemId, item.quantity, item.note ?? null]),
+      params.body.donationMinor ?? 0,
+      params.body.items.map((item) => [
+        item.menuItemId,
+        item.quantity,
+        item.note ?? null,
+      ]),
     ],
     queryFn: ({ signal }) =>
       requestPublicApi({

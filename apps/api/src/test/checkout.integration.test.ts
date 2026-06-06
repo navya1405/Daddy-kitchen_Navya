@@ -217,20 +217,31 @@ describe("public checkout quote route", () => {
     expect(response.body.data.canPlaceOrder).toBe(true);
   });
 
-  it("returns 422 when delivery has neither address nor coordinates", async () => {
+  it("quotes delivery with the default zone before address entry", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
       .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
       .send(
         quoteBody({
+          customer: undefined,
           deliveryAddress: undefined,
           latitude: undefined,
           longitude: undefined,
         }),
       );
 
-    expect(response.status).toBe(422);
-    expect(dbMocks.outletFindFirst).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals.deliveryFeeMinor).toBe(3000);
+    expect(response.body.data.totals.minimumOrderMinor).toBe(500);
+    expect(response.body.data.warnings).toContain(
+      "Delivery area will be confirmed before order placement.",
+    );
+    expect(response.body.data.canPlaceOrder).toBe(true);
+    expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
   });
 
   it("blocks order placement when quoted items are unavailable", async () => {
@@ -248,7 +259,8 @@ describe("public checkout quote route", () => {
     expect(response.body.data.cart.unavailableItems).toEqual([
       {
         menuItemId: itemId,
-        reason: "Item is no longer available for this outlet or fulfillment type.",
+        reason:
+          "Item is no longer available for this outlet or fulfillment type.",
       },
     ]);
     expect(response.body.data.canPlaceOrder).toBe(false);
@@ -367,8 +379,16 @@ describe("public checkout quote route", () => {
     expect(response.body.data.totals.taxMinor).toBe(54);
     expect(response.body.data.totals.totalMinor).toBe(4134);
     expect(response.body.data.adjustments).toEqual([
-      expect.objectContaining({ code: "CGST", amountMinor: 27, taxableAmountMinor: 1080 }),
-      expect.objectContaining({ code: "SGST", amountMinor: 27, taxableAmountMinor: 1080 }),
+      expect.objectContaining({
+        code: "CGST",
+        amountMinor: 27,
+        taxableAmountMinor: 1080,
+      }),
+      expect.objectContaining({
+        code: "SGST",
+        amountMinor: 27,
+        taxableAmountMinor: 1080,
+      }),
     ]);
   });
 });
