@@ -17,6 +17,9 @@ const dbMocks = vi.hoisted(() => ({
   orderIdempotencyKeyUpdate: vi.fn(),
   orderCreate: vi.fn(),
   orderFindFirst: vi.fn(),
+  orderFindMany: vi.fn(),
+  savedAddressFindFirst: vi.fn(),
+  savedAddressCreate: vi.fn(),
   transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(mockPrisma)),
 }));
 
@@ -40,6 +43,11 @@ const mockPrisma = vi.hoisted(() => ({
   order: {
     create: dbMocks.orderCreate,
     findFirst: dbMocks.orderFindFirst,
+    findMany: dbMocks.orderFindMany,
+  },
+  savedAddress: {
+    findFirst: dbMocks.savedAddressFindFirst,
+    create: dbMocks.savedAddressCreate,
   },
   $transaction: dbMocks.transaction,
 }));
@@ -70,6 +78,8 @@ const outletId = "33333333-3333-4333-8333-333333333333";
 const zoneId = "44444444-4444-4444-8444-444444444444";
 const itemId = "77777777-7777-4777-8777-777777777777";
 const orderId = "99999999-9999-4999-8999-999999999999";
+const userId = "11111111-1111-4111-8111-111111111111";
+const savedAddressId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 function decimal(value: number) {
   return { toNumber: () => value };
@@ -200,6 +210,45 @@ function orderBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function signedInAuthorization() {
+  return {
+    user: { id: userId, name: "Signed In User", email: "user@example.com" },
+    memberships: [],
+    accessibleOutlets: [],
+    hasAdminAccess: false,
+    hasSuperAdminAccess: false,
+    isGlobalSuperAdmin: false,
+  };
+}
+
+function savedAddressRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: savedAddressId,
+    userId,
+    market: "IN",
+    label: "Home",
+    recipientName: "Saved Recipient",
+    phone: "+918888888888",
+    addressLine1: "22 Saved Street",
+    addressLine2: "Apt 4",
+    locality: "MVP Colony",
+    city: "Visakhapatnam",
+    state: "AP",
+    countryCode: "IN",
+    postalCode: "530017",
+    latitude: decimal(17.6869),
+    longitude: decimal(83.2186),
+    deliveryInstructions: "Use side gate",
+    isDefault: true,
+    isActive: true,
+    createdAt: new Date("2026-05-01T12:00:00.000Z"),
+    updatedAt: new Date("2026-05-02T12:00:00.000Z"),
+    deletedAt: null,
+    deletedBy: null,
+    ...overrides,
+  };
+}
+
 function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value);
@@ -298,6 +347,30 @@ function persistedOrderWithEvents(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function trackedOrderRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: orderId,
+    publicId: "ord_public_123",
+    isGuest: true,
+    market: "IN",
+    status: "placed",
+    fulfillmentType: "delivery",
+    currencyCode: "INR",
+    totalMinor: 4080,
+    paidMinor: 0,
+    balanceDueMinor: 4080,
+    placedAt: new Date("2026-05-14T12:00:00.000Z"),
+    outlet: {
+      id: outletId,
+      code: "VIZAG-01",
+      name: "Vizag Outlet",
+      city: "Visakhapatnam",
+    },
+    _count: { items: 1 },
+    ...overrides,
+  };
+}
+
 function asCookieHeader(value: string | string[] | undefined): string[] {
   if (Array.isArray(value)) return value;
   return value ? [value] : [];
@@ -391,6 +464,157 @@ describe("public guest order creation route", () => {
         select: { id: true, publicId: true },
       }),
     );
+  });
+
+  it("creates a signed-in delivery order without a guest tracking cookie", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(signedInAuthorization());
+    dbMocks.savedAddressFindFirst.mockResolvedValue(null);
+    dbMocks.savedAddressCreate.mockResolvedValue({ id: savedAddressId });
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "account-order-inline")
+      .send(orderBody());
+
+    expect(response.status).toBe(201);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(response.body.data.publicId).toBe("ord_public_123");
+    expect(dbMocks.savedAddressFindFirst).toHaveBeenCalledWith({
+      where: {
+        userId,
+        market: "IN",
+        isActive: true,
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    expect(dbMocks.savedAddressCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId,
+        market: "IN",
+        label: "10 Beach Road",
+        recipientName: "Guest Customer",
+        phone: "+919999999999",
+        addressLine1: "10 Beach Road",
+        city: "Visakhapatnam",
+        countryCode: "IN",
+        postalCode: "530001",
+        deliveryInstructions: "Ring the bell",
+        isDefault: true,
+        isActive: true,
+      }),
+      select: { id: true },
+    });
+    expect(dbMocks.orderCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId,
+          isGuest: false,
+          savedAddressId,
+          addressLine1: "10 Beach Road",
+          countryCode: "IN",
+          deliveryRecipient: "Guest Customer",
+          statusLogs: {
+            create: expect.objectContaining({
+              actorUserId: userId,
+              note: "Customer order placed.",
+            }),
+          },
+        }),
+      }),
+    );
+  });
+
+  it("creates a signed-in delivery order from a saved address snapshot", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(signedInAuthorization());
+    dbMocks.savedAddressFindFirst.mockResolvedValue(savedAddressRow());
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "account-order-saved-address")
+      .send(
+        orderBody({
+          savedAddressId,
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      );
+
+    expect(response.status).toBe(201);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(dbMocks.savedAddressFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: savedAddressId,
+        userId,
+        market: "IN",
+        isActive: true,
+        deletedAt: null,
+      },
+    });
+    expect(dbMocks.outletFindMany).toHaveBeenCalled();
+    expect(dbMocks.orderCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId,
+          isGuest: false,
+          savedAddressId,
+          deliveryRecipient: "Saved Recipient",
+          deliveryPhone: "+918888888888",
+          addressLine1: "22 Saved Street",
+          addressLine2: "Apt 4",
+          locality: "MVP Colony",
+          city: "Visakhapatnam",
+          state: "AP",
+          countryCode: "IN",
+          postalCode: "530017",
+          latitude: 17.6869,
+          longitude: 83.2186,
+          deliveryInstructions: "Use side gate",
+        }),
+      }),
+    );
+  });
+
+  it("rejects saved address checkout for anonymous guests", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-saved-address")
+      .send(
+        orderBody({
+          savedAddressId,
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      );
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.details).toEqual([
+      {
+        path: "savedAddressId",
+        message: "Sign in to use a saved address.",
+      },
+    ]);
+    expect(dbMocks.savedAddressFindFirst).not.toHaveBeenCalled();
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
   });
 
   it("replays an existing idempotent response", async () => {
@@ -637,6 +861,77 @@ describe("public guest order creation route", () => {
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe("FORBIDDEN");
+  });
+
+  it("lists customer-safe guest tracked order summaries for valid cookies", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const app = createApp();
+    const createResponse = await request(app)
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-order-tracked-list")
+      .send(orderBody());
+
+    dbMocks.orderFindMany.mockResolvedValue([trackedOrderRow()]);
+
+    const response = await request(app)
+      .get("/api/v1/orders/tracked")
+      .set("x-dk-market", "IN")
+      .set("Cookie", asCookieHeader(createResponse.headers["set-cookie"]));
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.orderFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          market: "IN",
+          isGuest: true,
+          publicId: { in: ["ord_public_123"] },
+        },
+      }),
+    );
+    expect(response.body).toEqual({
+      data: {
+        orders: [
+          {
+            publicId: "ord_public_123",
+            status: "placed",
+            fulfillmentType: "delivery",
+            outlet: {
+              id: outletId,
+              code: "VIZAG-01",
+              name: "Vizag Outlet",
+              city: "Visakhapatnam",
+            },
+            itemCount: 1,
+            currencyCode: "INR",
+            totalMinor: 4080,
+            paidMinor: 0,
+            balanceDueMinor: 4080,
+            placedAt: "2026-05-14T12:00:00.000Z",
+            trackingUrl: "/orders/ord_public_123",
+          },
+        ],
+      },
+    });
+    expect(response.body.data.orders[0].customerEmail).toBeUndefined();
+  });
+
+  it("ignores invalid guest tracking cookies", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/orders/tracked")
+      .set("x-dk-market", "IN")
+      .set("Cookie", "dk_order_tracking_ord_public_123=not-a-valid-token");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { orders: [] } });
+    expect(dbMocks.orderFindMany).not.toHaveBeenCalled();
   });
 
   it("allows signed-in owner access to order details", async () => {

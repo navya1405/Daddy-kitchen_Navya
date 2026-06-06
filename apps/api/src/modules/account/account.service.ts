@@ -1,7 +1,232 @@
-import type { Market, ProtectedAccountData } from "@repo/shared";
+import { prisma, type Market, type Prisma } from "@repo/db";
+import type {
+  AccountOrderDetailDto,
+  AccountOrderListDto,
+  AccountProfileDto,
+  AccountProfileUpdateRequest,
+  AccountSavedAddressCreateRequest,
+  AccountSavedAddressDto,
+  AccountSavedAddressListDto,
+  AccountSavedAddressUpdateRequest,
+  ProtectedAccountData,
+  PublicCustomerOrderStatus,
+} from "@repo/shared";
 
+import { NotFoundError } from "@/errors/not-found-error.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { eraseUserPersonalData } from "@/modules/retention/soft-delete-retention.js";
+
+type AccountOrderListRow = Prisma.OrderGetPayload<{
+  include: {
+    outlet: { select: { id: true; code: true; name: true; city: true } };
+    _count: { select: { items: true } };
+  };
+}>;
+
+type AccountOrderDetailRow = Prisma.OrderGetPayload<{
+  include: {
+    outlet: { select: { id: true; code: true; name: true; city: true } };
+    items: { orderBy: { sortOrder: "asc" } };
+    adjustments: { orderBy: { createdAt: "asc" } };
+    payments: { orderBy: { createdAt: "asc" }; take: 1 };
+  };
+}>;
+
+type AccountProfileRow = Prisma.UserGetPayload<{
+  include: { customerProfile: true };
+}>;
+
+type SavedAddressRow = Prisma.SavedAddressGetPayload<object>;
+
+function toIso(value: Date): string {
+  return value.toISOString();
+}
+
+function decimalToNumber(value: { toNumber: () => number } | number | null): number | null {
+  if (value == null) return null;
+  return typeof value === "number" ? value : value.toNumber();
+}
+
+function toAccountOrderSummary(row: AccountOrderListRow): AccountOrderListDto["orders"][number] {
+  return {
+    publicId: row.publicId,
+    status: row.status as PublicCustomerOrderStatus,
+    fulfillmentType: row.fulfillmentType as "delivery" | "pickup",
+    outlet: row.outlet,
+    itemCount: row._count.items,
+    currencyCode: row.currencyCode,
+    totalMinor: row.totalMinor,
+    paidMinor: row.paidMinor,
+    balanceDueMinor: row.balanceDueMinor,
+    placedAt: toIso(row.placedAt),
+  };
+}
+
+function toAccountOrderDetail(row: AccountOrderDetailRow): AccountOrderDetailDto {
+  return {
+    publicId: row.publicId,
+    savedAddressId: row.savedAddressId,
+    status: row.status as PublicCustomerOrderStatus,
+    currencyCode: row.currencyCode,
+    fulfillmentType: row.fulfillmentType as "delivery" | "pickup",
+    customer: {
+      name: row.customerName,
+      email: row.customerEmail,
+      phone: row.customerPhone,
+      note: row.customerNote,
+    },
+    outlet: row.outlet,
+    deliveryAddress:
+      row.fulfillmentType === "delivery"
+        ? {
+            line1: row.addressLine1,
+            line2: row.addressLine2,
+            city: row.city,
+            postalCode: row.postalCode,
+            instructions: row.deliveryInstructions,
+          }
+        : null,
+    totals: {
+      subtotalMinor: row.subtotalMinor,
+      deliveryFeeMinor: row.deliveryFeeMinor,
+      taxMinor: row.taxMinor,
+      discountMinor: row.discountMinor,
+      feeMinor: row.feeMinor,
+      donationMinor: row.donationMinor,
+      totalMinor: row.totalMinor,
+      paidMinor: row.paidMinor,
+      balanceDueMinor: row.balanceDueMinor,
+    },
+    payment: row.payments[0]
+      ? {
+          method: row.payments[0].gateway === "pay_at_pickup" ? "pay_at_pickup" : "cod",
+          status: "pending",
+          amountMinor: row.payments[0].amountMinor,
+          paidMinor: row.paidMinor,
+          balanceDueMinor: row.balanceDueMinor,
+        }
+      : null,
+    adjustments: row.adjustments.map((adjustment) => ({
+      kind: adjustment.kind,
+      code: adjustment.code,
+      name: adjustment.name,
+      amountMinor: adjustment.amountMinor,
+      rateBps: adjustment.rateBps,
+      taxableAmountMinor: adjustment.taxableAmountMinor,
+    })),
+    items: row.items.map((item) => ({
+      id: item.id,
+      menuItemId: item.menuItemId,
+      itemName: item.itemName,
+      brandName: item.brandName,
+      categoryName: item.categoryName,
+      quantity: item.quantity,
+      unitPriceMinor: item.unitPriceMinor,
+      lineTotalMinor: item.lineTotalMinor,
+      note: item.note,
+      kitchen: null,
+    })),
+    placedAt: toIso(row.placedAt),
+  };
+}
+
+function toAccountProfileDto(row: AccountProfileRow): AccountProfileDto {
+  return {
+    user: {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+    },
+    customer: {
+      phone: row.customerProfile?.phone ?? null,
+      preferredRegionCode: row.customerProfile?.preferredRegionCode ?? null,
+      marketingOptIn: row.customerProfile?.marketingOptIn ?? false,
+      lastOrderAt: row.customerProfile?.lastOrderAt
+        ? toIso(row.customerProfile.lastOrderAt)
+        : null,
+    },
+  };
+}
+
+function toSavedAddressDto(row: SavedAddressRow): AccountSavedAddressDto {
+  return {
+    id: row.id,
+    label: row.label,
+    recipientName: row.recipientName,
+    phone: row.phone,
+    addressLine1: row.addressLine1,
+    addressLine2: row.addressLine2,
+    locality: row.locality,
+    city: row.city,
+    state: row.state,
+    countryCode: row.countryCode,
+    postalCode: row.postalCode,
+    latitude: decimalToNumber(row.latitude),
+    longitude: decimalToNumber(row.longitude),
+    deliveryInstructions: row.deliveryInstructions,
+    isDefault: row.isDefault,
+    isActive: row.isActive,
+    createdAt: toIso(row.createdAt),
+    updatedAt: toIso(row.updatedAt),
+  };
+}
+
+function savedAddressData(
+  market: Market,
+  userId: string,
+  input: AccountSavedAddressCreateRequest,
+) {
+  return {
+    userId,
+    market,
+    label: input.label,
+    recipientName: input.recipientName,
+    phone: input.phone ?? null,
+    addressLine1: input.addressLine1,
+    addressLine2: input.addressLine2 ?? null,
+    locality: input.locality ?? null,
+    city: input.city ?? null,
+    state: input.state ?? null,
+    countryCode: input.countryCode,
+    postalCode: input.postalCode,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
+    deliveryInstructions: input.deliveryInstructions ?? null,
+    isDefault: input.isDefault ?? false,
+    isActive: true,
+  };
+}
+
+function savedAddressUpdateData(input: AccountSavedAddressUpdateRequest) {
+  return {
+    label: input.label ?? undefined,
+    recipientName: input.recipientName ?? undefined,
+    phone: input.phone === undefined ? undefined : input.phone,
+    addressLine1: input.addressLine1 ?? undefined,
+    addressLine2: input.addressLine2 === undefined ? undefined : input.addressLine2,
+    locality: input.locality === undefined ? undefined : input.locality,
+    city: input.city === undefined ? undefined : input.city,
+    state: input.state === undefined ? undefined : input.state,
+    countryCode: input.countryCode ?? undefined,
+    postalCode: input.postalCode ?? undefined,
+    latitude: input.latitude === undefined ? undefined : input.latitude,
+    longitude: input.longitude === undefined ? undefined : input.longitude,
+    deliveryInstructions:
+      input.deliveryInstructions === undefined ? undefined : input.deliveryInstructions,
+    isDefault: input.isDefault ?? undefined,
+  };
+}
+
+async function requireOwnedSavedAddress(userId: string, market: Market, id: string) {
+  const row = await prisma.savedAddress.findFirst({
+    where: { id, userId, market, isActive: true, deletedAt: null },
+    select: { id: true },
+  });
+
+  if (!row) {
+    throw new NotFoundError("Saved address not found.");
+  }
+}
 
 export function getCurrentAccount(
   authorization: AuthorizationContext,
@@ -22,4 +247,217 @@ export function getCurrentAccount(
 
 export function eraseCurrentAccount(authorization: AuthorizationContext) {
   return eraseUserPersonalData(authorization.user.id);
+}
+
+export async function listAccountOrders(
+  authorization: AuthorizationContext,
+  market: Market,
+): Promise<AccountOrderListDto> {
+  const rows = await prisma.order.findMany({
+    where: {
+      market,
+      userId: authorization.user.id,
+      isGuest: false,
+    },
+    include: {
+      outlet: { select: { id: true, code: true, name: true, city: true } },
+      _count: { select: { items: true } },
+    },
+    orderBy: { placedAt: "desc" },
+  });
+
+  return { orders: rows.map(toAccountOrderSummary) };
+}
+
+export async function getAccountOrder(
+  authorization: AuthorizationContext,
+  market: Market,
+  publicId: string,
+): Promise<AccountOrderDetailDto> {
+  const row = await prisma.order.findFirst({
+    where: {
+      market,
+      publicId,
+      userId: authorization.user.id,
+      isGuest: false,
+    },
+    include: {
+      outlet: { select: { id: true, code: true, name: true, city: true } },
+      items: { orderBy: { sortOrder: "asc" } },
+      adjustments: { orderBy: { createdAt: "asc" } },
+      payments: { orderBy: { createdAt: "asc" }, take: 1 },
+    },
+  });
+
+  if (!row) {
+    throw new NotFoundError("Order not found.");
+  }
+
+  return toAccountOrderDetail(row);
+}
+
+export async function getAccountProfile(
+  authorization: AuthorizationContext,
+): Promise<AccountProfileDto> {
+  const row = await prisma.user.findUnique({
+    where: { id: authorization.user.id },
+    include: { customerProfile: true },
+  });
+
+  if (!row) {
+    throw new NotFoundError("Account not found.");
+  }
+
+  return toAccountProfileDto(row);
+}
+
+export async function updateAccountProfile(
+  authorization: AuthorizationContext,
+  input: AccountProfileUpdateRequest,
+): Promise<AccountProfileDto> {
+  await prisma.$transaction(async (tx) => {
+    if (input.name !== undefined) {
+      await tx.user.update({
+        where: { id: authorization.user.id },
+        data: { name: input.name },
+      });
+    }
+
+    const customerData = {
+      phone: input.phone === undefined ? undefined : input.phone,
+      preferredRegionCode:
+        input.preferredRegionCode === undefined
+          ? undefined
+          : input.preferredRegionCode,
+      marketingOptIn: input.marketingOptIn ?? undefined,
+    };
+    const hasCustomerUpdate = Object.values(customerData).some(
+      (value) => value !== undefined,
+    );
+
+    if (hasCustomerUpdate) {
+      await tx.customerProfile.upsert({
+        where: { userId: authorization.user.id },
+        update: customerData,
+        create: {
+          userId: authorization.user.id,
+          phone: input.phone ?? null,
+          preferredRegionCode: input.preferredRegionCode ?? null,
+          marketingOptIn: input.marketingOptIn ?? false,
+        },
+      });
+    }
+  });
+
+  return getAccountProfile(authorization);
+}
+
+export async function listSavedAddresses(
+  authorization: AuthorizationContext,
+  market: Market,
+): Promise<AccountSavedAddressListDto> {
+  const rows = await prisma.savedAddress.findMany({
+    where: {
+      userId: authorization.user.id,
+      market,
+      isActive: true,
+      deletedAt: null,
+    },
+    orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+  });
+
+  return { addresses: rows.map(toSavedAddressDto) };
+}
+
+export async function createSavedAddress(
+  authorization: AuthorizationContext,
+  market: Market,
+  input: AccountSavedAddressCreateRequest,
+): Promise<AccountSavedAddressDto> {
+  const row = await prisma.$transaction(async (tx) => {
+    const existingAddress = input.isDefault
+      ? null
+      : await tx.savedAddress.findFirst({
+          where: {
+            userId: authorization.user.id,
+            market,
+            isActive: true,
+            deletedAt: null,
+          },
+          select: { id: true },
+        });
+    const shouldSetDefault = input.isDefault || !existingAddress;
+
+    if (shouldSetDefault) {
+      await tx.savedAddress.updateMany({
+        where: {
+          userId: authorization.user.id,
+          market,
+          isActive: true,
+          deletedAt: null,
+        },
+        data: { isDefault: false },
+      });
+    }
+
+    return tx.savedAddress.create({
+      data: {
+        ...savedAddressData(market, authorization.user.id, input),
+        isDefault: shouldSetDefault,
+      },
+    });
+  });
+
+  return toSavedAddressDto(row);
+}
+
+export async function updateSavedAddress(
+  authorization: AuthorizationContext,
+  market: Market,
+  id: string,
+  input: AccountSavedAddressUpdateRequest,
+): Promise<AccountSavedAddressDto> {
+  await requireOwnedSavedAddress(authorization.user.id, market, id);
+
+  const row = await prisma.$transaction(async (tx) => {
+    if (input.isDefault) {
+      await tx.savedAddress.updateMany({
+        where: {
+          userId: authorization.user.id,
+          market,
+          isActive: true,
+          deletedAt: null,
+          NOT: { id },
+        },
+        data: { isDefault: false },
+      });
+    }
+
+    return tx.savedAddress.update({
+      where: { id },
+      data: savedAddressUpdateData(input),
+    });
+  });
+
+  return toSavedAddressDto(row);
+}
+
+export async function deleteSavedAddress(
+  authorization: AuthorizationContext,
+  market: Market,
+  id: string,
+): Promise<{ id: string; deleted: true }> {
+  await requireOwnedSavedAddress(authorization.user.id, market, id);
+
+  await prisma.savedAddress.update({
+    where: { id },
+    data: {
+      isActive: false,
+      isDefault: false,
+      deletedAt: new Date(),
+      deletedBy: authorization.user.id,
+    },
+  });
+
+  return { id, deleted: true };
 }

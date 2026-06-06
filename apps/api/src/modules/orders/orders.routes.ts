@@ -7,6 +7,7 @@ import {
   createOrderController,
   getOrderController,
   getOrderEventsController,
+  listGuestTrackedOrdersController,
 } from "./orders.controller.js";
 import {
   PublicOrderCreateRequestSchema,
@@ -40,6 +41,18 @@ ordersRouter.post(
   validate({ body: PublicOrderCreateRequestSchema }),
   createOrderController,
 );
+
+/**
+ * @openapi
+ * /orders/tracked:
+ *   get:
+ *     tags: [Orders]
+ *     summary: List guest orders tracked by current browser cookies
+ *     responses:
+ *       200:
+ *         description: Customer-safe tracked guest order summaries.
+ */
+ordersRouter.get("/tracked", listGuestTrackedOrdersController);
 
 /**
  * @openapi

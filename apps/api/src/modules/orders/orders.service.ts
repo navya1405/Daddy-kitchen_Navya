@@ -4,6 +4,7 @@ import { readEnv } from "@repo/config";
 import { Prisma, prisma, type Market } from "@repo/db";
 import type {
   PublicCustomerOrderStatus,
+  PublicGuestTrackedOrderListDto,
   PublicOrderDetailDto,
   PublicOrderTimelineDto,
   PublicOrderCreateDto,
@@ -20,6 +21,8 @@ import type { AuthorizationContext } from "@/modules/auth/authorization.service.
 
 const idempotencyTtlHours = 24;
 const guestTrackingCookieDays = 7;
+const guestTrackingCookiePrefix = "dk_order_tracking_";
+const maxGuestTrackedOrders = 20;
 
 type OrderSnapshotMenuItem = Prisma.MenuItemGetPayload<{
   include: { brand: true; category: true; kitchen: true };
@@ -43,6 +46,33 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
 type PublicOrderEventsRow = Prisma.OrderGetPayload<{
   include: { statusLogs: { orderBy: { createdAt: "asc" } } };
 }>;
+
+type GuestTrackedOrderRow = Prisma.OrderGetPayload<{
+  include: {
+    outlet: { select: { id: true; code: true; name: true; city: true } };
+    _count: { select: { items: true } };
+  };
+}>;
+
+type SavedAddressForOrder = Prisma.SavedAddressGetPayload<object>;
+
+type SavedAddressTransaction = Pick<Prisma.TransactionClient, "savedAddress">;
+
+type OrderAddressSnapshot = {
+  savedAddressId: string | null;
+  deliveryRecipient: string | null;
+  deliveryPhone: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  locality: string | null;
+  city: string | null;
+  state: string | null;
+  countryCode: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  deliveryInstructions: string | null;
+};
 
 function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
@@ -70,8 +100,17 @@ function idempotencyExpiry(): Date {
   return new Date(Date.now() + idempotencyTtlHours * 60 * 60 * 1000);
 }
 
+function decimalToNumber(value: { toNumber: () => number } | number | null): number | null {
+  if (value == null) return null;
+  return typeof value === "number" ? value : value.toNumber();
+}
+
+function countryCodeForMarket(market: Market): string {
+  return market === "UK" ? "GB" : "IN";
+}
+
 function guestTrackingCookieName(publicId: string): string {
-  return `dk_order_tracking_${publicId}`;
+  return `${guestTrackingCookiePrefix}${publicId}`;
 }
 
 function signGuestTrackingToken(publicId: string, expiresAt: number): string {
@@ -106,17 +145,45 @@ function verifyGuestTrackingToken(publicId: string, token: string | null): boole
   );
 }
 
+function decodeCookieValue(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
 function readCookie(cookieHeader: string | undefined, name: string): string | null {
   if (!cookieHeader) return null;
 
   for (const part of cookieHeader.split(";")) {
     const [rawName, ...rawValue] = part.trim().split("=");
     if (rawName === name) {
-      return decodeURIComponent(rawValue.join("="));
+      return decodeCookieValue(rawValue.join("="));
     }
   }
 
   return null;
+}
+
+function readGuestTrackingTokens(cookieHeader: string | undefined): Map<string, string> {
+  const tokens = new Map<string, string>();
+  if (!cookieHeader) return tokens;
+
+  for (const part of cookieHeader.split(";")) {
+    const [rawName, ...rawValue] = part.trim().split("=");
+    if (!rawName) continue;
+    if (!rawName.startsWith(guestTrackingCookiePrefix)) continue;
+
+    const publicId = rawName.slice(guestTrackingCookiePrefix.length);
+    const token = decodeCookieValue(rawValue.join("="));
+
+    if (publicId && token) {
+      tokens.set(publicId, token);
+    }
+  }
+
+  return tokens;
 }
 
 function hasOrderAccess(input: {
@@ -278,6 +345,195 @@ function toPublicOrderTimeline(row: PublicOrderEventsRow): PublicOrderTimelineDt
   };
 }
 
+function toGuestTrackedOrderSummary(
+  row: GuestTrackedOrderRow,
+): PublicGuestTrackedOrderListDto["orders"][number] {
+  return {
+    publicId: row.publicId,
+    status: row.status as PublicCustomerOrderStatus,
+    fulfillmentType: row.fulfillmentType as "delivery" | "pickup",
+    outlet: row.outlet,
+    itemCount: row._count.items,
+    currencyCode: row.currencyCode,
+    totalMinor: row.totalMinor,
+    paidMinor: row.paidMinor,
+    balanceDueMinor: row.balanceDueMinor,
+    placedAt: toIso(row.placedAt),
+    trackingUrl: `/orders/${row.publicId}`,
+  };
+}
+
+function snapshotInlineDeliveryAddress(
+  body: PublicOrderCreateRequest,
+): OrderAddressSnapshot {
+  if (body.fulfillmentType !== "delivery") {
+    return {
+      savedAddressId: null,
+      deliveryRecipient: null,
+      deliveryPhone: null,
+      addressLine1: null,
+      addressLine2: null,
+      locality: null,
+      city: null,
+      state: null,
+      countryCode: null,
+      postalCode: null,
+      latitude: null,
+      longitude: null,
+      deliveryInstructions: null,
+    };
+  }
+
+  return {
+    savedAddressId: null,
+    deliveryRecipient: body.customer.name,
+    deliveryPhone: body.customer.phone,
+    addressLine1: body.deliveryAddress?.line1 ?? null,
+    addressLine2: body.deliveryAddress?.line2 ?? null,
+    locality: null,
+    city: body.deliveryAddress?.city ?? null,
+    state: null,
+    countryCode: null,
+    postalCode: body.deliveryAddress?.postalCode ?? null,
+    latitude: body.latitude ?? null,
+    longitude: body.longitude ?? null,
+    deliveryInstructions: body.deliveryAddress?.instructions ?? null,
+  };
+}
+
+function snapshotSavedAddress(address: SavedAddressForOrder): OrderAddressSnapshot {
+  return {
+    savedAddressId: address.id,
+    deliveryRecipient: address.recipientName,
+    deliveryPhone: address.phone,
+    addressLine1: address.addressLine1,
+    addressLine2: address.addressLine2,
+    locality: address.locality,
+    city: address.city,
+    state: address.state,
+    countryCode: address.countryCode,
+    postalCode: address.postalCode,
+    latitude: decimalToNumber(address.latitude),
+    longitude: decimalToNumber(address.longitude),
+    deliveryInstructions: address.deliveryInstructions,
+  };
+}
+
+function inlineSavedAddressLabel(body: PublicOrderCreateRequest): string {
+  return body.deliveryAddress?.line1.slice(0, 80) ?? "Delivery address";
+}
+
+async function persistInlineSavedAddressForOrder(input: {
+  tx: SavedAddressTransaction;
+  market: Market;
+  body: PublicOrderCreateRequest;
+  authorization?: AuthorizationContext | null;
+  addressSnapshot: OrderAddressSnapshot;
+}): Promise<OrderAddressSnapshot> {
+  const { tx, market, body, authorization, addressSnapshot } = input;
+
+  if (
+    !authorization ||
+    body.fulfillmentType !== "delivery" ||
+    body.savedAddressId ||
+    !body.deliveryAddress
+  ) {
+    return addressSnapshot;
+  }
+
+  const existingAddress = await tx.savedAddress.findFirst({
+    where: {
+      userId: authorization.user.id,
+      market,
+      isActive: true,
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+  const countryCode = countryCodeForMarket(market);
+  const savedAddress = await tx.savedAddress.create({
+    data: {
+      userId: authorization.user.id,
+      market,
+      label: inlineSavedAddressLabel(body),
+      recipientName: body.customer.name,
+      phone: body.customer.phone,
+      addressLine1: body.deliveryAddress.line1,
+      addressLine2: body.deliveryAddress.line2 ?? null,
+      locality: null,
+      city: body.deliveryAddress.city,
+      state: null,
+      countryCode,
+      postalCode: body.deliveryAddress.postalCode,
+      latitude: body.latitude ?? null,
+      longitude: body.longitude ?? null,
+      deliveryInstructions: body.deliveryAddress.instructions ?? null,
+      isDefault: !existingAddress,
+      isActive: true,
+    },
+    select: { id: true },
+  });
+
+  return {
+    ...addressSnapshot,
+    savedAddressId: savedAddress.id,
+    countryCode,
+  };
+}
+
+async function resolveSavedAddressForOrder(input: {
+  market: Market;
+  savedAddressId: string | undefined;
+  authorization?: AuthorizationContext | null;
+}): Promise<SavedAddressForOrder | null> {
+  if (!input.savedAddressId) return null;
+
+  if (!input.authorization) {
+    throw new ValidationError("Saved address checkout requires a signed-in account.", [
+      {
+        path: "savedAddressId",
+        message: "Sign in to use a saved address.",
+      },
+    ]);
+  }
+
+  const address = await prisma.savedAddress.findFirst({
+    where: {
+      id: input.savedAddressId,
+      userId: input.authorization.user.id,
+      market: input.market,
+      isActive: true,
+      deletedAt: null,
+    },
+  });
+
+  if (!address) {
+    throw new NotFoundError("Saved address not found.");
+  }
+
+  return address;
+}
+
+function orderRequestWithSavedAddress(
+  body: PublicOrderCreateRequest,
+  address: SavedAddressForOrder | null,
+): PublicOrderCreateRequest {
+  if (!address) return body;
+
+  return {
+    ...body,
+    deliveryAddress: {
+      line1: address.addressLine1,
+      line2: address.addressLine2,
+      city: address.city ?? "",
+      postalCode: address.postalCode,
+      instructions: address.deliveryInstructions,
+    },
+    latitude: decimalToNumber(address.latitude) ?? undefined,
+    longitude: decimalToNumber(address.longitude) ?? undefined,
+  };
+}
+
 async function loadOrderSnapshotMenuItems(
   menuItemIds: string[],
 ): Promise<Map<string, OrderSnapshotMenuItem>> {
@@ -299,11 +555,13 @@ function noteByMenuItemId(body: PublicOrderCreateRequest): Map<string, string | 
   return notes;
 }
 
-export async function createGuestOrder(
-  market: Market,
-  body: PublicOrderCreateRequest,
-  idempotencyKey: string,
-): Promise<PublicOrderCreateDto> {
+export async function createCustomerOrder(input: {
+  market: Market;
+  body: PublicOrderCreateRequest;
+  idempotencyKey: string;
+  authorization?: AuthorizationContext | null;
+}): Promise<PublicOrderCreateDto> {
+  const { market, body, idempotencyKey, authorization } = input;
   const requestHash = hashOrderRequest(market, body);
   const existingKey = await prisma.orderIdempotencyKey.findUnique({
     where: { market_key: { market, key: idempotencyKey } },
@@ -333,7 +591,16 @@ export async function createGuestOrder(
     }
   }
 
-  const quote = await quoteCheckoutForOrder(market, body);
+  const savedAddress = await resolveSavedAddressForOrder({
+    market,
+    savedAddressId: body.savedAddressId,
+    authorization,
+  });
+  const addressSnapshot = savedAddress
+    ? snapshotSavedAddress(savedAddress)
+    : snapshotInlineDeliveryAddress(body);
+  const quoteBody = orderRequestWithSavedAddress(body, savedAddress);
+  const quote = await quoteCheckoutForOrder(market, quoteBody);
 
   if (!quote.canPlaceOrder) {
     throw new ValidationError("Order cannot be placed with the current cart.", [
@@ -363,35 +630,45 @@ export async function createGuestOrder(
       },
     });
 
+    const persistedAddressSnapshot = await persistInlineSavedAddressForOrder({
+      tx,
+      market,
+      body,
+      authorization,
+      addressSnapshot,
+    });
+
     const order = await tx.order.create({
       data: {
-        userId: null,
+        userId: authorization?.user.id ?? null,
         outletId: quote.outlet.id,
         deliveryZoneId:
           body.fulfillmentType === "delivery"
             ? (quote.serviceability?.zone?.id ?? null)
             : null,
+        savedAddressId: persistedAddressSnapshot.savedAddressId,
         market,
         source: "customer_web",
         status: "placed",
         fulfillmentType: body.fulfillmentType,
-        isGuest: true,
+        isGuest: !authorization,
         currencyCode: quote.currencyCode,
         customerName: body.customer.name,
         customerEmail: body.customer.email,
         customerPhone: body.customer.phone,
         customerNote: body.customerNote ?? null,
-        deliveryRecipient:
-          body.fulfillmentType === "delivery" ? body.customer.name : null,
-        deliveryPhone:
-          body.fulfillmentType === "delivery" ? body.customer.phone : null,
-        addressLine1: body.deliveryAddress?.line1 ?? null,
-        addressLine2: body.deliveryAddress?.line2 ?? null,
-        city: body.deliveryAddress?.city ?? null,
-        postalCode: body.deliveryAddress?.postalCode ?? null,
-        latitude: body.latitude ?? null,
-        longitude: body.longitude ?? null,
-        deliveryInstructions: body.deliveryAddress?.instructions ?? null,
+        deliveryRecipient: persistedAddressSnapshot.deliveryRecipient,
+        deliveryPhone: persistedAddressSnapshot.deliveryPhone,
+        addressLine1: persistedAddressSnapshot.addressLine1,
+        addressLine2: persistedAddressSnapshot.addressLine2,
+        locality: persistedAddressSnapshot.locality,
+        city: persistedAddressSnapshot.city,
+        state: persistedAddressSnapshot.state,
+        countryCode: persistedAddressSnapshot.countryCode,
+        postalCode: persistedAddressSnapshot.postalCode,
+        latitude: persistedAddressSnapshot.latitude,
+        longitude: persistedAddressSnapshot.longitude,
+        deliveryInstructions: persistedAddressSnapshot.deliveryInstructions,
         subtotalMinor: quote.totals.subtotalMinor,
         deliveryFeeMinor: quote.totals.deliveryFeeMinor,
         taxMinor: quote.totals.taxMinor,
@@ -440,8 +717,9 @@ export async function createGuestOrder(
         statusLogs: {
           create: {
             status: "placed",
-            note: "Guest order placed.",
-            metadata: { source: "guest_checkout" },
+            actorUserId: authorization?.user.id ?? null,
+            note: authorization ? "Customer order placed." : "Guest order placed.",
+            metadata: { source: authorization ? "account_checkout" : "guest_checkout" },
           },
         },
         payments: {
@@ -507,6 +785,35 @@ export async function getPublicOrderDetail(input: {
   });
 
   return toPublicOrderDetail(order);
+}
+
+export async function listGuestTrackedOrders(input: {
+  market: Market;
+  cookieHeader?: string;
+}): Promise<PublicGuestTrackedOrderListDto> {
+  const publicIds = Array.from(readGuestTrackingTokens(input.cookieHeader).entries())
+    .filter(([publicId, token]) => verifyGuestTrackingToken(publicId, token))
+    .map(([publicId]) => publicId);
+
+  if (publicIds.length === 0) {
+    return { orders: [] };
+  }
+
+  const rows = await prisma.order.findMany({
+    where: {
+      market: input.market,
+      isGuest: true,
+      publicId: { in: publicIds },
+    },
+    include: {
+      outlet: { select: { id: true, code: true, name: true, city: true } },
+      _count: { select: { items: true } },
+    },
+    orderBy: { placedAt: "desc" },
+    take: maxGuestTrackedOrders,
+  });
+
+  return { orders: rows.map(toGuestTrackedOrderSummary) };
 }
 
 export async function getPublicOrderTimeline(input: {

@@ -72,6 +72,7 @@ const checkoutRequestBaseSchema = z.object({
   items: z.array(PublicCartValidateItemSchema).min(1).max(100),
   latitude: z.number().gte(-90).lte(90).optional(),
   longitude: z.number().gte(-180).lte(180).optional(),
+  savedAddressId: z.uuid().optional(),
   donationMinor: z.number().int().nonnegative().optional(),
   couponCode: z.string().trim().max(64).optional(),
 });
@@ -82,6 +83,14 @@ export const PublicCheckoutQuoteRequestSchema = checkoutRequestBaseSchema
     deliveryAddress: quoteDeliveryAddressSchema.optional(),
   })
   .superRefine((input, context) => {
+    if (input.fulfillmentType === "pickup" && input.savedAddressId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Saved addresses can only be used for delivery checkout.",
+        path: ["savedAddressId"],
+      });
+    }
+
     if (
       (typeof input.latitude === "number" &&
         typeof input.longitude !== "number") ||
@@ -173,13 +182,21 @@ export const PublicOrderCreateRequestSchema = checkoutRequestBaseSchema
         typeof input.latitude === "number" &&
         typeof input.longitude === "number";
 
-      if (!input.deliveryAddress && !hasCoordinates) {
+      if (!input.deliveryAddress && !hasCoordinates && !input.savedAddressId) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Delivery requires an address or coordinates.",
+          message: "Delivery requires an address, saved address, or coordinates.",
           path: ["deliveryAddress"],
         });
       }
+    }
+
+    if (input.fulfillmentType === "pickup" && input.savedAddressId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Saved addresses can only be used for delivery checkout.",
+        path: ["savedAddressId"],
+      });
     }
 
     if (
@@ -232,6 +249,29 @@ export const PublicOrderCreateDtoSchema = z.object({
   totals: PublicCheckoutTotalsDtoSchema,
   payment: PublicOrderPaymentSummaryDtoSchema,
   trackingUrl: z.string(),
+});
+
+export const PublicGuestTrackedOrderSummaryDtoSchema = z.object({
+  publicId: z.string(),
+  status: publicCustomerOrderStatusSchema,
+  fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
+  outlet: z.object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    city: z.string().nullable(),
+  }),
+  itemCount: z.number().int().nonnegative(),
+  currencyCode: z.string(),
+  totalMinor: z.number().int().nonnegative(),
+  paidMinor: z.number().int().nonnegative(),
+  balanceDueMinor: z.number().int().nonnegative(),
+  placedAt: z.string().datetime(),
+  trackingUrl: z.string(),
+});
+
+export const PublicGuestTrackedOrderListDtoSchema = z.object({
+  orders: z.array(PublicGuestTrackedOrderSummaryDtoSchema),
 });
 
 export const PublicOrderDetailItemDtoSchema = z.object({
@@ -335,6 +375,12 @@ export type PublicOrderPaymentSummaryDto = z.infer<
   typeof PublicOrderPaymentSummaryDtoSchema
 >;
 export type PublicOrderCreateDto = z.infer<typeof PublicOrderCreateDtoSchema>;
+export type PublicGuestTrackedOrderSummaryDto = z.infer<
+  typeof PublicGuestTrackedOrderSummaryDtoSchema
+>;
+export type PublicGuestTrackedOrderListDto = z.infer<
+  typeof PublicGuestTrackedOrderListDtoSchema
+>;
 export type PublicOrderDetailItemDto = z.infer<
   typeof PublicOrderDetailItemDtoSchema
 >;

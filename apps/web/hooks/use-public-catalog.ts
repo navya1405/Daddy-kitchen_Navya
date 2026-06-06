@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PublicCheckoutQuoteDtoSchema,
   PublicOrderCreateDtoSchema,
@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { requestPublicApi } from "@/lib/api/public-fetch";
 import { useRuntime } from "@/providers/runtime-provider";
+import { accountSavedAddressesKey } from "@/hooks/account/use-saved-addresses";
 
 const menuItemListSchema = z.array(PublicMenuItemDtoSchema);
 
@@ -179,6 +180,7 @@ export function usePublicCheckoutQuote(params: {
       params.body.deliveryAddress?.city ?? "none",
       params.body.deliveryAddress?.postalCode ?? "none",
       params.body.deliveryAddress?.instructions ?? "none",
+      params.body.savedAddressId ?? "none",
       params.body.latitude ?? "none",
       params.body.longitude ?? "none",
       params.body.donationMinor ?? 0,
@@ -202,6 +204,7 @@ export function usePublicCheckoutQuote(params: {
 
 export function usePublicOrderCreate() {
   const runtime = useRuntime();
+  const queryClient = useQueryClient();
 
   return useMutation<
     PublicOrderCreateDto,
@@ -217,5 +220,10 @@ export function usePublicOrderCreate() {
         body,
         headers: { "Idempotency-Key": idempotencyKey },
       }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: accountSavedAddressesKey(runtime.market),
+      });
+    },
   });
 }

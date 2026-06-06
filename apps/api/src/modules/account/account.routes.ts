@@ -5,9 +5,25 @@ import {
   requireSignedInUser,
 } from "@/modules/auth/authz.middleware.js";
 import {
+  createSavedAddressController,
+  deleteSavedAddressController,
   eraseCurrentAccountController,
+  getAccountOrderController,
+  getAccountProfileController,
   getCurrentAccountController,
+  listAccountOrdersController,
+  listSavedAddressesController,
+  updateAccountProfileController,
+  updateSavedAddressController,
 } from "@/modules/account/account.controller.js";
+import { validate } from "@/middleware/validate.js";
+import {
+  AccountProfileUpdateRequestSchema,
+  AccountSavedAddressCreateRequestSchema,
+  AccountSavedAddressUpdateRequestSchema,
+  accountOrderParamsSchema,
+  accountSavedAddressIdParamsSchema,
+} from "@/modules/account/account.schemas.js";
 
 export const accountRouter: ExpressRouter = Router();
 
@@ -26,6 +42,141 @@ accountRouter.use(attachAuthorizationContext, requireSignedInUser);
  *         description: Signed-in account details.
  */
 accountRouter.get("/me", getCurrentAccountController);
+
+/**
+ * @openapi
+ * /account/orders:
+ *   get:
+ *     tags: [Account]
+ *     summary: List signed-in customer orders
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Account order history.
+ */
+accountRouter.get("/orders", listAccountOrdersController);
+
+/**
+ * @openapi
+ * /account/orders/{publicId}:
+ *   get:
+ *     tags: [Account]
+ *     summary: Get a signed-in customer order
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Account order detail.
+ */
+accountRouter.get(
+  "/orders/:publicId",
+  validate({ params: accountOrderParamsSchema }),
+  getAccountOrderController,
+);
+
+/**
+ * @openapi
+ * /account/addresses:
+ *   get:
+ *     tags: [Account]
+ *     summary: List saved addresses
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Saved addresses.
+ */
+accountRouter.get("/addresses", listSavedAddressesController);
+
+/**
+ * @openapi
+ * /account/addresses:
+ *   post:
+ *     tags: [Account]
+ *     summary: Create a saved address
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       201:
+ *         description: Saved address created.
+ */
+accountRouter.post(
+  "/addresses",
+  validate({ body: AccountSavedAddressCreateRequestSchema }),
+  createSavedAddressController,
+);
+
+/**
+ * @openapi
+ * /account/addresses/{id}:
+ *   patch:
+ *     tags: [Account]
+ *     summary: Update a saved address
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Saved address updated.
+ */
+accountRouter.patch(
+  "/addresses/:id",
+  validate({
+    params: accountSavedAddressIdParamsSchema,
+    body: AccountSavedAddressUpdateRequestSchema,
+  }),
+  updateSavedAddressController,
+);
+
+/**
+ * @openapi
+ * /account/addresses/{id}:
+ *   delete:
+ *     tags: [Account]
+ *     summary: Delete a saved address
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Saved address deleted.
+ */
+accountRouter.delete(
+  "/addresses/:id",
+  validate({ params: accountSavedAddressIdParamsSchema }),
+  deleteSavedAddressController,
+);
+
+/**
+ * @openapi
+ * /account/profile:
+ *   get:
+ *     tags: [Account]
+ *     summary: Get customer profile
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Customer profile.
+ */
+accountRouter.get("/profile", getAccountProfileController);
+
+/**
+ * @openapi
+ * /account/profile:
+ *   patch:
+ *     tags: [Account]
+ *     summary: Update customer profile
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Customer profile updated.
+ */
+accountRouter.patch(
+  "/profile",
+  validate({ body: AccountProfileUpdateRequestSchema }),
+  updateAccountProfileController,
+);
 
 /**
  * @openapi

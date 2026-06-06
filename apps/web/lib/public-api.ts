@@ -4,6 +4,7 @@ import {
   PublicCatalogHomeDtoSchema,
   PublicHomepageBootstrapDtoSchema,
   PublicKitchenMenuDtoSchema,
+  PublicGuestTrackedOrderListDtoSchema,
   PublicMenuItemDtoSchema,
   PublicOrderDetailDtoSchema,
   PublicOrderTimelineDtoSchema,
@@ -16,6 +17,7 @@ import {
   type PublicCustomerOrderStatus,
   type PublicFulfillmentType,
   type PublicHomepageBootstrapDto,
+  type PublicGuestTrackedOrderListDto,
   type PublicKitchenDto,
   type PublicMenuItemDto,
   type PublicOrderTimelineEventDto,
@@ -328,6 +330,19 @@ export async function fetchOutletStatus(
     runtime,
     path: `/metadata/outlets/${encodeURIComponent(code)}/status`,
     schema: PublicOutletStatusDtoSchema,
+    cache: { mode: "no-store" },
+  });
+}
+
+export async function fetchGuestTrackedOrders(
+  runtime: PublicApiRuntimeConfig,
+  cookie: string | null,
+): Promise<PublicGuestTrackedOrderListDto | null> {
+  return fetchPublicApiData({
+    runtime,
+    path: "/orders/tracked",
+    schema: PublicGuestTrackedOrderListDtoSchema,
+    headers: cookie ? { cookie } : undefined,
     cache: { mode: "no-store" },
   });
 }

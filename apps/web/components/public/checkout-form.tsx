@@ -5,10 +5,14 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type {
+  AccountSavedAddressDto,
+  Market,
   PublicCheckoutQuoteRequest,
   PublicOrderCreateRequest,
 } from "@repo/shared";
 
+import { useAccountSavedAddresses } from "@/hooks/account/use-saved-addresses";
+import { useAuth } from "@/hooks/use-auth";
 import {
   usePublicCheckoutQuote,
   usePublicOrderCreate,
@@ -36,15 +40,30 @@ type CheckoutFormProps = {
   outletCode: string;
   outletName: string;
   locale: string;
-  market: string;
+  market: Market;
 };
+
+function formatSavedAddress(address: AccountSavedAddressDto) {
+  return [
+    address.addressLine1,
+    address.addressLine2,
+    address.locality,
+    address.city,
+    address.state,
+    address.postalCode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 export function CheckoutForm({
   outletCode,
   outletName,
   locale,
+  market,
 }: CheckoutFormProps) {
   const router = useRouter();
+  const { user, isAuthenticated, isPending: authPending } = useAuth();
   const items = useCartStore((s) => s.items);
   const cartSubtotalMinor = useCartSubtotalMinor();
   const cartOutlet = useCartOutletCode();
@@ -65,13 +84,74 @@ export function CheckoutForm({
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
+  const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<
+    string | null
+  >(null);
+  const [hasAppliedDefaultAddress, setHasAppliedDefaultAddress] =
+    useState(false);
   const [donationMinor, setDonationMinor] = useState(0);
+  const savedAddressesQuery = useAccountSavedAddresses({
+    market,
+    enabled: isAuthenticated,
+  });
+  const savedAddresses = useMemo(
+    () => savedAddressesQuery.data?.addresses ?? [],
+    [savedAddressesQuery.data?.addresses],
+  );
+  const selectedSavedAddress =
+    savedAddresses.find((address) => address.id === selectedSavedAddressId) ??
+    null;
+  const selectedSavedAddressLatitude =
+    typeof selectedSavedAddress?.latitude === "number"
+      ? selectedSavedAddress.latitude
+      : undefined;
+  const selectedSavedAddressLongitude =
+    typeof selectedSavedAddress?.longitude === "number"
+      ? selectedSavedAddress.longitude
+      : undefined;
+  const selectedSavedAddressHasCoordinates =
+    typeof selectedSavedAddressLatitude === "number" &&
+    typeof selectedSavedAddressLongitude === "number";
 
   useEffect(() => {
     if (cartMode.orderTiming === "instant") {
       setFulfillmentType(cartMode.fulfillmentType);
     }
   }, [cartMode.fulfillmentType, cartMode.orderTiming]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    setCustomerName((current) => current || user.name || "");
+    setCustomerEmail((current) => current || user.email || "");
+  }, [user]);
+
+  useEffect(() => {
+    if (hasAppliedDefaultAddress || fulfillmentType !== "delivery") {
+      return;
+    }
+
+    const defaultAddress = savedAddresses.find((address) => address.isDefault);
+    if (!defaultAddress) {
+      return;
+    }
+
+    setSelectedSavedAddressId(defaultAddress.id);
+    setCustomerName((current) => current || defaultAddress.recipientName);
+    setCustomerPhone((current) => current || defaultAddress.phone || "");
+    setHasAppliedDefaultAddress(true);
+  }, [fulfillmentType, hasAppliedDefaultAddress, savedAddresses]);
+
+  useEffect(() => {
+    if (
+      !selectedSavedAddressId ||
+      savedAddresses.some((address) => address.id === selectedSavedAddressId)
+    ) {
+      return;
+    }
+
+    setSelectedSavedAddressId(null);
+  }, [savedAddresses, selectedSavedAddressId]);
 
   const requestItems = useMemo(
     () =>
@@ -89,6 +169,7 @@ export function CheckoutForm({
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
   const deliveryComplete =
     fulfillmentType === "pickup" ||
+    Boolean(selectedSavedAddressId) ||
     (addressLine1.trim().length >= 3 &&
       city.trim().length >= 2 &&
       postalCode.trim().length >= 2);
@@ -101,8 +182,20 @@ export function CheckoutForm({
         phone: customerPhone,
         email: customerEmail,
       },
+      savedAddressId:
+        fulfillmentType === "delivery" && selectedSavedAddressId
+          ? selectedSavedAddressId
+          : undefined,
+      latitude:
+        fulfillmentType === "delivery" && selectedSavedAddressHasCoordinates
+          ? selectedSavedAddressLatitude
+          : undefined,
+      longitude:
+        fulfillmentType === "delivery" && selectedSavedAddressHasCoordinates
+          ? selectedSavedAddressLongitude
+          : undefined,
       deliveryAddress:
-        fulfillmentType === "delivery"
+        fulfillmentType === "delivery" && !selectedSavedAddressId
           ? {
               line1: addressLine1,
               line2: addressLine2 || null,
@@ -127,6 +220,10 @@ export function CheckoutForm({
       outletCode,
       postalCode,
       requestItems,
+      selectedSavedAddressHasCoordinates,
+      selectedSavedAddressId,
+      selectedSavedAddressLatitude,
+      selectedSavedAddressLongitude,
     ],
   );
 
@@ -283,8 +380,12 @@ export function CheckoutForm({
         phone: customerPhone,
         email: customerEmail,
       },
+      savedAddressId:
+        fulfillmentType === "delivery" && selectedSavedAddressId
+          ? selectedSavedAddressId
+          : undefined,
       deliveryAddress:
-        fulfillmentType === "delivery"
+        fulfillmentType === "delivery" && !selectedSavedAddressId
           ? {
               line1: addressLine1,
               line2: addressLine2 || null,
@@ -389,7 +490,7 @@ export function CheckoutForm({
 
         <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            Guest details
+            {isAuthenticated ? "Contact details" : "Guest details"}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
@@ -431,6 +532,97 @@ export function CheckoutForm({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               Delivery address
             </p>
+            {isAuthenticated ? (
+              <div className="mt-4 space-y-3">
+                {authPending || savedAddressesQuery.isLoading ? (
+                  <div className="rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+                    Loading your saved addresses...
+                  </div>
+                ) : savedAddresses.length ? (
+                  <div className="space-y-2">
+                    {savedAddresses.map((address) => {
+                      const selected = address.id === selectedSavedAddressId;
+
+                      return (
+                        <label
+                          key={address.id}
+                          className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
+                            selected
+                              ? "border-primary bg-primary/5"
+                              : "border-primary-100 bg-background hover:border-primary/50"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="deliveryAddressMode"
+                            checked={selected}
+                            onChange={() => {
+                              setSelectedSavedAddressId(address.id);
+                              setCustomerName(
+                                (current) => current || address.recipientName,
+                              );
+                              setCustomerPhone(
+                                (current) => current || address.phone || "",
+                              );
+                            }}
+                            className="mt-1 size-4 border-primary-100 accent-primary"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                              {address.label}
+                              {address.isDefault ? (
+                                <Badge
+                                  variant="outline"
+                                  className="rounded-full border-primary-100 px-2 py-0.5 text-[0.65rem] uppercase tracking-[0.12em] text-primary"
+                                >
+                                  Default
+                                </Badge>
+                              ) : null}
+                            </span>
+                            <span className="mt-1 block text-muted-foreground">
+                              {formatSavedAddress(address)}
+                            </span>
+                            <span className="mt-1 block text-xs text-muted-foreground">
+                              {address.recipientName}
+                              {address.phone ? ` · ${address.phone}` : ""}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+
+                    <label
+                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
+                        selectedSavedAddressId === null
+                          ? "border-primary bg-primary/5"
+                          : "border-primary-100 bg-background hover:border-primary/50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="deliveryAddressMode"
+                        checked={selectedSavedAddressId === null}
+                        onChange={() => setSelectedSavedAddressId(null)}
+                        className="size-4 border-primary-100 accent-primary"
+                      />
+                      <span className="font-semibold">Enter a new address</span>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+                    No saved addresses yet. Enter a delivery address below.
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {selectedSavedAddress ? (
+              <div className="mt-4 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+                Using {selectedSavedAddress.label} for this delivery. Choose
+                Enter a new address to type a different address.
+              </div>
+            ) : null}
+
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="addressLine1">Address line 1</Label>
@@ -440,6 +632,7 @@ export function CheckoutForm({
                   onChange={(event) => setAddressLine1(event.target.value)}
                   placeholder="House, street, area"
                   autoComplete="address-line1"
+                  disabled={Boolean(selectedSavedAddress)}
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
@@ -450,6 +643,7 @@ export function CheckoutForm({
                   onChange={(event) => setAddressLine2(event.target.value)}
                   placeholder="Apartment, landmark (optional)"
                   autoComplete="address-line2"
+                  disabled={Boolean(selectedSavedAddress)}
                 />
               </div>
               <div className="space-y-2">
@@ -460,6 +654,7 @@ export function CheckoutForm({
                   onChange={(event) => setCity(event.target.value)}
                   placeholder="City"
                   autoComplete="address-level2"
+                  disabled={Boolean(selectedSavedAddress)}
                 />
               </div>
               <div className="space-y-2">
@@ -470,6 +665,7 @@ export function CheckoutForm({
                   onChange={(event) => setPostalCode(event.target.value)}
                   placeholder="Postcode or pincode"
                   autoComplete="postal-code"
+                  disabled={Boolean(selectedSavedAddress)}
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
@@ -484,6 +680,7 @@ export function CheckoutForm({
                   }
                   placeholder="Gate code, landmark, or handoff notes"
                   rows={3}
+                  disabled={Boolean(selectedSavedAddress)}
                 />
               </div>
             </div>

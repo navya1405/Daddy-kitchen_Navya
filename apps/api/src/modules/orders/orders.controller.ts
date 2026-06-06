@@ -1,4 +1,5 @@
 import type {
+  PublicGuestTrackedOrderListDto,
   PublicOrderCreateDto,
   PublicOrderCreateRequest,
   PublicOrderDetailDto,
@@ -15,10 +16,11 @@ import {
 import { sendSuccess } from "@/lib/response.js";
 
 import {
-  createGuestOrder,
+  createCustomerOrder,
   createGuestTrackingCookie,
   getPublicOrderDetail,
   getPublicOrderTimeline,
+  listGuestTrackedOrders,
 } from "./orders.service.js";
 import type { PublicOrderParams } from "./orders.schemas.js";
 
@@ -32,10 +34,17 @@ export async function createOrderController(req: Request, res: Response) {
   }
 
   const body = requireValidatedBody<PublicOrderCreateRequest>(req);
-  const order = await createGuestOrder(readRequestMarket(req), body, idempotencyKey);
-  const cookie = createGuestTrackingCookie(order.publicId);
+  const order = await createCustomerOrder({
+    market: readRequestMarket(req),
+    body,
+    idempotencyKey,
+    authorization: req.authorization,
+  });
 
-  res.cookie(cookie.name, cookie.value, cookie.options);
+  if (!req.authorization) {
+    const cookie = createGuestTrackingCookie(order.publicId);
+    res.cookie(cookie.name, cookie.value, cookie.options);
+  }
 
   return sendSuccess<PublicOrderCreateDto>(res, order, { statusCode: 201 });
 }
@@ -50,6 +59,15 @@ export async function getOrderController(req: Request, res: Response) {
   });
 
   return sendSuccess<PublicOrderDetailDto>(res, order);
+}
+
+export async function listGuestTrackedOrdersController(req: Request, res: Response) {
+  const orders = await listGuestTrackedOrders({
+    market: readRequestMarket(req),
+    cookieHeader: req.headers.cookie,
+  });
+
+  return sendSuccess<PublicGuestTrackedOrderListDto>(res, orders);
 }
 
 export async function getOrderEventsController(req: Request, res: Response) {
