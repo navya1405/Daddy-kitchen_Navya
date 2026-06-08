@@ -472,6 +472,7 @@ export const PublicCartValidateRequestSchema = PublicCatalogModeQuerySchema.and(
 export const PublicCartValidatedLineDtoSchema = z.object({
   menuItemId: z.string().uuid(),
   kitchenId: z.string().uuid(),
+  brandId: z.string().uuid(),
   name: z.string(),
   quantity: z.number().int().min(1),
   unitPriceMinor: z.number().int().nonnegative(),

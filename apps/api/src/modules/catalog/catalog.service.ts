@@ -633,6 +633,7 @@ function toPublicCartValidatedLineDto(
   return {
     menuItemId: menuItem.id,
     kitchenId: menuItem.kitchenId,
+    brandId: menuItem.brandId,
     name: menuItem.name,
     quantity,
     unitPriceMinor: menuItem.priceMinor,

@@ -184,6 +184,8 @@ export function usePublicCheckoutQuote(params: {
       params.body.latitude ?? "none",
       params.body.longitude ?? "none",
       params.body.donationMinor ?? 0,
+      params.body.couponCode ?? "none",
+      params.body.giftCardCode ?? "none",
       params.body.items.map((item) => [
         item.menuItemId,
         item.quantity,

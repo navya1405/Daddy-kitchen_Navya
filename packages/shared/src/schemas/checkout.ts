@@ -75,6 +75,7 @@ const checkoutRequestBaseSchema = z.object({
   savedAddressId: z.uuid().optional(),
   donationMinor: z.number().int().nonnegative().optional(),
   couponCode: z.string().trim().max(64).optional(),
+  giftCardCode: z.string().trim().max(64).optional(),
 });
 
 export const PublicCheckoutQuoteRequestSchema = checkoutRequestBaseSchema
@@ -112,8 +113,10 @@ export const PublicCheckoutTotalsDtoSchema = z.object({
   taxMinor: z.number().int().nonnegative(),
   feeMinor: z.number().int().nonnegative(),
   discountMinor: z.number().int().nonnegative(),
+  giftCardMinor: z.number().int().nonnegative(),
   donationMinor: z.number().int().nonnegative(),
   totalMinor: z.number().int().nonnegative(),
+  balanceDueMinor: z.number().int().nonnegative(),
   minimumOrderMinor: z.number().int().nonnegative(),
   minimumOrderMet: z.boolean(),
 });
@@ -330,6 +333,7 @@ export const PublicOrderDetailDtoSchema = z.object({
     deliveryFeeMinor: z.number().int().nonnegative(),
     taxMinor: z.number().int().nonnegative(),
     discountMinor: z.number().int().nonnegative(),
+    giftCardMinor: z.number().int().nonnegative(),
     feeMinor: z.number().int().nonnegative(),
     donationMinor: z.number().int().nonnegative(),
     totalMinor: z.number().int().nonnegative(),

@@ -10,12 +10,14 @@ import {
   calculatePricingTotals,
   getCustomerDonationOption,
 } from "@/modules/pricing/pricing.service.js";
+import { quoteGiftCardRedemption } from "@/modules/gift-cards/gift-cards.service.js";
 import { resolveServiceability } from "@/modules/serviceability/serviceability.service.js";
 
 export type CheckoutQuoteForOrder = PublicCheckoutQuoteDto & {
   orderAdjustmentSnapshots: Awaited<
     ReturnType<typeof calculatePricingTotals>
   >["orderAdjustmentSnapshots"];
+  appliedCoupon: Awaited<ReturnType<typeof calculatePricingTotals>>["appliedCoupon"];
 };
 
 type DeliveryZoneQuote = {
@@ -138,6 +140,7 @@ async function quoteDelivery(
 export async function quoteCheckoutForOrder(
   market: Market,
   body: PublicCheckoutQuoteRequest,
+  options: { userId?: string | null } = {},
 ): Promise<CheckoutQuoteForOrder> {
   const cart = await validatePublicCart(market, body.outletCode, {
     orderTiming: "instant",
@@ -158,18 +161,36 @@ export async function quoteCheckoutForOrder(
     calculatePricingTotals({
       market,
       currencyCode: cart.currencyCode,
+      outletId: cart.outlet.id,
       subtotalMinor,
+      cartLines: cart.lines.map((line) => ({
+        brandId: line.brandId,
+        lineTotalMinor: line.lineTotalMinor,
+      })),
       deliveryFeeMinor,
       minimumOrderMinor,
       minimumOrderMet,
       donationMinor: body.donationMinor,
       couponCode: body.couponCode,
+      userId: options.userId,
     }),
     getCustomerDonationOption({
       market,
       currencyCode: cart.currencyCode,
     }),
   ]);
+  const giftCard = await quoteGiftCardRedemption({
+    market,
+    currencyCode: cart.currencyCode,
+    totalMinor: pricing.totals.totalMinor,
+    giftCardCode: body.giftCardCode,
+  });
+  const giftCardMinor = giftCard?.amountMinor ?? 0;
+  const totals = {
+    ...pricing.totals,
+    giftCardMinor,
+    balanceDueMinor: Math.max(0, pricing.totals.totalMinor - giftCardMinor),
+  };
 
   warnings.push(...(deliveryQuote?.warnings ?? []));
 
@@ -187,10 +208,11 @@ export async function quoteCheckoutForOrder(
       minimumOrderMet,
     },
     serviceability,
-    totals: pricing.totals,
+    totals,
     adjustments: pricing.adjustments,
     donationOption,
     orderAdjustmentSnapshots: pricing.orderAdjustmentSnapshots,
+    appliedCoupon: pricing.appliedCoupon,
     warnings,
     canPlaceOrder:
       cart.unavailableItems.length === 0 &&
@@ -203,8 +225,11 @@ export async function quoteCheckout(
   market: Market,
   body: PublicCheckoutQuoteRequest,
 ): Promise<PublicCheckoutQuoteDto> {
-  const { orderAdjustmentSnapshots: _orderAdjustmentSnapshots, ...quote } =
-    await quoteCheckoutForOrder(market, body);
+  const {
+    orderAdjustmentSnapshots: _orderAdjustmentSnapshots,
+    appliedCoupon: _appliedCoupon,
+    ...quote
+  } = await quoteCheckoutForOrder(market, body);
 
   return quote;
 }

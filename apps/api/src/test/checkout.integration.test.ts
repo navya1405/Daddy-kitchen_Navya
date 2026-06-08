@@ -10,6 +10,7 @@ const dbMocks = vi.hoisted(() => ({
   outletFindMany: vi.fn(),
   menuItemFindMany: vi.fn(),
   pricingRuleFindMany: vi.fn(),
+  giftCardFindFirst: vi.fn(),
 }));
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
@@ -31,6 +32,9 @@ vi.mock("@repo/db", () => ({
     },
     pricingRule: {
       findMany: dbMocks.pricingRuleFindMany,
+    },
+    giftCard: {
+      findFirst: dbMocks.giftCardFindFirst,
     },
   },
   Prisma: {
@@ -173,7 +177,9 @@ describe("public checkout quote route", () => {
     dbMocks.outletFindMany.mockReset();
     dbMocks.menuItemFindMany.mockReset();
     dbMocks.pricingRuleFindMany.mockReset();
+    dbMocks.giftCardFindFirst.mockReset();
     dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.giftCardFindFirst.mockResolvedValue(null);
   });
 
   it("quotes a delivery checkout with serviceability fee and totals", async () => {
@@ -194,8 +200,10 @@ describe("public checkout quote route", () => {
       taxMinor: 0,
       feeMinor: 0,
       discountMinor: 0,
+      giftCardMinor: 0,
       donationMinor: 0,
       totalMinor: 4080,
+      balanceDueMinor: 4080,
       minimumOrderMinor: 500,
       minimumOrderMet: true,
     });
@@ -242,6 +250,42 @@ describe("public checkout quote route", () => {
     );
     expect(response.body.data.canPlaceOrder).toBe(true);
     expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
+  });
+
+  it("quotes gift card redemption after the total is calculated", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+    dbMocks.giftCardFindFirst.mockResolvedValue({
+      id: "99999999-9999-4999-8999-999999999999",
+      code: "GIFT1000",
+      market: "IN",
+      currencyCode: "INR",
+      status: "active",
+      currentBalanceMinor: 1000,
+      expiresAt: null,
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody({ giftCardCode: "GIFT1000" }));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals).toEqual(
+      expect.objectContaining({
+        totalMinor: 4080,
+        giftCardMinor: 1000,
+        balanceDueMinor: 3080,
+      }),
+    );
+    expect(dbMocks.giftCardFindFirst).toHaveBeenCalledWith({
+      where: {
+        code: { equals: "GIFT1000", mode: "insensitive" },
+        deletedAt: null,
+      },
+    });
   });
 
   it("blocks order placement when quoted items are unavailable", async () => {
@@ -315,8 +359,10 @@ describe("public checkout quote route", () => {
       taxMinor: 0,
       feeMinor: 0,
       discountMinor: 0,
+      giftCardMinor: 0,
       donationMinor: 0,
       totalMinor: 1080,
+      balanceDueMinor: 1080,
       minimumOrderMinor: 0,
       minimumOrderMet: true,
     });

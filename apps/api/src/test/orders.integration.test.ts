@@ -18,6 +18,11 @@ const dbMocks = vi.hoisted(() => ({
   orderCreate: vi.fn(),
   orderFindFirst: vi.fn(),
   orderFindMany: vi.fn(),
+  orderUpdate: vi.fn(),
+  giftCardFindFirst: vi.fn(),
+  giftCardUpdateMany: vi.fn(),
+  giftCardLedgerCreate: vi.fn(),
+  paymentCreate: vi.fn(),
   savedAddressFindFirst: vi.fn(),
   savedAddressCreate: vi.fn(),
   transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(mockPrisma)),
@@ -44,6 +49,17 @@ const mockPrisma = vi.hoisted(() => ({
     create: dbMocks.orderCreate,
     findFirst: dbMocks.orderFindFirst,
     findMany: dbMocks.orderFindMany,
+    update: dbMocks.orderUpdate,
+  },
+  giftCard: {
+    findFirst: dbMocks.giftCardFindFirst,
+    updateMany: dbMocks.giftCardUpdateMany,
+  },
+  giftCardLedger: {
+    create: dbMocks.giftCardLedgerCreate,
+  },
+  payment: {
+    create: dbMocks.paymentCreate,
   },
   savedAddress: {
     findFirst: dbMocks.savedAddressFindFirst,
@@ -78,6 +94,7 @@ const outletId = "33333333-3333-4333-8333-333333333333";
 const zoneId = "44444444-4444-4444-8444-444444444444";
 const itemId = "77777777-7777-4777-8777-777777777777";
 const orderId = "99999999-9999-4999-8999-999999999999";
+const giftCardId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const userId = "11111111-1111-4111-8111-111111111111";
 const savedAddressId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -249,6 +266,19 @@ function savedAddressRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function giftCardRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: giftCardId,
+    code: "GIFT1000",
+    market: "IN",
+    currencyCode: "INR",
+    status: "active",
+    currentBalanceMinor: 1000,
+    expiresAt: null,
+    ...overrides,
+  };
+}
+
 function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value);
@@ -295,6 +325,7 @@ function persistedOrder(overrides: Record<string, unknown> = {}) {
     taxMinor: 0,
     feeMinor: 0,
     discountMinor: 0,
+    giftCardMinor: 0,
     donationMinor: 0,
     totalMinor: 4080,
     paidMinor: 0,
@@ -388,6 +419,10 @@ describe("public guest order creation route", () => {
     dbMocks.orderIdempotencyKeyUpdate.mockResolvedValue({ id: "idem-1" });
     dbMocks.orderCreate.mockResolvedValue({ id: orderId, publicId: "ord_public_123" });
     dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.giftCardFindFirst.mockResolvedValue(null);
+    dbMocks.giftCardUpdateMany.mockResolvedValue({ count: 1 });
+    dbMocks.paymentCreate.mockResolvedValue({ id: "payment-gift-card" });
+    dbMocks.giftCardLedgerCreate.mockResolvedValue({ id: "ledger-gift-card" });
   });
 
   it("creates a guest delivery order, payment, status log, and tracking cookie", async () => {
@@ -416,8 +451,10 @@ describe("public guest order creation route", () => {
         taxMinor: 0,
         feeMinor: 0,
         discountMinor: 0,
+        giftCardMinor: 0,
         donationMinor: 0,
         totalMinor: 4080,
+        balanceDueMinor: 4080,
         minimumOrderMinor: 500,
         minimumOrderMet: true,
       },
@@ -464,6 +501,87 @@ describe("public guest order creation route", () => {
         select: { id: true, publicId: true },
       }),
     );
+  });
+
+  it("redeems a gift card as partial payment when creating an order", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+    dbMocks.giftCardFindFirst.mockResolvedValue(giftCardRow());
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-order-gift-card")
+      .send(orderBody({ giftCardCode: "GIFT1000" }));
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.totals).toEqual(
+      expect.objectContaining({
+        totalMinor: 4080,
+        giftCardMinor: 1000,
+        balanceDueMinor: 3080,
+      }),
+    );
+    expect(response.body.data.payment).toEqual(
+      expect.objectContaining({
+        amountMinor: 3080,
+        paidMinor: 1000,
+        balanceDueMinor: 3080,
+      }),
+    );
+    expect(dbMocks.orderCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          giftCardMinor: 1000,
+          paidMinor: 1000,
+          balanceDueMinor: 3080,
+          payments: {
+            create: expect.objectContaining({
+              gateway: "cod",
+              amountMinor: 3080,
+            }),
+          },
+        }),
+      }),
+    );
+    expect(dbMocks.giftCardUpdateMany).toHaveBeenCalledWith({
+      where: {
+        id: giftCardId,
+        status: "active",
+        currentBalanceMinor: { gte: 1000 },
+        deletedAt: null,
+      },
+      data: {
+        currentBalanceMinor: { decrement: 1000 },
+        status: "exhausted",
+      },
+    });
+    expect(dbMocks.paymentCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        orderId,
+        type: "gift_card",
+        status: "completed",
+        gateway: "gift_card",
+        amountMinor: 1000,
+        currencyCode: "INR",
+        gatewayReference: "GIFT1000",
+      }),
+      select: { id: true },
+    });
+    expect(dbMocks.giftCardLedgerCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        giftCardId,
+        orderId,
+        paymentId: "payment-gift-card",
+        entryType: "redemption",
+        amountMinor: 1000,
+        balanceAfterMinor: 0,
+      }),
+    });
   });
 
   it("creates a signed-in delivery order without a guest tracking cookie", async () => {
@@ -634,8 +752,10 @@ describe("public guest order creation route", () => {
           taxMinor: 0,
           feeMinor: 0,
           discountMinor: 0,
+          giftCardMinor: 0,
           donationMinor: 0,
           totalMinor: 4080,
+          balanceDueMinor: 4080,
           minimumOrderMinor: 500,
           minimumOrderMet: true,
         },

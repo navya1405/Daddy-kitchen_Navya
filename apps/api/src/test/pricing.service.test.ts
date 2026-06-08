@@ -2,12 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
   pricingRuleFindMany: vi.fn(),
+  promoCodeFindFirst: vi.fn(),
+  promoUsageCount: vi.fn(),
 }));
 
 vi.mock("@repo/db", () => ({
   prisma: {
     pricingRule: {
       findMany: dbMocks.pricingRuleFindMany,
+    },
+    promoCode: {
+      findFirst: dbMocks.promoCodeFindFirst,
+    },
+    promoUsage: {
+      count: dbMocks.promoUsageCount,
     },
   },
 }));
@@ -31,6 +39,33 @@ type Rule = {
   metadata: unknown | null;
   createdAt: Date;
   updatedAt: Date;
+};
+
+type PromoCode = {
+  id: string;
+  code: string;
+  type: "promo" | "corporate";
+  name: string;
+  description: string | null;
+  organizationName: string | null;
+  discountType: "fixed_amount" | "percentage" | "free_delivery";
+  amountMinor: number | null;
+  percentageBasisPoints: number | null;
+  maxDiscountMinor: number | null;
+  minimumOrderMinor: number | null;
+  usageLimit: number | null;
+  perUserLimit: number | null;
+  market: "UK" | "IN" | null;
+  outletId: string | null;
+  brandId: string | null;
+  validFrom: Date;
+  validTo: Date | null;
+  isActive: boolean;
+  metadata: unknown | null;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+  deletedBy: string | null;
 };
 
 function buildRule(overrides: Partial<Rule>): Rule {
@@ -57,6 +92,36 @@ function buildRule(overrides: Partial<Rule>): Rule {
   };
 }
 
+function buildPromoCode(overrides: Partial<PromoCode> = {}): PromoCode {
+  return {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    code: "SAVE10",
+    type: "promo",
+    name: "Save 10%",
+    description: null,
+    organizationName: null,
+    discountType: "percentage",
+    amountMinor: null,
+    percentageBasisPoints: 1_000,
+    maxDiscountMinor: null,
+    minimumOrderMinor: null,
+    usageLimit: null,
+    perUserLimit: null,
+    market: "IN",
+    outletId: null,
+    brandId: null,
+    validFrom: new Date("2026-01-01T00:00:00.000Z"),
+    validTo: null,
+    isActive: true,
+    metadata: null,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    deletedAt: null,
+    deletedBy: null,
+    ...overrides,
+  };
+}
+
 async function importService() {
   vi.resetModules();
   return import("@/modules/pricing/pricing.service.js");
@@ -65,6 +130,10 @@ async function importService() {
 describe("calculatePricingTotals", () => {
   beforeEach(() => {
     dbMocks.pricingRuleFindMany.mockReset();
+    dbMocks.promoCodeFindFirst.mockReset();
+    dbMocks.promoUsageCount.mockReset();
+    dbMocks.promoCodeFindFirst.mockResolvedValue(null);
+    dbMocks.promoUsageCount.mockResolvedValue(0);
   });
 
   it("returns zero tax when no rules are configured", async () => {
@@ -272,6 +341,122 @@ describe("calculatePricingTotals", () => {
         donationMinor: 500,
       }),
     ).rejects.toThrow(/donations are not enabled/i);
+  });
+
+  it("applies a percentage coupon before tax", async () => {
+    dbMocks.pricingRuleFindMany.mockResolvedValue([
+      buildRule({ code: "GST", name: "GST 5%", rateBps: 500 }),
+    ]);
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      buildPromoCode({ percentageBasisPoints: 1_000 }),
+    );
+    const { calculatePricingTotals } = await importService();
+
+    const result = await calculatePricingTotals({
+      market: "IN",
+      currencyCode: "INR",
+      outletId: "33333333-3333-4333-8333-333333333333",
+      subtotalMinor: 10_000,
+      cartLines: [{ brandId: "brand-1", lineTotalMinor: 10_000 }],
+      deliveryFeeMinor: 500,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+      couponCode: "SAVE10",
+    });
+
+    expect(result.totals.discountMinor).toBe(1_000);
+    expect(result.totals.taxMinor).toBe(450);
+    expect(result.totals.totalMinor).toBe(9_950);
+    expect(result.appliedCoupon).toMatchObject({
+      promoCodeId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      discountMinor: 1_000,
+    });
+    expect(result.adjustments[0]).toMatchObject({
+      kind: "discount",
+      code: "SAVE10",
+      amountMinor: 1_000,
+      rateBps: 1_000,
+    });
+  });
+
+  it("caps fixed amount coupons to the eligible brand subtotal", async () => {
+    dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      buildPromoCode({
+        code: "BRAND500",
+        name: "Brand 500 off",
+        discountType: "fixed_amount",
+        amountMinor: 500,
+        percentageBasisPoints: null,
+        brandId: "brand-eligible",
+      }),
+    );
+    const { calculatePricingTotals } = await importService();
+
+    const result = await calculatePricingTotals({
+      market: "IN",
+      currencyCode: "INR",
+      outletId: "33333333-3333-4333-8333-333333333333",
+      subtotalMinor: 800,
+      cartLines: [
+        { brandId: "brand-eligible", lineTotalMinor: 300 },
+        { brandId: "brand-other", lineTotalMinor: 500 },
+      ],
+      deliveryFeeMinor: 0,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+      couponCode: "BRAND500",
+    });
+
+    expect(result.totals.discountMinor).toBe(300);
+    expect(result.totals.totalMinor).toBe(500);
+  });
+
+  it("applies free delivery coupons to the delivery fee", async () => {
+    dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      buildPromoCode({
+        code: "FREEDEL",
+        name: "Free delivery",
+        discountType: "free_delivery",
+        percentageBasisPoints: null,
+      }),
+    );
+    const { calculatePricingTotals } = await importService();
+
+    const result = await calculatePricingTotals({
+      market: "IN",
+      currencyCode: "INR",
+      outletId: "33333333-3333-4333-8333-333333333333",
+      subtotalMinor: 1_000,
+      deliveryFeeMinor: 250,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+      couponCode: "FREEDEL",
+    });
+
+    expect(result.totals.discountMinor).toBe(250);
+    expect(result.totals.totalMinor).toBe(1_000);
+  });
+
+  it("rejects coupons that reached the usage limit", async () => {
+    dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.promoCodeFindFirst.mockResolvedValue(buildPromoCode({ usageLimit: 2 }));
+    dbMocks.promoUsageCount.mockResolvedValue(2);
+    const { calculatePricingTotals } = await importService();
+
+    await expect(
+      calculatePricingTotals({
+        market: "IN",
+        currencyCode: "INR",
+        outletId: "33333333-3333-4333-8333-333333333333",
+        subtotalMinor: 1_000,
+        deliveryFeeMinor: 0,
+        minimumOrderMinor: 0,
+        minimumOrderMet: true,
+        couponCode: "SAVE10",
+      }),
+    ).rejects.toThrow(/coupon code is not valid/i);
   });
 });
 

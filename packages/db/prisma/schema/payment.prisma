@@ -105,6 +105,19 @@ model GiftCardLedger {
   @@map("gift_card_ledger")
 }
 
+model GiftCardDenominationConfig {
+  id            String   @id @default(uuid()) @db.Uuid
+  market        Market   @unique
+  currencyCode  String   @map("currency_code")
+  amountsMinor  Int[]    @map("amounts_minor")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([market, isActive])
+  @@map("gift_card_denomination_configs")
+}
+
 model PromoCode {
   id                    String            @id @default(uuid()) @db.Uuid
   // `code` keeps @unique for service-layer compatibility. A partial unique

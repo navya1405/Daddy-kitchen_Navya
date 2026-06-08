@@ -43,7 +43,11 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
     href: "/superadmin/analytics",
     enabled: false,
   },
-  { label: "Gift Cards & Promos", href: "/superadmin/promos", enabled: false },
+  {
+    label: "Gift Cards & Promos",
+    href: "/superadmin/promotions",
+    enabled: true,
+  },
   {
     label: "Permissions & Roles",
     href: "/superadmin/permissions",
@@ -55,6 +59,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/superadmin": "Owner Dashboard — All Outlets",
   "/superadmin/outlets": "Outlet Management",
   "/superadmin/pricing": "Pricing Rules",
+  "/superadmin/promotions": "Gift Cards & Promos",
 };
 
 export function SuperadminShell({ authState, children }: SuperadminShellProps) {

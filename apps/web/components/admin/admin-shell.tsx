@@ -37,6 +37,8 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Media Sample", href: "/admin/media-sample", enabled: true },
   { label: "Orders", href: "/admin/orders", enabled: false },
   { label: "Pre-Order Config", href: "/admin/pre-order", enabled: false },
+  { label: "Promotions", href: "/admin/promotions", enabled: true },
+  { label: "Gift Cards", href: "/admin/gift-cards", enabled: true },
   { label: "Staff & Roles", href: "/admin/staff", enabled: true },
   { label: "Reports", href: "/admin/reports", enabled: false },
   { label: "Settings", href: "/admin/settings", enabled: false },
@@ -50,6 +52,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/banners": "Banner Management",
   "/admin/media-sample": "Private Media Sample",
   "/admin/staff": "Staff & Roles",
+  "/admin/promotions": "Promotions",
+  "/admin/gift-cards": "Gift Cards",
 };
 
 export function AdminShell({ authState, children }: AdminShellProps) {

@@ -1,4 +1,4 @@
-import { prisma, type Market } from "@repo/db";
+import { prisma, type Market, type Prisma } from "@repo/db";
 import type {
   DonationRuleMetadata,
   PublicCheckoutAdjustmentDto,
@@ -13,15 +13,15 @@ type PricingRuleRow = Awaited<ReturnType<typeof loadActivePricingRules>>[number]
 type PricingTotalsInput = {
   market: Market;
   currencyCode: string;
+  outletId?: string;
   subtotalMinor: number;
+  cartLines?: { brandId: string; lineTotalMinor: number }[];
   deliveryFeeMinor: number;
   minimumOrderMinor: number;
   minimumOrderMet: boolean;
   donationMinor?: number;
-  // TODO(coupons): `couponCode` is reserved for the future offers/coupons module.
-  // The current totals engine ignores it; discount totals are always 0 until a
-  // coupon evaluator is added that resolves `couponCode` to a discount rule.
   couponCode?: string;
+  userId?: string | null;
   quotedAt?: Date;
 };
 
@@ -31,11 +31,23 @@ export type OrderAdjustmentSnapshot = PublicCheckoutAdjustmentDto & {
   currencyCode: string;
 };
 
+export type AppliedCouponSnapshot = {
+  promoCodeId: string;
+  code: string;
+  name: string;
+  discountMinor: number;
+};
+
 export type PricingTotalsResult = {
   totals: PublicCheckoutTotalsDto;
   adjustments: PublicCheckoutAdjustmentDto[];
   orderAdjustmentSnapshots: OrderAdjustmentSnapshot[];
+  appliedCoupon: AppliedCouponSnapshot | null;
 };
+
+type PromoCodeRow = Awaited<ReturnType<typeof loadPromoCodeByCode>>;
+
+type PromoUsageClient = Pick<Prisma.TransactionClient, "promoUsage">;
 
 function percentageAmount(baseMinor: number, rateBps: number): number {
   return Math.round((baseMinor * rateBps) / 10_000);
@@ -47,6 +59,179 @@ function calculateRuleAmount(rule: PricingRuleRow, baseMinor: number): number {
   }
 
   return percentageAmount(baseMinor, rule.rateBps ?? 0);
+}
+
+function normalizeCouponCode(code: string | undefined): string | null {
+  const normalized = code?.trim();
+  return normalized ? normalized : null;
+}
+
+function couponValidationIssue(message: string): ValidationError {
+  return new ValidationError("Coupon code is not valid.", [
+    { path: "couponCode", message },
+  ]);
+}
+
+async function loadPromoCodeByCode(code: string) {
+  return prisma.promoCode.findFirst({
+    where: {
+      code: { equals: code, mode: "insensitive" },
+      deletedAt: null,
+    },
+  });
+}
+
+async function assertPromoUsageAllowed(input: {
+  client: PromoUsageClient;
+  promoCodeId: string;
+  usageLimit: number | null;
+  perUserLimit: number | null;
+  userId: string | null | undefined;
+}) {
+  if (input.usageLimit != null) {
+    const usageCount = await input.client.promoUsage.count({
+      where: { promoCodeId: input.promoCodeId },
+    });
+
+    if (usageCount >= input.usageLimit) {
+      throw couponValidationIssue("Coupon usage limit has been reached.");
+    }
+  }
+
+  if (input.perUserLimit != null) {
+    if (!input.userId) {
+      throw couponValidationIssue("Sign in to use this coupon.");
+    }
+
+    const userUsageCount = await input.client.promoUsage.count({
+      where: { promoCodeId: input.promoCodeId, userId: input.userId },
+    });
+
+    if (userUsageCount >= input.perUserLimit) {
+      throw couponValidationIssue("Coupon usage limit has been reached for this account.");
+    }
+  }
+}
+
+function eligibleSubtotalForPromo(input: {
+  promoCode: NonNullable<PromoCodeRow>;
+  subtotalMinor: number;
+  cartLines: { brandId: string; lineTotalMinor: number }[];
+}): number {
+  if (!input.promoCode.brandId) return input.subtotalMinor;
+
+  return input.cartLines
+    .filter((line) => line.brandId === input.promoCode.brandId)
+    .reduce((sum, line) => sum + line.lineTotalMinor, 0);
+}
+
+function calculateCouponDiscount(input: {
+  promoCode: NonNullable<PromoCodeRow>;
+  eligibleSubtotalMinor: number;
+  deliveryFeeMinor: number;
+}): number {
+  const { promoCode, eligibleSubtotalMinor, deliveryFeeMinor } = input;
+
+  if (promoCode.discountType === "fixed_amount") {
+    return Math.min(eligibleSubtotalMinor, promoCode.amountMinor ?? 0);
+  }
+
+  if (promoCode.discountType === "percentage") {
+    const uncapped = percentageAmount(
+      eligibleSubtotalMinor,
+      promoCode.percentageBasisPoints ?? 0,
+    );
+    return Math.min(uncapped, promoCode.maxDiscountMinor ?? uncapped);
+  }
+
+  return deliveryFeeMinor;
+}
+
+async function evaluateCoupon(input: {
+  market: Market;
+  subtotalMinor: number;
+  deliveryFeeMinor: number;
+  outletId: string;
+  cartLines: { brandId: string; lineTotalMinor: number }[];
+  couponCode?: string;
+  userId?: string | null;
+  at: Date;
+}): Promise<{
+  promoCode: NonNullable<PromoCodeRow>;
+  discountMinor: number;
+  taxableAmountMinor: number | null;
+} | null> {
+  const code = normalizeCouponCode(input.couponCode);
+  if (!code) return null;
+
+  const promoCode = await loadPromoCodeByCode(code);
+
+  if (!promoCode) throw couponValidationIssue("Coupon code was not found.");
+  if (!promoCode.isActive) throw couponValidationIssue("Coupon code is inactive.");
+  if (promoCode.validFrom > input.at) throw couponValidationIssue("Coupon code is not active yet.");
+  if (promoCode.validTo && promoCode.validTo <= input.at) {
+    throw couponValidationIssue("Coupon code has expired.");
+  }
+  if (promoCode.market && promoCode.market !== input.market) {
+    throw couponValidationIssue("Coupon code is not available in this market.");
+  }
+  if (promoCode.outletId && promoCode.outletId !== input.outletId) {
+    throw couponValidationIssue("Coupon code is not available for this outlet.");
+  }
+  if (promoCode.minimumOrderMinor != null && input.subtotalMinor < promoCode.minimumOrderMinor) {
+    throw couponValidationIssue("Cart subtotal is below the coupon minimum order.");
+  }
+
+  const eligibleSubtotalMinor = eligibleSubtotalForPromo({
+    promoCode,
+    subtotalMinor: input.subtotalMinor,
+    cartLines: input.cartLines,
+  });
+
+  if (promoCode.brandId && eligibleSubtotalMinor <= 0) {
+    throw couponValidationIssue("Coupon code is not valid for the selected items.");
+  }
+
+  await assertPromoUsageAllowed({
+    client: prisma,
+    promoCodeId: promoCode.id,
+    usageLimit: promoCode.usageLimit,
+    perUserLimit: promoCode.perUserLimit,
+    userId: input.userId,
+  });
+
+  const discountMinor = calculateCouponDiscount({
+    promoCode,
+    eligibleSubtotalMinor,
+    deliveryFeeMinor: input.deliveryFeeMinor,
+  });
+
+  return {
+    promoCode,
+    discountMinor: Math.max(0, Math.min(input.subtotalMinor, discountMinor)),
+    taxableAmountMinor:
+      promoCode.discountType === "free_delivery" ? input.deliveryFeeMinor : eligibleSubtotalMinor,
+  };
+}
+
+export async function assertCouponUsageAvailableForOrder(input: {
+  tx: PromoUsageClient;
+  promoCodeId: string;
+  userId?: string | null;
+}) {
+  const promoCode = await prisma.promoCode.findFirst({
+    where: { id: input.promoCodeId, deletedAt: null },
+  });
+
+  if (!promoCode) throw couponValidationIssue("Coupon code was not found.");
+
+  await assertPromoUsageAllowed({
+    client: input.tx,
+    promoCodeId: promoCode.id,
+    usageLimit: promoCode.usageLimit,
+    perUserLimit: promoCode.perUserLimit,
+    userId: input.userId,
+  });
 }
 
 function snapshot(input: {
@@ -179,12 +364,35 @@ export async function calculatePricingTotals(
     quotedAt,
   );
 
-  // TODO(coupons): Resolve `input.couponCode` against an offers/coupons module
-  // and fold the discount into `discountMinor` + adjustments.
-  const discountMinor = 0;
+  const coupon = await evaluateCoupon({
+    market: input.market,
+    subtotalMinor: input.subtotalMinor,
+    deliveryFeeMinor: input.deliveryFeeMinor,
+    outletId: input.outletId ?? "",
+    cartLines: input.cartLines ?? [],
+    couponCode: input.couponCode,
+    userId: input.userId,
+    at: quotedAt,
+  });
+  const discountMinor = coupon?.discountMinor ?? 0;
   const itemsAfterDiscountMinor = Math.max(0, input.subtotalMinor - discountMinor);
 
   const snapshots: OrderAdjustmentSnapshot[] = [];
+
+  if (coupon && discountMinor > 0) {
+    snapshots.push({
+      pricingRuleId: null,
+      kind: "discount",
+      code: coupon.promoCode.code,
+      name: coupon.promoCode.name,
+      calculationType:
+        coupon.promoCode.discountType === "percentage" ? "percentage" : "fixed",
+      rateBps: coupon.promoCode.percentageBasisPoints,
+      amountMinor: discountMinor,
+      taxableAmountMinor: coupon.taxableAmountMinor,
+      currencyCode: input.currencyCode,
+    });
+  }
 
   // 1. Fees first so taxes can include taxable fee amounts in their base.
   let feeMinor = 0;
@@ -273,8 +481,10 @@ export async function calculatePricingTotals(
       taxMinor,
       feeMinor,
       discountMinor,
+      giftCardMinor: 0,
       donationMinor,
       totalMinor,
+      balanceDueMinor: totalMinor,
       minimumOrderMinor: input.minimumOrderMinor,
       minimumOrderMet: input.minimumOrderMet,
     },
@@ -287,5 +497,14 @@ export async function calculatePricingTotals(
       }) => line,
     ),
     orderAdjustmentSnapshots: snapshots,
+    appliedCoupon:
+      coupon && discountMinor > 0
+        ? {
+            promoCodeId: coupon.promoCode.id,
+            code: coupon.promoCode.code,
+            name: coupon.promoCode.name,
+            discountMinor,
+          }
+        : null,
   };
 }

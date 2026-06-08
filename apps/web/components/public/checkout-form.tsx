@@ -90,6 +90,14 @@ export function CheckoutForm({
   const [hasAppliedDefaultAddress, setHasAppliedDefaultAddress] =
     useState(false);
   const [donationMinor, setDonationMinor] = useState(0);
+  const [couponCodeInput, setCouponCodeInput] = useState("");
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(
+    null,
+  );
+  const [giftCardCodeInput, setGiftCardCodeInput] = useState("");
+  const [appliedGiftCardCode, setAppliedGiftCardCode] = useState<string | null>(
+    null,
+  );
   const savedAddressesQuery = useAccountSavedAddresses({
     market,
     enabled: isAuthenticated,
@@ -206,10 +214,14 @@ export function CheckoutForm({
           : undefined,
       items: requestItems,
       donationMinor: donationMinor > 0 ? donationMinor : undefined,
+      couponCode: appliedCouponCode ?? undefined,
+      giftCardCode: appliedGiftCardCode ?? undefined,
     }),
     [
       addressLine1,
       addressLine2,
+      appliedCouponCode,
+      appliedGiftCardCode,
       city,
       customerEmail,
       customerName,
@@ -290,6 +302,8 @@ export function CheckoutForm({
   const displayedTaxMinor = quote.data?.totals.taxMinor ?? 0;
   const displayedFeeMinor = quote.data?.totals.feeMinor ?? 0;
   const displayedDiscountMinor = quote.data?.totals.discountMinor ?? 0;
+  const displayedGiftCardMinor = quote.data?.totals.giftCardMinor ?? 0;
+  const displayedBalanceDueMinor = quote.data?.totals.balanceDueMinor ?? 0;
   const displayedDonationMinor = quote.data?.totals.donationMinor ?? 0;
   const displayedTotalMinor =
     quote.data?.totals.totalMinor ??
@@ -310,6 +324,167 @@ export function CheckoutForm({
     quote.data?.adjustments.filter((line) => line.kind === "tax") ?? [];
   const donationAdjustments =
     quote.data?.adjustments.filter((line) => line.kind === "donation") ?? [];
+  const couponAccepted =
+    Boolean(appliedCouponCode) && displayedDiscountMinor > 0;
+  const couponRejected =
+    Boolean(appliedCouponCode) &&
+    quote.data !== undefined &&
+    displayedDiscountMinor === 0;
+  const giftCardAccepted =
+    Boolean(appliedGiftCardCode) && displayedGiftCardMinor > 0;
+  const giftCardRejected =
+    Boolean(appliedGiftCardCode) &&
+    quote.data !== undefined &&
+    displayedGiftCardMinor === 0;
+  const maskCode = (code: string) =>
+    code.length <= 4 ? code : `••••${code.slice(-4)}`;
+
+  const promotionsCard = (
+    <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+        Offers & payment credit
+      </p>
+      <h2 className="mt-1 text-xl font-extrabold">Promo / gift card</h2>
+
+      <div className="mt-4 space-y-2">
+        <Label htmlFor="couponCode">Promo or corporate code</Label>
+        {couponAccepted ? (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm">
+            <div>
+              <p className="font-semibold text-emerald-900">
+                {appliedCouponCode} applied
+              </p>
+              <p className="text-xs text-emerald-800">
+                -{formatMoney(displayedDiscountMinor, currency, locale)} off
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAppliedCouponCode(null);
+                setCouponCodeInput("");
+              }}
+              className="rounded-full"
+            >
+              Remove
+            </Button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Input
+              id="couponCode"
+              value={couponCodeInput}
+              onChange={(event) =>
+                setCouponCodeInput(event.target.value.toUpperCase())
+              }
+              placeholder="Enter code"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={couponCodeInput.trim().length < 2}
+              onClick={() => setAppliedCouponCode(couponCodeInput.trim())}
+              className="rounded-2xl"
+            >
+              Apply
+            </Button>
+          </div>
+        )}
+        {couponRejected ? (
+          <p
+            aria-live="polite"
+            className="text-xs font-medium text-destructive"
+          >
+            {appliedCouponCode} could not be applied to this cart.{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                setAppliedCouponCode(null);
+                setCouponCodeInput("");
+              }}
+            >
+              Clear
+            </button>
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-5 space-y-2">
+        <Label htmlFor="giftCardCode">Gift card code</Label>
+        {giftCardAccepted ? (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm">
+            <div>
+              <p className="font-semibold text-emerald-900">
+                Gift card {maskCode(appliedGiftCardCode ?? "")}
+              </p>
+              <p className="text-xs text-emerald-800">
+                -{formatMoney(displayedGiftCardMinor, currency, locale)}{" "}
+                redeemed
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAppliedGiftCardCode(null);
+                setGiftCardCodeInput("");
+              }}
+              className="rounded-full"
+            >
+              Remove
+            </Button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Input
+              id="giftCardCode"
+              value={giftCardCodeInput}
+              onChange={(event) =>
+                setGiftCardCodeInput(event.target.value.toUpperCase())
+              }
+              placeholder="Enter gift card code"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={giftCardCodeInput.trim().length < 2}
+              onClick={() => setAppliedGiftCardCode(giftCardCodeInput.trim())}
+              className="rounded-2xl"
+            >
+              Apply
+            </Button>
+          </div>
+        )}
+        {giftCardRejected ? (
+          <p
+            aria-live="polite"
+            className="text-xs font-medium text-destructive"
+          >
+            This gift card could not be redeemed.{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                setAppliedGiftCardCode(null);
+                setGiftCardCodeInput("");
+              }}
+            >
+              Clear
+            </button>
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+
   const donationCard = quoteDonationOption ? (
     <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
@@ -396,6 +571,8 @@ export function CheckoutForm({
           : undefined,
       items: requestItems,
       donationMinor: donationMinor > 0 ? donationMinor : undefined,
+      couponCode: appliedCouponCode ?? undefined,
+      giftCardCode: appliedGiftCardCode ?? undefined,
       paymentMethod,
       customerNote: null,
     };
@@ -793,6 +970,7 @@ export function CheckoutForm({
       </section>
 
       <aside className="h-fit space-y-4 lg:sticky lg:top-24">
+        {promotionsCard}
         {donationCard}
 
         <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-sm">
@@ -903,6 +1081,24 @@ export function CheckoutForm({
                   {formatMoney(displayedTotalMinor, currency, locale)}
                 </span>
               </div>
+              {displayedGiftCardMinor > 0 ? (
+                <div className="mt-3 flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    Gift card redemption
+                  </span>
+                  <span className="font-semibold">
+                    -{formatMoney(displayedGiftCardMinor, currency, locale)}
+                  </span>
+                </div>
+              ) : null}
+              {displayedGiftCardMinor > 0 ? (
+                <div className="mt-1 flex items-center justify-between text-base">
+                  <span className="font-semibold">Balance due</span>
+                  <span className="text-lg font-extrabold">
+                    {formatMoney(displayedBalanceDueMinor, currency, locale)}
+                  </span>
+                </div>
+              ) : null}
             </div>
           </div>
 

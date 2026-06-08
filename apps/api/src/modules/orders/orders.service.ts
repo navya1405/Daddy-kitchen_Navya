@@ -17,6 +17,8 @@ import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import { quoteCheckoutForOrder } from "@/modules/checkout/checkout.service.js";
+import { redeemGiftCardForOrder } from "@/modules/gift-cards/gift-cards.service.js";
+import { assertCouponUsageAvailableForOrder } from "@/modules/pricing/pricing.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
 const idempotencyTtlHours = 24;
@@ -247,9 +249,9 @@ function responseForOrder(input: {
     payment: {
       method: input.paymentMethod,
       status: "pending",
-      amountMinor: input.totals.totalMinor,
-      paidMinor: 0,
-      balanceDueMinor: input.totals.totalMinor,
+      amountMinor: input.totals.balanceDueMinor,
+      paidMinor: input.totals.giftCardMinor,
+      balanceDueMinor: input.totals.balanceDueMinor,
     },
     trackingUrl: `/orders/${input.publicId}`,
   };
@@ -304,6 +306,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       feeMinor: row.feeMinor,
       discountMinor: row.discountMinor,
       donationMinor: row.donationMinor,
+      giftCardMinor: row.giftCardMinor,
       totalMinor: row.totalMinor,
       paidMinor: row.paidMinor,
       balanceDueMinor: row.balanceDueMinor,
@@ -600,7 +603,9 @@ export async function createCustomerOrder(input: {
     ? snapshotSavedAddress(savedAddress)
     : snapshotInlineDeliveryAddress(body);
   const quoteBody = orderRequestWithSavedAddress(body, savedAddress);
-  const quote = await quoteCheckoutForOrder(market, quoteBody);
+  const quote = await quoteCheckoutForOrder(market, quoteBody, {
+    userId: authorization?.user.id ?? null,
+  });
 
   if (!quote.canPlaceOrder) {
     throw new ValidationError("Order cannot be placed with the current cart.", [
@@ -638,10 +643,19 @@ export async function createCustomerOrder(input: {
       addressSnapshot,
     });
 
+    if (quote.appliedCoupon) {
+      await assertCouponUsageAvailableForOrder({
+        tx,
+        promoCodeId: quote.appliedCoupon.promoCodeId,
+        userId: authorization?.user.id ?? null,
+      });
+    }
+
     const order = await tx.order.create({
       data: {
         userId: authorization?.user.id ?? null,
         outletId: quote.outlet.id,
+        promoCodeId: quote.appliedCoupon?.promoCodeId ?? null,
         deliveryZoneId:
           body.fulfillmentType === "delivery"
             ? (quote.serviceability?.zone?.id ?? null)
@@ -676,8 +690,9 @@ export async function createCustomerOrder(input: {
         discountMinor: quote.totals.discountMinor,
         donationMinor: quote.totals.donationMinor,
         totalMinor: quote.totals.totalMinor,
-        paidMinor: 0,
-        balanceDueMinor: quote.totals.totalMinor,
+        giftCardMinor: quote.totals.giftCardMinor,
+        paidMinor: quote.totals.giftCardMinor,
+        balanceDueMinor: quote.totals.balanceDueMinor,
         items: {
           create: quote.cart.lines.map((line, index) => {
             const snapshot = snapshotItems.get(line.menuItemId)!;
@@ -727,13 +742,32 @@ export async function createCustomerOrder(input: {
             type: "full",
             status: "pending",
             gateway: body.paymentMethod,
-            amountMinor: quote.totals.totalMinor,
+            amountMinor: quote.totals.balanceDueMinor,
             currencyCode: quote.currencyCode,
             metadata: { method: body.paymentMethod },
           },
         },
+        promoUsage: quote.appliedCoupon
+          ? {
+              create: {
+                promoCodeId: quote.appliedCoupon.promoCodeId,
+                userId: authorization?.user.id ?? null,
+                discountMinor: quote.appliedCoupon.discountMinor,
+              },
+            }
+          : undefined,
       },
       select: { id: true, publicId: true },
+    });
+
+    await redeemGiftCardForOrder({
+      tx,
+      market,
+      currencyCode: quote.currencyCode,
+      orderId: order.id,
+      actorUserId: authorization?.user.id ?? null,
+      totalMinor: quote.totals.totalMinor,
+      giftCardCode: quoteBody.giftCardCode,
     });
 
     const dto = responseForOrder({

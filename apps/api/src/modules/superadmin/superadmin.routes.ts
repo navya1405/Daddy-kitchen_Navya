@@ -22,12 +22,14 @@ import {
   outletIdParamsSchema,
 } from "@/modules/superadmin/superadmin.schemas.js";
 import { pricingRouter } from "@/modules/superadmin/pricing/pricing.routes.js";
+import { superAdminPromotionsRouter } from "@/modules/superadmin/promotions/promotions.routes.js";
 
 export const superAdminRouter: ExpressRouter = Router();
 
 superAdminRouter.use(attachAuthorizationContext, requireSuperAdminAccess);
 
 superAdminRouter.use("/pricing-rules", pricingRouter);
+superAdminRouter.use("/promotions", superAdminPromotionsRouter);
 
 /**
  * @openapi

@@ -1,0 +1,321 @@
+import { z } from "zod";
+
+const marketSchema = z.enum(["UK", "IN"]);
+
+export const promoCodeTypeSchema = z.enum(["promo", "corporate"]);
+export const promoDiscountTypeSchema = z.enum([
+  "fixed_amount",
+  "percentage",
+  "free_delivery",
+]);
+export const giftCardStatusSchema = z.enum([
+  "active",
+  "exhausted",
+  "expired",
+  "cancelled",
+]);
+export const giftCardLedgerEntryTypeSchema = z.enum([
+  "purchase",
+  "redemption",
+  "refund",
+  "adjustment",
+  "complimentary",
+]);
+
+const promoCodeSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/, {
+    message: "Code must use letters, numbers, underscores, or hyphens only.",
+  })
+  .transform((value) => value.toUpperCase());
+
+const nullableTrimmed = (max: number) =>
+  z.union([z.string().trim().min(1).max(max), z.null()]).optional();
+
+const nullableMoney = z.number().int().nonnegative().nullable().optional();
+
+const promoCodeWriteShape = {
+  code: promoCodeSchema,
+  type: promoCodeTypeSchema,
+  name: z.string().trim().min(2).max(120),
+  description: nullableTrimmed(500),
+  organizationName: nullableTrimmed(160),
+  discountType: promoDiscountTypeSchema,
+  amountMinor: nullableMoney,
+  percentageBasisPoints: z.number().int().min(1).max(10_000).nullable().optional(),
+  maxDiscountMinor: nullableMoney,
+  minimumOrderMinor: nullableMoney,
+  usageLimit: z.number().int().positive().nullable().optional(),
+  perUserLimit: z.number().int().positive().nullable().optional(),
+  brandId: z.uuid().nullable().optional(),
+  validFrom: z.string().datetime().optional(),
+  validTo: z.string().datetime().nullable().optional(),
+  isActive: z.boolean().optional(),
+} as const;
+
+type PromoCodeWrite = z.infer<z.ZodObject<typeof promoCodeWriteShape>>;
+
+export function validatePromoCodeWrite(
+  input: PromoCodeWrite,
+  context: z.RefinementCtx,
+) {
+  if (input.discountType === "fixed_amount" && !input.amountMinor) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Fixed amount promo codes require amountMinor.",
+      path: ["amountMinor"],
+    });
+  }
+
+  if (input.discountType === "percentage" && !input.percentageBasisPoints) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Percentage promo codes require percentageBasisPoints.",
+      path: ["percentageBasisPoints"],
+    });
+  }
+
+  if (input.validFrom && input.validTo) {
+    const validFrom = Date.parse(input.validFrom);
+    const validTo = Date.parse(input.validTo);
+
+    if (Number.isFinite(validFrom) && Number.isFinite(validTo) && validTo <= validFrom) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "validTo must be after validFrom.",
+        path: ["validTo"],
+      });
+    }
+  }
+}
+
+export const AdminPromoCodeStatsDtoSchema = z.object({
+  redemptionCount: z.number().int().nonnegative(),
+  totalDiscountMinor: z.number().int().nonnegative(),
+  revenueMinor: z.number().int().nonnegative(),
+});
+
+export const AdminPromoCodeDtoSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  type: promoCodeTypeSchema,
+  name: z.string(),
+  description: z.string().nullable(),
+  organizationName: z.string().nullable(),
+  discountType: promoDiscountTypeSchema,
+  amountMinor: z.number().int().nonnegative().nullable(),
+  percentageBasisPoints: z.number().int().nonnegative().nullable(),
+  maxDiscountMinor: z.number().int().nonnegative().nullable(),
+  minimumOrderMinor: z.number().int().nonnegative().nullable(),
+  usageLimit: z.number().int().positive().nullable(),
+  perUserLimit: z.number().int().positive().nullable(),
+  market: marketSchema.nullable(),
+  outletId: z.uuid().nullable(),
+  outletName: z.string().nullable(),
+  brandId: z.uuid().nullable(),
+  brandName: z.string().nullable(),
+  validFrom: z.string().datetime(),
+  validTo: z.string().datetime().nullable(),
+  isActive: z.boolean(),
+  stats: AdminPromoCodeStatsDtoSchema,
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export const AdminCreatePromoCodeSchema = z
+  .object(promoCodeWriteShape)
+  .superRefine(validatePromoCodeWrite);
+
+export const AdminUpdatePromoCodeSchema = z
+  .object({
+    ...promoCodeWriteShape,
+    code: promoCodeWriteShape.code.optional(),
+    type: promoCodeWriteShape.type.optional(),
+    name: promoCodeWriteShape.name.optional(),
+    discountType: promoCodeWriteShape.discountType.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one promo code field must be updated.",
+  });
+
+export const adminPromotionIdParamsSchema = z.object({ id: z.uuid() });
+
+export const AdminGiftCardLedgerDtoSchema = z.object({
+  id: z.uuid(),
+  entryType: giftCardLedgerEntryTypeSchema,
+  amountMinor: z.number().int(),
+  balanceAfterMinor: z.number().int().nonnegative(),
+  note: z.string().nullable(),
+  orderId: z.uuid().nullable(),
+  orderPublicId: z.string().nullable(),
+  paymentId: z.uuid().nullable(),
+  actorUserId: z.uuid().nullable(),
+  createdAt: z.string().datetime(),
+});
+
+export const AdminGiftCardDtoSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  issuedAtOutletId: z.uuid().nullable(),
+  issuedAtOutletName: z.string().nullable(),
+  recipientName: z.string().nullable(),
+  recipientEmail: z.string().email().nullable(),
+  initialBalanceMinor: z.number().int().nonnegative(),
+  currentBalanceMinor: z.number().int().nonnegative(),
+  currencyCode: z.string(),
+  market: marketSchema,
+  status: giftCardStatusSchema,
+  purchasedAt: z.string().datetime(),
+  activatedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export const AdminGiftCardDetailDtoSchema = AdminGiftCardDtoSchema.extend({
+  ledger: z.array(AdminGiftCardLedgerDtoSchema),
+});
+
+export const AdminListGiftCardsQuerySchema = z.object({
+  scope: z.enum(["all", "issued", "redeemed"]).optional(),
+  status: giftCardStatusSchema.optional(),
+  search: z.string().trim().min(1).max(80).optional(),
+});
+
+export const AdminIssueComplimentaryGiftCardSchema = z.object({
+  amountMinor: z.number().int().positive(),
+  currencyCode: z
+    .string()
+    .trim()
+    .length(3)
+    .transform((value) => value.toUpperCase()),
+  recipientName: nullableTrimmed(120),
+  recipientEmail: z.union([z.string().trim().email(), z.null()]).optional(),
+  note: nullableTrimmed(500),
+});
+
+export const SuperAdminPromotionsQuerySchema = z.object({}).strict();
+
+export const SuperAdminGiftCardsQuerySchema = AdminListGiftCardsQuerySchema.strict();
+
+export const SuperAdminCreatePromoCodeSchema = AdminCreatePromoCodeSchema.extend({
+  outletId: z.uuid().nullable().optional(),
+});
+
+export const SuperAdminGiftCardDenominationConfigDtoSchema = z.object({
+  id: z.uuid(),
+  market: marketSchema,
+  currencyCode: z.string(),
+  amountsMinor: z.array(z.number().int().positive()),
+  isActive: z.boolean(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export const SuperAdminUpdateGiftCardDenominationConfigSchema = z.object({
+  currencyCode: z
+    .string()
+    .trim()
+    .length(3)
+    .transform((value) => value.toUpperCase()),
+  amountsMinor: z.array(z.number().int().positive()).min(1).max(20),
+  isActive: z.boolean().optional(),
+});
+
+export const SuperAdminIssueComplimentaryGiftCardSchema =
+  AdminIssueComplimentaryGiftCardSchema.extend({
+    outletId: z.uuid().nullable().optional(),
+  });
+
+export const SuperAdminPromoCodeDetailDtoSchema = AdminPromoCodeDtoSchema;
+
+export const SuperAdminPromoReportDtoSchema = z.object({
+  market: marketSchema,
+  promoCodeCount: z.number().int().nonnegative(),
+  activePromoCodeCount: z.number().int().nonnegative(),
+  redemptionCount: z.number().int().nonnegative(),
+  totalDiscountMinor: z.number().int().nonnegative(),
+  revenueMinor: z.number().int().nonnegative(),
+});
+
+export const SuperAdminGiftCardReportDtoSchema = z.object({
+  market: marketSchema,
+  giftCardCount: z.number().int().nonnegative(),
+  activeGiftCardCount: z.number().int().nonnegative(),
+  issuedMinor: z.number().int().nonnegative(),
+  outstandingBalanceMinor: z.number().int().nonnegative(),
+  redeemedMinor: z.number().int().nonnegative(),
+});
+
+export const SuperAdminPromotionsOverviewDtoSchema = z.object({
+  promoCodes: z.array(AdminPromoCodeDtoSchema),
+  giftCards: z.array(AdminGiftCardDtoSchema),
+  promoReport: SuperAdminPromoReportDtoSchema,
+  giftCardReport: SuperAdminGiftCardReportDtoSchema,
+  denominationConfig: SuperAdminGiftCardDenominationConfigDtoSchema.nullable(),
+});
+
+export type PromoCodeType = z.infer<typeof promoCodeTypeSchema>;
+export type PromoDiscountType = z.infer<typeof promoDiscountTypeSchema>;
+export type GiftCardStatus = z.infer<typeof giftCardStatusSchema>;
+export type GiftCardLedgerEntryType = z.infer<
+  typeof giftCardLedgerEntryTypeSchema
+>;
+export type AdminPromoCodeStatsDto = z.infer<
+  typeof AdminPromoCodeStatsDtoSchema
+>;
+export type AdminPromoCodeDto = z.infer<typeof AdminPromoCodeDtoSchema>;
+export type AdminCreatePromoCodeInput = z.infer<
+  typeof AdminCreatePromoCodeSchema
+>;
+export type AdminUpdatePromoCodeInput = z.infer<
+  typeof AdminUpdatePromoCodeSchema
+>;
+export type AdminPromotionIdParams = z.infer<
+  typeof adminPromotionIdParamsSchema
+>;
+export type AdminGiftCardDto = z.infer<typeof AdminGiftCardDtoSchema>;
+export type AdminGiftCardDetailDto = z.infer<
+  typeof AdminGiftCardDetailDtoSchema
+>;
+export type AdminGiftCardLedgerDto = z.infer<
+  typeof AdminGiftCardLedgerDtoSchema
+>;
+export type AdminListGiftCardsQuery = z.infer<
+  typeof AdminListGiftCardsQuerySchema
+>;
+export type AdminIssueComplimentaryGiftCardInput = z.infer<
+  typeof AdminIssueComplimentaryGiftCardSchema
+>;
+export type SuperAdminPromotionsQuery = z.infer<
+  typeof SuperAdminPromotionsQuerySchema
+>;
+export type SuperAdminGiftCardsQuery = z.infer<
+  typeof SuperAdminGiftCardsQuerySchema
+>;
+export type SuperAdminCreatePromoCodeInput = z.infer<
+  typeof SuperAdminCreatePromoCodeSchema
+>;
+export type SuperAdminGiftCardDenominationConfigDto = z.infer<
+  typeof SuperAdminGiftCardDenominationConfigDtoSchema
+>;
+export type SuperAdminUpdateGiftCardDenominationConfigInput = z.infer<
+  typeof SuperAdminUpdateGiftCardDenominationConfigSchema
+>;
+export type SuperAdminIssueComplimentaryGiftCardInput = z.infer<
+  typeof SuperAdminIssueComplimentaryGiftCardSchema
+>;
+export type SuperAdminPromoCodeDetailDto = z.infer<
+  typeof SuperAdminPromoCodeDetailDtoSchema
+>;
+export type SuperAdminPromoReportDto = z.infer<
+  typeof SuperAdminPromoReportDtoSchema
+>;
+export type SuperAdminGiftCardReportDto = z.infer<
+  typeof SuperAdminGiftCardReportDtoSchema
+>;
+export type SuperAdminPromotionsOverviewDto = z.infer<
+  typeof SuperAdminPromotionsOverviewDtoSchema
+>;

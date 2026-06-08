@@ -91,6 +91,7 @@ function toAccountOrderDetail(row: AccountOrderDetailRow): AccountOrderDetailDto
       deliveryFeeMinor: row.deliveryFeeMinor,
       taxMinor: row.taxMinor,
       discountMinor: row.discountMinor,
+      giftCardMinor: row.giftCardMinor,
       feeMinor: row.feeMinor,
       donationMinor: row.donationMinor,
       totalMinor: row.totalMinor,
