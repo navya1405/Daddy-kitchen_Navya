@@ -15,6 +15,12 @@ export type MenuItemFoodType = z.infer<typeof menuItemFoodTypeSchema>;
 export const preOrderModeSchema = z.enum(["advance", "pay_later", "both"]);
 export type PreOrderMode = z.infer<typeof preOrderModeSchema>;
 
+export const publicPreOrderModeSchema = preOrderModeSchema.extract([
+  "advance",
+  "pay_later",
+]);
+export type PublicPreOrderMode = z.infer<typeof publicPreOrderModeSchema>;
+
 export const preOrderDepositTypeSchema = z.enum(["fixed_amount", "percentage"]);
 export type PreOrderDepositType = z.infer<typeof preOrderDepositTypeSchema>;
 
@@ -76,6 +82,7 @@ const PublicCatalogModeQuerySchema = z
     fulfillmentType: publicFulfillmentTypeSchema.optional(),
     mode: z.enum(["delivery", "takeaway"]).optional(),
     date: publicCatalogDate.optional(),
+    slot: z.string().trim().min(1).max(80).optional(),
   })
   .superRefine((query, context) => {
     const orderTiming = query.orderTiming ?? "instant";
@@ -98,6 +105,14 @@ const PublicCatalogModeQuerySchema = z
       });
     }
 
+    if (orderTiming === "instant" && query.slot) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "slot is only supported for pre-order catalog queries.",
+        path: ["slot"],
+      });
+    }
+
     if (orderTiming === "pre_order" && !query.date) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
@@ -117,6 +132,7 @@ const PublicCatalogModeQuerySchema = z
       orderTiming,
       fulfillmentType,
       ...(query.date ? { date: query.date } : {}),
+      ...(query.slot ? { slot: query.slot } : {}),
     };
   });
 
@@ -291,7 +307,13 @@ export const MenuItemDtoSchema = z.object({
   dietaryTags: z.array(z.string()),
   isActive: z.boolean(),
   isAvailable: z.boolean(),
+  isDeliveryAvailable: z.boolean(),
+  isPickupAvailable: z.boolean(),
+  isWalkInAvailable: z.boolean(),
   isPreOrderOnly: z.boolean(),
+  preOrderMode: preOrderModeSchema.nullable(),
+  availableFromDate: z.string().nullable(),
+  availableToDate: z.string().nullable(),
   sortOrder: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -373,16 +395,20 @@ export const PublicPreorderQuerySchema = z.object({
   slot: z.string().trim().min(1).max(80).optional(),
 });
 
-export const PublicPreorderHomeQuerySchema = z.object({});
+export const PublicPreorderHomeQuerySchema = z.object({
+  date: publicCatalogDate.optional(),
+  slot: z.string().trim().min(1).max(80).optional(),
+});
 
 export const PublicPreorderSearchQuerySchema = PublicPreorderQuerySchema.and(
   z.object({ q: z.string().trim().min(1).max(80) }),
 );
 
 export const PublicCatalogHomeQuerySchema = PublicCatalogModeQuerySchema;
-export const PublicHomepageBootstrapQuerySchema = PublicCatalogHomeQuerySchema.and(
-  z.object({ outletCode: publicOutletCodeParam.optional() }),
-);
+export const PublicHomepageBootstrapQuerySchema =
+  PublicCatalogHomeQuerySchema.and(
+    z.object({ outletCode: publicOutletCodeParam.optional() }),
+  );
 
 export const PublicPreOrderSlotDtoSchema = z.object({
   id: z.string().uuid(),
@@ -396,6 +422,12 @@ export const PublicPreOrderSlotDtoSchema = z.object({
   cancellationWindowHours: z.number().int().nullable(),
   advanceCapacity: z.number().int().nullable(),
   payLaterCapacity: z.number().int().nullable(),
+  remainingAdvanceSlots: z.number().int().nonnegative().nullable(),
+  remainingPayLaterSlots: z.number().int().nonnegative().nullable(),
+  isBookingOpen: z.boolean(),
+  bookingClosedReason: z.string().nullable(),
+  cutoffLabel: z.string().nullable(),
+  cancellationLabel: z.string().nullable(),
   itemCount: z.number().int(),
 });
 
@@ -441,6 +473,7 @@ export const PublicHomepageBootstrapDtoSchema = z.object({
 export const PublicPreorderHomeDtoSchema = z.object({
   outlet: PublicOutletMetadataDtoSchema,
   kitchens: z.array(PublicKitchenDtoSchema),
+  availableSlots: z.array(PublicPreOrderSlotDtoSchema),
 });
 
 export const PublicPreorderKitchenMenuDtoSchema = z.object({
@@ -453,6 +486,7 @@ export const PublicPreorderKitchenMenuDtoSchema = z.object({
 
 export const PublicCartValidateItemSchema = z.object({
   menuItemId: z.string().uuid(),
+  preOrderSlotItemId: z.string().uuid().optional(),
   quantity: z.number().int().min(1).max(99),
   note: z
     .string()
@@ -465,12 +499,58 @@ export const PublicCartValidateItemSchema = z.object({
 
 export const PublicCartValidateRequestSchema = PublicCatalogModeQuerySchema.and(
   z.object({
+    preOrderMode: publicPreOrderModeSchema.optional(),
     items: z.array(PublicCartValidateItemSchema).max(100),
   }),
-);
+).superRefine((body, context) => {
+  if (body.orderTiming !== "pre_order") {
+    if (body.preOrderMode) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "preOrderMode is only supported for pre-order cart validation.",
+        path: ["preOrderMode"],
+      });
+    }
+
+    for (const [index, item] of body.items.entries()) {
+      if (!item.preOrderSlotItemId) continue;
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "preOrderSlotItemId is only supported for pre-order cart validation.",
+        path: ["items", index, "preOrderSlotItemId"],
+      });
+    }
+    return;
+  }
+
+  if (!body.date) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "date is required for pre-order cart validation.",
+      path: ["date"],
+    });
+  }
+  if (!body.slot) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "slot is required for pre-order cart validation.",
+      path: ["slot"],
+    });
+  }
+  if (!body.preOrderMode) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "preOrderMode is required for pre-order cart validation.",
+      path: ["preOrderMode"],
+    });
+  }
+});
 
 export const PublicCartValidatedLineDtoSchema = z.object({
   menuItemId: z.string().uuid(),
+  preOrderSlotItemId: z.string().uuid().nullable().optional(),
   kitchenId: z.string().uuid(),
   brandId: z.string().uuid(),
   name: z.string(),
@@ -512,6 +592,14 @@ export const AdminCreateMenuItemSchema = z.object({
   allergens: z.array(z.string().trim().max(40)).max(20).optional(),
   dietaryTags: z.array(z.string().trim().max(40)).max(20).optional(),
   isActive: z.boolean().optional(),
+  isAvailable: z.boolean().optional(),
+  isDeliveryAvailable: z.boolean().optional(),
+  isPickupAvailable: z.boolean().optional(),
+  isWalkInAvailable: z.boolean().optional(),
+  isPreOrderOnly: z.boolean().optional(),
+  preOrderMode: preOrderModeSchema.nullable().optional(),
+  availableFromDate: publicCatalogDate.nullable().optional(),
+  availableToDate: publicCatalogDate.nullable().optional(),
 });
 
 export const AdminUpdateMenuItemSchema = z.object({
@@ -524,6 +612,115 @@ export const AdminUpdateMenuItemSchema = z.object({
   allergens: z.array(z.string().trim().max(40)).max(20).optional(),
   dietaryTags: z.array(z.string().trim().max(40)).max(20).optional(),
   isActive: z.boolean().optional(),
+  isAvailable: z.boolean().optional(),
+  isDeliveryAvailable: z.boolean().optional(),
+  isPickupAvailable: z.boolean().optional(),
+  isWalkInAvailable: z.boolean().optional(),
+  isPreOrderOnly: z.boolean().optional(),
+  preOrderMode: preOrderModeSchema.nullable().optional(),
+  availableFromDate: publicCatalogDate.nullable().optional(),
+  availableToDate: publicCatalogDate.nullable().optional(),
+});
+
+export const AdminPreOrderSlotItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  slotId: z.string().uuid(),
+  menuItemId: z.string().uuid(),
+  menuItemName: z.string(),
+  mode: preOrderModeSchema,
+  depositType: preOrderDepositTypeSchema.nullable(),
+  depositValueMinor: z.number().int().nonnegative().nullable(),
+  depositBasisPoints: z.number().int().nonnegative().nullable(),
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const AdminPreOrderSlotDtoSchema = z.object({
+  id: z.string().uuid(),
+  outletId: z.string().uuid(),
+  kitchenId: z.string().uuid().nullable(),
+  kitchenName: z.string().nullable(),
+  code: z.string(),
+  name: z.string(),
+  fulfillmentDate: z.string(),
+  orderCutoffAt: z.string().nullable(),
+  amendmentCutoffAt: z.string().nullable(),
+  cancellationWindowHours: z.number().int().nonnegative().nullable(),
+  advanceCapacity: z.number().int().nonnegative().nullable(),
+  payLaterCapacity: z.number().int().nonnegative().nullable(),
+  isActive: z.boolean(),
+  itemCount: z.number().int().nonnegative(),
+  items: z.array(AdminPreOrderSlotItemDtoSchema),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const AdminListPreOrderSlotsQuerySchema = z.object({
+  kitchenId: z.string().uuid().optional(),
+  date: publicCatalogDate.optional(),
+  includeInactive: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+});
+
+const optionalDateTime = z
+  .string()
+  .datetime({ offset: true })
+  .nullable()
+  .optional();
+
+export const AdminCreatePreOrderSlotSchema = z.object({
+  kitchenId: z.string().uuid().nullable().optional(),
+  code: z.string().trim().min(2).max(60),
+  name: trimmedName(2, 120),
+  fulfillmentDate: publicCatalogDate,
+  orderCutoffAt: optionalDateTime,
+  amendmentCutoffAt: optionalDateTime,
+  cancellationWindowHours: z.number().int().nonnegative().nullable().optional(),
+  advanceCapacity: z.number().int().nonnegative().nullable().optional(),
+  payLaterCapacity: z.number().int().nonnegative().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const AdminUpdatePreOrderSlotSchema = z.object({
+  kitchenId: z.string().uuid().nullable().optional(),
+  code: z.string().trim().min(2).max(60).optional(),
+  name: trimmedName(2, 120).optional(),
+  fulfillmentDate: publicCatalogDate.optional(),
+  orderCutoffAt: optionalDateTime,
+  amendmentCutoffAt: optionalDateTime,
+  cancellationWindowHours: z.number().int().nonnegative().nullable().optional(),
+  advanceCapacity: z.number().int().nonnegative().nullable().optional(),
+  payLaterCapacity: z.number().int().nonnegative().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const AdminCreatePreOrderSlotItemSchema = z.object({
+  menuItemId: z.string().uuid(),
+  mode: preOrderModeSchema,
+  depositType: preOrderDepositTypeSchema.nullable().optional(),
+  depositValueMinor: z.number().int().nonnegative().nullable().optional(),
+  depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const AdminUpdatePreOrderSlotItemSchema = z.object({
+  mode: preOrderModeSchema.optional(),
+  depositType: preOrderDepositTypeSchema.nullable().optional(),
+  depositValueMinor: z.number().int().nonnegative().nullable().optional(),
+  depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const adminPreOrderSlotIdParamsSchema = z.object({
+  slotId: z.string().uuid(),
+});
+
+export const adminPreOrderSlotItemIdParamsSchema = z.object({
+  slotId: z.string().uuid(),
+  itemId: z.string().uuid(),
 });
 
 export const AdminUpdateMenuItemPriceSchema = z.object({
@@ -555,18 +752,50 @@ export type AdminUpdateMenuItemPriceInput = z.infer<
 export type AdminUpdateMenuItemStatusInput = z.infer<
   typeof AdminUpdateMenuItemStatusSchema
 >;
+export type AdminPreOrderSlotItemDto = z.infer<
+  typeof AdminPreOrderSlotItemDtoSchema
+>;
+export type AdminPreOrderSlotDto = z.infer<typeof AdminPreOrderSlotDtoSchema>;
+export type AdminListPreOrderSlotsQuery = z.infer<
+  typeof AdminListPreOrderSlotsQuerySchema
+>;
+export type AdminCreatePreOrderSlotInput = z.infer<
+  typeof AdminCreatePreOrderSlotSchema
+>;
+export type AdminUpdatePreOrderSlotInput = z.infer<
+  typeof AdminUpdatePreOrderSlotSchema
+>;
+export type AdminCreatePreOrderSlotItemInput = z.infer<
+  typeof AdminCreatePreOrderSlotItemSchema
+>;
+export type AdminUpdatePreOrderSlotItemInput = z.infer<
+  typeof AdminUpdatePreOrderSlotItemSchema
+>;
+export type AdminPreOrderSlotIdParams = z.infer<
+  typeof adminPreOrderSlotIdParamsSchema
+>;
+export type AdminPreOrderSlotItemIdParams = z.infer<
+  typeof adminPreOrderSlotItemIdParamsSchema
+>;
 export type PublicMenuItemDto = z.infer<typeof PublicMenuItemDtoSchema>;
 export type PublicListMenuItemsQuery = z.infer<
   typeof PublicListMenuItemsQuerySchema
 >;
 export type PublicMenuItemParams = z.infer<typeof publicMenuItemParamsSchema>;
-export type PublicKitchenSlugParams = z.infer<typeof publicKitchenSlugParamsSchema>;
+export type PublicKitchenSlugParams = z.infer<
+  typeof publicKitchenSlugParamsSchema
+>;
 export type PublicListPreOrderSlotsQuery = z.infer<
   typeof PublicListPreOrderSlotsQuerySchema
 >;
 export type PublicPreOrderSlotDto = z.infer<typeof PublicPreOrderSlotDtoSchema>;
-export type PublicCatalogHomeQuery = z.infer<typeof PublicCatalogHomeQuerySchema>;
+export type PublicCatalogHomeQuery = z.infer<
+  typeof PublicCatalogHomeQuerySchema
+>;
 export type PublicPreorderQuery = z.infer<typeof PublicPreorderQuerySchema>;
+export type PublicPreorderHomeQuery = z.infer<
+  typeof PublicPreorderHomeQuerySchema
+>;
 export type PublicPreorderSearchQuery = z.infer<
   typeof PublicPreorderSearchQuerySchema
 >;
@@ -582,7 +811,9 @@ export type PublicPreorderKitchenMenuDto = z.infer<
 export type PublicHomepageBootstrapDto = z.infer<
   typeof PublicHomepageBootstrapDtoSchema
 >;
-export type PublicCartValidateItem = z.infer<typeof PublicCartValidateItemSchema>;
+export type PublicCartValidateItem = z.infer<
+  typeof PublicCartValidateItemSchema
+>;
 export type PublicCartValidateRequest = z.infer<
   typeof PublicCartValidateRequestSchema
 >;

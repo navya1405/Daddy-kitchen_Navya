@@ -2,6 +2,7 @@ import type {
   PublicKitchenSlugParams,
   PublicMenuItemDto,
   PublicPreorderHomeDto,
+  PublicPreorderHomeQuery,
   PublicPreorderKitchenMenuDto,
   PublicPreorderQuery,
   PublicPreorderSearchQuery,
@@ -40,15 +41,19 @@ export async function getPublicPreorderHomeController(
   res: Response,
 ) {
   const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
+  const query = requireValidatedQuery<PublicPreorderHomeQuery>(req);
   const startedAt = process.hrtime.bigint();
-  const data = await getPublicPreorderHome(readRequestMarket(req), outletCode);
+  const data = await getPublicPreorderHome(readRequestMarket(req), outletCode, query);
   setPreorderCacheHeaders(res, outletCode);
   req.requestLogger.debug(
     {
       event: "preorder.home.total",
       durationMs: durationMs(startedAt),
       outletCode,
+      date: query.date ?? null,
+      slot: query.slot ?? null,
       kitchenCount: data.kitchens.length,
+      slotCount: data.availableSlots.length,
     },
     "preorder.home.total",
   );

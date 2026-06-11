@@ -43,6 +43,8 @@ type MenuItemDetailSheetProps = {
   };
   locale: string;
   cartMode: CartMode;
+  preOrderSlotId?: string | null;
+  preOrderSlotItemId?: string | null;
 };
 
 export function MenuItemDetailSheet({
@@ -55,6 +57,8 @@ export function MenuItemDetailSheet({
   category,
   locale,
   cartMode,
+  preOrderSlotId = null,
+  preOrderSlotItemId = null,
 }: MenuItemDetailSheetProps) {
   const addItem = useCartStore((s) => s.addItem);
   const items = useCartStore((s) => s.items);
@@ -70,14 +74,19 @@ export function MenuItemDetailSheet({
   });
 
   const quantity =
-    item && cartOutletCode === outletCode && cartModesMatch(currentMode, cartMode)
-      ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
+    item &&
+    cartOutletCode === outletCode &&
+    cartModesMatch(currentMode, cartMode)
+      ? (items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ??
+        0)
       : 0;
 
   const detail = detailQuery.data;
   const displayName = detail?.name ?? item?.name ?? "";
   const displayDescription =
-    detail?.description ?? item?.description ?? "Cooked to order and sent out fresh.";
+    detail?.description ??
+    item?.description ??
+    "Cooked to order and sent out fresh.";
   const displayImage = detail?.imageUrl ?? item?.imageUrl ?? "";
   const displayPriceMinor = detail?.priceMinor ?? item?.priceMinor ?? 0;
   const displayCurrency = detail?.currencyCode ?? item?.currency ?? "INR";
@@ -106,7 +115,10 @@ export function MenuItemDetailSheet({
                 <Badge variant="secondary" className="rounded-full">
                   {kitchen.name}
                 </Badge>
-                <Badge variant="outline" className="rounded-full bg-background/90">
+                <Badge
+                  variant="outline"
+                  className="rounded-full bg-background/90"
+                >
                   {displayCategoryName}
                 </Badge>
                 {item.offerLabel ? (
@@ -192,6 +204,8 @@ export function MenuItemDetailSheet({
                       onClick={() =>
                         addItem(outletCode, outletName, cartMode, {
                           menuItemId: item.id,
+                          preOrderSlotId,
+                          preOrderSlotItemId,
                           name: displayName,
                           priceMinor: displayPriceMinor,
                           currency: displayCurrency,
@@ -210,6 +224,8 @@ export function MenuItemDetailSheet({
                     outletCode={outletCode}
                     outletName={outletName}
                     menuItemId={item.id}
+                    preOrderSlotId={preOrderSlotId}
+                    preOrderSlotItemId={preOrderSlotItemId}
                     name={displayName}
                     priceMinor={displayPriceMinor}
                     currency={displayCurrency}

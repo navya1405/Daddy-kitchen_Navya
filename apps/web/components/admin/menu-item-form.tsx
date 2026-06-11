@@ -10,6 +10,7 @@ import type {
   CategoryDto,
   MenuItemDto,
   MenuItemFoodType,
+  PreOrderMode,
 } from "@repo/shared";
 
 import { ImageUpload } from "@/components/admin/image-upload";
@@ -52,6 +53,11 @@ const menuItemFormSchema = z.object({
   description: z.string().trim().max(500).optional(),
   allergens: z.string().trim().max(200).optional(),
   isActive: z.boolean(),
+  isAvailable: z.boolean(),
+  isPreOrderOnly: z.boolean(),
+  preOrderMode: z.enum(["none", "advance", "pay_later", "both"]),
+  availableFromDate: z.string().optional(),
+  availableToDate: z.string().optional(),
 });
 
 export type MenuItemFormValues = z.infer<typeof menuItemFormSchema>;
@@ -64,6 +70,11 @@ export type MenuItemFormPayload = {
   description: string | null;
   allergens: string[];
   isActive: boolean;
+  isAvailable: boolean;
+  isPreOrderOnly: boolean;
+  preOrderMode: PreOrderMode | null;
+  availableFromDate: string | null;
+  availableToDate: string | null;
   imageAction: "keep" | "remove" | "replace";
   imageFile: File | null;
 };
@@ -118,6 +129,11 @@ export function MenuItemForm({
       description: initialItem?.description ?? "",
       allergens: initialItem?.allergens.join(", ") ?? "",
       isActive: initialItem?.isActive ?? true,
+      isAvailable: initialItem?.isAvailable ?? true,
+      isPreOrderOnly: initialItem?.isPreOrderOnly ?? false,
+      preOrderMode: initialItem?.preOrderMode ?? "none",
+      availableFromDate: initialItem?.availableFromDate ?? "",
+      availableToDate: initialItem?.availableToDate ?? "",
     },
   });
 
@@ -139,6 +155,16 @@ export function MenuItemForm({
         : null,
       allergens,
       isActive: values.isActive,
+      isAvailable: values.isAvailable,
+      isPreOrderOnly: values.isPreOrderOnly,
+      preOrderMode:
+        values.preOrderMode === "none" ? null : values.preOrderMode,
+      availableFromDate: values.availableFromDate?.trim()
+        ? values.availableFromDate.trim()
+        : null,
+      availableToDate: values.availableToDate?.trim()
+        ? values.availableToDate.trim()
+        : null,
       imageAction: selectedImageFile
         ? "replace"
         : removeImage
@@ -216,7 +242,7 @@ export function MenuItemForm({
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto_auto]">
           <FormField
             control={form.control}
             name="priceMajor"
@@ -271,6 +297,102 @@ export function MenuItemForm({
               </FormItem>
             )}
           />
+          <FormField
+            control={form.control}
+            name="isAvailable"
+            render={({ field }) => (
+              <FormItem className="flex flex-col justify-end">
+                <FormLabel className="mb-1">Available</FormLabel>
+                <FormControl>
+                  <div className="flex h-9 items-center">
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </div>
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <div className="rounded-2xl border border-border bg-surface-warm/50 p-4">
+          <div className="mb-4 flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                Pre-order availability
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Configure whether this item can be booked through pre-order slots.
+              </p>
+            </div>
+            <FormField
+              control={form.control}
+              name="isPreOrderOnly"
+              render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs">Pre-order only</FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField
+              control={form.control}
+              name="preOrderMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Mode availability</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">Not enabled</SelectItem>
+                      <SelectItem value="advance">Advance only</SelectItem>
+                      <SelectItem value="pay_later">Pay later only</SelectItem>
+                      <SelectItem value="both">Both modes</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="availableFromDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Available from</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="availableToDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Available to</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
 
         <ImageUpload

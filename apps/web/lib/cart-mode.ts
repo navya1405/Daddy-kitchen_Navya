@@ -2,12 +2,14 @@ import type { PublicQuickMode } from "@/lib/public-quick-mode";
 
 export type CartOrderTiming = "instant" | "pre_order";
 export type CartFulfillmentType = "delivery" | "pickup";
+export type CartPreOrderMode = "advance" | "pay_later";
 
 export type CartMode = {
   orderTiming: CartOrderTiming;
   fulfillmentType: CartFulfillmentType;
   date?: string | null;
   slot?: string | null;
+  preOrderMode?: CartPreOrderMode | null;
 };
 
 export const DEFAULT_CART_MODE: CartMode = {
@@ -22,12 +24,17 @@ export function normalizeCartMode(mode: CartMode | null | undefined): CartMode {
     fulfillmentType: mode.fulfillmentType,
     date: mode.date ?? null,
     slot: mode.slot ?? null,
+    preOrderMode: mode.preOrderMode ?? null,
   };
 }
 
 export function cartModeFromQuickMode(
   quickMode: PublicQuickMode,
-  options: { date?: string | null; slot?: string | null } = {},
+  options: {
+    date?: string | null;
+    slot?: string | null;
+    preOrderMode?: CartPreOrderMode | null;
+  } = {},
 ): CartMode {
   if (quickMode === "take-away") {
     return { orderTiming: "instant", fulfillmentType: "pickup" };
@@ -39,6 +46,7 @@ export function cartModeFromQuickMode(
       fulfillmentType: "delivery",
       date: options.date ?? null,
       slot: options.slot ?? null,
+      preOrderMode: options.preOrderMode ?? null,
     };
   }
 
@@ -50,6 +58,7 @@ export function cartModeFromCatalogOptions(options: {
   fulfillmentType?: CartFulfillmentType | "walk_in";
   date?: string | null;
   slot?: string | null;
+  preOrderMode?: CartPreOrderMode | null;
 }): CartMode {
   if (options.orderTiming === "pre_order") {
     return {
@@ -57,6 +66,7 @@ export function cartModeFromCatalogOptions(options: {
       fulfillmentType: "delivery",
       date: options.date ?? null,
       slot: options.slot ?? null,
+      preOrderMode: options.preOrderMode ?? null,
     };
   }
 
@@ -89,7 +99,8 @@ export function cartModesMatch(
   if (left.orderTiming !== "pre_order") return true;
   return (
     (left.date ?? null) === (right.date ?? null) &&
-    (left.slot ?? null) === (right.slot ?? null)
+    (left.slot ?? null) === (right.slot ?? null) &&
+    (left.preOrderMode ?? null) === (right.preOrderMode ?? null)
   );
 }
 
@@ -100,7 +111,15 @@ export function cartModeLabel(mode: CartMode | null | undefined): string {
 }
 
 export function cartModeDisplayLabel(mode: CartMode | null | undefined): string {
-  const label = cartModeLabel(mode);
+  const normalized = normalizeCartMode(mode);
+  const label = cartModeLabel(normalized);
+  if (normalized.orderTiming === "pre_order") {
+    return normalized.preOrderMode === "pay_later"
+      ? "Preorder · Pay later"
+      : normalized.preOrderMode === "advance"
+        ? "Preorder · Advance"
+        : "Preorder";
+  }
   if (label === "preorder") return "Preorder";
   if (label === "takeaway") return "Takeaway";
   return "Delivery";

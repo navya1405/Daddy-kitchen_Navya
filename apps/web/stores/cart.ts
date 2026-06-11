@@ -7,6 +7,8 @@ import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
 
 export type CartItem = {
   menuItemId: string;
+  preOrderSlotId?: string | null;
+  preOrderSlotItemId?: string | null;
   name: string;
   priceMinor: number;
   currency: string;
@@ -60,9 +62,7 @@ function reconcileLastAdded(
   current: CartItem | null,
 ): CartItem | null {
   if (!current) return remaining[remaining.length - 1] ?? null;
-  const stillThere = remaining.find(
-    (i) => i.menuItemId === current.menuItemId,
-  );
+  const stillThere = remaining.find((i) => i.menuItemId === current.menuItemId);
   if (stillThere) return stillThere;
   return remaining[remaining.length - 1] ?? null;
 }
@@ -118,9 +118,7 @@ export const useCartStore = create<CartStore>()(
 
       removeItem: (menuItemId) => {
         set((state) => {
-          const items = state.items.filter(
-            (i) => i.menuItemId !== menuItemId,
-          );
+          const items = state.items.filter((i) => i.menuItemId !== menuItemId);
           if (items.length === 0) {
             return { ...initialState, sheetOpen: state.sheetOpen };
           }

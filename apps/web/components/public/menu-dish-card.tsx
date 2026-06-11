@@ -14,9 +14,7 @@ function dietaryForItem(item: MenuItem): "veg" | "non_veg" {
   if (item.foodType === "non-veg" || item.foodType === "egg") return "non_veg";
   if (item.foodType === "veg") return "veg";
   const t = item.name.toLowerCase();
-  if (
-    /chicken|mutton|fish|lamb|beef|prawn|shrimp|egg|bbq\s*chicken/.test(t)
-  ) {
+  if (/chicken|mutton|fish|lamb|beef|prawn|shrimp|egg|bbq\s*chicken/.test(t)) {
     return "non_veg";
   }
   return "veg";
@@ -121,6 +119,24 @@ function DishDescription({ text }: { text: string | null }) {
   );
 }
 
+function findSelectedPreOrderSlotItem(item: MenuItem, cartMode: CartMode) {
+  if (
+    cartMode.orderTiming !== "pre_order" ||
+    !cartMode.slot ||
+    !cartMode.preOrderMode
+  ) {
+    return null;
+  }
+
+  return (
+    item.preOrderSlots?.find(
+      (slot) =>
+        slot.code === cartMode.slot &&
+        (slot.mode === cartMode.preOrderMode || slot.mode === "both"),
+    ) ?? null
+  );
+}
+
 export type MenuDishCardProps = {
   item: MenuItem;
   locale: string;
@@ -145,6 +161,7 @@ export function MenuDishCard({
   const diet = dietaryForItem(item);
   const priceLabel = formatMoney(item.priceMinor, item.currency, locale);
   const [detailOpen, setDetailOpen] = useState(false);
+  const selectedPreOrderSlotItem = findSelectedPreOrderSlotItem(item, cartMode);
 
   return (
     <>
@@ -210,6 +227,8 @@ export function MenuDishCard({
                   outletCode={outletCode}
                   outletName={outletName}
                   menuItemId={item.id}
+                  preOrderSlotId={selectedPreOrderSlotItem?.slotId ?? null}
+                  preOrderSlotItemId={selectedPreOrderSlotItem?.id ?? null}
                   name={item.name}
                   priceMinor={item.priceMinor}
                   currency={item.currency}
@@ -241,6 +260,8 @@ export function MenuDishCard({
         category={{ name: category.name }}
         locale={locale}
         cartMode={cartMode}
+        preOrderSlotId={selectedPreOrderSlotItem?.slotId ?? null}
+        preOrderSlotItemId={selectedPreOrderSlotItem?.id ?? null}
       />
     </>
   );

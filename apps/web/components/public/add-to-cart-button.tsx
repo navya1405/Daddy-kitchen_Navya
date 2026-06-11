@@ -25,6 +25,8 @@ type AddToCartButtonProps = {
   outletCode: string;
   outletName: string;
   menuItemId: string;
+  preOrderSlotId?: string | null;
+  preOrderSlotItemId?: string | null;
   name: string;
   priceMinor: number;
   currency: string;
@@ -43,6 +45,8 @@ export function AddToCartButton({
   outletCode,
   outletName,
   menuItemId,
+  preOrderSlotId = null,
+  preOrderSlotItemId = null,
   name,
   priceMinor,
   currency,
@@ -63,7 +67,8 @@ export function AddToCartButton({
 
   const hasConflict =
     items.length > 0 &&
-    (currentOutletCode !== outletCode || !cartModesMatch(currentMode, cartMode));
+    (currentOutletCode !== outletCode ||
+      !cartModesMatch(currentMode, cartMode));
   const conflictDescription =
     currentOutletCode !== outletCode
       ? `Your current cart will be cleared because this item is from ${outletName}.`
@@ -72,6 +77,8 @@ export function AddToCartButton({
   function addCurrentItem() {
     addItem(outletCode, outletName, cartMode, {
       menuItemId,
+      preOrderSlotId,
+      preOrderSlotItemId,
       name,
       priceMinor,
       currency,
@@ -103,12 +110,13 @@ export function AddToCartButton({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Replace current cart?</DialogTitle>
-            <DialogDescription>
-              {conflictDescription}
-            </DialogDescription>
+            <DialogDescription>{conflictDescription}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmReplaceOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmReplaceOpen(false)}
+            >
               Keep cart
             </Button>
             <Button

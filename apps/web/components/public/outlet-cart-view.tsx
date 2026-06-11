@@ -41,7 +41,13 @@ export function OutletCartView({
   const cartMode = normalizeCartMode(useCartMode());
 
   const requestItems = useMemo(
-    () => items.map(({ menuItemId, quantity, note }) => ({ menuItemId, quantity, note })),
+    () =>
+      items.map(({ menuItemId, preOrderSlotItemId, quantity, note }) => ({
+        menuItemId,
+        preOrderSlotItemId: preOrderSlotItemId ?? undefined,
+        quantity,
+        note,
+      })),
     [items],
   );
 
@@ -49,14 +55,29 @@ export function OutletCartView({
     () => ({
       orderTiming: cartMode.orderTiming,
       fulfillmentType:
-        cartMode.orderTiming === "instant" ? cartMode.fulfillmentType : undefined,
-      date: cartMode.orderTiming === "pre_order" ? cartMode.date ?? undefined : undefined,
+        cartMode.orderTiming === "instant"
+          ? cartMode.fulfillmentType
+          : undefined,
+      date:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.date ?? undefined)
+          : undefined,
+      slot:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.slot ?? undefined)
+          : undefined,
+      preOrderMode:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.preOrderMode ?? undefined)
+          : undefined,
       items: requestItems,
     }),
     [
       cartMode.date,
       cartMode.fulfillmentType,
       cartMode.orderTiming,
+      cartMode.preOrderMode,
+      cartMode.slot,
       requestItems,
     ],
   );
@@ -65,12 +86,16 @@ export function OutletCartView({
     enabled:
       cartOutlet === outletCode &&
       requestItems.length > 0 &&
-      (cartMode.orderTiming !== "pre_order" || Boolean(cartMode.date)),
+      (cartMode.orderTiming !== "pre_order" ||
+        Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode)),
     body: validationBody,
   });
 
   const validatedLinesById = useMemo(
-    () => new Map((validation.data?.lines ?? []).map((line) => [line.menuItemId, line])),
+    () =>
+      new Map(
+        (validation.data?.lines ?? []).map((line) => [line.menuItemId, line]),
+      ),
     [validation.data?.lines],
   );
 
@@ -89,9 +114,14 @@ export function OutletCartView({
   }
 
   const currency = validation.data?.currencyCode ?? items[0]?.currency ?? "INR";
-  const hasUnavailableItems = (validation.data?.unavailableItems.length ?? 0) > 0;
+  const hasUnavailableItems =
+    (validation.data?.unavailableItems.length ?? 0) > 0;
   const isPreorderCart = cartMode.orderTiming === "pre_order";
-  const canProceed = !isPreorderCart && !validation.isFetching && !hasUnavailableItems;
+  const canProceed =
+    !validation.isFetching &&
+    !hasUnavailableItems &&
+    validation.data?.minimumOrderMet !== false &&
+    (!isPreorderCart || Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode));
   const modeLabel = cartModeLabel(cartMode);
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
 
@@ -109,7 +139,9 @@ export function OutletCartView({
               Cart
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold leading-tight">{outletName}</h1>
+              <h1 className="text-2xl font-extrabold leading-tight">
+                {outletName}
+              </h1>
               <Badge
                 variant="outline"
                 className={`rounded-full px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.12em] ${cartModeBadgeClass(cartMode)}`}
@@ -122,17 +154,21 @@ export function OutletCartView({
 
         {validation.isError ? (
           <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            We could not validate the latest cart state right now. You can still edit the cart
-            and retry.
+            We could not validate the latest cart state right now. You can still
+            edit the cart and retry.
           </div>
         ) : null}
 
         {validation.data?.unavailableItems.length ? (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <p className="font-semibold">Some items are no longer available for this order type.</p>
+            <p className="font-semibold">
+              Some items are no longer available for this order type.
+            </p>
             <div className="mt-3 space-y-2">
               {validation.data.unavailableItems.map((item) => {
-                const stored = items.find((cartItem) => cartItem.menuItemId === item.menuItemId);
+                const stored = items.find(
+                  (cartItem) => cartItem.menuItemId === item.menuItemId,
+                );
 
                 return (
                   <div
@@ -140,7 +176,9 @@ export function OutletCartView({
                     className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2"
                   >
                     <div>
-                      <p className="font-semibold">{stored?.name ?? "Unavailable item"}</p>
+                      <p className="font-semibold">
+                        {stored?.name ?? "Unavailable item"}
+                      </p>
                       <p className="text-xs text-amber-900/80">{item.reason}</p>
                     </div>
                     <Button
@@ -165,7 +203,8 @@ export function OutletCartView({
             const isUnavailable = validation.data?.unavailableItems.some(
               (entry) => entry.menuItemId === item.menuItemId,
             );
-            const lineTotalMinor = validated?.lineTotalMinor ?? item.priceMinor * item.quantity;
+            const lineTotalMinor =
+              validated?.lineTotalMinor ?? item.priceMinor * item.quantity;
             const unitPriceMinor = validated?.unitPriceMinor ?? item.priceMinor;
 
             return (
@@ -176,7 +215,9 @@ export function OutletCartView({
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-lg font-semibold">{item.name}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{item.kitchenName}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {item.kitchenName}
+                    </p>
                     <p className="mt-2 text-sm font-medium">
                       {formatMoney(unitPriceMinor, currency, locale)} each
                     </p>
@@ -205,7 +246,9 @@ export function OutletCartView({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => updateQuantity(item.menuItemId, item.quantity - 1)}
+                      onClick={() =>
+                        updateQuantity(item.menuItemId, item.quantity - 1)
+                      }
                       className="rounded-full"
                       aria-label={`Remove one ${item.name}`}
                     >
@@ -218,7 +261,9 @@ export function OutletCartView({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
+                      onClick={() =>
+                        updateQuantity(item.menuItemId, item.quantity + 1)
+                      }
                       className="rounded-full"
                       aria-label={`Add one ${item.name}`}
                     >
@@ -242,7 +287,9 @@ export function OutletCartView({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               Order summary
             </p>
-            <h2 className="mt-1 text-xl font-extrabold">Review before checkout</h2>
+            <h2 className="mt-1 text-xl font-extrabold">
+              Review before checkout
+            </h2>
           </div>
           {validation.isFetching ? (
             <RefreshCw className="size-4 animate-spin text-muted-foreground" />
@@ -266,13 +313,21 @@ export function OutletCartView({
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Current subtotal</span>
             <span className="font-semibold">
-              {formatMoney(validation.data?.subtotalMinor ?? subtotalMinor, currency, locale)}
+              {formatMoney(
+                validation.data?.subtotalMinor ?? subtotalMinor,
+                currency,
+                locale,
+              )}
             </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Order minimum</span>
             <span className="font-semibold">
-              {formatMoney(validation.data?.minimumOrderMinor ?? 0, currency, locale)}
+              {formatMoney(
+                validation.data?.minimumOrderMinor ?? 0,
+                currency,
+                locale,
+              )}
             </span>
           </div>
         </div>
@@ -285,13 +340,17 @@ export function OutletCartView({
 
         {isPreorderCart ? (
           <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
-            Preorder checkout is coming soon. Your preorder cart is kept separate for now.
+            {cartMode.date && cartMode.slot
+              ? `Fulfilment ${cartMode.date} · ${cartMode.slot}`
+              : "Choose a fulfilment date and window before checking out."}
           </div>
         ) : null}
 
         {canProceed ? (
           <Button asChild className="mt-6 h-11 w-full rounded-2xl">
-            <Link href={`/outlets/${outletCode}/checkout`}>Proceed to checkout</Link>
+            <Link href={`/outlets/${outletCode}/checkout`}>
+              Proceed to checkout
+            </Link>
           </Button>
         ) : (
           <Button disabled className="mt-6 h-11 w-full rounded-2xl">
@@ -300,8 +359,8 @@ export function OutletCartView({
         )}
 
         <p className="mt-3 text-xs text-muted-foreground">
-          Prices and availability are rechecked again on the checkout page before order
-          placement APIs are added.
+          Prices and availability are rechecked again on the checkout page
+          before order placement.
         </p>
       </aside>
     </div>

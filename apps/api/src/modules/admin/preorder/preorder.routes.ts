@@ -1,0 +1,74 @@
+import { Router, type Router as ExpressRouter } from "express";
+
+import { validate } from "@/middleware/validate.js";
+import {
+  createAdminPreOrderSlotController,
+  createAdminPreOrderSlotItemController,
+  deactivateAdminPreOrderSlotController,
+  deactivateAdminPreOrderSlotItemController,
+  listAdminPreOrderSlotsController,
+  updateAdminPreOrderSlotController,
+  updateAdminPreOrderSlotItemController,
+} from "@/modules/admin/preorder/preorder.controller.js";
+import {
+  AdminCreatePreOrderSlotItemSchema,
+  AdminCreatePreOrderSlotSchema,
+  AdminListPreOrderSlotsQuerySchema,
+  AdminUpdatePreOrderSlotItemSchema,
+  AdminUpdatePreOrderSlotSchema,
+  adminPreOrderSlotIdParamsSchema,
+  adminPreOrderSlotItemIdParamsSchema,
+} from "@/modules/admin/preorder/preorder.schemas.js";
+
+export const adminPreorderRouter: ExpressRouter = Router();
+
+adminPreorderRouter.get(
+  "/slots",
+  validate({ query: AdminListPreOrderSlotsQuerySchema }),
+  listAdminPreOrderSlotsController,
+);
+
+adminPreorderRouter.post(
+  "/slots",
+  validate({ body: AdminCreatePreOrderSlotSchema }),
+  createAdminPreOrderSlotController,
+);
+
+adminPreorderRouter.patch(
+  "/slots/:slotId",
+  validate({
+    params: adminPreOrderSlotIdParamsSchema,
+    body: AdminUpdatePreOrderSlotSchema,
+  }),
+  updateAdminPreOrderSlotController,
+);
+
+adminPreorderRouter.delete(
+  "/slots/:slotId",
+  validate({ params: adminPreOrderSlotIdParamsSchema }),
+  deactivateAdminPreOrderSlotController,
+);
+
+adminPreorderRouter.post(
+  "/slots/:slotId/items",
+  validate({
+    params: adminPreOrderSlotIdParamsSchema,
+    body: AdminCreatePreOrderSlotItemSchema,
+  }),
+  createAdminPreOrderSlotItemController,
+);
+
+adminPreorderRouter.patch(
+  "/slots/:slotId/items/:itemId",
+  validate({
+    params: adminPreOrderSlotItemIdParamsSchema,
+    body: AdminUpdatePreOrderSlotItemSchema,
+  }),
+  updateAdminPreOrderSlotItemController,
+);
+
+adminPreorderRouter.delete(
+  "/slots/:slotId/items/:itemId",
+  validate({ params: adminPreOrderSlotItemIdParamsSchema }),
+  deactivateAdminPreOrderSlotItemController,
+);

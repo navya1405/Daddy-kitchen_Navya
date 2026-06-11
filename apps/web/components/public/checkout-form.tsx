@@ -163,13 +163,26 @@ export function CheckoutForm({
 
   const requestItems = useMemo(
     () =>
-      items.map(({ menuItemId, quantity, note }) => ({
+      items.map(({ menuItemId, preOrderSlotItemId, quantity, note }) => ({
         menuItemId,
+        preOrderSlotItemId: preOrderSlotItemId ?? undefined,
         quantity,
         note,
       })),
     [items],
   );
+  const preOrderSlotId =
+    cartMode.orderTiming === "pre_order"
+      ? (items.find((item) => item.preOrderSlotId)?.preOrderSlotId ?? undefined)
+      : undefined;
+  const preOrderSlotItemId =
+    cartMode.orderTiming === "pre_order"
+      ? (items.find((item) => item.preOrderSlotItemId)?.preOrderSlotItemId ??
+        undefined)
+      : undefined;
+  const preOrderContextComplete =
+    cartMode.orderTiming !== "pre_order" ||
+    Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode);
 
   const contactComplete =
     customerName.trim().length >= 2 &&
@@ -184,7 +197,18 @@ export function CheckoutForm({
   const quoteBody = useMemo<PublicCheckoutQuoteRequest>(
     () => ({
       outletCode,
+      orderTiming: cartMode.orderTiming,
       fulfillmentType,
+      preOrderSlotId,
+      preOrderSlotItemId,
+      preOrderMode:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.preOrderMode ?? undefined)
+          : undefined,
+      fulfillmentDate:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.date ?? undefined)
+          : undefined,
       customer: {
         name: customerName,
         phone: customerPhone,
@@ -222,6 +246,7 @@ export function CheckoutForm({
       addressLine2,
       appliedCouponCode,
       appliedGiftCardCode,
+      cartMode.date,
       city,
       customerEmail,
       customerName,
@@ -231,6 +256,10 @@ export function CheckoutForm({
       fulfillmentType,
       outletCode,
       postalCode,
+      preOrderSlotId,
+      preOrderSlotItemId,
+      cartMode.orderTiming,
+      cartMode.preOrderMode,
       requestItems,
       selectedSavedAddressHasCoordinates,
       selectedSavedAddressId,
@@ -243,7 +272,7 @@ export function CheckoutForm({
     enabled:
       cartOutlet === outletCode &&
       requestItems.length > 0 &&
-      cartMode.orderTiming === "instant",
+      preOrderContextComplete,
     body: quoteBody,
   });
   const createOrder = usePublicOrderCreate();
@@ -292,7 +321,7 @@ export function CheckoutForm({
   const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
   const isPreorderCart = cartMode.orderTiming === "pre_order";
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
-  const quoteReady = !isPreorderCart && quote.data?.canPlaceOrder === true;
+  const quoteReady = quote.data?.canPlaceOrder === true;
   const canSubmitOrder = quoteReady && contactComplete && deliveryComplete;
   const paymentMethod: PublicOrderCreateRequest["paymentMethod"] =
     fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
@@ -303,6 +332,7 @@ export function CheckoutForm({
   const displayedFeeMinor = quote.data?.totals.feeMinor ?? 0;
   const displayedDiscountMinor = quote.data?.totals.discountMinor ?? 0;
   const displayedGiftCardMinor = quote.data?.totals.giftCardMinor ?? 0;
+  const displayedPayNowMinor = quote.data?.preOrder?.payNowMinor ?? 0;
   const displayedBalanceDueMinor = quote.data?.totals.balanceDueMinor ?? 0;
   const displayedDonationMinor = quote.data?.totals.donationMinor ?? 0;
   const displayedTotalMinor =
@@ -338,6 +368,18 @@ export function CheckoutForm({
     displayedGiftCardMinor === 0;
   const maskCode = (code: string) =>
     code.length <= 4 ? code : `••••${code.slice(-4)}`;
+  const preOrderSummary = quote.data?.preOrder ?? null;
+  const preOrderModeLabel =
+    cartMode.preOrderMode === "advance"
+      ? "Advance booking"
+      : cartMode.preOrderMode === "pay_later"
+        ? "Pay later booking"
+        : "Preorder booking";
+  const preOrderFulfillmentLabel = preOrderSummary
+    ? `${preOrderSummary.fulfillmentDate} · ${preOrderSummary.slotName}`
+    : cartMode.date && cartMode.slot
+      ? `${cartMode.date} · ${cartMode.slot}`
+      : "Fulfilment window not selected";
 
   const promotionsCard = (
     <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
@@ -549,7 +591,18 @@ export function CheckoutForm({
 
     const orderBody: PublicOrderCreateRequest = {
       outletCode,
+      orderTiming: cartMode.orderTiming,
       fulfillmentType,
+      preOrderSlotId,
+      preOrderSlotItemId,
+      preOrderMode:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.preOrderMode ?? undefined)
+          : undefined,
+      fulfillmentDate:
+        cartMode.orderTiming === "pre_order"
+          ? (cartMode.date ?? undefined)
+          : undefined,
       customer: {
         name: customerName,
         phone: customerPhone,
@@ -654,14 +707,36 @@ export function CheckoutForm({
         </section>
 
         {isPreorderCart ? (
-          <section className="rounded-3xl border border-primary-100 bg-primary/5 p-5 text-sm text-muted-foreground">
-            <p className="font-semibold text-foreground">
-              Preorder checkout is coming soon.
+          <section className="rounded-3xl border border-violet-200 bg-violet-50 p-5 text-sm text-violet-950">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">
+              Preorder details
             </p>
-            <p className="mt-1">
-              This preorder cart is kept separate, but order placement is not
-              enabled yet.
-            </p>
+            <h2 className="mt-1 text-xl font-extrabold text-violet-950">
+              {preOrderFulfillmentLabel}
+            </h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-violet-200 bg-white/75 px-4 py-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">
+                  Booking mode
+                </p>
+                <p className="mt-1 font-semibold">{preOrderModeLabel}</p>
+              </div>
+              <div className="rounded-2xl border border-violet-200 bg-white/75 px-4 py-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">
+                  Cancellation
+                </p>
+                <p className="mt-1 font-semibold">
+                  {preOrderSummary?.cancellationLabel ??
+                    "Cancellation window will be confirmed with the slot."}
+                </p>
+              </div>
+            </div>
+            {!preOrderContextComplete ? (
+              <p className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 font-medium text-amber-950">
+                Choose a fulfilment date, slot, and booking mode before quoting
+                this preorder.
+              </p>
+            ) : null}
           </section>
         ) : null}
 
@@ -1091,7 +1166,15 @@ export function CheckoutForm({
                   </span>
                 </div>
               ) : null}
-              {displayedGiftCardMinor > 0 ? (
+              {isPreorderCart ? (
+                <div className="mt-3 flex items-center justify-between text-base">
+                  <span className="font-semibold">Due now</span>
+                  <span className="text-lg font-extrabold">
+                    {formatMoney(displayedPayNowMinor, currency, locale)}
+                  </span>
+                </div>
+              ) : null}
+              {displayedGiftCardMinor > 0 || isPreorderCart ? (
                 <div className="mt-1 flex items-center justify-between text-base">
                   <span className="font-semibold">Balance due</span>
                   <span className="text-lg font-extrabold">
@@ -1122,13 +1205,16 @@ export function CheckoutForm({
 
           <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
             <p className="font-semibold">
-              {fulfillmentType === "delivery"
-                ? "Cash on delivery"
-                : "Pay at pickup"}
+              {isPreorderCart
+                ? preOrderModeLabel
+                : fulfillmentType === "delivery"
+                  ? "Cash on delivery"
+                  : "Pay at pickup"}
             </p>
             <p className="mt-1 text-muted-foreground">
-              Online payment is coming soon. No payment is collected until
-              handoff.
+              {isPreorderCart
+                ? "This preorder quote shows the amount due now and the remaining balance. Your order reference is also your booking reference."
+                : "Online payment is coming soon. No payment is collected until handoff."}
             </p>
           </div>
 
@@ -1161,7 +1247,13 @@ export function CheckoutForm({
             onClick={placeOrder}
             className="mt-3 h-11 w-full rounded-2xl"
           >
-            {createOrder.isPending ? "Placing order..." : "Place order"}
+            {isPreorderCart
+              ? createOrder.isPending
+                ? "Placing preorder..."
+                : "Place preorder"
+              : createOrder.isPending
+                ? "Placing order..."
+                : "Place order"}
           </Button>
         </section>
       </aside>

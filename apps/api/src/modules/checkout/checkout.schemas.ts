@@ -1,3 +1,6 @@
-import { PublicCheckoutQuoteRequestSchema } from "@repo/shared";
+import {
+  PublicCheckoutQuoteRequestSchema,
+  PublicOrderCreateRequestSchema,
+} from "@repo/shared";
 
-export { PublicCheckoutQuoteRequestSchema };
+export { PublicCheckoutQuoteRequestSchema, PublicOrderCreateRequestSchema };

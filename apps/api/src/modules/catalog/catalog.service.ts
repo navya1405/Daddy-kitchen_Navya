@@ -22,6 +22,7 @@ import type {
   PublicOutletMetadataDto,
   PublicPreOrderSlotDto,
   PublicPreorderHomeDto,
+  PublicPreorderHomeQuery,
   PublicPreorderKitchenMenuDto,
   PublicPreorderQuery,
   PublicPreorderSearchQuery,
@@ -45,6 +46,8 @@ type PublicCategoryRow = Prisma.CategoryGetPayload<Prisma.CategoryDefaultArgs>;
 type PublicPreOrderSlotItemRow = Prisma.PreOrderSlotItemGetPayload<{
   include: { slot: true };
 }>;
+type PublicCartPreOrderSlotItemRow =
+  Prisma.PreOrderSlotItemGetPayload<Prisma.PreOrderSlotItemDefaultArgs>;
 type PublicMenuItemRow = Prisma.MenuItemGetPayload<{
   include: {
     category: true;
@@ -53,9 +56,13 @@ type PublicMenuItemRow = Prisma.MenuItemGetPayload<{
 type PublicPreOrderSlotRow = Prisma.PreOrderSlotGetPayload<{
   include: { items: { select: { id: true } } };
 }>;
+type PublicPreOrderSlotBookingCounts = Map<
+  string,
+  { advance: number; pay_later: number }
+>;
 type PublicCartMenuItemRow = Prisma.MenuItemGetPayload<{
   include: { category: true };
-}>;
+}> & { preOrderSlotItems?: PublicCartPreOrderSlotItemRow[] };
 type PublicKitchenCounts = {
   menuItemCounts: Map<string, number>;
   categoryCounts: Map<string, number>;
@@ -165,6 +172,18 @@ function toIsoDate(value: Date | null): string | null {
 
 function toIsoDateTime(value: Date | null): string | null {
   return value ? value.toISOString() : null;
+}
+
+function formatSlotCutoffLabel(value: Date | null): string | null {
+  if (!value) return null;
+  return `Book by ${value.toISOString()}`;
+}
+
+function formatCancellationLabel(hours: number | null): string | null {
+  if (hours == null) return null;
+  return hours === 1
+    ? "Free cancellation until 1 hour before fulfilment"
+    : `Free cancellation until ${hours} hours before fulfilment`;
 }
 
 function marketCurrencyCode(market: Market): string {
@@ -488,6 +507,33 @@ async function countPublicKitchenContents(
   };
 }
 
+async function countActivePreOrdersBySlot(
+  slotIds: string[],
+): Promise<PublicPreOrderSlotBookingCounts> {
+  if (slotIds.length === 0) return new Map();
+
+  const rows = await prisma.preOrder.groupBy({
+    by: ["slotId", "mode"],
+    where: {
+      slotId: { in: slotIds },
+      cancelledAt: null,
+      order: { cancelledAt: null },
+    },
+    _count: { _all: true },
+  });
+
+  const counts: PublicPreOrderSlotBookingCounts = new Map();
+  for (const row of rows) {
+    if (!row.slotId) continue;
+    const entry = counts.get(row.slotId) ?? { advance: 0, pay_later: 0 };
+    if (row.mode === "advance") entry.advance += row._count._all;
+    if (row.mode === "pay_later") entry.pay_later += row._count._all;
+    counts.set(row.slotId, entry);
+  }
+
+  return counts;
+}
+
 function toPublicCategoryDtoWithCount(
   category: PublicCategoryRow,
   menuItemCount: number,
@@ -574,9 +620,40 @@ function toPublicMenuItemDto(
   };
 }
 
+function remainingCapacity(
+  capacity: number | null,
+  booked: number,
+): number | null {
+  return capacity == null ? null : Math.max(0, capacity - booked);
+}
+
 function toPublicPreOrderSlotDto(
   slot: PublicPreOrderSlotRow,
+  bookingCounts: PublicPreOrderSlotBookingCounts = new Map(),
+  now = new Date(),
 ): PublicPreOrderSlotDto {
+  const counts = bookingCounts.get(slot.id) ?? { advance: 0, pay_later: 0 };
+  const remainingAdvanceSlots = remainingCapacity(
+    slot.advanceCapacity,
+    counts.advance,
+  );
+  const remainingPayLaterSlots = remainingCapacity(
+    slot.payLaterCapacity,
+    counts.pay_later,
+  );
+  const cutoffPassed = Boolean(slot.orderCutoffAt && slot.orderCutoffAt <= now);
+  const hasBookableItems = slot.items.length > 0;
+  const hasCapacity =
+    remainingAdvanceSlots !== 0 || remainingPayLaterSlots !== 0;
+  const isBookingOpen = hasBookableItems && !cutoffPassed && hasCapacity;
+  const bookingClosedReason = !hasBookableItems
+    ? "No active preorder items are attached to this slot."
+    : cutoffPassed
+      ? "Booking cutoff has passed."
+      : !hasCapacity
+        ? "This slot is fully booked."
+        : null;
+
   return {
     id: slot.id,
     outletId: slot.outletId,
@@ -589,12 +666,21 @@ function toPublicPreOrderSlotDto(
     cancellationWindowHours: slot.cancellationWindowHours,
     advanceCapacity: slot.advanceCapacity,
     payLaterCapacity: slot.payLaterCapacity,
+    remainingAdvanceSlots,
+    remainingPayLaterSlots,
+    isBookingOpen,
+    bookingClosedReason,
+    cutoffLabel: formatSlotCutoffLabel(slot.orderCutoffAt),
+    cancellationLabel: formatCancellationLabel(slot.cancellationWindowHours),
     itemCount: slot.items.length,
   };
 }
 
 function normalizeCartItems(items: PublicCartValidateRequest["items"]) {
-  const normalized = new Map<string, PublicCartValidateRequest["items"][number]>();
+  const normalized = new Map<
+    string,
+    PublicCartValidateRequest["items"][number]
+  >();
 
   for (const item of items) {
     const existing = normalized.get(item.menuItemId);
@@ -629,9 +715,11 @@ function minimumOrderMinorForFulfillment(
 function toPublicCartValidatedLineDto(
   menuItem: PublicCartMenuItemRow,
   quantity: number,
+  preOrderSlotItemId: string | null = null,
 ): PublicCartValidatedLineDto {
   return {
     menuItemId: menuItem.id,
+    ...(preOrderSlotItemId ? { preOrderSlotItemId } : {}),
     kitchenId: menuItem.kitchenId,
     brandId: menuItem.brandId,
     name: menuItem.name,
@@ -642,6 +730,36 @@ function toPublicCartValidatedLineDto(
     available: true,
     issues: [],
   };
+}
+
+function preOrderSlotItemSupportsMode(
+  slotItem: PublicCartPreOrderSlotItemRow,
+  mode: "advance" | "pay_later",
+): boolean {
+  return slotItem.mode === mode || slotItem.mode === "both";
+}
+
+function selectedPreOrderSlotItemForCartLine(
+  menuItem: PublicCartMenuItemRow,
+  item: PublicCartValidateRequest["items"][number],
+  mode: "advance" | "pay_later",
+): PublicCartPreOrderSlotItemRow | null {
+  const slotItems = menuItem.preOrderSlotItems ?? [];
+
+  if (item.preOrderSlotItemId) {
+    const slotItem = slotItems.find(
+      (candidate) => candidate.id === item.preOrderSlotItemId,
+    );
+    return slotItem && preOrderSlotItemSupportsMode(slotItem, mode)
+      ? slotItem
+      : null;
+  }
+
+  return (
+    slotItems.find((slotItem) =>
+      preOrderSlotItemSupportsMode(slotItem, mode),
+    ) ?? null
+  );
 }
 
 async function requirePublicMenuItem(
@@ -824,7 +942,9 @@ export async function listPublicMenuItems(
   });
 
   return menuItems.map((menuItem) =>
-    toPublicMenuItemDto(menuItem as PublicMenuItemRow, { includePreOrderSlots }),
+    toPublicMenuItemDto(menuItem as PublicMenuItemRow, {
+      includePreOrderSlots,
+    }),
   );
 }
 
@@ -920,7 +1040,11 @@ export async function listPublicPreOrderSlots(
     orderBy: [{ fulfillmentDate: "asc" }, { name: "asc" }],
   });
 
-  return slots.map(toPublicPreOrderSlotDto);
+  const bookingCounts = await countActivePreOrdersBySlot(
+    slots.map((slot) => slot.id),
+  );
+
+  return slots.map((slot) => toPublicPreOrderSlotDto(slot, bookingCounts));
 }
 
 function toPreorderCatalogQuery(
@@ -937,26 +1061,57 @@ function toPreorderCatalogQuery(
 export async function getPublicPreorderHome(
   market: Market,
   outletCode: string,
+  query: PublicPreorderHomeQuery,
 ): Promise<PublicPreorderHomeDto> {
   const outlet = await requirePublicOutletMetadata(market, outletCode);
-  const kitchenRows = await prisma.kitchen.findMany({
-    where: {
-      ...publicBaseKitchenWhere(market, outlet.id),
-      acceptsPreOrders: true,
-    },
-    include: { brand: true },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
-
-  const emptyCounts: PublicKitchenCounts = {
-    menuItemCounts: new Map(),
-    categoryCounts: new Map(),
+  const outletId = outlet.id;
+  const catalogQuery: PublicCatalogModeQuery = {
+    orderTiming: "pre_order",
+    date: query.date,
+    slot: query.slot,
   };
+
+  const [kitchenRows, availableSlots] = await Promise.all([
+    prisma.kitchen.findMany({
+      where: {
+        ...publicBaseKitchenWhere(market, outletId),
+        acceptsPreOrders: true,
+        ...(query.date && query.slot
+          ? {
+              menuItems: {
+                some: publicMenuItemWhere({
+                  market,
+                  outletId,
+                  query: catalogQuery,
+                }),
+              },
+            }
+          : {}),
+      },
+      include: { brand: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+    listPublicPreOrderSlots(market, outletCode, { date: query.date }),
+  ]);
+
+  const counts =
+    query.date && query.slot
+      ? await countPublicKitchenContents(
+          market,
+          outletId,
+          catalogQuery,
+          kitchenRows.map((kitchen) => kitchen.id),
+        )
+      : {
+          menuItemCounts: new Map<string, number>(),
+          categoryCounts: new Map<string, number>(),
+        };
+
   const kitchens = kitchenRows.map((kitchen) =>
-    toPublicKitchenDto(kitchen, emptyCounts),
+    toPublicKitchenDto(kitchen, counts),
   );
 
-  return { outlet, kitchens };
+  return { outlet, kitchens, availableSlots };
 }
 
 export async function getPublicPreorderKitchenMenu(
@@ -966,10 +1121,14 @@ export async function getPublicPreorderKitchenMenu(
 ): Promise<PublicPreorderKitchenMenuDto> {
   const catalogQuery = toPreorderCatalogQuery(query);
   const menu = await getPublicKitchenMenu(market, params, catalogQuery);
-  const eligibleSlots = await listPublicPreOrderSlots(market, params.outletCode, {
-    date: query.date,
-    kitchenId: menu.kitchen.id,
-  });
+  const eligibleSlots = await listPublicPreOrderSlots(
+    market,
+    params.outletCode,
+    {
+      date: query.date,
+      kitchenId: menu.kitchen.id,
+    },
+  );
 
   return { ...menu, eligibleSlots };
 }
@@ -993,6 +1152,61 @@ export async function validatePublicCart(
   const outlet = await requirePublicOutletMetadata(market, outletCode);
   const normalizedItems = normalizeCartItems(body.items);
   const itemIds = normalizedItems.map((item) => item.menuItemId);
+  const isPreOrderCart = body.orderTiming === "pre_order";
+  const preOrderDate = isPreOrderCart ? body.date : undefined;
+  const preOrderSlotCode = isPreOrderCart ? body.slot : undefined;
+  const preOrderMode = isPreOrderCart ? body.preOrderMode : undefined;
+
+  const selectedSlot =
+    isPreOrderCart && preOrderDate && preOrderSlotCode
+      ? await prisma.preOrderSlot.findFirst({
+          where: {
+            outletId: outlet.id,
+            code: preOrderSlotCode,
+            fulfillmentDate: parseCatalogDate(preOrderDate),
+            isActive: true,
+            outlet: {
+              market,
+              isActive: true,
+            },
+          },
+          select: {
+            id: true,
+            orderCutoffAt: true,
+            advanceCapacity: true,
+            payLaterCapacity: true,
+          },
+        })
+      : null;
+
+  let preOrderSlotIssue: string | null = null;
+  if (isPreOrderCart && (!preOrderDate || !preOrderSlotCode || !preOrderMode)) {
+    preOrderSlotIssue = "Preorder date, slot, and booking mode are required.";
+  } else if (isPreOrderCart && !selectedSlot) {
+    preOrderSlotIssue = "Selected preorder slot is no longer available.";
+  } else if (
+    isPreOrderCart &&
+    selectedSlot?.orderCutoffAt &&
+    selectedSlot.orderCutoffAt <= new Date()
+  ) {
+    preOrderSlotIssue = "Selected preorder slot booking cutoff has passed.";
+  } else if (isPreOrderCart && selectedSlot && preOrderMode) {
+    const bookingCounts = await countActivePreOrdersBySlot([selectedSlot.id]);
+    const counts = bookingCounts.get(selectedSlot.id) ?? {
+      advance: 0,
+      pay_later: 0,
+    };
+    const capacity =
+      preOrderMode === "advance"
+        ? selectedSlot.advanceCapacity
+        : selectedSlot.payLaterCapacity;
+    const booked =
+      preOrderMode === "advance" ? counts.advance : counts.pay_later;
+
+    if (capacity !== null && booked >= capacity) {
+      preOrderSlotIssue = "Selected preorder slot is fully booked.";
+    }
+  }
 
   const menuItems = itemIds.length
     ? await prisma.menuItem.findMany({
@@ -1005,10 +1219,25 @@ export async function validatePublicCart(
               orderTiming: body.orderTiming,
               fulfillmentType: body.fulfillmentType,
               date: body.date,
+              slot: body.slot,
             },
           }),
         },
-        include: { category: true },
+        include: {
+          category: true,
+          ...(isPreOrderCart
+            ? {
+                preOrderSlotItems: {
+                  where: activePreOrderSlotItemWhere({
+                    outletId: outlet.id,
+                    date: body.date,
+                    slot: body.slot,
+                  }),
+                  include: { slot: true },
+                },
+              }
+            : {}),
+        },
       })
     : [];
 
@@ -1022,15 +1251,47 @@ export async function validatePublicCart(
     if (!menuItem) {
       unavailableItems.push({
         menuItemId: item.menuItemId,
-        reason: "Item is no longer available for this outlet or fulfillment type.",
+        reason:
+          "Item is no longer available for this outlet or fulfillment type.",
       });
+      continue;
+    }
+
+    if (isPreOrderCart) {
+      if (preOrderSlotIssue) {
+        unavailableItems.push({
+          menuItemId: item.menuItemId,
+          reason: preOrderSlotIssue,
+        });
+        continue;
+      }
+
+      const slotItem =
+        preOrderMode &&
+        selectedPreOrderSlotItemForCartLine(menuItem, item, preOrderMode);
+
+      if (!slotItem) {
+        unavailableItems.push({
+          menuItemId: item.menuItemId,
+          reason:
+            "Item is not available for the selected preorder slot and booking mode.",
+        });
+        continue;
+      }
+
+      lines.push(
+        toPublicCartValidatedLineDto(menuItem, item.quantity, slotItem.id),
+      );
       continue;
     }
 
     lines.push(toPublicCartValidatedLineDto(menuItem, item.quantity));
   }
 
-  const subtotalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
+  const subtotalMinor = lines.reduce(
+    (sum, line) => sum + line.lineTotalMinor,
+    0,
+  );
   const minimumOrderMinor = minimumOrderMinorForFulfillment(
     outlet,
     body.fulfillmentType,
@@ -1110,14 +1371,7 @@ async function buildPublicCatalogHomeFromOutlet(options: {
   timingContext: CatalogHomeTimingDetails;
   totalStartedAt: bigint;
 }): Promise<PublicCatalogHomeDto> {
-  const {
-    market,
-    query,
-    outlet,
-    log,
-    timingContext,
-    totalStartedAt,
-  } = options;
+  const { market, query, outlet, log, timingContext, totalStartedAt } = options;
   const outletId = outlet.id;
 
   const [kitchens, featuredMenuItems] = await Promise.all([
@@ -1232,7 +1486,9 @@ export async function getPublicHomepageBootstrap(
     (result) => ({ outletCount: result.length }),
   );
   const selectedOutlet =
-    (outletCode ? outlets.find((outlet) => outlet.code === outletCode) : null) ??
+    (outletCode
+      ? outlets.find((outlet) => outlet.code === outletCode)
+      : null) ??
     outlets[0] ??
     null;
 

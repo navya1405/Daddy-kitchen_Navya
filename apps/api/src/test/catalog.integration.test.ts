@@ -18,6 +18,8 @@ const dbMocks = vi.hoisted(() => ({
   menuItemCount: vi.fn(),
   outletBannerFindFirst: vi.fn(),
   preOrderSlotFindMany: vi.fn(),
+  preOrderSlotFindFirst: vi.fn(),
+  preOrderGroupBy: vi.fn(),
 }));
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
@@ -53,6 +55,10 @@ vi.mock("@repo/db", () => ({
     },
     preOrderSlot: {
       findMany: dbMocks.preOrderSlotFindMany,
+      findFirst: dbMocks.preOrderSlotFindFirst,
+    },
+    preOrder: {
+      groupBy: dbMocks.preOrderGroupBy,
     },
   },
   Prisma: {
@@ -82,6 +88,9 @@ describe("public catalog routes", () => {
     dbMocks.outletBannerFindFirst.mockReset();
     dbMocks.outletBannerFindFirst.mockResolvedValue(null);
     dbMocks.preOrderSlotFindMany.mockReset();
+    dbMocks.preOrderSlotFindFirst.mockReset();
+    dbMocks.preOrderGroupBy.mockReset();
+    dbMocks.preOrderGroupBy.mockResolvedValue([]);
   });
 
   it("returns a single public menu item by kitchen id", async () => {
@@ -277,10 +286,16 @@ describe("public catalog routes", () => {
       },
     ]);
     dbMocks.menuItemGroupBy.mockResolvedValue([
-      { kitchenId: "44444444-4444-4444-8444-444444444444", _count: { _all: 6 } },
+      {
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        _count: { _all: 6 },
+      },
     ]);
     dbMocks.categoryGroupBy.mockResolvedValue([
-      { kitchenId: "44444444-4444-4444-8444-444444444444", _count: { _all: 2 } },
+      {
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        _count: { _all: 2 },
+      },
     ]);
 
     const { createApp } = await import("@/app.js");
@@ -368,10 +383,7 @@ describe("public catalog routes", () => {
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([
-      404,
-      404,
-      404,
-      404,
+      404, 404, 404, 404,
     ]);
     expect(dbMocks.outletFindFirst).not.toHaveBeenCalled();
     expect(dbMocks.kitchenFindMany).not.toHaveBeenCalled();
@@ -565,7 +577,8 @@ describe("public catalog routes", () => {
         unavailableItems: [
           {
             menuItemId: "99999999-9999-4999-8999-999999999999",
-            reason: "Item is no longer available for this outlet or fulfillment type.",
+            reason:
+              "Item is no longer available for this outlet or fulfillment type.",
           },
         ],
         subtotalMinor: 1080,
@@ -573,6 +586,237 @@ describe("public catalog routes", () => {
         minimumOrderMet: true,
       },
     });
+  });
+
+  it("validates preorder carts against the selected slot item and mode", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue({
+      id: "33333333-3333-4333-8333-333333333333",
+      code: "VIZAG-01",
+      name: "Vizag Outlet",
+      market: "IN",
+      city: "Visakhapatnam",
+      address: "Beach Road",
+      postalCode: "530001",
+      timezone: "Asia/Kolkata",
+      latitude: { toNumber: () => 17.6868 },
+      longitude: { toNumber: () => 83.2185 },
+      defaultDeliveryRadiusKm: { toNumber: () => 5 },
+      operatingHours: null,
+      deliveryZones: [],
+    });
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      orderCutoffAt: new Date("2099-01-04T18:00:00.000Z"),
+      advanceCapacity: 2,
+      payLaterCapacity: 3,
+    });
+    dbMocks.menuItemFindMany.mockResolvedValue([
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        brandId: "55555555-5555-4555-8555-555555555555",
+        categoryId: "66666666-6666-4666-8666-666666666666",
+        name: "Celebration Biryani Tray",
+        slug: "celebration-biryani-tray",
+        description: "Preorder tray",
+        imageUrl: "https://example.com/tray.jpg",
+        priceMinor: 2500,
+        currencyCode: "INR",
+        foodType: "non_veg",
+        allergens: [],
+        dietaryTags: [],
+        isDeliveryAvailable: true,
+        isPickupAvailable: true,
+        isWalkInAvailable: false,
+        isPreOrderOnly: true,
+        preOrderMode: "both",
+        availableFromDate: null,
+        availableToDate: null,
+        sortOrder: 2,
+        category: {
+          id: "66666666-6666-4666-8666-666666666666",
+          kitchenId: "44444444-4444-4444-8444-444444444444",
+          brandId: "55555555-5555-4555-8555-555555555555",
+          name: "Preorder",
+          slug: "preorder",
+          description: null,
+          sortOrder: 0,
+        },
+        preOrderSlotItems: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            slotId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            menuItemId: "77777777-7777-4777-8777-777777777777",
+            mode: "both",
+            depositType: "fixed_amount",
+            depositValueMinor: 500,
+            depositBasisPoints: null,
+            isActive: true,
+            createdAt: new Date("2098-01-01T00:00:00.000Z"),
+            updatedAt: new Date("2098-01-01T00:00:00.000Z"),
+            slot: {
+              id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              code: "EVENING",
+              name: "Evening",
+              fulfillmentDate: new Date("2099-01-05T00:00:00.000Z"),
+              orderCutoffAt: new Date("2099-01-04T18:00:00.000Z"),
+              amendmentCutoffAt: null,
+            },
+          },
+        ],
+      },
+    ]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/catalog/outlets/VIZAG-01/cart/validate")
+      .set("x-dk-market", "IN")
+      .send({
+        orderTiming: "pre_order",
+        date: "2099-01-05",
+        slot: "EVENING",
+        preOrderMode: "advance",
+        items: [
+          {
+            menuItemId: "77777777-7777-4777-8777-777777777777",
+            preOrderSlotItemId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            quantity: 1,
+          },
+        ],
+      });
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.preOrderGroupBy).toHaveBeenCalledWith({
+      by: ["slotId", "mode"],
+      where: {
+        slotId: { in: ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] },
+        cancelledAt: null,
+        order: { cancelledAt: null },
+      },
+      _count: { _all: true },
+    });
+    expect(response.body.data.lines).toEqual([
+      expect.objectContaining({
+        menuItemId: "77777777-7777-4777-8777-777777777777",
+        preOrderSlotItemId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        lineTotalMinor: 2500,
+      }),
+    ]);
+    expect(response.body.data.unavailableItems).toEqual([]);
+  });
+
+  it("marks preorder carts unavailable when selected mode capacity is full", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue({
+      id: "33333333-3333-4333-8333-333333333333",
+      code: "VIZAG-01",
+      name: "Vizag Outlet",
+      market: "IN",
+      city: "Visakhapatnam",
+      address: "Beach Road",
+      postalCode: "530001",
+      timezone: "Asia/Kolkata",
+      latitude: { toNumber: () => 17.6868 },
+      longitude: { toNumber: () => 83.2185 },
+      defaultDeliveryRadiusKm: { toNumber: () => 5 },
+      operatingHours: null,
+      deliveryZones: [],
+    });
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      orderCutoffAt: new Date("2099-01-04T18:00:00.000Z"),
+      advanceCapacity: 1,
+      payLaterCapacity: 5,
+    });
+    dbMocks.preOrderGroupBy.mockResolvedValue([
+      {
+        slotId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        mode: "advance",
+        _count: { _all: 1 },
+      },
+    ]);
+    dbMocks.menuItemFindMany.mockResolvedValue([
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        kitchenId: "44444444-4444-4444-8444-444444444444",
+        brandId: "55555555-5555-4555-8555-555555555555",
+        categoryId: "66666666-6666-4666-8666-666666666666",
+        name: "Celebration Biryani Tray",
+        slug: "celebration-biryani-tray",
+        description: "Preorder tray",
+        imageUrl: "https://example.com/tray.jpg",
+        priceMinor: 2500,
+        currencyCode: "INR",
+        foodType: "non_veg",
+        allergens: [],
+        dietaryTags: [],
+        isDeliveryAvailable: true,
+        isPickupAvailable: true,
+        isWalkInAvailable: false,
+        isPreOrderOnly: true,
+        preOrderMode: "both",
+        availableFromDate: null,
+        availableToDate: null,
+        sortOrder: 2,
+        category: {
+          id: "66666666-6666-4666-8666-666666666666",
+          kitchenId: "44444444-4444-4444-8444-444444444444",
+          brandId: "55555555-5555-4555-8555-555555555555",
+          name: "Preorder",
+          slug: "preorder",
+          description: null,
+          sortOrder: 0,
+        },
+        preOrderSlotItems: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            slotId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            menuItemId: "77777777-7777-4777-8777-777777777777",
+            mode: "advance",
+            depositType: null,
+            depositValueMinor: null,
+            depositBasisPoints: null,
+            isActive: true,
+            createdAt: new Date("2098-01-01T00:00:00.000Z"),
+            updatedAt: new Date("2098-01-01T00:00:00.000Z"),
+            slot: {
+              id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              code: "EVENING",
+              name: "Evening",
+              fulfillmentDate: new Date("2099-01-05T00:00:00.000Z"),
+              orderCutoffAt: new Date("2099-01-04T18:00:00.000Z"),
+              amendmentCutoffAt: null,
+            },
+          },
+        ],
+      },
+    ]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/catalog/outlets/VIZAG-01/cart/validate")
+      .set("x-dk-market", "IN")
+      .send({
+        orderTiming: "pre_order",
+        date: "2099-01-05",
+        slot: "EVENING",
+        preOrderMode: "advance",
+        items: [
+          {
+            menuItemId: "77777777-7777-4777-8777-777777777777",
+            preOrderSlotItemId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            quantity: 1,
+          },
+        ],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.lines).toEqual([]);
+    expect(response.body.data.unavailableItems).toEqual([
+      {
+        menuItemId: "77777777-7777-4777-8777-777777777777",
+        reason: "Selected preorder slot is fully booked.",
+      },
+    ]);
   });
 
   it("returns zero minimum order for pickup carts", async () => {

@@ -3,6 +3,8 @@ import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { readEnv } from "@repo/config";
 import { Prisma, prisma, type Market } from "@repo/db";
 import type {
+  PublicOrderCancelDto,
+  PublicOrderCancelRequest,
   PublicCustomerOrderStatus,
   PublicGuestTrackedOrderListDto,
   PublicOrderDetailDto,
@@ -49,6 +51,20 @@ type PublicOrderEventsRow = Prisma.OrderGetPayload<{
   include: { statusLogs: { orderBy: { createdAt: "asc" } } };
 }>;
 
+type PublicOrderCancellationRow = Prisma.OrderGetPayload<{
+  include: {
+    preOrder: {
+      include: {
+        slot: { select: { cancellationWindowHours: true } };
+      };
+    };
+    payments: {
+      include: { refunds: true };
+      orderBy: { createdAt: "asc" };
+    };
+  };
+}>;
+
 type GuestTrackedOrderRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
@@ -92,7 +108,10 @@ function stableStringify(value: unknown): string {
     .join(",")}}`;
 }
 
-function hashOrderRequest(market: Market, body: PublicOrderCreateRequest): string {
+function hashOrderRequest(
+  market: Market,
+  body: PublicOrderCreateRequest,
+): string {
   return createHash("sha256")
     .update(stableStringify({ market, body }))
     .digest("hex");
@@ -102,7 +121,9 @@ function idempotencyExpiry(): Date {
   return new Date(Date.now() + idempotencyTtlHours * 60 * 60 * 1000);
 }
 
-function decimalToNumber(value: { toNumber: () => number } | number | null): number | null {
+function decimalToNumber(
+  value: { toNumber: () => number } | number | null,
+): number | null {
   if (value == null) return null;
   return typeof value === "number" ? value : value.toNumber();
 }
@@ -128,7 +149,10 @@ function signGuestTrackingToken(publicId: string, expiresAt: number): string {
   return `${payload}.${signature}`;
 }
 
-function verifyGuestTrackingToken(publicId: string, token: string | null): boolean {
+function verifyGuestTrackingToken(
+  publicId: string,
+  token: string | null,
+): boolean {
   if (!token) return false;
 
   const parts = token.split(".");
@@ -155,7 +179,10 @@ function decodeCookieValue(value: string): string | null {
   }
 }
 
-function readCookie(cookieHeader: string | undefined, name: string): string | null {
+function readCookie(
+  cookieHeader: string | undefined,
+  name: string,
+): string | null {
   if (!cookieHeader) return null;
 
   for (const part of cookieHeader.split(";")) {
@@ -168,7 +195,9 @@ function readCookie(cookieHeader: string | undefined, name: string): string | nu
   return null;
 }
 
-function readGuestTrackingTokens(cookieHeader: string | undefined): Map<string, string> {
+function readGuestTrackingTokens(
+  cookieHeader: string | undefined,
+): Map<string, string> {
   const tokens = new Map<string, string>();
   if (!cookieHeader) return tokens;
 
@@ -193,7 +222,10 @@ function hasOrderAccess(input: {
   authorization: AuthorizationContext | null | undefined;
   cookieHeader: string | undefined;
 }): boolean {
-  if (input.order.userId && input.authorization?.user.id === input.order.userId) {
+  if (
+    input.order.userId &&
+    input.authorization?.user.id === input.order.userId
+  ) {
     return true;
   }
 
@@ -211,11 +243,15 @@ function hasOrderAccess(input: {
 
 function requireOrderAccess(input: Parameters<typeof hasOrderAccess>[0]) {
   if (!hasOrderAccess(input)) {
-    throw new ForbiddenError("Order access requires the owner session or guest tracking token.");
+    throw new ForbiddenError(
+      "Order access requires the owner session or guest tracking token.",
+    );
   }
 }
 
-export function createGuestTrackingCookie(publicId: string): GuestTrackingCookie {
+export function createGuestTrackingCookie(
+  publicId: string,
+): GuestTrackingCookie {
   const env = readEnv();
   const maxAge = guestTrackingCookieDays * 24 * 60 * 60 * 1000;
   const expiresAt = Date.now() + maxAge;
@@ -239,6 +275,8 @@ function responseForOrder(input: {
   fulfillmentType: PublicOrderCreateRequest["fulfillmentType"];
   totals: PublicOrderCreateDto["totals"];
   paymentMethod: PublicOrderCreateRequest["paymentMethod"];
+  paymentAmountMinor?: number;
+  paidMinor?: number;
 }): PublicOrderCreateDto {
   return {
     publicId: input.publicId,
@@ -249,8 +287,8 @@ function responseForOrder(input: {
     payment: {
       method: input.paymentMethod,
       status: "pending",
-      amountMinor: input.totals.balanceDueMinor,
-      paidMinor: input.totals.giftCardMinor,
+      amountMinor: input.paymentAmountMinor ?? input.totals.balanceDueMinor,
+      paidMinor: input.paidMinor ?? input.totals.giftCardMinor,
       balanceDueMinor: input.totals.balanceDueMinor,
     },
     trackingUrl: `/orders/${input.publicId}`,
@@ -336,7 +374,9 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
   };
 }
 
-function toPublicOrderTimeline(row: PublicOrderEventsRow): PublicOrderTimelineDto {
+function toPublicOrderTimeline(
+  row: PublicOrderEventsRow,
+): PublicOrderTimelineDto {
   return {
     publicId: row.publicId,
     events: row.statusLogs.map((event) => ({
@@ -364,6 +404,45 @@ function toGuestTrackedOrderSummary(
     placedAt: toIso(row.placedAt),
     trackingUrl: `/orders/${row.publicId}`,
   };
+}
+
+function refundableAmountForPayment(
+  payment: PublicOrderCancellationRow["payments"][number],
+): number {
+  if (payment.status !== "completed") return 0;
+
+  const alreadyRefunded = payment.refunds
+    .filter((refund) => refund.status !== "failed")
+    .reduce((total, refund) => total + refund.amountMinor, 0);
+
+  return Math.max(0, payment.amountMinor - alreadyRefunded);
+}
+
+function isInsideCancellationWindow(input: {
+  now: Date;
+  scheduledFor: Date;
+  windowHours: number | null | undefined;
+}): boolean {
+  if (input.windowHours == null) return false;
+
+  const cutoff = new Date(
+    input.scheduledFor.getTime() - input.windowHours * 60 * 60 * 1000,
+  );
+  return input.now >= cutoff;
+}
+
+function cancellationMessage(input: {
+  refundEligibleMinor: number;
+  refundStatus: PublicOrderCancelDto["refundStatus"];
+}) {
+  if (input.refundStatus === "pending") {
+    return "Preorder cancelled. Eligible refunds have been queued for processing.";
+  }
+  if (input.refundStatus === "non_refundable") {
+    return "Preorder cancelled inside the cancellation window. Paid amounts are non-refundable.";
+  }
+
+  return "Preorder cancelled.";
 }
 
 function snapshotInlineDeliveryAddress(
@@ -404,7 +483,9 @@ function snapshotInlineDeliveryAddress(
   };
 }
 
-function snapshotSavedAddress(address: SavedAddressForOrder): OrderAddressSnapshot {
+function snapshotSavedAddress(
+  address: SavedAddressForOrder,
+): OrderAddressSnapshot {
   return {
     savedAddressId: address.id,
     deliveryRecipient: address.recipientName,
@@ -492,12 +573,15 @@ async function resolveSavedAddressForOrder(input: {
   if (!input.savedAddressId) return null;
 
   if (!input.authorization) {
-    throw new ValidationError("Saved address checkout requires a signed-in account.", [
-      {
-        path: "savedAddressId",
-        message: "Sign in to use a saved address.",
-      },
-    ]);
+    throw new ValidationError(
+      "Saved address checkout requires a signed-in account.",
+      [
+        {
+          path: "savedAddressId",
+          message: "Sign in to use a saved address.",
+        },
+      ],
+    );
   }
 
   const address = await prisma.savedAddress.findFirst({
@@ -548,7 +632,9 @@ async function loadOrderSnapshotMenuItems(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-function noteByMenuItemId(body: PublicOrderCreateRequest): Map<string, string | null> {
+function noteByMenuItemId(
+  body: PublicOrderCreateRequest,
+): Map<string, string | null> {
   const notes = new Map<string, string | null>();
 
   for (const item of body.items) {
@@ -558,6 +644,167 @@ function noteByMenuItemId(body: PublicOrderCreateRequest): Map<string, string | 
   return notes;
 }
 
+function parseOrderFulfillmentDate(value: string): Date {
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+type PreOrderBookingSnapshot = {
+  slotId: string;
+  mode: "advance" | "pay_later";
+  scheduledFor: Date;
+  fulfillmentDate: Date;
+  advanceDueMinor: number;
+  amendmentCutoffAt: Date | null;
+};
+
+function paidMinorForQuote(
+  quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>,
+): number {
+  return quote.preOrder?.paidMinor ?? quote.totals.giftCardMinor;
+}
+
+function paymentAmountMinorForResponse(
+  quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>,
+): number {
+  return quote.preOrder?.payNowMinor ?? quote.totals.balanceDueMinor;
+}
+
+function paymentSnapshotForQuote(input: {
+  quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>;
+  paymentMethod: PublicOrderCreateRequest["paymentMethod"];
+}): Prisma.PaymentCreateWithoutOrderInput {
+  const { quote, paymentMethod } = input;
+  const preOrder = quote.preOrder;
+
+  if (!preOrder) {
+    return {
+      type: "full",
+      status: "pending",
+      gateway: paymentMethod,
+      amountMinor: quote.totals.balanceDueMinor,
+      currencyCode: quote.currencyCode,
+      metadata: { method: paymentMethod },
+    };
+  }
+
+  return {
+    type: preOrder.mode === "advance" ? "advance" : "remaining",
+    status: "pending",
+    gateway: paymentMethod,
+    amountMinor:
+      preOrder.mode === "advance"
+        ? preOrder.payNowMinor
+        : preOrder.balanceDueMinor,
+    currencyCode: quote.currencyCode,
+    metadata: {
+      method: paymentMethod,
+      orderTiming: "pre_order",
+      preOrderMode: preOrder.mode,
+      payNowMinor: preOrder.payNowMinor,
+      balanceDueMinor: preOrder.balanceDueMinor,
+    },
+  };
+}
+
+async function confirmPreOrderBooking(input: {
+  tx: Prisma.TransactionClient;
+  market: Market;
+  body: PublicOrderCreateRequest;
+  quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>;
+}): Promise<PreOrderBookingSnapshot | null> {
+  const { tx, market, body, quote } = input;
+  const preOrder = quote.preOrder;
+
+  if (body.orderTiming !== "pre_order") return null;
+
+  if (!preOrder || !body.preOrderMode || !body.fulfillmentDate) {
+    throw new ValidationError("Preorder checkout details are incomplete.", [
+      {
+        path: "orderTiming",
+        message: "Preorder booking requires a slot, mode, and fulfilment date.",
+      },
+    ]);
+  }
+
+  const slot = await tx.preOrderSlot.findFirst({
+    where: {
+      id: preOrder.slotId,
+      outletId: quote.outlet.id,
+      fulfillmentDate: parseOrderFulfillmentDate(body.fulfillmentDate),
+      isActive: true,
+      outlet: {
+        market,
+        isActive: true,
+      },
+    },
+    select: {
+      id: true,
+      fulfillmentDate: true,
+      orderCutoffAt: true,
+      amendmentCutoffAt: true,
+      advanceCapacity: true,
+      payLaterCapacity: true,
+    },
+  });
+
+  if (!slot) {
+    throw new ValidationError(
+      "Selected preorder slot is no longer available.",
+      [
+        {
+          path: "preOrderSlotId",
+          message: "Selected preorder slot is no longer available.",
+        },
+      ],
+    );
+  }
+
+  if (slot.orderCutoffAt && slot.orderCutoffAt <= new Date()) {
+    throw new ValidationError(
+      "Selected preorder slot booking cutoff has passed.",
+      [
+        {
+          path: "preOrderSlotId",
+          message: "Selected preorder slot booking cutoff has passed.",
+        },
+      ],
+    );
+  }
+
+  const capacity =
+    body.preOrderMode === "advance"
+      ? slot.advanceCapacity
+      : slot.payLaterCapacity;
+  if (capacity !== null) {
+    const booked = await tx.preOrder.count({
+      where: {
+        slotId: slot.id,
+        mode: body.preOrderMode,
+        cancelledAt: null,
+        order: { cancelledAt: null },
+      },
+    });
+
+    if (booked >= capacity) {
+      throw new ValidationError("Selected preorder slot is fully booked.", [
+        {
+          path: "preOrderSlotId",
+          message: "Selected preorder slot is fully booked.",
+        },
+      ]);
+    }
+  }
+
+  return {
+    slotId: slot.id,
+    mode: body.preOrderMode,
+    scheduledFor: slot.fulfillmentDate,
+    fulfillmentDate: slot.fulfillmentDate,
+    advanceDueMinor: body.preOrderMode === "advance" ? preOrder.payNowMinor : 0,
+    amendmentCutoffAt: slot.amendmentCutoffAt,
+  };
+}
+
 export async function createCustomerOrder(input: {
   market: Market;
   body: PublicOrderCreateRequest;
@@ -565,6 +812,7 @@ export async function createCustomerOrder(input: {
   authorization?: AuthorizationContext | null;
 }): Promise<PublicOrderCreateDto> {
   const { market, body, idempotencyKey, authorization } = input;
+
   const requestHash = hashOrderRequest(market, body);
   const existingKey = await prisma.orderIdempotencyKey.findUnique({
     where: { market_key: { market, key: idempotencyKey } },
@@ -583,14 +831,18 @@ export async function createCustomerOrder(input: {
       });
     } else {
       if (existingKey.requestHash !== requestHash) {
-        throw new ConflictError("Idempotency-Key was already used with a different request.");
+        throw new ConflictError(
+          "Idempotency-Key was already used with a different request.",
+        );
       }
 
       if (existingKey.responseJson) {
         return existingKey.responseJson as PublicOrderCreateDto;
       }
 
-      throw new ConflictError("An order is already being created for this Idempotency-Key.");
+      throw new ConflictError(
+        "An order is already being created for this Idempotency-Key.",
+      );
     }
   }
 
@@ -622,172 +874,201 @@ export async function createCustomerOrder(input: {
   const notes = noteByMenuItemId(body);
 
   if (snapshotItems.size !== menuItemIds.length) {
-    throw new ValidationError("One or more cart items are no longer available.");
+    throw new ValidationError(
+      "One or more cart items are no longer available.",
+    );
   }
 
-  const response = await prisma.$transaction(async (tx) => {
-    await tx.orderIdempotencyKey.create({
-      data: {
-        market,
-        key: idempotencyKey,
-        requestHash,
-        expiresAt: idempotencyExpiry(),
-      },
-    });
-
-    const persistedAddressSnapshot = await persistInlineSavedAddressForOrder({
-      tx,
-      market,
-      body,
-      authorization,
-      addressSnapshot,
-    });
-
-    if (quote.appliedCoupon) {
-      await assertCouponUsageAvailableForOrder({
-        tx,
-        promoCodeId: quote.appliedCoupon.promoCodeId,
-        userId: authorization?.user.id ?? null,
+  const response = await prisma.$transaction(
+    async (tx) => {
+      await tx.orderIdempotencyKey.create({
+        data: {
+          market,
+          key: idempotencyKey,
+          requestHash,
+          expiresAt: idempotencyExpiry(),
+        },
       });
-    }
 
-    const order = await tx.order.create({
-      data: {
-        userId: authorization?.user.id ?? null,
-        outletId: quote.outlet.id,
-        promoCodeId: quote.appliedCoupon?.promoCodeId ?? null,
-        deliveryZoneId:
-          body.fulfillmentType === "delivery"
-            ? (quote.serviceability?.zone?.id ?? null)
-            : null,
-        savedAddressId: persistedAddressSnapshot.savedAddressId,
+      const persistedAddressSnapshot = await persistInlineSavedAddressForOrder({
+        tx,
         market,
-        source: "customer_web",
-        status: "placed",
-        fulfillmentType: body.fulfillmentType,
-        isGuest: !authorization,
-        currencyCode: quote.currencyCode,
-        customerName: body.customer.name,
-        customerEmail: body.customer.email,
-        customerPhone: body.customer.phone,
-        customerNote: body.customerNote ?? null,
-        deliveryRecipient: persistedAddressSnapshot.deliveryRecipient,
-        deliveryPhone: persistedAddressSnapshot.deliveryPhone,
-        addressLine1: persistedAddressSnapshot.addressLine1,
-        addressLine2: persistedAddressSnapshot.addressLine2,
-        locality: persistedAddressSnapshot.locality,
-        city: persistedAddressSnapshot.city,
-        state: persistedAddressSnapshot.state,
-        countryCode: persistedAddressSnapshot.countryCode,
-        postalCode: persistedAddressSnapshot.postalCode,
-        latitude: persistedAddressSnapshot.latitude,
-        longitude: persistedAddressSnapshot.longitude,
-        deliveryInstructions: persistedAddressSnapshot.deliveryInstructions,
-        subtotalMinor: quote.totals.subtotalMinor,
-        deliveryFeeMinor: quote.totals.deliveryFeeMinor,
-        taxMinor: quote.totals.taxMinor,
-        feeMinor: quote.totals.feeMinor,
-        discountMinor: quote.totals.discountMinor,
-        donationMinor: quote.totals.donationMinor,
-        totalMinor: quote.totals.totalMinor,
-        giftCardMinor: quote.totals.giftCardMinor,
-        paidMinor: quote.totals.giftCardMinor,
-        balanceDueMinor: quote.totals.balanceDueMinor,
-        items: {
-          create: quote.cart.lines.map((line, index) => {
-            const snapshot = snapshotItems.get(line.menuItemId)!;
+        body,
+        authorization,
+        addressSnapshot,
+      });
 
-            return {
-              menuItemId: snapshot.id,
-              categoryId: snapshot.categoryId,
-              brandId: snapshot.brandId,
-              kitchenId: snapshot.kitchenId,
-              sku: snapshot.sku,
-              brandName: snapshot.brand.name,
-              categoryName: snapshot.category.name,
-              itemName: snapshot.name,
-              description: snapshot.description,
-              quantity: line.quantity,
-              unitPriceMinor: line.unitPriceMinor,
-              lineTotalMinor: line.lineTotalMinor,
-              note: notes.get(line.menuItemId) ?? null,
-              sortOrder: index,
-              status: "pending",
-            };
-          }),
-        },
-        adjustments: {
-          create: quote.orderAdjustmentSnapshots.map((adjustment) => ({
-            pricingRuleId: adjustment.pricingRuleId,
-            kind: adjustment.kind,
-            code: adjustment.code,
-            name: adjustment.name,
-            calculationType: adjustment.calculationType,
-            rateBps: adjustment.rateBps,
-            amountMinor: adjustment.amountMinor,
-            taxableAmountMinor: adjustment.taxableAmountMinor,
-            currencyCode: adjustment.currencyCode,
-          })),
-        },
-        statusLogs: {
-          create: {
-            status: "placed",
-            actorUserId: authorization?.user.id ?? null,
-            note: authorization ? "Customer order placed." : "Guest order placed.",
-            metadata: { source: authorization ? "account_checkout" : "guest_checkout" },
+      if (quote.appliedCoupon) {
+        await assertCouponUsageAvailableForOrder({
+          tx,
+          promoCodeId: quote.appliedCoupon.promoCodeId,
+          userId: authorization?.user.id ?? null,
+        });
+      }
+
+      const preOrderBooking = await confirmPreOrderBooking({
+        tx,
+        market,
+        body,
+        quote,
+      });
+      const paidMinor = paidMinorForQuote(quote);
+      const paymentSnapshot = paymentSnapshotForQuote({
+        quote,
+        paymentMethod: body.paymentMethod,
+      });
+
+      const order = await tx.order.create({
+        data: {
+          userId: authorization?.user.id ?? null,
+          outletId: quote.outlet.id,
+          promoCodeId: quote.appliedCoupon?.promoCodeId ?? null,
+          deliveryZoneId:
+            body.fulfillmentType === "delivery"
+              ? (quote.serviceability?.zone?.id ?? null)
+              : null,
+          savedAddressId: persistedAddressSnapshot.savedAddressId,
+          market,
+          source: "customer_web",
+          status: "placed",
+          fulfillmentType: body.fulfillmentType,
+          isGuest: !authorization,
+          currencyCode: quote.currencyCode,
+          customerName: body.customer.name,
+          customerEmail: body.customer.email,
+          customerPhone: body.customer.phone,
+          customerNote: body.customerNote ?? null,
+          scheduledFor: preOrderBooking?.scheduledFor ?? null,
+          deliveryRecipient: persistedAddressSnapshot.deliveryRecipient,
+          deliveryPhone: persistedAddressSnapshot.deliveryPhone,
+          addressLine1: persistedAddressSnapshot.addressLine1,
+          addressLine2: persistedAddressSnapshot.addressLine2,
+          locality: persistedAddressSnapshot.locality,
+          city: persistedAddressSnapshot.city,
+          state: persistedAddressSnapshot.state,
+          countryCode: persistedAddressSnapshot.countryCode,
+          postalCode: persistedAddressSnapshot.postalCode,
+          latitude: persistedAddressSnapshot.latitude,
+          longitude: persistedAddressSnapshot.longitude,
+          deliveryInstructions: persistedAddressSnapshot.deliveryInstructions,
+          subtotalMinor: quote.totals.subtotalMinor,
+          deliveryFeeMinor: quote.totals.deliveryFeeMinor,
+          taxMinor: quote.totals.taxMinor,
+          feeMinor: quote.totals.feeMinor,
+          discountMinor: quote.totals.discountMinor,
+          donationMinor: quote.totals.donationMinor,
+          totalMinor: quote.totals.totalMinor,
+          giftCardMinor: quote.totals.giftCardMinor,
+          paidMinor,
+          balanceDueMinor: quote.totals.balanceDueMinor,
+          items: {
+            create: quote.cart.lines.map((line, index) => {
+              const snapshot = snapshotItems.get(line.menuItemId)!;
+
+              return {
+                menuItemId: snapshot.id,
+                categoryId: snapshot.categoryId,
+                brandId: snapshot.brandId,
+                kitchenId: snapshot.kitchenId,
+                sku: snapshot.sku,
+                brandName: snapshot.brand.name,
+                categoryName: snapshot.category.name,
+                itemName: snapshot.name,
+                description: snapshot.description,
+                quantity: line.quantity,
+                unitPriceMinor: line.unitPriceMinor,
+                lineTotalMinor: line.lineTotalMinor,
+                note: notes.get(line.menuItemId) ?? null,
+                sortOrder: index,
+                status: "pending",
+              };
+            }),
           },
-        },
-        payments: {
-          create: {
-            type: "full",
-            status: "pending",
-            gateway: body.paymentMethod,
-            amountMinor: quote.totals.balanceDueMinor,
-            currencyCode: quote.currencyCode,
-            metadata: { method: body.paymentMethod },
+          adjustments: {
+            create: quote.orderAdjustmentSnapshots.map((adjustment) => ({
+              pricingRuleId: adjustment.pricingRuleId,
+              kind: adjustment.kind,
+              code: adjustment.code,
+              name: adjustment.name,
+              calculationType: adjustment.calculationType,
+              rateBps: adjustment.rateBps,
+              amountMinor: adjustment.amountMinor,
+              taxableAmountMinor: adjustment.taxableAmountMinor,
+              currencyCode: adjustment.currencyCode,
+            })),
           },
-        },
-        promoUsage: quote.appliedCoupon
-          ? {
-              create: {
-                promoCodeId: quote.appliedCoupon.promoCodeId,
-                userId: authorization?.user.id ?? null,
-                discountMinor: quote.appliedCoupon.discountMinor,
+          statusLogs: {
+            create: {
+              status: "placed",
+              actorUserId: authorization?.user.id ?? null,
+              note: authorization
+                ? "Customer order placed."
+                : "Guest order placed.",
+              metadata: {
+                source: authorization ? "account_checkout" : "guest_checkout",
               },
-            }
-          : undefined,
-      },
-      select: { id: true, publicId: true },
-    });
+            },
+          },
+          payments: {
+            create: paymentSnapshot,
+          },
+          preOrder: preOrderBooking
+            ? {
+                create: {
+                  slotId: preOrderBooking.slotId,
+                  mode: preOrderBooking.mode,
+                  fulfillmentDate: preOrderBooking.fulfillmentDate,
+                  advanceDueMinor: preOrderBooking.advanceDueMinor,
+                  amendmentCutoffAt: preOrderBooking.amendmentCutoffAt,
+                },
+              }
+            : undefined,
+          promoUsage: quote.appliedCoupon
+            ? {
+                create: {
+                  promoCodeId: quote.appliedCoupon.promoCodeId,
+                  userId: authorization?.user.id ?? null,
+                  discountMinor: quote.appliedCoupon.discountMinor,
+                },
+              }
+            : undefined,
+        },
+        select: { id: true, publicId: true },
+      });
 
-    await redeemGiftCardForOrder({
-      tx,
-      market,
-      currencyCode: quote.currencyCode,
-      orderId: order.id,
-      actorUserId: authorization?.user.id ?? null,
-      totalMinor: quote.totals.totalMinor,
-      giftCardCode: quoteBody.giftCardCode,
-    });
-
-    const dto = responseForOrder({
-      publicId: order.publicId,
-      currencyCode: quote.currencyCode,
-      fulfillmentType: body.fulfillmentType,
-      totals: quote.totals,
-      paymentMethod: body.paymentMethod,
-    });
-
-    await tx.orderIdempotencyKey.update({
-      where: { market_key: { market, key: idempotencyKey } },
-      data: {
+      await redeemGiftCardForOrder({
+        tx,
+        market,
+        currencyCode: quote.currencyCode,
         orderId: order.id,
-        responseJson: dto as unknown as Prisma.InputJsonValue,
-      },
-    });
+        actorUserId: authorization?.user.id ?? null,
+        totalMinor: quote.totals.totalMinor,
+        giftCardCode:
+          quote.totals.giftCardMinor > 0 ? quoteBody.giftCardCode : undefined,
+      });
 
-    return dto;
-  });
+      const dto = responseForOrder({
+        publicId: order.publicId,
+        currencyCode: quote.currencyCode,
+        fulfillmentType: body.fulfillmentType,
+        totals: quote.totals,
+        paymentMethod: body.paymentMethod,
+        paymentAmountMinor: paymentAmountMinorForResponse(quote),
+        paidMinor,
+      });
+
+      await tx.orderIdempotencyKey.update({
+        where: { market_key: { market, key: idempotencyKey } },
+        data: {
+          orderId: order.id,
+          responseJson: dto as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      return dto;
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 
   return response;
 }
@@ -825,7 +1106,9 @@ export async function listGuestTrackedOrders(input: {
   market: Market;
   cookieHeader?: string;
 }): Promise<PublicGuestTrackedOrderListDto> {
-  const publicIds = Array.from(readGuestTrackingTokens(input.cookieHeader).entries())
+  const publicIds = Array.from(
+    readGuestTrackingTokens(input.cookieHeader).entries(),
+  )
     .filter(([publicId, token]) => verifyGuestTrackingToken(publicId, token))
     .map(([publicId]) => publicId);
 
@@ -874,4 +1157,133 @@ export async function getPublicOrderTimeline(input: {
   });
 
   return toPublicOrderTimeline(order);
+}
+
+export async function cancelPublicPreOrder(input: {
+  market: Market;
+  publicId: string;
+  body: PublicOrderCancelRequest;
+  authorization?: AuthorizationContext | null;
+  cookieHeader?: string;
+}): Promise<PublicOrderCancelDto> {
+  const now = new Date();
+  const order = await prisma.order.findFirst({
+    where: { market: input.market, publicId: input.publicId },
+    include: {
+      preOrder: {
+        include: {
+          slot: { select: { cancellationWindowHours: true } },
+        },
+      },
+      payments: {
+        include: { refunds: true },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+
+  if (!order) {
+    throw new NotFoundError("Order not found.");
+  }
+
+  requireOrderAccess({
+    order,
+    authorization: input.authorization,
+    cookieHeader: input.cookieHeader,
+  });
+
+  if (!order.preOrder) {
+    throw new ConflictError(
+      "Only preorders can be cancelled through this endpoint.",
+    );
+  }
+
+  if (!["placed", "confirmed"].includes(order.status)) {
+    throw new ConflictError(
+      "This preorder can no longer be cancelled by the customer.",
+    );
+  }
+
+  const refundablePayments = order.payments
+    .map((payment) => ({
+      payment,
+      amountMinor: refundableAmountForPayment(payment),
+    }))
+    .filter((entry) => entry.amountMinor > 0);
+  const refundEligibleMinor = refundablePayments.reduce(
+    (total, entry) => total + entry.amountMinor,
+    0,
+  );
+  const scheduledFor = order.scheduledFor ?? order.preOrder.fulfillmentDate;
+  const insideWindow = isInsideCancellationWindow({
+    now,
+    scheduledFor,
+    windowHours: order.preOrder.slot?.cancellationWindowHours,
+  });
+  const refundStatus: PublicOrderCancelDto["refundStatus"] =
+    refundEligibleMinor > 0
+      ? insideWindow
+        ? "non_refundable"
+        : "pending"
+      : "none";
+  const releaseSlot = refundStatus !== "non_refundable";
+  const message = cancellationMessage({ refundEligibleMinor, refundStatus });
+
+  await prisma.$transaction(async (tx) => {
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: "cancelled",
+        cancelledAt: releaseSlot ? now : null,
+        statusLogs: {
+          create: {
+            actorUserId: input.authorization?.user.id ?? null,
+            status: "cancelled",
+            note: input.body.reason ?? message,
+            metadata: {
+              source: "customer_preorder_cancellation",
+              refundStatus,
+              refundEligibleMinor,
+              slotReleased: releaseSlot,
+            },
+          },
+        },
+      },
+    });
+
+    if (releaseSlot) {
+      await tx.preOrder.update({
+        where: { orderId: order.id },
+        data: { cancelledAt: now },
+      });
+    }
+
+    if (refundStatus === "pending") {
+      await Promise.all(
+        refundablePayments.map((entry) =>
+          tx.refund.create({
+            data: {
+              paymentId: entry.payment.id,
+              orderId: order.id,
+              createdByUserId: input.authorization?.user.id ?? null,
+              status: "pending",
+              amountMinor: entry.amountMinor,
+              reason:
+                input.body.reason ??
+                "Customer cancelled preorder outside cancellation window.",
+            },
+          }),
+        ),
+      );
+    }
+  });
+
+  return {
+    publicId: order.publicId,
+    status: "cancelled",
+    cancelledAt: now.toISOString(),
+    refundEligibleMinor: refundStatus === "pending" ? refundEligibleMinor : 0,
+    refundStatus,
+    message,
+  };
 }

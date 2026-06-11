@@ -1348,6 +1348,52 @@ function createOpenApiSpec(config: ApiConfig) {
                   balanceDueMinor: { type: "integer", minimum: 0 },
                 },
               },
+              preorderPlanning: {
+                type: "object",
+                properties: {
+                  totalPreorderCount: { type: "integer", minimum: 0 },
+                  totalItemQuantity: { type: "integer", minimum: 0 },
+                  brandBreakdown: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        brandId: { type: "string" },
+                        brandName: { type: "string" },
+                        orderCount: { type: "integer", minimum: 0 },
+                        itemQuantity: { type: "integer", minimum: 0 },
+                      },
+                    },
+                  },
+                  productQuantities: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        menuItemId: { type: "string", nullable: true },
+                        name: { type: "string" },
+                        brandName: { type: "string" },
+                        quantity: { type: "integer", minimum: 0 },
+                      },
+                    },
+                  },
+                  fulfillmentSchedule: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        scheduledFor: {
+                          type: "string",
+                          format: "date-time",
+                          nullable: true,
+                        },
+                        orderCount: { type: "integer", minimum: 0 },
+                        itemQuantity: { type: "integer", minimum: 0 },
+                      },
+                    },
+                  },
+                },
+              },
               orders: {
                 type: "array",
                 items: { $ref: "#/components/schemas/KdsOrderCardDto" },

@@ -1,4 +1,6 @@
 import type {
+  PublicOrderCancelDto,
+  PublicOrderCancelRequest,
   PublicGuestTrackedOrderListDto,
   PublicOrderCreateDto,
   PublicOrderCreateRequest,
@@ -16,6 +18,7 @@ import {
 import { sendSuccess } from "@/lib/response.js";
 
 import {
+  cancelPublicPreOrder,
   createCustomerOrder,
   createGuestTrackingCookie,
   getPublicOrderDetail,
@@ -61,7 +64,10 @@ export async function getOrderController(req: Request, res: Response) {
   return sendSuccess<PublicOrderDetailDto>(res, order);
 }
 
-export async function listGuestTrackedOrdersController(req: Request, res: Response) {
+export async function listGuestTrackedOrdersController(
+  req: Request,
+  res: Response,
+) {
   const orders = await listGuestTrackedOrders({
     market: readRequestMarket(req),
     cookieHeader: req.headers.cookie,
@@ -80,4 +86,18 @@ export async function getOrderEventsController(req: Request, res: Response) {
   });
 
   return sendSuccess<PublicOrderTimelineDto>(res, timeline);
+}
+
+export async function cancelOrderController(req: Request, res: Response) {
+  const { publicId } = requireValidatedParams<PublicOrderParams>(req);
+  const body = requireValidatedBody<PublicOrderCancelRequest>(req);
+  const result = await cancelPublicPreOrder({
+    market: readRequestMarket(req),
+    publicId,
+    body,
+    authorization: req.authorization,
+    cookieHeader: req.headers.cookie,
+  });
+
+  return sendSuccess<PublicOrderCancelDto>(res, result);
 }

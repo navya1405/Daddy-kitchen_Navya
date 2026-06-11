@@ -4,12 +4,14 @@ import { validate } from "@/middleware/validate.js";
 import { attachAuthorizationContext } from "@/modules/auth/authz.middleware.js";
 
 import {
+  cancelOrderController,
   createOrderController,
   getOrderController,
   getOrderEventsController,
   listGuestTrackedOrdersController,
 } from "./orders.controller.js";
 import {
+  PublicOrderCancelRequestSchema,
   PublicOrderCreateRequestSchema,
   publicOrderParamsSchema,
 } from "./orders.schemas.js";
@@ -84,4 +86,23 @@ ordersRouter.get(
   "/:publicId/events",
   validate({ params: publicOrderParamsSchema }),
   getOrderEventsController,
+);
+
+/**
+ * @openapi
+ * /orders/{publicId}/cancel:
+ *   post:
+ *     tags: [Orders]
+ *     summary: Cancel a customer preorder and create pending refunds when eligible
+ *     responses:
+ *       200:
+ *         description: Preorder cancellation result.
+ */
+ordersRouter.post(
+  "/:publicId/cancel",
+  validate({
+    params: publicOrderParamsSchema,
+    body: PublicOrderCancelRequestSchema,
+  }),
+  cancelOrderController,
 );

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CalendarClock, ChevronRight, UtensilsCrossed, Zap } from "lucide-react";
 
 import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
@@ -13,6 +12,7 @@ import {
   publicQuickModeToUrlMode,
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
+import { isValidPreorderDateParam } from "@/lib/pre-order-schedule";
 import {
   fetchActiveOutlets,
   fetchOutletHome,
@@ -41,10 +41,17 @@ function resolveKitchenHref(
   return `/outlets/${outletCode}/kitchens/${encodeURIComponent(kitchenSlug)}${qs}`;
 }
 
-function buildModeQuery(quickMode: PublicQuickMode) {
+function buildModeQuery(
+  quickMode: PublicQuickMode,
+  selection?: { date: string | null; slot: string | null },
+) {
   const params = new URLSearchParams();
   if (quickMode !== "delivery") {
     params.set("mode", publicQuickModeToUrlMode(quickMode));
+  }
+  if (quickMode === "pre-order" && selection?.date) {
+    params.set("date", selection.date);
+    if (selection.slot) params.set("slot", selection.slot);
   }
   return params.toString();
 }
@@ -114,24 +121,29 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
     readSelectedOutletCookie(),
   ]);
   const quickMode = parsePublicQuickMode(raw.mode ?? raw.quick);
-
-  if (quickMode === "pre-order" && (raw.date || raw.slot || raw.orderTiming || raw.quick)) {
-    redirect("/?mode=preorder");
-  }
+  const isPreorder = quickMode === "pre-order";
+  const selectedPreorderDate =
+    isPreorder && raw.date && isValidPreorderDateParam(raw.date, runtime.market.timezone, Date.now())
+      ? raw.date
+      : null;
+  const selectedPreorderSlot =
+    isPreorder && selectedPreorderDate ? (raw.slot?.trim() || null) : null;
 
   const catalogOptions: FetchOutletHomeOptions = quickMode === "pre-order"
-    ? { orderTiming: "pre_order" }
+    ? {
+        orderTiming: "pre_order",
+        ...(selectedPreorderDate ? { date: selectedPreorderDate } : {}),
+        ...(selectedPreorderSlot ? { slot: selectedPreorderSlot } : {}),
+      }
     : resolvePublicCatalogOptions(
         { mode: raw.mode, quick: raw.quick, orderTiming: raw.orderTiming },
         runtime.market.timezone,
       );
   const kitchensCopy = KITCHENS_SECTION_COPY[quickMode];
 
-  const isPreorder = quickMode === "pre-order";
-
   const outletsPromise = fetchActiveOutlets(runtime);
   const preorderHomePromise = persistedCode && isPreorder
-    ? fetchPreorderHome(runtime, persistedCode)
+    ? fetchPreorderHome(runtime, persistedCode, catalogOptions)
     : Promise.resolve(null);
   const catalogHomePromise = persistedCode && !isPreorder
     ? fetchOutletHome(runtime, persistedCode, catalogOptions)
@@ -173,10 +185,13 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
       ? buildOffersFromHome(catalogHome.featuredItems, defaultOutletCode)
       : [];
 
-  const modeQuery = buildModeQuery(quickMode);
+  const modeQuery = buildModeQuery(quickMode, {
+    date: selectedPreorderDate,
+    slot: selectedPreorderSlot,
+  });
 
   const seeAllKitchensHref = defaultOutletCode
-    ? `/outlets/${encodeURIComponent(defaultOutletCode)}`
+    ? `/outlets/${encodeURIComponent(defaultOutletCode)}${modeQuery ? `?${modeQuery}` : ""}`
     : "/search";
 
   const SectionIcon =
@@ -200,11 +215,15 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
           <HomeEntry
             quickMode={quickMode}
             fallbackOutletCode={defaultOutletCode ?? outlets[0]?.code ?? null}
+            selectedPreorderDate={selectedPreorderDate}
+            selectedPreorderSlot={selectedPreorderSlot}
+            preorderSlots={preorderHome?.availableSlots ?? []}
           />
         </HomeDiscoverShell>
       </Suspense>
 
-      {showcaseKitchens.length > 0 ? (
+      {showcaseKitchens.length > 0 &&
+      (!isPreorder || (selectedPreorderDate && selectedPreorderSlot)) ? (
         <section className="mt-7 rounded-xl border border-primary-200 bg-surface-warm sm:mt-8">
           <div className="rounded-[0.6875rem] bg-card px-4 py-5 sm:px-6 sm:py-6">
             <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">

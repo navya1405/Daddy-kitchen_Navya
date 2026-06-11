@@ -145,6 +145,11 @@ export function MenuManager({ market }: MenuManagerProps) {
           foodType: payload.foodType,
           allergens: payload.allergens,
           isActive: payload.isActive,
+          isAvailable: payload.isAvailable,
+          isPreOrderOnly: payload.isPreOrderOnly,
+          preOrderMode: payload.preOrderMode,
+          availableFromDate: payload.availableFromDate,
+          availableToDate: payload.availableToDate,
         });
 
         if (payload.imageFile) {
@@ -213,6 +218,11 @@ export function MenuManager({ market }: MenuManagerProps) {
               foodType: payload.foodType,
               allergens: payload.allergens,
               isActive: payload.isActive,
+              isAvailable: payload.isAvailable,
+              isPreOrderOnly: payload.isPreOrderOnly,
+              preOrderMode: payload.preOrderMode,
+              availableFromDate: payload.availableFromDate,
+              availableToDate: payload.availableToDate,
             },
           });
         } catch (error) {
@@ -658,7 +668,12 @@ function MenuItemRow({
 }) {
   return (
     <TableRow>
-      <TableCell className="font-medium">{item.name}</TableCell>
+      <TableCell className="font-medium">
+        <div className="space-y-1">
+          <p>{item.name}</p>
+          <PreOrderBadges item={item} />
+        </div>
+      </TableCell>
       <TableCell className="text-muted-foreground">
         {item.categoryName}
       </TableCell>
@@ -755,7 +770,7 @@ function MenuItemCard({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onToggleStatus}
@@ -775,6 +790,7 @@ function MenuItemCard({
             {item.isActive ? "Active" : "Inactive"}
           </Badge>
         </button>
+        <PreOrderBadges item={item} />
         {item.allergens.length > 0 && (
           <p className="min-w-0 truncate text-xs text-muted-foreground">
             {item.allergens.join(", ")}
@@ -810,6 +826,29 @@ function MenuItemCard({
         </Button>
       </div>
     </li>
+  );
+}
+
+function PreOrderBadges({ item }: { item: MenuItemDto }) {
+  if (!item.isPreOrderOnly && !item.preOrderMode) return null;
+
+  return (
+    <div className="flex flex-wrap gap-1">
+      {item.isPreOrderOnly ? (
+        <Badge variant="outline" className="border-violet-200 text-violet-700">
+          Pre-order only
+        </Badge>
+      ) : null}
+      {item.preOrderMode ? (
+        <Badge variant="outline" className="border-primary/30 text-primary">
+          {item.preOrderMode === "both"
+            ? "Advance + pay later"
+            : item.preOrderMode === "advance"
+              ? "Advance"
+              : "Pay later"}
+        </Badge>
+      ) : null}
+    </div>
   );
 }
 

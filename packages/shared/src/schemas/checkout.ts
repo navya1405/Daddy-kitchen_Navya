@@ -4,8 +4,14 @@ import {
   PublicCartValidateItemSchema,
   PublicCartValidationDtoSchema,
   publicFulfillmentTypeSchema,
+  publicOrderTimingSchema,
+  publicPreOrderModeSchema,
 } from "./catalog";
 import { PublicServiceabilityResultDtoSchema } from "./serviceability";
+
+const checkoutFulfillmentDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date in YYYY-MM-DD format.");
 
 const deliveryAddressSchema = z.object({
   line1: z.string().trim().min(3).max(160),
@@ -68,8 +74,13 @@ const checkoutRequestBaseSchema = z.object({
     .regex(/^[A-Za-z0-9-]+$/, {
       message: "Outlet code must use letters, numbers, and hyphens only.",
     }),
+  orderTiming: publicOrderTimingSchema.default("instant"),
   fulfillmentType: publicFulfillmentTypeSchema.extract(["delivery", "pickup"]),
   items: z.array(PublicCartValidateItemSchema).min(1).max(100),
+  preOrderSlotId: z.string().uuid().optional(),
+  preOrderSlotItemId: z.string().uuid().optional(),
+  preOrderMode: publicPreOrderModeSchema.optional(),
+  fulfillmentDate: checkoutFulfillmentDateSchema.optional(),
   latitude: z.number().gte(-90).lte(90).optional(),
   longitude: z.number().gte(-180).lte(180).optional(),
   savedAddressId: z.uuid().optional(),
@@ -78,12 +89,72 @@ const checkoutRequestBaseSchema = z.object({
   giftCardCode: z.string().trim().max(64).optional(),
 });
 
+type PreOrderCheckoutFields = Pick<
+  z.infer<typeof checkoutRequestBaseSchema>,
+  | "orderTiming"
+  | "items"
+  | "preOrderSlotId"
+  | "preOrderSlotItemId"
+  | "preOrderMode"
+  | "fulfillmentDate"
+>;
+
+function addPreOrderCheckoutIssues(
+  input: PreOrderCheckoutFields,
+  context: z.RefinementCtx,
+) {
+  if (input.orderTiming === "pre_order") {
+    const hasSlotReference =
+      Boolean(input.preOrderSlotId) ||
+      Boolean(input.preOrderSlotItemId) ||
+      input.items.some((item) => Boolean(item.preOrderSlotItemId));
+
+    if (!hasSlotReference) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "preOrderSlotId or preOrderSlotItemId is required for pre-order checkout.",
+        path: ["preOrderSlotId"],
+      });
+    }
+
+    if (!input.preOrderMode) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "preOrderMode is required for pre-order checkout.",
+        path: ["preOrderMode"],
+      });
+    }
+
+    if (!input.fulfillmentDate) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "fulfillmentDate is required for pre-order checkout.",
+        path: ["fulfillmentDate"],
+      });
+    }
+  } else if (
+    input.preOrderSlotId ||
+    input.preOrderSlotItemId ||
+    input.preOrderMode ||
+    input.fulfillmentDate
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Pre-order checkout fields require orderTiming to be pre_order.",
+      path: ["orderTiming"],
+    });
+  }
+}
+
 export const PublicCheckoutQuoteRequestSchema = checkoutRequestBaseSchema
   .extend({
     customer: quoteCustomerSchema.optional(),
     deliveryAddress: quoteDeliveryAddressSchema.optional(),
   })
   .superRefine((input, context) => {
+    addPreOrderCheckoutIssues(input, context);
+
     if (input.fulfillmentType === "pickup" && input.savedAddressId) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
@@ -138,6 +209,19 @@ export const PublicCheckoutDonationOptionDtoSchema = z.object({
   allowedAmountsMinor: z.array(z.number().int().nonnegative()).min(1),
 });
 
+export const PublicCheckoutPreOrderDtoSchema = z.object({
+  slotId: z.string().uuid(),
+  slotCode: z.string(),
+  slotName: z.string(),
+  fulfillmentDate: checkoutFulfillmentDateSchema,
+  mode: publicPreOrderModeSchema,
+  payNowMinor: z.number().int().nonnegative(),
+  paidMinor: z.number().int().nonnegative(),
+  balanceDueMinor: z.number().int().nonnegative(),
+  cancellationWindowHours: z.number().int().nonnegative().nullable(),
+  cancellationLabel: z.string().nullable(),
+});
+
 export const PublicCheckoutQuoteDtoSchema = z.object({
   outlet: PublicCartValidationDtoSchema.shape.outlet,
   currencyCode: z.string(),
@@ -145,6 +229,7 @@ export const PublicCheckoutQuoteDtoSchema = z.object({
   cart: PublicCartValidationDtoSchema,
   serviceability: PublicServiceabilityResultDtoSchema.nullable(),
   totals: PublicCheckoutTotalsDtoSchema,
+  preOrder: PublicCheckoutPreOrderDtoSchema.nullable(),
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
   donationOption: PublicCheckoutDonationOptionDtoSchema.nullable(),
   warnings: z.array(z.string()),
@@ -180,6 +265,8 @@ export const PublicOrderCreateRequestSchema = checkoutRequestBaseSchema
       .transform((value) => (value === "" ? null : value)),
   })
   .superRefine((input, context) => {
+    addPreOrderCheckoutIssues(input, context);
+
     if (input.fulfillmentType === "delivery") {
       const hasCoordinates =
         typeof input.latitude === "number" &&
@@ -188,7 +275,8 @@ export const PublicOrderCreateRequestSchema = checkoutRequestBaseSchema
       if (!input.deliveryAddress && !hasCoordinates && !input.savedAddressId) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Delivery requires an address, saved address, or coordinates.",
+          message:
+            "Delivery requires an address, saved address, or coordinates.",
           path: ["deliveryAddress"],
         });
       }
@@ -351,6 +439,19 @@ export const PublicOrderTimelineDtoSchema = z.object({
   events: z.array(PublicOrderTimelineEventDtoSchema),
 });
 
+export const PublicOrderCancelRequestSchema = z.object({
+  reason: z.string().trim().min(1).max(500).optional(),
+});
+
+export const PublicOrderCancelDtoSchema = z.object({
+  publicId: z.string(),
+  status: z.literal("cancelled"),
+  cancelledAt: z.string().datetime(),
+  refundEligibleMinor: z.number().int().nonnegative(),
+  refundStatus: z.enum(["none", "pending", "non_refundable"]),
+  message: z.string(),
+});
+
 export type PublicCheckoutQuoteRequest = z.infer<
   typeof PublicCheckoutQuoteRequestSchema
 >;
@@ -362,6 +463,9 @@ export type PublicCheckoutAdjustmentDto = z.infer<
 >;
 export type PublicCheckoutDonationOptionDto = z.infer<
   typeof PublicCheckoutDonationOptionDtoSchema
+>;
+export type PublicCheckoutPreOrderDto = z.infer<
+  typeof PublicCheckoutPreOrderDtoSchema
 >;
 export type PublicCheckoutQuoteDto = z.infer<
   typeof PublicCheckoutQuoteDtoSchema
@@ -395,3 +499,7 @@ export type PublicOrderDetailDto = z.infer<typeof PublicOrderDetailDtoSchema>;
 export type PublicOrderTimelineDto = z.infer<
   typeof PublicOrderTimelineDtoSchema
 >;
+export type PublicOrderCancelRequest = z.infer<
+  typeof PublicOrderCancelRequestSchema
+>;
+export type PublicOrderCancelDto = z.infer<typeof PublicOrderCancelDtoSchema>;

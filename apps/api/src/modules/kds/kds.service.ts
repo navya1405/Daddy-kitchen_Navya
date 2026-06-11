@@ -18,6 +18,7 @@ import type {
   KdsOrderItemStatusRequest,
   KdsOrderListDto,
   KdsOrderStatusRequest,
+  KdsPreorderPlanningDto,
   KdsPreorderState,
   KdsStation,
   KdsView,
@@ -360,6 +361,108 @@ function summarizeOrders(orders: KdsOrderCardDto[]): KdsOrderListDto["summary"] 
   };
 }
 
+function isPlanningPreorder(row: KdsOrderRow): boolean {
+  return (
+    isPreOrder(row) &&
+    row.status !== "cancelled" &&
+    !row.preOrder?.cancelledAt &&
+    !isCompletedOrderStatus(row.status)
+  );
+}
+
+function summarizePreorderPlanning(
+  rows: KdsOrderRow[],
+): KdsPreorderPlanningDto {
+  const planningRows = rows.filter(isPlanningPreorder);
+  const brandMap = new Map<
+    string,
+    {
+      brandId: string;
+      brandName: string;
+      orderIds: Set<string>;
+      itemQuantity: number;
+    }
+  >();
+  const productMap = new Map<
+    string,
+    {
+      menuItemId: string | null;
+      name: string;
+      brandName: string;
+      quantity: number;
+    }
+  >();
+  const scheduleMap = new Map<
+    string,
+    { scheduledFor: string | null; orderCount: number; itemQuantity: number }
+  >();
+
+  for (const row of planningRows) {
+    const scheduledFor = toIso(readScheduledFor(row));
+    const scheduleKey = scheduledFor ?? "unscheduled";
+    const schedule = scheduleMap.get(scheduleKey) ?? {
+      scheduledFor,
+      orderCount: 0,
+      itemQuantity: 0,
+    };
+    schedule.orderCount += 1;
+
+    for (const item of row.items) {
+      schedule.itemQuantity += item.quantity;
+
+      const brand = brandMap.get(item.brandId) ?? {
+        brandId: item.brandId,
+        brandName: item.brandName,
+        orderIds: new Set<string>(),
+        itemQuantity: 0,
+      };
+      brand.orderIds.add(row.id);
+      brand.itemQuantity += item.quantity;
+      brandMap.set(item.brandId, brand);
+
+      const productKey = item.menuItemId ?? `${item.brandId}:${item.itemName}`;
+      const product = productMap.get(productKey) ?? {
+        menuItemId: item.menuItemId,
+        name: item.itemName,
+        brandName: item.brandName,
+        quantity: 0,
+      };
+      product.quantity += item.quantity;
+      productMap.set(productKey, product);
+    }
+
+    scheduleMap.set(scheduleKey, schedule);
+  }
+
+  return {
+    totalPreorderCount: planningRows.length,
+    totalItemQuantity: Array.from(productMap.values()).reduce(
+      (total, product) => total + product.quantity,
+      0,
+    ),
+    brandBreakdown: Array.from(brandMap.values())
+      .map((brand) => ({
+        brandId: brand.brandId,
+        brandName: brand.brandName,
+        orderCount: brand.orderIds.size,
+        itemQuantity: brand.itemQuantity,
+      }))
+      .sort(
+        (a, b) =>
+          b.itemQuantity - a.itemQuantity ||
+          a.brandName.localeCompare(b.brandName),
+      ),
+    productQuantities: Array.from(productMap.values()).sort(
+      (a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name),
+    ),
+    fulfillmentSchedule: Array.from(scheduleMap.values()).sort((a, b) => {
+      if (!a.scheduledFor) return 1;
+      if (!b.scheduledFor) return -1;
+      return a.scheduledFor.localeCompare(b.scheduledFor);
+    }),
+  };
+}
+
 function assertTransition(
   previous: OrderStatus,
   next: OrderStatus,
@@ -471,6 +574,8 @@ export async function listKdsOrders(input: KdsListInput): Promise<KdsOrderListDt
     view: input.view,
     generatedAt: now.toISOString(),
     summary: summarizeOrders(orders),
+    preorderPlanning:
+      input.view === "preorders" ? summarizePreorderPlanning(rows) : undefined,
     orders,
   };
 }

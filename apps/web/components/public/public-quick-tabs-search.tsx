@@ -82,7 +82,9 @@ export function PublicQuickTabsSearch() {
     } else {
       next.set("mode", publicQuickModeToUrlMode(quick));
     }
-    stripPreorder(next);
+    if (quick !== "pre-order") {
+      stripPreorder(next);
+    }
     replaceUrl(next);
   }
 

@@ -10,6 +10,11 @@ const dbMocks = vi.hoisted(() => ({
   outletFindFirst: vi.fn(),
   outletFindMany: vi.fn(),
   menuItemFindMany: vi.fn(),
+  preOrderSlotFindFirst: vi.fn(),
+  preOrderSlotItemFindMany: vi.fn(),
+  preOrderGroupBy: vi.fn(),
+  preOrderCount: vi.fn(),
+  preOrderUpdate: vi.fn(),
   pricingRuleFindMany: vi.fn(),
   orderIdempotencyKeyFindUnique: vi.fn(),
   orderIdempotencyKeyCreate: vi.fn(),
@@ -23,9 +28,12 @@ const dbMocks = vi.hoisted(() => ({
   giftCardUpdateMany: vi.fn(),
   giftCardLedgerCreate: vi.fn(),
   paymentCreate: vi.fn(),
+  refundCreate: vi.fn(),
   savedAddressFindFirst: vi.fn(),
   savedAddressCreate: vi.fn(),
-  transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(mockPrisma)),
+  transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
+    callback(mockPrisma),
+  ),
 }));
 
 const mockPrisma = vi.hoisted(() => ({
@@ -35,6 +43,17 @@ const mockPrisma = vi.hoisted(() => ({
   },
   menuItem: {
     findMany: dbMocks.menuItemFindMany,
+  },
+  preOrderSlot: {
+    findFirst: dbMocks.preOrderSlotFindFirst,
+  },
+  preOrderSlotItem: {
+    findMany: dbMocks.preOrderSlotItemFindMany,
+  },
+  preOrder: {
+    groupBy: dbMocks.preOrderGroupBy,
+    count: dbMocks.preOrderCount,
+    update: dbMocks.preOrderUpdate,
   },
   pricingRule: {
     findMany: dbMocks.pricingRuleFindMany,
@@ -61,6 +80,9 @@ const mockPrisma = vi.hoisted(() => ({
   payment: {
     create: dbMocks.paymentCreate,
   },
+  refund: {
+    create: dbMocks.refundCreate,
+  },
   savedAddress: {
     findFirst: dbMocks.savedAddressFindFirst,
     create: dbMocks.savedAddressCreate,
@@ -73,10 +95,8 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 }));
 
 vi.mock("@repo/db", () => ({
-  runWithPrismaContext: (
-    _context: unknown,
-    callback: () => unknown,
-  ) => callback(),
+  runWithPrismaContext: (_context: unknown, callback: () => unknown) =>
+    callback(),
   runWithPrismaUser: (
     _userId: string | null | undefined,
     callback: () => unknown,
@@ -86,6 +106,9 @@ vi.mock("@repo/db", () => ({
     DbNull: Symbol("DbNull"),
     QueryMode: {
       insensitive: "insensitive",
+    },
+    TransactionIsolationLevel: {
+      Serializable: "Serializable",
     },
   },
 }));
@@ -97,6 +120,8 @@ const orderId = "99999999-9999-4999-8999-999999999999";
 const giftCardId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const userId = "11111111-1111-4111-8111-111111111111";
 const savedAddressId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const preOrderSlotId = "12121212-1212-4121-8121-121212121212";
+const preOrderSlotItemId = "34343434-3434-4343-8343-343434343434";
 
 function decimal(value: number) {
   return { toNumber: () => value };
@@ -199,14 +224,67 @@ function menuItemSnapshot(priceMinor = 540) {
   return {
     ...menuItem(priceMinor),
     sku: "P65",
-    brand: { id: "66666666-6666-4666-8666-666666666666", name: "Daddy's Kitchen" },
-    kitchen: { id: "55555555-5555-4555-8555-555555555555", name: "Hot Kitchen" },
+    brand: {
+      id: "66666666-6666-4666-8666-666666666666",
+      name: "Daddy's Kitchen",
+    },
+    kitchen: {
+      id: "55555555-5555-4555-8555-555555555555",
+      name: "Hot Kitchen",
+    },
+  };
+}
+
+function preOrderSlot(overrides: Record<string, unknown> = {}) {
+  return {
+    id: preOrderSlotId,
+    outletId,
+    kitchenId: "55555555-5555-4555-8555-555555555555",
+    code: "DINNER",
+    name: "Dinner Preorder",
+    fulfillmentDate: new Date("2026-06-20T00:00:00.000Z"),
+    orderCutoffAt: new Date("2099-06-19T18:00:00.000Z"),
+    amendmentCutoffAt: new Date("2099-06-19T12:00:00.000Z"),
+    cancellationWindowHours: 24,
+    advanceCapacity: 1,
+    payLaterCapacity: 1,
+    isActive: true,
+    ...overrides,
+  };
+}
+
+function preOrderSlotItem(overrides: Record<string, unknown> = {}) {
+  return {
+    id: preOrderSlotItemId,
+    slotId: preOrderSlotId,
+    menuItemId: itemId,
+    mode: "advance",
+    depositType: "fixed_amount",
+    depositValueMinor: 200,
+    depositBasisPoints: null,
+    isActive: true,
+    ...overrides,
+  };
+}
+
+function preOrderMenuItem(priceMinor = 540) {
+  return {
+    ...menuItem(priceMinor),
+    isPreOrderOnly: true,
+    preOrderMode: "advance",
+    preOrderSlotItems: [
+      {
+        ...preOrderSlotItem(),
+        slot: preOrderSlot(),
+      },
+    ],
   };
 }
 
 function orderBody(overrides: Record<string, unknown> = {}) {
   return {
     outletCode: "VIZAG-01",
+    orderTiming: "instant",
     fulfillmentType: "delivery",
     paymentMethod: "cod",
     customer: {
@@ -402,6 +480,38 @@ function trackedOrderRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function cancellablePreOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    id: orderId,
+    publicId: "ord_public_123",
+    userId,
+    isGuest: false,
+    market: "IN",
+    status: "placed",
+    scheduledFor: new Date("2099-06-20T00:00:00.000Z"),
+    preOrder: {
+      id: "preorder-1",
+      orderId,
+      fulfillmentDate: new Date("2099-06-20T00:00:00.000Z"),
+      cancelledAt: null,
+      slot: { cancellationWindowHours: 24 },
+    },
+    payments: [],
+    ...overrides,
+  };
+}
+
+function completedPayment(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "payment-1",
+    status: "completed",
+    amountMinor: 1000,
+    refunds: [],
+    createdAt: new Date("2026-05-14T12:00:01.000Z"),
+    ...overrides,
+  };
+}
+
 function asCookieHeader(value: string | string[] | undefined): string[] {
   if (Array.isArray(value)) return value;
   return value ? [value] : [];
@@ -413,16 +523,24 @@ describe("public guest order creation route", () => {
     authorizationMocks.readAuthorizationContext.mockReset();
     authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
-    dbMocks.transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    dbMocks.transaction.mockImplementation(async (callback) =>
+      callback(mockPrisma),
+    );
     dbMocks.orderIdempotencyKeyFindUnique.mockResolvedValue(null);
     dbMocks.orderIdempotencyKeyCreate.mockResolvedValue({ id: "idem-1" });
     dbMocks.orderIdempotencyKeyUpdate.mockResolvedValue({ id: "idem-1" });
-    dbMocks.orderCreate.mockResolvedValue({ id: orderId, publicId: "ord_public_123" });
+    dbMocks.orderCreate.mockResolvedValue({
+      id: orderId,
+      publicId: "ord_public_123",
+    });
     dbMocks.pricingRuleFindMany.mockResolvedValue([]);
     dbMocks.giftCardFindFirst.mockResolvedValue(null);
     dbMocks.giftCardUpdateMany.mockResolvedValue({ count: 1 });
     dbMocks.paymentCreate.mockResolvedValue({ id: "payment-gift-card" });
     dbMocks.giftCardLedgerCreate.mockResolvedValue({ id: "ledger-gift-card" });
+    dbMocks.preOrderGroupBy.mockResolvedValue([]);
+    dbMocks.preOrderCount.mockResolvedValue(0);
+    dbMocks.preOrderSlotItemFindMany.mockResolvedValue([]);
   });
 
   it("creates a guest delivery order, payment, status log, and tracking cookie", async () => {
@@ -585,7 +703,9 @@ describe("public guest order creation route", () => {
   });
 
   it("creates a signed-in delivery order without a guest tracking cookie", async () => {
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(signedInAuthorization());
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
     dbMocks.savedAddressFindFirst.mockResolvedValue(null);
     dbMocks.savedAddressCreate.mockResolvedValue({ id: savedAddressId });
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
@@ -651,7 +771,9 @@ describe("public guest order creation route", () => {
   });
 
   it("creates a signed-in delivery order from a saved address snapshot", async () => {
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(signedInAuthorization());
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
     dbMocks.savedAddressFindFirst.mockResolvedValue(savedAddressRow());
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
@@ -877,6 +999,146 @@ describe("public guest order creation route", () => {
     );
   });
 
+  it("creates an advance preorder with scheduled order, preorder row, and advance payment", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
+    dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([preOrderMenuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-preorder-advance")
+      .send(
+        orderBody({
+          orderTiming: "pre_order",
+          fulfillmentType: "pickup",
+          paymentMethod: "pay_at_pickup",
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          preOrderSlotId,
+          preOrderSlotItemId,
+          preOrderMode: "advance",
+          fulfillmentDate: "2026-06-20",
+          items: [
+            {
+              menuItemId: itemId,
+              preOrderSlotItemId,
+              quantity: 2,
+              note: "Extra spicy",
+            },
+          ],
+        }),
+      );
+
+    expect(response.status).toBe(201);
+    expect(response.body.data).toEqual(
+      expect.objectContaining({
+        publicId: "ord_public_123",
+        totals: expect.objectContaining({
+          subtotalMinor: 1080,
+          totalMinor: 1080,
+          giftCardMinor: 0,
+          balanceDueMinor: 680,
+        }),
+        payment: expect.objectContaining({
+          method: "pay_at_pickup",
+          amountMinor: 400,
+          paidMinor: 400,
+          balanceDueMinor: 680,
+        }),
+      }),
+    );
+    expect(dbMocks.preOrderCount).toHaveBeenCalledWith({
+      where: {
+        slotId: preOrderSlotId,
+        mode: "advance",
+        cancelledAt: null,
+        order: { cancelledAt: null },
+      },
+    });
+    expect(dbMocks.orderCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scheduledFor: new Date("2026-06-20T00:00:00.000Z"),
+          paidMinor: 400,
+          balanceDueMinor: 680,
+          payments: {
+            create: expect.objectContaining({
+              type: "advance",
+              gateway: "pay_at_pickup",
+              amountMinor: 400,
+              metadata: expect.objectContaining({
+                orderTiming: "pre_order",
+                preOrderMode: "advance",
+              }),
+            }),
+          },
+          preOrder: {
+            create: {
+              slotId: preOrderSlotId,
+              mode: "advance",
+              fulfillmentDate: new Date("2026-06-20T00:00:00.000Z"),
+              advanceDueMinor: 400,
+              amendmentCutoffAt: new Date("2099-06-19T12:00:00.000Z"),
+            },
+          },
+        }),
+      }),
+    );
+  });
+
+  it("rechecks preorder capacity inside the order transaction", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
+    dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
+    dbMocks.preOrderCount.mockResolvedValue(1);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([preOrderMenuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-preorder-capacity")
+      .send(
+        orderBody({
+          orderTiming: "pre_order",
+          fulfillmentType: "pickup",
+          paymentMethod: "pay_at_pickup",
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          preOrderSlotId,
+          preOrderSlotItemId,
+          preOrderMode: "advance",
+          fulfillmentDate: "2026-06-20",
+          items: [
+            {
+              menuItemId: itemId,
+              preOrderSlotItemId,
+              quantity: 2,
+            },
+          ],
+        }),
+      );
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.details).toEqual([
+      {
+        path: "preOrderSlotId",
+        message: "Selected preorder slot is fully booked.",
+      },
+    ]);
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
+  });
+
   it("uses current database prices when placing the order", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
@@ -925,7 +1187,9 @@ describe("public guest order creation route", () => {
       .send(orderBody());
 
     expect(response.status).toBe(422);
-    expect(response.body.error.message).toBe("Idempotency-Key header is required.");
+    expect(response.body.error.message).toBe(
+      "Idempotency-Key header is required.",
+    );
     expect(dbMocks.orderCreate).not.toHaveBeenCalled();
   });
 
@@ -1110,5 +1374,118 @@ describe("public guest order creation route", () => {
         },
       ],
     });
+  });
+
+  it("cancels a preorder outside the cancellation window and queues refunds", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.orderFindFirst.mockResolvedValue(
+      cancellablePreOrder({ payments: [completedPayment()] }),
+    );
+    dbMocks.orderUpdate.mockResolvedValue({ id: orderId });
+    dbMocks.preOrderUpdate.mockResolvedValue({ id: "preorder-1" });
+    dbMocks.refundCreate.mockResolvedValue({ id: "refund-1" });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders/ord_public_123/cancel")
+      .set("x-dk-market", "IN")
+      .send({ reason: "Plans changed" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual(
+      expect.objectContaining({
+        publicId: "ord_public_123",
+        status: "cancelled",
+        refundEligibleMinor: 1000,
+        refundStatus: "pending",
+      }),
+    );
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: orderId },
+        data: expect.objectContaining({
+          status: "cancelled",
+          cancelledAt: expect.any(Date),
+        }),
+      }),
+    );
+    expect(dbMocks.preOrderUpdate).toHaveBeenCalledWith({
+      where: { orderId },
+      data: { cancelledAt: expect.any(Date) },
+    });
+    expect(dbMocks.refundCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        paymentId: "payment-1",
+        orderId,
+        createdByUserId: userId,
+        status: "pending",
+        amountMinor: 1000,
+        reason: "Plans changed",
+      }),
+    });
+  });
+
+  it("cancels inside the preorder cancellation window without releasing capacity", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.orderFindFirst.mockResolvedValue(
+      cancellablePreOrder({
+        preOrder: {
+          id: "preorder-1",
+          orderId,
+          fulfillmentDate: new Date("2099-06-20T00:00:00.000Z"),
+          cancelledAt: null,
+          slot: { cancellationWindowHours: 1_000_000 },
+        },
+        payments: [completedPayment()],
+      }),
+    );
+    dbMocks.orderUpdate.mockResolvedValue({ id: orderId });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders/ord_public_123/cancel")
+      .set("x-dk-market", "IN")
+      .send({ reason: "Too late" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual(
+      expect.objectContaining({
+        refundEligibleMinor: 0,
+        refundStatus: "non_refundable",
+      }),
+    );
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "cancelled",
+          cancelledAt: null,
+        }),
+      }),
+    );
+    expect(dbMocks.preOrderUpdate).not.toHaveBeenCalled();
+    expect(dbMocks.refundCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects cancellation for non-preorder orders", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.orderFindFirst.mockResolvedValue(
+      cancellablePreOrder({ preOrder: null, payments: [] }),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders/ord_public_123/cancel")
+      .set("x-dk-market", "IN")
+      .send({ reason: "No longer needed" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("CONFLICT");
+    expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
   });
 });

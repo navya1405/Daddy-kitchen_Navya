@@ -135,6 +135,34 @@ export const KdsOrderCardDtoSchema = z.object({
   deliveryAssignment: KdsDeliveryAssignmentDtoSchema.optional(),
 });
 
+export const KdsPreorderPlanningBrandDtoSchema = z.object({
+  brandId: z.string(),
+  brandName: z.string(),
+  orderCount: z.number().int().nonnegative(),
+  itemQuantity: z.number().int().nonnegative(),
+});
+
+export const KdsPreorderPlanningProductDtoSchema = z.object({
+  menuItemId: z.string().nullable(),
+  name: z.string(),
+  brandName: z.string(),
+  quantity: z.number().int().nonnegative(),
+});
+
+export const KdsPreorderPlanningScheduleDtoSchema = z.object({
+  scheduledFor: z.string().datetime().nullable(),
+  orderCount: z.number().int().nonnegative(),
+  itemQuantity: z.number().int().nonnegative(),
+});
+
+export const KdsPreorderPlanningDtoSchema = z.object({
+  totalPreorderCount: z.number().int().nonnegative(),
+  totalItemQuantity: z.number().int().nonnegative(),
+  brandBreakdown: z.array(KdsPreorderPlanningBrandDtoSchema),
+  productQuantities: z.array(KdsPreorderPlanningProductDtoSchema),
+  fulfillmentSchedule: z.array(KdsPreorderPlanningScheduleDtoSchema),
+});
+
 export const KdsOrderListDtoSchema = z.object({
   outlet: KdsOutletDtoSchema,
   station: kdsStationSchema,
@@ -149,6 +177,7 @@ export const KdsOrderListDtoSchema = z.object({
     preordersToday: z.number().int().nonnegative().optional(),
     balanceDueMinor: z.number().int().nonnegative().optional(),
   }),
+  preorderPlanning: KdsPreorderPlanningDtoSchema.optional(),
   orders: z.array(KdsOrderCardDtoSchema),
 });
 
@@ -261,6 +290,18 @@ export type KdsDeliveryAssignmentDto = z.infer<
 >;
 export type KdsPreOrderDto = z.infer<typeof KdsPreOrderDtoSchema>;
 export type KdsOrderCardDto = z.infer<typeof KdsOrderCardDtoSchema>;
+export type KdsPreorderPlanningBrandDto = z.infer<
+  typeof KdsPreorderPlanningBrandDtoSchema
+>;
+export type KdsPreorderPlanningProductDto = z.infer<
+  typeof KdsPreorderPlanningProductDtoSchema
+>;
+export type KdsPreorderPlanningScheduleDto = z.infer<
+  typeof KdsPreorderPlanningScheduleDtoSchema
+>;
+export type KdsPreorderPlanningDto = z.infer<
+  typeof KdsPreorderPlanningDtoSchema
+>;
 export type KdsOrderListDto = z.infer<typeof KdsOrderListDtoSchema>;
 export type KdsStatusLogDto = z.infer<typeof KdsStatusLogDtoSchema>;
 export type KdsPaymentDto = z.infer<typeof KdsPaymentDtoSchema>;
