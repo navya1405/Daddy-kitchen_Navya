@@ -13,7 +13,10 @@ import {
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
-import { publicQuickModeToUrlMode, type PublicQuickMode } from "@/lib/public-quick-mode";
+import {
+  publicQuickModeToUrlMode,
+  type PublicQuickMode,
+} from "@/lib/public-quick-mode";
 
 type HomeEntryProps = {
   quickMode: PublicQuickMode;
@@ -48,7 +51,9 @@ export function HomeEntry({
 
   const modeQs = useMemo(() => {
     if (quickMode === "delivery") return "";
-    const params = new URLSearchParams({ mode: publicQuickModeToUrlMode(quickMode) });
+    const params = new URLSearchParams({
+      mode: publicQuickModeToUrlMode(quickMode),
+    });
     if (quickMode === "pre-order" && selectedPreorderDate) {
       params.set("date", selectedPreorderDate);
       if (selectedPreorderSlot) params.set("slot", selectedPreorderSlot);
@@ -67,7 +72,10 @@ export function HomeEntry({
   }, [runtime.market, openDialog]);
 
   function handleOrderRequest() {
-    if (quickMode === "pre-order" && (!selectedPreorderDate || !selectedPreorderSlot)) {
+    if (
+      quickMode === "pre-order" &&
+      (!selectedPreorderDate || !selectedPreorderSlot)
+    ) {
       document.getElementById("preorder-slot-picker")?.scrollIntoView({
         behavior: "smooth",
         block: "center",
@@ -144,7 +152,9 @@ export function HomeEntry({
                 min={minPreorderDate}
                 max={maxPreorderDate}
                 value={selectedPreorderDate ?? ""}
-                onChange={(event) => updatePreorderDate(event.currentTarget.value)}
+                onChange={(event) =>
+                  updatePreorderDate(event.currentTarget.value)
+                }
                 className="h-11 rounded-xl border border-primary-200 bg-background px-3 text-sm font-semibold outline-none ring-primary/20 transition focus:ring-4"
               />
             </label>
@@ -167,19 +177,24 @@ export function HomeEntry({
                           : "rounded-2xl border border-primary-200 bg-background p-3 text-left text-primary-950 transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-55"
                       }
                     >
-                      <span className="block text-sm font-extrabold">{slot.name}</span>
+                      <span className="block text-sm font-extrabold">
+                        {slot.name}
+                      </span>
                       <span className="mt-1 block text-xs font-semibold opacity-80">
                         {formatRemaining(slot)}
                       </span>
                       <span className="mt-1 block text-[0.6875rem] font-medium opacity-75">
-                        {slot.bookingClosedReason ?? slot.cutoffLabel ?? "Booking open"}
+                        {slot.bookingClosedReason ??
+                          slot.cutoffLabel ??
+                          "Booking open"}
                       </span>
                     </button>
                   );
                 })
               ) : (
                 <p className="rounded-2xl border border-dashed border-primary-200 bg-background p-4 text-sm font-medium text-muted-foreground sm:col-span-2 lg:col-span-4">
-                  No preorder windows are open for this date yet. Try another date.
+                  No preorder windows are open for this date yet. Try another
+                  date.
                 </p>
               )}
             </div>

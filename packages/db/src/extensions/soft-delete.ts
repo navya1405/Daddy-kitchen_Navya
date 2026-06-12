@@ -152,10 +152,12 @@ export function createSoftDeletePrismaClient(
               case "delete": {
                 const { args: cleanedArgs } = stripIncludeDeleted(args);
                 const data = softDeleteData(options.deletedBy);
-                const result = await getModelDelegate(baseClient, model).update({
-                  ...cleanedArgs,
-                  data,
-                });
+                const result = await getModelDelegate(baseClient, model).update(
+                  {
+                    ...cleanedArgs,
+                    data,
+                  },
+                );
 
                 await writeAuditLogs(baseClient, model, "SOFT_DELETE", [
                   readEntityId(result),
@@ -175,7 +177,10 @@ export function createSoftDeletePrismaClient(
                   scopedArgs,
                 );
 
-                const result = await getModelDelegate(baseClient, model).updateMany({
+                const result = await getModelDelegate(
+                  baseClient,
+                  model,
+                ).updateMany({
                   ...scopedArgs,
                   data: softDeleteData(options.deletedBy),
                 });
@@ -275,7 +280,12 @@ function createUnfilteredAuditPrismaClient(baseClient: BasePrismaClient) {
                 const result = await query(args);
 
                 if (auditAction) {
-                  await writeAuditLogs(baseClient, model, auditAction, entityIds);
+                  await writeAuditLogs(
+                    baseClient,
+                    model,
+                    auditAction,
+                    entityIds,
+                  );
                 }
 
                 return result;

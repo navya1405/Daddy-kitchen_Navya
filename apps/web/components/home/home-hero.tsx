@@ -69,7 +69,7 @@ export function HomeHero({
     <section
       className={cn(
         "relative overflow-hidden bg-gradient-to-br from-primary via-primary/92 to-primary/78",
-        className
+        className,
       )}
     >
       {/* Background decorative elements */}
@@ -83,7 +83,9 @@ export function HomeHero({
         {/* Location indicator - mobile only */}
         <button className="mb-6 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm text-white/90 backdrop-blur-sm transition-colors hover:bg-white/20 lg:hidden">
           <MapPin className="size-4" />
-          <span className="max-w-48 truncate">{selectedOutlet?.name ?? location}</span>
+          <span className="max-w-48 truncate">
+            {selectedOutlet?.name ?? location}
+          </span>
         </button>
 
         {/* Headline */}
@@ -102,7 +104,10 @@ export function HomeHero({
 
         {/* Search bar */}
         <div className="mt-8 max-w-2xl">
-          <SearchBar variant="hero" placeholder="Search for dishes, kitchens..." />
+          <SearchBar
+            variant="hero"
+            placeholder="Search for dishes, kitchens..."
+          />
         </div>
 
         {outlets.length > 0 && (

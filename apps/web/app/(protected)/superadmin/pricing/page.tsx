@@ -10,7 +10,9 @@ import { getServerSessionSafely } from "@/lib/safe-auth";
 export default async function SuperadminPricingPage() {
   const requestHeaders = await headers();
   const runtime = await getRequestRuntimeConfig();
-  const sessionResult = await getServerSessionSafely({ headers: requestHeaders });
+  const sessionResult = await getServerSessionSafely({
+    headers: requestHeaders,
+  });
 
   if (sessionResult.status === "unavailable") {
     return (

@@ -2,7 +2,10 @@ import { prisma, type Market, type Prisma } from "@repo/db";
 
 import { ValidationError } from "@/errors/validation-error.js";
 
-type GiftCardClient = Pick<Prisma.TransactionClient, "giftCard" | "payment" | "giftCardLedger">;
+type GiftCardClient = Pick<
+  Prisma.TransactionClient,
+  "giftCard" | "payment" | "giftCardLedger"
+>;
 
 type GiftCardRedemption = {
   giftCardId: string;
@@ -43,18 +46,23 @@ async function validateGiftCard(input: {
   const giftCard = await loadRedeemableGiftCard(input);
 
   if (!giftCard) throw giftCardValidationIssue("Gift card was not found.");
-  if (giftCard.status !== "active") throw giftCardValidationIssue("Gift card is not active.");
+  if (giftCard.status !== "active")
+    throw giftCardValidationIssue("Gift card is not active.");
   if (giftCard.market !== input.market) {
     throw giftCardValidationIssue("Gift card is not available in this market.");
   }
   if (giftCard.currencyCode !== input.currencyCode) {
-    throw giftCardValidationIssue("Gift card currency does not match this order.");
+    throw giftCardValidationIssue(
+      "Gift card currency does not match this order.",
+    );
   }
   if (giftCard.currentBalanceMinor <= 0) {
     throw giftCardValidationIssue("Gift card has no remaining balance.");
   }
   if (giftCard.expiresAt !== null) {
-    throw giftCardValidationIssue("Gift card expiry is not supported for checkout redemption.");
+    throw giftCardValidationIssue(
+      "Gift card expiry is not supported for checkout redemption.",
+    );
   }
 
   return giftCard;
@@ -135,7 +143,9 @@ export async function redeemGiftCardForOrder(input: {
   });
 
   if (updateResult.count !== 1) {
-    throw giftCardValidationIssue("Gift card balance changed before redemption.");
+    throw giftCardValidationIssue(
+      "Gift card balance changed before redemption.",
+    );
   }
 
   await input.tx.giftCardLedger.create({

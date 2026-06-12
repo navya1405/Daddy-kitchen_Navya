@@ -97,7 +97,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   const cartHref = outletCode ? `/outlets/${outletCode}/cart` : "/orders";
   const currency = showLive
     ? liveOrder!.currency
-    : previewItem?.currency ?? "GBP";
+    : (previewItem?.currency ?? "GBP");
 
   if (showLive) {
     const o = liveOrder!;
@@ -135,7 +135,8 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
                   {formatEtaClock(etaLeft)}
                 </p>
                 <p className="mt-1 truncate text-xs font-medium text-primary-foreground/85 sm:text-sm">
-                  {o.outletName} · {o.itemCount} item{o.itemCount === 1 ? "" : "s"}
+                  {o.outletName} · {o.itemCount} item
+                  {o.itemCount === 1 ? "" : "s"}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">

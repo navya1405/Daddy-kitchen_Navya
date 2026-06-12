@@ -173,9 +173,7 @@ export function resolveSoftDeleteRetentionPolicy(
         ? env.UK_SOFT_DELETE_PURGE_DAYS
         : env.IN_SOFT_DELETE_PURGE_DAYS,
     anonymizeAfterDays:
-      market === "UK"
-        ? env.UK_USER_ANONYMIZE_DAYS
-        : env.IN_USER_ANONYMIZE_DAYS,
+      market === "UK" ? env.UK_USER_ANONYMIZE_DAYS : env.IN_USER_ANONYMIZE_DAYS,
   };
 }
 

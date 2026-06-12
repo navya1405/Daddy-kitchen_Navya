@@ -130,10 +130,7 @@ export function PromoCodeForm({
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const filteredOutlets = useMemo(
-    () => outlets ?? [],
-    [outlets],
-  );
+  const filteredOutlets = useMemo(() => outlets ?? [], [outlets]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,7 +160,8 @@ export function PromoCodeForm({
         ? organizationName.trim()
         : null,
       discountType,
-      amountMinor: discountType === "fixed_amount" ? fromMajor(amountMajor) : null,
+      amountMinor:
+        discountType === "fixed_amount" ? fromMajor(amountMajor) : null,
       percentageBasisPoints:
         discountType === "percentage" && percentageNumber !== null
           ? Math.round(percentageNumber * 100)
@@ -175,7 +173,7 @@ export function PromoCodeForm({
       perUserLimit: perUserLimitNumber,
       brandId: brandId || null,
       validFrom: toIsoOrUndefined(validFrom),
-      validTo: validTo ? toIsoOrUndefined(validTo) ?? null : null,
+      validTo: validTo ? (toIsoOrUndefined(validTo) ?? null) : null,
       isActive,
     };
 

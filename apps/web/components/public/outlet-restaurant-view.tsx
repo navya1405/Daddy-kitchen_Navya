@@ -132,7 +132,10 @@ export function OutletRestaurantView({
                     Restaurant
                   </p>
                   <p className="mt-1.5 flex items-center gap-1 text-[0.7rem] font-bold text-primary-foreground/95 sm:text-[0.75rem]">
-                    <Sparkles className="size-3.5 shrink-0 text-primary-foreground" strokeWidth={2.5} />
+                    <Sparkles
+                      className="size-3.5 shrink-0 text-primary-foreground"
+                      strokeWidth={2.5}
+                    />
                     Full menu live
                   </p>
                 </div>
@@ -150,15 +153,19 @@ export function OutletRestaurantView({
               {outlet.name}
             </h1>
             <p className="mt-4 max-w-lg text-[0.875rem] font-semibold leading-relaxed text-primary-foreground/90 sm:text-[0.9375rem]">
-              Every kitchen on this bill is live below — search to filter dishes, or
-              tap a kitchen to jump.
+              Every kitchen on this bill is live below — search to filter
+              dishes, or tap a kitchen to jump.
             </p>
-            {preorderSummary ?
+            {preorderSummary ? (
               <p className="mt-3 flex items-center gap-1.5 text-[0.72rem] font-bold text-primary-foreground/95 sm:text-[0.75rem]">
-                <Clock className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
+                <Clock
+                  className="size-3.5 shrink-0"
+                  strokeWidth={2.25}
+                  aria-hidden
+                />
                 {preorderSummary}
               </p>
-            : null}
+            ) : null}
           </div>
 
           <div className="relative z-[1] -mt-7 px-3 pb-5 sm:-mt-9 sm:px-5 sm:pb-6 md:px-6">
@@ -253,7 +260,8 @@ export function OutletRestaurantView({
             </p>
           ) : deferredSearch.trim() ? (
             <p className="mb-6 text-sm font-bold tracking-tight text-foreground">
-              {filteredCount} result{filteredCount === 1 ? "" : "s"} in this menu
+              {filteredCount} result{filteredCount === 1 ? "" : "s"} in this
+              menu
             </p>
           ) : null}
 

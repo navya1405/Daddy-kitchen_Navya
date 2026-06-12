@@ -12,10 +12,7 @@ import {
   updateAdminKitchenStatus,
 } from "@/modules/admin/catalog/kitchens.service.js";
 
-export async function listAdminKitchensController(
-  req: Request,
-  res: Response,
-) {
+export async function listAdminKitchensController(req: Request, res: Response) {
   return sendSuccess(res, await listAdminKitchens(requireAuthorization(req)));
 }
 

@@ -35,7 +35,10 @@ export default async function KdsLayout({
 function WorkspaceUnavailablePanel({ message }: { message: string }) {
   return (
     <div className="min-h-screen bg-surface-warm p-6 text-foreground">
-      <PageStatusPanel title="Kitchen display unavailable" description={message} />
+      <PageStatusPanel
+        title="Kitchen display unavailable"
+        description={message}
+      />
     </div>
   );
 }

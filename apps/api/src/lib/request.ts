@@ -8,9 +8,7 @@ export function readRequestMarket(request: Request): Market {
   return request.context.market.market as Market;
 }
 
-export function requireAuthorization(
-  request: Request,
-): AuthorizationContext {
+export function requireAuthorization(request: Request): AuthorizationContext {
   if (!request.authorization) {
     throw new AuthenticationError("Sign in required.");
   }

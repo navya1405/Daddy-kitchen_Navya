@@ -6,7 +6,10 @@ import {
   fetchPreorderHome,
   resolvePublicCatalogOptions,
 } from "@/lib/public-api";
-import { parsePublicQuickMode, publicQuickModeToUrlMode } from "@/lib/public-quick-mode";
+import {
+  parsePublicQuickMode,
+  publicQuickModeToUrlMode,
+} from "@/lib/public-quick-mode";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type OutletMenuPageProps = {
@@ -35,9 +38,10 @@ export default async function OutletMenuPage({
     runtime.market.timezone,
   );
 
-  const home = catalogOpts.orderTiming === "pre_order"
-    ? await fetchPreorderHome(runtime, outletCode)
-    : await fetchOutletHome(runtime, outletCode, catalogOpts);
+  const home =
+    catalogOpts.orderTiming === "pre_order"
+      ? await fetchPreorderHome(runtime, outletCode)
+      : await fetchOutletHome(runtime, outletCode, catalogOpts);
 
   if (!home) {
     notFound();

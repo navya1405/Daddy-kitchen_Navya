@@ -108,7 +108,9 @@ describe("startup smoke tests", () => {
 
       expect(response.status).toBe(204);
       expect(dependencyMocks.logOperationalConfig).toHaveBeenCalledTimes(1);
-      expect(dependencyMocks.verifyRequiredDependencies).toHaveBeenCalledTimes(1);
+      expect(dependencyMocks.verifyRequiredDependencies).toHaveBeenCalledTimes(
+        1,
+      );
       expect(dependencyMocks.startDatabaseWatchdog).not.toHaveBeenCalled();
     } finally {
       await new Promise<void>((resolve, reject) => {

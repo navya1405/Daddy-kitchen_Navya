@@ -398,14 +398,18 @@ async function seedPricingRules(input: {
       name: seed.name,
       kind: seed.kind,
       calculationType: seed.calculationType,
-      rateBps: seed.calculationType === "percentage" ? (seed.rateBps ?? null) : null,
-      amountMinor: seed.calculationType === "fixed" ? (seed.amountMinor ?? null) : null,
+      rateBps:
+        seed.calculationType === "percentage" ? (seed.rateBps ?? null) : null,
+      amountMinor:
+        seed.calculationType === "fixed" ? (seed.amountMinor ?? null) : null,
       currencyCode: input.currencyCode,
       appliesTo: seed.appliesTo,
       isTaxable: seed.isTaxable ?? false,
       isCustomerOptional: seed.isCustomerOptional ?? false,
       isActive: true,
-      ...(seed.metadata ? { metadata: seed.metadata as Prisma.InputJsonValue } : {}),
+      ...(seed.metadata
+        ? { metadata: seed.metadata as Prisma.InputJsonValue }
+        : {}),
     };
 
     await prisma.pricingRule.upsert({

@@ -78,7 +78,10 @@ export function DeliveryProfileScreen() {
           <Separator />
           <Row label="Email" value={profile.email} />
           <Separator />
-          <Row label="Account Status" value={profile.isActive ? "Active" : "Inactive"} />
+          <Row
+            label="Account Status"
+            value={profile.isActive ? "Active" : "Inactive"}
+          />
           <Separator />
           <Row label="Role" value="Delivery Partner" />
         </CardContent>

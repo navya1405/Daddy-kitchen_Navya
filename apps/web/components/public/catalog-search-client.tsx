@@ -37,13 +37,7 @@ const MODE_TONE = {
   "take-away": "bg-sky-100 text-sky-700 border-sky-200",
 } as const;
 
-const SEARCH_SUGGESTIONS = [
-  "Biryani",
-  "Paneer",
-  "Pizza",
-  "Burger",
-  "Dessert",
-];
+const SEARCH_SUGGESTIONS = ["Biryani", "Paneer", "Pizza", "Burger", "Dessert"];
 
 export function CatalogSearchClient({
   initialQuery,
@@ -64,7 +58,9 @@ export function CatalogSearchClient({
   });
 
   useEffect(() => {
-    setOutletCode(getSelectedOutlet(runtime.market)?.selectedOutletCode ?? null);
+    setOutletCode(
+      getSelectedOutlet(runtime.market)?.selectedOutletCode ?? null,
+    );
   }, [runtime.market]);
 
   useEffect(() => {
@@ -74,7 +70,8 @@ export function CatalogSearchClient({
   const selectedOutlet = useMemo(() => {
     if (!outletCode) return null;
     return (
-      (outletsQuery.data ?? []).find((outlet) => outlet.code === outletCode) ?? null
+      (outletsQuery.data ?? []).find((outlet) => outlet.code === outletCode) ??
+      null
     );
   }, [outletCode, outletsQuery.data]);
 
@@ -173,7 +170,8 @@ export function CatalogSearchClient({
             <p className="font-semibold">
               {results.length} {results.length === 1 ? "result" : "results"}
               <span className="font-normal text-muted-foreground">
-                {" "}for &ldquo;{trimmedQuery}&rdquo;
+                {" "}
+                for &ldquo;{trimmedQuery}&rdquo;
               </span>
             </p>
             {selectedOutlet ? (
@@ -209,8 +207,15 @@ export function CatalogSearchClient({
             title={`No results for “${trimmedQuery}”`}
             description="Try a different search or browse the full menu."
             action={
-              <Button asChild variant="outline" size="sm" className="rounded-full">
-                <Link href={`/outlets/${selectedOutlet.code}`}>Browse menu</Link>
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+              >
+                <Link href={`/outlets/${selectedOutlet.code}`}>
+                  Browse menu
+                </Link>
               </Button>
             }
           />

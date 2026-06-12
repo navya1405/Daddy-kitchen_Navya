@@ -189,7 +189,9 @@ describe("superadmin promotions routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ data: overview });
-    expect(serviceMocks.getSuperAdminPromotionsOverview).toHaveBeenCalledWith("IN");
+    expect(serviceMocks.getSuperAdminPromotionsOverview).toHaveBeenCalledWith(
+      "IN",
+    );
   });
 
   it("creates a platform promo code for the request market", async () => {
@@ -309,7 +311,9 @@ describe("superadmin promotions routes", () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({ data: giftCardDetail });
-    expect(serviceMocks.issueSuperAdminComplimentaryGiftCard).toHaveBeenCalledWith(
+    expect(
+      serviceMocks.issueSuperAdminComplimentaryGiftCard,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         authorization: superAdmin,
         market: "IN",

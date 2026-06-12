@@ -39,11 +39,13 @@ export function PriceDisplay({
   return (
     <div className={cn("flex items-baseline gap-2", className)}>
       <span className={cn("font-medium text-foreground", sizeClasses[size])}>
-        {currency}{formatPrice(price)}
+        {currency}
+        {formatPrice(price)}
       </span>
       {hasDiscount && (
         <span className="text-sm text-muted-foreground line-through">
-          {currency}{formatPrice(originalPrice)}
+          {currency}
+          {formatPrice(originalPrice)}
         </span>
       )}
     </div>
@@ -64,7 +66,7 @@ export function DiscountBadge({ percentage, className }: DiscountBadgeProps) {
     <span
       className={cn(
         "inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground",
-        className
+        className,
       )}
     >
       {percentage}% OFF

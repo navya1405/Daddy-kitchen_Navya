@@ -63,9 +63,9 @@ export function PrivateMediaSample({ market }: PrivateMediaSampleProps) {
           Private Media Sample
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Temporary reference screen for private media upload and signed download flows.
-          Use this as a working example when exports, invoices, or audit downloads get
-          their final UI.
+          Temporary reference screen for private media upload and signed
+          download flows. Use this as a working example when exports, invoices,
+          or audit downloads get their final UI.
         </p>
       </header>
 
@@ -123,7 +123,9 @@ export function PrivateMediaSample({ market }: PrivateMediaSampleProps) {
       {asset && (
         <div className="rounded-lg border border-border bg-surface-warm p-4 text-sm">
           <p className="font-medium text-foreground">Uploaded private asset</p>
-          <p className="mt-2 break-all text-muted-foreground">{asset.objectKey}</p>
+          <p className="mt-2 break-all text-muted-foreground">
+            {asset.objectKey}
+          </p>
         </div>
       )}
 

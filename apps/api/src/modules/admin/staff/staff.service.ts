@@ -101,7 +101,10 @@ export async function createAdminStaffRoleAssignment(input: {
   market: Market;
   body: AdminCreateStaffRoleAssignmentInput;
 }): Promise<AdminStaffRoleAssignmentDto> {
-  const outletId = resolveWritableOutletId(input.authorization, input.body.outletId);
+  const outletId = resolveWritableOutletId(
+    input.authorization,
+    input.body.outletId,
+  );
   await requireOutletInMarket(outletId, input.market);
   await requireUser(input.body.userId);
 
@@ -248,7 +251,9 @@ function resolveWritableOutletId(
     return outletIds[0]!;
   }
 
-  throw new ValidationError("outletId is required when multiple outlets are accessible.");
+  throw new ValidationError(
+    "outletId is required when multiple outlets are accessible.",
+  );
 }
 
 async function requireOutletInMarket(outletId: string, market: Market) {
@@ -305,7 +310,10 @@ function toStaffRoleAssignmentDto(
     outlet: { code: string; name: string; market: Market } | null;
   },
 ): AdminStaffRoleAssignmentDto {
-  if (!membership.outlet || !staffRoles.includes(membership.role as AdminStaffRole)) {
+  if (
+    !membership.outlet ||
+    !staffRoles.includes(membership.role as AdminStaffRole)
+  ) {
     throw new NotFoundError("Staff role assignment not found.");
   }
 

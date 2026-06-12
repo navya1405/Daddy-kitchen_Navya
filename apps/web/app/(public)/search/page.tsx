@@ -1,6 +1,9 @@
 import { CatalogSearchClient } from "@/components/public/catalog-search-client";
 import { parsePublicQuickMode } from "@/lib/public-quick-mode";
-import { fetchActiveOutlets, resolvePublicCatalogOptions } from "@/lib/public-api";
+import {
+  fetchActiveOutlets,
+  resolvePublicCatalogOptions,
+} from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type SearchPageProps = {

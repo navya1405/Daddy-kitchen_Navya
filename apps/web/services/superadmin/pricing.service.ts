@@ -9,10 +9,11 @@ import { apiClient } from "@/lib/api/client";
 
 const PRICING_RULES_PATH = "/superadmin/pricing-rules";
 
-export async function getSuperadminPricingRules(): Promise<AdminPricingRuleDto[]> {
-  const response = await apiClient.get<ApiSuccess<AdminPricingRuleDto[]>>(
-    PRICING_RULES_PATH,
-  );
+export async function getSuperadminPricingRules(): Promise<
+  AdminPricingRuleDto[]
+> {
+  const response =
+    await apiClient.get<ApiSuccess<AdminPricingRuleDto[]>>(PRICING_RULES_PATH);
   return response.data.data;
 }
 

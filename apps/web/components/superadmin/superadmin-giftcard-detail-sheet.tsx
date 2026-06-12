@@ -43,15 +43,10 @@ export function SuperAdminGiftCardDetailSheet({
 
   return (
     <Sheet open={giftCardId !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto sm:max-w-xl"
-      >
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>{detail ? detail.code : "Gift card"}</SheetTitle>
-          <SheetDescription>
-            Platform-wide gift card detail.
-          </SheetDescription>
+          <SheetDescription>Platform-wide gift card detail.</SheetDescription>
         </SheetHeader>
 
         <div className="space-y-6 px-4 pb-6">
@@ -73,19 +68,11 @@ export function SuperAdminGiftCardDetailSheet({
                     Balance
                   </p>
                   <p className="mt-1 text-2xl font-bold">
-                    {formatMoney(
-                      detail.currentBalanceMinor,
-                      currency,
-                      locale,
-                    )}
+                    {formatMoney(detail.currentBalanceMinor, currency, locale)}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Issued{" "}
-                    {formatMoney(
-                      detail.initialBalanceMinor,
-                      currency,
-                      locale,
-                    )}
+                    {formatMoney(detail.initialBalanceMinor, currency, locale)}
                   </p>
                 </div>
                 <div>

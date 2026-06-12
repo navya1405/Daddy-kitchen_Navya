@@ -45,7 +45,10 @@ export async function readAuthorizationContext(
     return null;
   }
 
-  return readAuthorizationContextForUser(session.user.id, readRequestMarket(request));
+  return readAuthorizationContextForUser(
+    session.user.id,
+    readRequestMarket(request),
+  );
 }
 
 export async function readAuthorizationContextForUser(

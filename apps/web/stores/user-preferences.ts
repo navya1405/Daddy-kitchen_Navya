@@ -109,16 +109,15 @@ export const usePreferencesStore = create<PreferencesStore>()(
         recentOutlets: state.recentOutlets,
       }),
       migrate: (persisted) => {
-        const p =
-          (persisted ?? {}) as Partial<
-            Pick<
-              PreferencesStore,
-              | "dietaryFilter"
-              | "selectedAddress"
-              | "recentSearches"
-              | "recentOutlets"
-            >
-          > & { savedAddresses?: SavedAddress[] };
+        const p = (persisted ?? {}) as Partial<
+          Pick<
+            PreferencesStore,
+            | "dietaryFilter"
+            | "selectedAddress"
+            | "recentSearches"
+            | "recentOutlets"
+          >
+        > & { savedAddresses?: SavedAddress[] };
 
         const fallbackFromSelected =
           !p.savedAddresses?.length && p.selectedAddress
@@ -128,7 +127,9 @@ export const usePreferencesStore = create<PreferencesStore>()(
         return {
           dietaryFilter: p.dietaryFilter ?? "all",
           selectedAddress: p.selectedAddress ?? null,
-          savedAddresses: p.savedAddresses?.length ? p.savedAddresses : fallbackFromSelected,
+          savedAddresses: p.savedAddresses?.length
+            ? p.savedAddresses
+            : fallbackFromSelected,
           recentSearches: p.recentSearches ?? [],
           recentOutlets: p.recentOutlets ?? [],
         };

@@ -66,7 +66,11 @@ function OutletMenuExplorer({
 }: OutletMenuExplorerProps) {
   return (
     <div className="grid gap-7 sm:gap-8">
-      <PopularPicks outletMenu={outletMenu} locale={locale} cartMode={cartMode} />
+      <PopularPicks
+        outletMenu={outletMenu}
+        locale={locale}
+        cartMode={cartMode}
+      />
       {outletMenu.kitchens.map((kitchen) => (
         <KitchenMenuSection
           key={kitchen.id}

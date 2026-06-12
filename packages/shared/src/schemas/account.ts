@@ -114,7 +114,8 @@ function validateCoordinatePair(
   if (hasLatitude !== hasLongitude) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
-      message: "Both latitude and longitude are required when using coordinates.",
+      message:
+        "Both latitude and longitude are required when using coordinates.",
       path: [hasLatitude ? "longitude" : "latitude"],
     });
   }
@@ -136,7 +137,9 @@ export const AccountSavedAddressUpdateRequestSchema = z
   .superRefine(validateCoordinatePair);
 
 export const accountSavedAddressIdParamsSchema = z.object({ id: z.uuid() });
-export const accountOrderParamsSchema = z.object({ publicId: z.string().min(1) });
+export const accountOrderParamsSchema = z.object({
+  publicId: z.string().min(1),
+});
 
 export type AccountOrderSummaryDto = z.infer<
   typeof AccountOrderSummaryDtoSchema
@@ -147,7 +150,9 @@ export type AccountProfileDto = z.infer<typeof AccountProfileDtoSchema>;
 export type AccountProfileUpdateRequest = z.infer<
   typeof AccountProfileUpdateRequestSchema
 >;
-export type AccountSavedAddressDto = z.infer<typeof AccountSavedAddressDtoSchema>;
+export type AccountSavedAddressDto = z.infer<
+  typeof AccountSavedAddressDtoSchema
+>;
 export type AccountSavedAddressListDto = z.infer<
   typeof AccountSavedAddressListDtoSchema
 >;

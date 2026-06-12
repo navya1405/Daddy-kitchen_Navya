@@ -1,5 +1,8 @@
 import { prisma, type Market, type Prisma } from "@repo/db";
-import type { PublicOutletMetadataDto, PublicOutletStatusDto } from "@repo/shared";
+import type {
+  PublicOutletMetadataDto,
+  PublicOutletStatusDto,
+} from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
 
@@ -120,7 +123,9 @@ export async function getOutletStatusByCode(
     throw new NotFoundError("Outlet not found.");
   }
 
-  const openKitchens = outlet.kitchens.filter((kitchen) => kitchen.acceptsInstant);
+  const openKitchens = outlet.kitchens.filter(
+    (kitchen) => kitchen.acceptsInstant,
+  );
   const hasDeliveryZone = outlet.deliveryZones.length > 0;
 
   return {

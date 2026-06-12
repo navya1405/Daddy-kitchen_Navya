@@ -1,9 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import type {
-  AdminUpdateBrandInput,
-  ApiSuccess,
-  BrandDto,
-} from "@repo/shared";
+import type { AdminUpdateBrandInput, ApiSuccess, BrandDto } from "@repo/shared";
 
 const BRANDS_PATH = "/admin/brands";
 

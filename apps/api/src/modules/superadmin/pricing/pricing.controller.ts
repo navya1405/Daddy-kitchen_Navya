@@ -26,9 +26,13 @@ export async function listPricingRulesController(req: Request, res: Response) {
 export async function createPricingRuleController(req: Request, res: Response) {
   const body = requireValidatedBody<AdminCreatePricingRuleInput>(req);
 
-  return sendSuccess(res, await createPricingRule(readRequestMarket(req), body), {
-    statusCode: 201,
-  });
+  return sendSuccess(
+    res,
+    await createPricingRule(readRequestMarket(req), body),
+    {
+      statusCode: 201,
+    },
+  );
 }
 
 export async function updatePricingRuleController(req: Request, res: Response) {
@@ -38,7 +42,10 @@ export async function updatePricingRuleController(req: Request, res: Response) {
   return sendSuccess(res, await updatePricingRule(id, body));
 }
 
-export async function deactivatePricingRuleController(req: Request, res: Response) {
+export async function deactivatePricingRuleController(
+  req: Request,
+  res: Response,
+) {
   const { id } = requireValidatedParams<AdminPricingRuleIdParams>(req);
 
   return sendSuccess(res, await deactivatePricingRule(id));

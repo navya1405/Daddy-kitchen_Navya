@@ -49,7 +49,9 @@ export function OutletMenuExperience({
   const [diet, setDiet] = useState<MenuDiet | "all">("all");
   const [topRatedOnly, setTopRatedOnly] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
-  const [selectedItem, setSelectedItem] = useState<EnrichedMenuItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<EnrichedMenuItem | null>(
+    null,
+  );
   const [isFavorite, setIsFavorite] = useState(false);
 
   const deferredQuery = useDeferredValue(query);
@@ -83,7 +85,8 @@ export function OutletMenuExperience({
       .filter((section) => section.items.length > 0);
   }, [allSections, diet, normalizedQuery, topRatedOnly]);
 
-  const navSections = filteredSections.length > 0 ? filteredSections : allSections;
+  const navSections =
+    filteredSections.length > 0 ? filteredSections : allSections;
   const resultCount = filteredSections.reduce(
     (sum, section) => sum + section.items.length,
     0,
@@ -133,7 +136,10 @@ export function OutletMenuExperience({
   }, [filteredSections]);
 
   const handleBrowseMenu = () => {
-    menuAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    menuAnchorRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
   const handleSelectSection = (sectionId: string) => {
@@ -168,7 +174,12 @@ export function OutletMenuExperience({
     <>
       <div className="bg-[linear-gradient(180deg,theme(colors.surface-warm),theme(colors.background)_28%,theme(colors.background))]">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-5 lg:px-8">
-          <Button variant="ghost" size="sm" asChild className="w-fit rounded-full">
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="w-fit rounded-full"
+          >
             <Link href="/">
               <ArrowLeft data-icon="inline-start" />
               Back to home
@@ -222,7 +233,8 @@ export function OutletMenuExperience({
                   No dishes match these filters
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Clear the current search or filters to return to the full menu.
+                  Clear the current search or filters to return to the full
+                  menu.
                 </p>
               </div>
               <Button onClick={resetFilters} className="rounded-full">

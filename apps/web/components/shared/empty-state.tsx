@@ -5,7 +5,7 @@ import {
   MapPin,
   ClipboardList,
   AlertCircle,
-  type LucideIcon
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,9 @@ export function EmptyState({
 }: EmptyStateProps) {
   if (variant === "compact") {
     return (
-      <div className={cn("flex flex-col items-center py-8 text-center", className)}>
+      <div
+        className={cn("flex flex-col items-center py-8 text-center", className)}
+      >
         <Icon className="mb-3 size-10 text-muted-foreground/50" />
         <p className="font-medium text-foreground">{title}</p>
         {description && (
@@ -67,7 +69,7 @@ export function EmptyState({
       <div
         className={cn(
           "flex flex-col items-center rounded-2xl border border-outline-ghost bg-surface-highest p-8 text-center",
-          className
+          className,
         )}
       >
         <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-muted">
@@ -75,13 +77,13 @@ export function EmptyState({
         </div>
         <h3 className="text-lg font-semibold">{title}</h3>
         {description && (
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">{description}</p>
+          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+            {description}
+          </p>
         )}
         {(action || secondaryAction) && (
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            {action && (
-              <Button onClick={action.onClick}>{action.label}</Button>
-            )}
+            {action && <Button onClick={action.onClick}>{action.label}</Button>}
             {secondaryAction && (
               <Button variant="outline" onClick={secondaryAction.onClick}>
                 {secondaryAction.label}
@@ -95,7 +97,9 @@ export function EmptyState({
 
   // Default variant
   return (
-    <div className={cn("flex flex-col items-center py-16 text-center", className)}>
+    <div
+      className={cn("flex flex-col items-center py-16 text-center", className)}
+    >
       <div className="mb-6 flex size-20 items-center justify-center rounded-full bg-muted">
         <Icon className="size-10 text-muted-foreground" />
       </div>
@@ -111,7 +115,11 @@ export function EmptyState({
             </Button>
           )}
           {secondaryAction && (
-            <Button size="lg" variant="outline" onClick={secondaryAction.onClick}>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={secondaryAction.onClick}
+            >
               {secondaryAction.label}
             </Button>
           )}
@@ -134,7 +142,13 @@ export function EmptyCart({ onBrowse }: { onBrowse: () => void }) {
   );
 }
 
-export function NoSearchResults({ query, onClear }: { query: string; onClear: () => void }) {
+export function NoSearchResults({
+  query,
+  onClear,
+}: {
+  query: string;
+  onClear: () => void;
+}) {
   return (
     <EmptyState
       icon={Search}
@@ -145,7 +159,11 @@ export function NoSearchResults({ query, onClear }: { query: string; onClear: ()
   );
 }
 
-export function NoKitchensNearby({ onChangeLocation }: { onChangeLocation: () => void }) {
+export function NoKitchensNearby({
+  onChangeLocation,
+}: {
+  onChangeLocation: () => void;
+}) {
   return (
     <EmptyState
       icon={MapPin}

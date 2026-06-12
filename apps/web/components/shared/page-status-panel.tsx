@@ -30,9 +30,15 @@ export function PageStatusPanel({
         </div>
         <div className="space-y-2">
           <h2 className="text-xl font-semibold text-foreground">{title}</h2>
-          <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+          <p className="text-sm leading-6 text-muted-foreground">
+            {description}
+          </p>
         </div>
-        {actions ? <div className="flex flex-wrap items-center justify-center gap-3">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {actions}
+          </div>
+        ) : null}
       </div>
     </div>
   );

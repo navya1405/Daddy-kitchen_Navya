@@ -21,7 +21,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -54,7 +60,10 @@ export default function DesignSystemPage() {
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <div className="flex items-center gap-2 text-sm">
-            <Link href="/dev" className="text-muted-foreground hover:text-foreground">
+            <Link
+              href="/dev"
+              className="text-muted-foreground hover:text-foreground"
+            >
               Dev
             </Link>
             <ChevronRight className="size-4 text-muted-foreground" />
@@ -70,31 +79,79 @@ export default function DesignSystemPage() {
           <p className="mb-2 text-sm font-medium text-primary">Design System</p>
           <h1 className="mb-4">Daddy&apos;s Kitchen</h1>
           <p className="max-w-xl text-lg text-muted-foreground">
-            Clean, confident. Plus Jakarta Sans throughout. Blue primary with sage green accents.
+            Clean, confident. Plus Jakarta Sans throughout. Blue primary with
+            sage green accents.
           </p>
         </section>
 
         {/* Color Palette */}
-        <Section title="Colors" description="Blue primary with sage green accents.">
+        <Section
+          title="Colors"
+          description="Blue primary with sage green accents."
+        >
           <div className="space-y-6">
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Primary & Accent</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Primary & Accent
+              </h4>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <ColorSwatch name="Primary" value="#2563eb" className="bg-primary" light />
-                <ColorSwatch name="Accent" value="#4d7c0f" className="bg-accent" light />
-                <ColorSwatch name="Destructive" value="#dc2626" className="bg-destructive" light />
-                <ColorSwatch name="Muted" value="#78716c" className="bg-muted-foreground" light />
+                <ColorSwatch
+                  name="Primary"
+                  value="#2563eb"
+                  className="bg-primary"
+                  light
+                />
+                <ColorSwatch
+                  name="Accent"
+                  value="#4d7c0f"
+                  className="bg-accent"
+                  light
+                />
+                <ColorSwatch
+                  name="Destructive"
+                  value="#dc2626"
+                  className="bg-destructive"
+                  light
+                />
+                <ColorSwatch
+                  name="Muted"
+                  value="#78716c"
+                  className="bg-muted-foreground"
+                  light
+                />
               </div>
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Surfaces</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Surfaces
+              </h4>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <ColorSwatch name="Background" value="#fafaf9" className="bg-background border" />
-                <ColorSwatch name="Card" value="#ffffff" className="bg-card border" />
-                <ColorSwatch name="Warm" value="#eff6ff" className="bg-[#eff6ff]" />
-                <ColorSwatch name="Cool" value="#f0fdf4" className="bg-[#f0fdf4]" />
-                <ColorSwatch name="Border" value="#e7e5e4" className="bg-border" />
+                <ColorSwatch
+                  name="Background"
+                  value="#fafaf9"
+                  className="bg-background border"
+                />
+                <ColorSwatch
+                  name="Card"
+                  value="#ffffff"
+                  className="bg-card border"
+                />
+                <ColorSwatch
+                  name="Warm"
+                  value="#eff6ff"
+                  className="bg-[#eff6ff]"
+                />
+                <ColorSwatch
+                  name="Cool"
+                  value="#f0fdf4"
+                  className="bg-[#f0fdf4]"
+                />
+                <ColorSwatch
+                  name="Border"
+                  value="#e7e5e4"
+                  className="bg-border"
+                />
               </div>
             </div>
           </div>
@@ -103,7 +160,10 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Typography */}
-        <Section title="Typography" description="Plus Jakarta Sans for everything. Weight creates hierarchy.">
+        <Section
+          title="Typography"
+          description="Plus Jakarta Sans for everything. Weight creates hierarchy."
+        >
           <div className="grid gap-8 lg:grid-cols-2">
             <Card>
               <CardHeader>
@@ -124,11 +184,17 @@ export default function DesignSystemPage() {
                 <CardTitle className="text-base">Body Text</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="text-lg">Large text for introductions and emphasis.</p>
+                <p className="text-lg">
+                  Large text for introductions and emphasis.
+                </p>
                 <p>Regular body text for paragraphs and general content.</p>
                 <p className="text-sm">Small text for secondary information.</p>
-                <p className="text-xs text-muted-foreground">Caption text for metadata and timestamps.</p>
-                <p className="text-sm font-medium text-primary">Accent text for links and highlights.</p>
+                <p className="text-xs text-muted-foreground">
+                  Caption text for metadata and timestamps.
+                </p>
+                <p className="text-sm font-medium text-primary">
+                  Accent text for links and highlights.
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -137,10 +203,15 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Buttons */}
-        <Section title="Buttons" description="Clear hierarchy through color and weight.">
+        <Section
+          title="Buttons"
+          description="Clear hierarchy through color and weight."
+        >
           <div className="space-y-6">
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Variants</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Variants
+              </h4>
               <div className="flex flex-wrap gap-3">
                 <Button>Primary</Button>
                 <Button variant="secondary">Secondary</Button>
@@ -152,17 +223,23 @@ export default function DesignSystemPage() {
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Sizes</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Sizes
+              </h4>
               <div className="flex flex-wrap items-center gap-3">
                 <Button size="lg">Large</Button>
                 <Button>Default</Button>
                 <Button size="sm">Small</Button>
-                <Button size="icon"><Search className="size-4" /></Button>
+                <Button size="icon">
+                  <Search className="size-4" />
+                </Button>
               </div>
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">States</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                States
+              </h4>
               <div className="flex flex-wrap gap-3">
                 <Button>Normal</Button>
                 <Button disabled>Disabled</Button>
@@ -174,7 +251,10 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Form Elements */}
-        <Section title="Form Elements" description="Clean inputs with clear focus states.">
+        <Section
+          title="Form Elements"
+          description="Clean inputs with clear focus states."
+        >
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
@@ -189,7 +269,11 @@ export default function DesignSystemPage() {
                   <Label htmlFor="search">Search</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="search" className="pl-10" placeholder="Search..." />
+                    <Input
+                      id="search"
+                      className="pl-10"
+                      placeholder="Search..."
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -209,11 +293,15 @@ export default function DesignSystemPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       <Checkbox id="veg" defaultChecked />
-                      <label htmlFor="veg" className="text-sm">Vegetarian only</label>
+                      <label htmlFor="veg" className="text-sm">
+                        Vegetarian only
+                      </label>
                     </div>
                     <div className="flex items-center gap-2">
                       <Checkbox id="spicy" />
-                      <label htmlFor="spicy" className="text-sm">Extra spicy</label>
+                      <label htmlFor="spicy" className="text-sm">
+                        Extra spicy
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -223,11 +311,15 @@ export default function DesignSystemPage() {
                   <RadioGroup defaultValue="delivery">
                     <div className="flex items-center gap-2">
                       <RadioGroupItem value="delivery" id="delivery" />
-                      <label htmlFor="delivery" className="text-sm">Delivery</label>
+                      <label htmlFor="delivery" className="text-sm">
+                        Delivery
+                      </label>
                     </div>
                     <div className="flex items-center gap-2">
                       <RadioGroupItem value="pickup" id="pickup" />
-                      <label htmlFor="pickup" className="text-sm">Pickup</label>
+                      <label htmlFor="pickup" className="text-sm">
+                        Pickup
+                      </label>
                     </div>
                   </RadioGroup>
                 </div>
@@ -244,10 +336,15 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Badges */}
-        <Section title="Badges & Chips" description="Status indicators and metadata.">
+        <Section
+          title="Badges & Chips"
+          description="Status indicators and metadata."
+        >
           <div className="space-y-6">
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Standard Badges</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Standard Badges
+              </h4>
               <div className="flex flex-wrap gap-2">
                 <Badge>Default</Badge>
                 <Badge variant="secondary">Secondary</Badge>
@@ -257,7 +354,9 @@ export default function DesignSystemPage() {
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Custom Badges</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Custom Badges
+              </h4>
               <div className="flex flex-wrap gap-3">
                 <RatingBadge rating={4.5} reviewCount={128} />
                 <DeliveryEstimate minTime={25} maxTime={35} />
@@ -268,7 +367,9 @@ export default function DesignSystemPage() {
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Rating Stars</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Rating Stars
+              </h4>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex items-center gap-2">
                   <RatingStars rating={5} />
@@ -295,7 +396,9 @@ export default function DesignSystemPage() {
             <Alert>
               <Info className="size-4" />
               <AlertTitle>Information</AlertTitle>
-              <AlertDescription>Your order will be ready in 25-30 minutes.</AlertDescription>
+              <AlertDescription>
+                Your order will be ready in 25-30 minutes.
+              </AlertDescription>
             </Alert>
 
             <Alert className="border-accent/50 bg-accent/5">
@@ -313,12 +416,16 @@ export default function DesignSystemPage() {
             <Alert variant="destructive">
               <X className="size-4" />
               <AlertTitle>Error</AlertTitle>
-              <AlertDescription>Payment failed. Please try again.</AlertDescription>
+              <AlertDescription>
+                Payment failed. Please try again.
+              </AlertDescription>
             </Alert>
           </div>
 
           <div className="mt-6">
-            <h4 className="mb-3 text-sm font-medium text-muted-foreground">Progress</h4>
+            <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+              Progress
+            </h4>
             <div className="max-w-md space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Order progress</span>
@@ -332,7 +439,10 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Price & Quantity */}
-        <Section title="Price & Quantity" description="Cart interaction components.">
+        <Section
+          title="Price & Quantity"
+          description="Cart interaction components."
+        >
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
@@ -340,11 +450,15 @@ export default function DesignSystemPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Regular:</span>
+                  <span className="text-sm text-muted-foreground">
+                    Regular:
+                  </span>
                   <PriceDisplay price={29900} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">With discount:</span>
+                  <span className="text-sm text-muted-foreground">
+                    With discount:
+                  </span>
                   <PriceDisplay price={24900} originalPrice={29900} />
                 </div>
                 <div className="flex items-center justify-between">
@@ -360,9 +474,15 @@ export default function DesignSystemPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Add to cart:</span>
+                  <span className="text-sm text-muted-foreground">
+                    Add to cart:
+                  </span>
                   {quantity > 0 ? (
-                    <QuantityStepper value={quantity} onChange={setQuantity} showDeleteAtOne />
+                    <QuantityStepper
+                      value={quantity}
+                      onChange={setQuantity}
+                      showDeleteAtOne
+                    />
                   ) : (
                     <AddToCartButton onAdd={() => setQuantity(1)} />
                   )}
@@ -383,14 +503,25 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Avatars & Skeletons */}
-        <Section title="Avatars & Loading" description="User representation and loading states.">
+        <Section
+          title="Avatars & Loading"
+          description="User representation and loading states."
+        >
           <div className="grid gap-6 lg:grid-cols-2">
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Avatars</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Avatars
+              </h4>
               <div className="flex items-center gap-3">
-                <Avatar className="size-8"><AvatarFallback>JD</AvatarFallback></Avatar>
-                <Avatar className="size-10"><AvatarFallback>AB</AvatarFallback></Avatar>
-                <Avatar className="size-12"><AvatarFallback>DK</AvatarFallback></Avatar>
+                <Avatar className="size-8">
+                  <AvatarFallback>JD</AvatarFallback>
+                </Avatar>
+                <Avatar className="size-10">
+                  <AvatarFallback>AB</AvatarFallback>
+                </Avatar>
+                <Avatar className="size-12">
+                  <AvatarFallback>DK</AvatarFallback>
+                </Avatar>
                 <Avatar className="size-14">
                   <AvatarImage src="https://github.com/shadcn.png" />
                   <AvatarFallback>CN</AvatarFallback>
@@ -399,7 +530,9 @@ export default function DesignSystemPage() {
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-muted-foreground">Skeletons</h4>
+              <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+                Skeletons
+              </h4>
               <div className="flex items-center gap-3">
                 <Skeleton className="size-12 rounded-full" />
                 <div className="space-y-2">
@@ -414,7 +547,10 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Kitchen Cards */}
-        <Section title="Kitchen Cards" description="Restaurant/outlet display components.">
+        <Section
+          title="Kitchen Cards"
+          description="Restaurant/outlet display components."
+        >
           <Tabs defaultValue="default">
             <TabsList className="mb-4">
               <TabsTrigger value="default">Default</TabsTrigger>
@@ -461,17 +597,55 @@ export default function DesignSystemPage() {
 
             <TabsContent value="compact">
               <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                <KitchenCard id="1" code="biryani-house" name="Biryani House" cuisines={["Biryani"]} variant="compact" />
-                <KitchenCard id="2" code="pizza-paradise" name="Pizza Paradise" cuisines={["Pizza"]} variant="compact" />
-                <KitchenCard id="3" code="dosa-corner" name="Dosa Corner" cuisines={["South Indian"]} variant="compact" />
-                <KitchenCard id="4" code="burger-joint" name="Burger Joint" cuisines={["Burgers"]} variant="compact" />
+                <KitchenCard
+                  id="1"
+                  code="biryani-house"
+                  name="Biryani House"
+                  cuisines={["Biryani"]}
+                  variant="compact"
+                />
+                <KitchenCard
+                  id="2"
+                  code="pizza-paradise"
+                  name="Pizza Paradise"
+                  cuisines={["Pizza"]}
+                  variant="compact"
+                />
+                <KitchenCard
+                  id="3"
+                  code="dosa-corner"
+                  name="Dosa Corner"
+                  cuisines={["South Indian"]}
+                  variant="compact"
+                />
+                <KitchenCard
+                  id="4"
+                  code="burger-joint"
+                  name="Burger Joint"
+                  cuisines={["Burgers"]}
+                  variant="compact"
+                />
               </div>
             </TabsContent>
 
             <TabsContent value="horizontal">
               <div className="max-w-xl space-y-3">
-                <KitchenCard id="1" code="biryani-house" name="Biryani House" cuisines={["Biryani", "North Indian"]} rating={4.5} variant="horizontal" />
-                <KitchenCard id="2" code="pizza-paradise" name="Pizza Paradise" cuisines={["Pizza", "Italian"]} rating={4.2} variant="horizontal" />
+                <KitchenCard
+                  id="1"
+                  code="biryani-house"
+                  name="Biryani House"
+                  cuisines={["Biryani", "North Indian"]}
+                  rating={4.5}
+                  variant="horizontal"
+                />
+                <KitchenCard
+                  id="2"
+                  code="pizza-paradise"
+                  name="Pizza Paradise"
+                  cuisines={["Pizza", "Italian"]}
+                  rating={4.2}
+                  variant="horizontal"
+                />
               </div>
             </TabsContent>
           </Tabs>
@@ -480,7 +654,10 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Menu Items */}
-        <Section title="Menu Items" description="Food item cards with cart integration.">
+        <Section
+          title="Menu Items"
+          description="Food item cards with cart integration."
+        >
           <Tabs defaultValue="horizontal">
             <TabsList className="mb-4">
               <TabsTrigger value="horizontal">Horizontal</TabsTrigger>
@@ -517,18 +694,64 @@ export default function DesignSystemPage() {
 
             <TabsContent value="default">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <MenuItemCard id="1" name="Chicken Biryani" description="Aromatic rice with chicken" price={29900} isVeg={false} isBestseller />
-                <MenuItemCard id="2" name="Paneer Tikka" description="Grilled cottage cheese" price={22900} originalPrice={27900} isVeg />
-                <MenuItemCard id="3" name="Mutton Rogan Josh" description="Kashmiri mutton curry" price={34900} isVeg={false} rating={4.7} />
-                <MenuItemCard id="4" name="Dal Makhani" description="Creamy black lentils" price={19900} isVeg isBestseller />
+                <MenuItemCard
+                  id="1"
+                  name="Chicken Biryani"
+                  description="Aromatic rice with chicken"
+                  price={29900}
+                  isVeg={false}
+                  isBestseller
+                />
+                <MenuItemCard
+                  id="2"
+                  name="Paneer Tikka"
+                  description="Grilled cottage cheese"
+                  price={22900}
+                  originalPrice={27900}
+                  isVeg
+                />
+                <MenuItemCard
+                  id="3"
+                  name="Mutton Rogan Josh"
+                  description="Kashmiri mutton curry"
+                  price={34900}
+                  isVeg={false}
+                  rating={4.7}
+                />
+                <MenuItemCard
+                  id="4"
+                  name="Dal Makhani"
+                  description="Creamy black lentils"
+                  price={19900}
+                  isVeg
+                  isBestseller
+                />
               </div>
             </TabsContent>
 
             <TabsContent value="compact">
               <div className="max-w-md space-y-2">
-                <MenuItemCard id="1" name="Chicken Biryani" price={29900} isVeg={false} variant="compact" />
-                <MenuItemCard id="2" name="Paneer Butter Masala" price={24900} isVeg variant="compact" />
-                <MenuItemCard id="3" name="Veg Fried Rice" price={17900} isVeg variant="compact" />
+                <MenuItemCard
+                  id="1"
+                  name="Chicken Biryani"
+                  price={29900}
+                  isVeg={false}
+                  variant="compact"
+                />
+                <MenuItemCard
+                  id="2"
+                  name="Paneer Butter Masala"
+                  price={24900}
+                  isVeg
+                  variant="compact"
+                />
+                <MenuItemCard
+                  id="3"
+                  name="Veg Fried Rice"
+                  price={17900}
+                  isVeg
+                  variant="compact"
+                />
               </div>
             </TabsContent>
           </Tabs>
@@ -537,7 +760,10 @@ export default function DesignSystemPage() {
         <Separator className="my-12" />
 
         {/* Empty States */}
-        <Section title="Empty States" description="Placeholder content for empty views.">
+        <Section
+          title="Empty States"
+          description="Placeholder content for empty views."
+        >
           <Tabs defaultValue="default">
             <TabsList className="mb-4">
               <TabsTrigger value="default">Default</TabsTrigger>

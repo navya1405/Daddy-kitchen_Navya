@@ -57,9 +57,7 @@ export function FloatingCartBar({ outletCode, locale }: FloatingCartBarProps) {
   const etaLeft = useEtaMs(liveOrder?.etaAt);
 
   const showLiveBar =
-    liveOrder !== null &&
-    liveOrder.outletCode === outletCode &&
-    etaLeft > 0;
+    liveOrder !== null && liveOrder.outletCode === outletCode && etaLeft > 0;
 
   const hasCart = Boolean(
     cartOutletCode === outletCode && itemCount > 0 && !showLiveBar,
@@ -141,7 +139,12 @@ export function FloatingCartBar({ outletCode, locale }: FloatingCartBarProps) {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" asChild className="flex-1 rounded-full sm:flex-none">
+          <Button
+            variant="outline"
+            size="sm"
+            asChild
+            className="flex-1 rounded-full sm:flex-none"
+          >
             <Link
               href={`/outlets/${outletCode}/cart`}
               onClick={() => setSheetOpen(false)}
@@ -149,8 +152,15 @@ export function FloatingCartBar({ outletCode, locale }: FloatingCartBarProps) {
               View cart
             </Link>
           </Button>
-          <Button asChild size="sm" className="flex-1 rounded-full sm:flex-none">
-            <Link href={`/outlets/${outletCode}/cart`} onClick={() => setSheetOpen(false)}>
+          <Button
+            asChild
+            size="sm"
+            className="flex-1 rounded-full sm:flex-none"
+          >
+            <Link
+              href={`/outlets/${outletCode}/cart`}
+              onClick={() => setSheetOpen(false)}
+            >
               Review & confirm
             </Link>
           </Button>

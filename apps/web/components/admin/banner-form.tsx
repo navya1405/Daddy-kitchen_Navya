@@ -115,15 +115,15 @@ export function BannerForm({
     });
   }
 
-  const currentImageUrl = removeImage ? null : (initialBanner?.imageUrl ?? null);
+  const currentImageUrl = removeImage
+    ? null
+    : (initialBanner?.imageUrl ?? null);
   const currentMobileImageUrl = removeMobileImage
     ? null
     : (initialBanner?.mobileImageUrl ?? null);
 
   const isCreating = !initialBanner;
-  const requiresDesktopImage = isCreating
-    ? selectedImageFile === null
-    : false;
+  const requiresDesktopImage = isCreating ? selectedImageFile === null : false;
 
   return (
     <Form {...form}>
@@ -189,10 +189,7 @@ export function BannerForm({
             <FormItem>
               <FormLabel>Link URL</FormLabel>
               <FormControl>
-                <Input
-                  placeholder="https://example.com/offers"
-                  {...field}
-                />
+                <Input placeholder="https://example.com/offers" {...field} />
               </FormControl>
               <FormDescription>
                 Optional. Leave blank for a non-clickable banner.
@@ -218,9 +215,7 @@ export function BannerForm({
                     {...field}
                   />
                 </FormControl>
-                <FormDescription>
-                  Lower values appear first.
-                </FormDescription>
+                <FormDescription>Lower values appear first.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -253,10 +248,7 @@ export function BannerForm({
           >
             Cancel
           </Button>
-          <Button
-            type="submit"
-            disabled={isSubmitting || requiresDesktopImage}
-          >
+          <Button type="submit" disabled={isSubmitting || requiresDesktopImage}>
             {submitLabel}
           </Button>
         </div>

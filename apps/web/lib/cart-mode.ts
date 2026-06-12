@@ -72,11 +72,14 @@ export function cartModeFromCatalogOptions(options: {
 
   return {
     orderTiming: "instant",
-    fulfillmentType: options.fulfillmentType === "pickup" ? "pickup" : "delivery",
+    fulfillmentType:
+      options.fulfillmentType === "pickup" ? "pickup" : "delivery",
   };
 }
 
-export function cartModeToQuickMode(mode: CartMode | null | undefined): PublicQuickMode {
+export function cartModeToQuickMode(
+  mode: CartMode | null | undefined,
+): PublicQuickMode {
   const normalized = normalizeCartMode(mode);
   if (normalized.orderTiming === "pre_order") return "pre-order";
   return normalized.fulfillmentType === "pickup" ? "take-away" : "delivery";
@@ -110,7 +113,9 @@ export function cartModeLabel(mode: CartMode | null | undefined): string {
   return normalized.fulfillmentType === "pickup" ? "takeaway" : "delivery";
 }
 
-export function cartModeDisplayLabel(mode: CartMode | null | undefined): string {
+export function cartModeDisplayLabel(
+  mode: CartMode | null | undefined,
+): string {
   const normalized = normalizeCartMode(mode);
   const label = cartModeLabel(normalized);
   if (normalized.orderTiming === "pre_order") {

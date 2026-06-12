@@ -13,7 +13,9 @@ const dbMocks = vi.hoisted(() => ({
   orderItemUpdate: vi.fn(),
   paymentCreate: vi.fn(),
   deliveryAssignmentUpsert: vi.fn(),
-  transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(mockPrisma)),
+  transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
+    callback(mockPrisma),
+  ),
 }));
 
 const mockPrisma = vi.hoisted(() => ({
@@ -34,7 +36,8 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 }));
 
 vi.mock("@repo/db", () => ({
-  runWithPrismaContext: (_context: unknown, callback: () => unknown) => callback(),
+  runWithPrismaContext: (_context: unknown, callback: () => unknown) =>
+    callback(),
   runWithPrismaUser: (
     _userId: string | null | undefined,
     callback: () => unknown,
@@ -177,7 +180,9 @@ describe("KDS routes", () => {
       staffAuthorization("kitchen_staff"),
     );
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
-    dbMocks.transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    dbMocks.transaction.mockImplementation(async (callback) =>
+      callback(mockPrisma),
+    );
     dbMocks.outletFindFirst.mockResolvedValue(outlet);
   });
 
@@ -228,7 +233,9 @@ describe("KDS routes", () => {
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
-      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`)
+      .post(
+        `/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`,
+      )
       .set("x-dk-market", "IN")
       .send({ status: "picked_up" });
 
@@ -241,7 +248,10 @@ describe("KDS routes", () => {
     const dueSoon = new Date(Date.now() + 10 * 60 * 1000);
     const future = new Date(Date.now() + 60 * 60 * 1000);
     dbMocks.orderFindMany.mockResolvedValue([
-      orderRow({ id: "11111111-1111-4111-8111-111111111111", publicId: "instant" }),
+      orderRow({
+        id: "11111111-1111-4111-8111-111111111111",
+        publicId: "instant",
+      }),
       orderRow({
         id: "22222222-2222-4222-8222-222222222222",
         publicId: "due-soon",
@@ -262,10 +272,11 @@ describe("KDS routes", () => {
       .set("x-dk-market", "IN");
 
     expect(response.status).toBe(200);
-    expect(response.body.data.orders.map((order: { publicId: string }) => order.publicId)).toEqual([
-      "instant",
-      "due-soon",
-    ]);
+    expect(
+      response.body.data.orders.map(
+        (order: { publicId: string }) => order.publicId,
+      ),
+    ).toEqual(["instant", "due-soon"]);
     expect(response.body.data.orders[1].preorderState).toBe("due_soon");
   });
 
@@ -293,10 +304,11 @@ describe("KDS routes", () => {
       .set("x-dk-market", "IN");
 
     expect(response.status).toBe(200);
-    expect(response.body.data.orders.map((order: { preorderState: string }) => order.preorderState)).toEqual([
-      "due_soon",
-      "scheduled",
-    ]);
+    expect(
+      response.body.data.orders.map(
+        (order: { preorderState: string }) => order.preorderState,
+      ),
+    ).toEqual(["due_soon", "scheduled"]);
   });
 
   it("loads order detail without matching the generic list route", async () => {
@@ -324,7 +336,11 @@ describe("KDS routes", () => {
             id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
             status: "confirmed",
             note: "Order accepted.",
-            metadata: { source: "kds", action: "accept", previousStatus: "placed" },
+            metadata: {
+              source: "kds",
+              action: "accept",
+              previousStatus: "placed",
+            },
             createdAt: new Date("2026-05-14T12:05:00.000Z"),
           },
         ],
@@ -375,7 +391,10 @@ describe("KDS routes", () => {
       staffAuthorization("counter_staff"),
     );
     dbMocks.orderFindMany.mockResolvedValue([
-      orderRow({ status: "ready", readyAt: new Date("2026-05-14T12:10:00.000Z") }),
+      orderRow({
+        status: "ready",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+      }),
       orderRow({
         id: deliveryOrderId,
         publicId: "delivery_ready",
@@ -397,7 +416,10 @@ describe("KDS routes", () => {
 
   it("requests only ready orders for the kitchen ready handoff view", async () => {
     dbMocks.orderFindMany.mockResolvedValue([
-      orderRow({ status: "ready", readyAt: new Date("2026-05-14T12:10:00.000Z") }),
+      orderRow({
+        status: "ready",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+      }),
     ]);
 
     const { createApp } = await import("@/app.js");
@@ -439,7 +461,10 @@ describe("KDS routes", () => {
     });
     expect(dbMocks.paymentCreate).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: "completed", amountMinor: 4080 }),
+        data: expect.objectContaining({
+          status: "completed",
+          amountMinor: 4080,
+        }),
       }),
     );
     expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
@@ -457,7 +482,10 @@ describe("KDS routes", () => {
       staffAuthorization("counter_staff"),
     );
     dbMocks.orderFindFirst.mockResolvedValue(
-      orderRow({ status: "ready", readyAt: new Date("2026-05-14T12:10:00.000Z") }),
+      orderRow({
+        status: "ready",
+        readyAt: new Date("2026-05-14T12:10:00.000Z"),
+      }),
     );
 
     const { createApp } = await import("@/app.js");
@@ -505,7 +533,9 @@ describe("KDS routes", () => {
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
-      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-assignment`)
+      .post(
+        `/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-assignment`,
+      )
       .set("x-dk-market", "IN")
       .send({ notes: "Assign soon" });
 
@@ -545,7 +575,9 @@ describe("KDS routes", () => {
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
-      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`)
+      .post(
+        `/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`,
+      )
       .set("x-dk-market", "IN")
       .send({ status: "picked_up" });
 
@@ -582,7 +614,9 @@ describe("KDS routes", () => {
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
-      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`)
+      .post(
+        `/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-status`,
+      )
       .set("x-dk-market", "IN")
       .send({ status: "completed" });
 

@@ -54,10 +54,7 @@ export function KdsCounterScreen() {
   const query = useKdsList({ station: "counter", view: tab, search });
   const handover = useHandoverKdsOrder();
 
-  const orders = useMemo(
-    () => query.data?.orders ?? [],
-    [query.data],
-  );
+  const orders = useMemo(() => query.data?.orders ?? [], [query.data]);
   const balanceDueTotal = useMemo(
     () => orders.reduce((sum, o) => sum + o.balanceDueMinor, 0),
     [orders],
@@ -87,8 +84,7 @@ export function KdsCounterScreen() {
         <div className="mt-4 flex flex-wrap gap-2">
           {TABS.map((t) => {
             const active = tab === t.id;
-            const count =
-              tab === t.id ? query.data?.summary.total : undefined;
+            const count = tab === t.id ? query.data?.summary.total : undefined;
             return (
               <button
                 key={t.id}
@@ -115,7 +111,12 @@ export function KdsCounterScreen() {
                 ? query.error.message
                 : "Could not load orders."}
             </span>
-            <Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => query.refetch()}
+            >
               Retry
             </Button>
           </div>
@@ -226,7 +227,8 @@ function ReadyList({
                 </span>
                 {!hasBalance ? (
                   <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wide text-emerald-900">
-                    Paid {formatMoney(order.paidMinor, order.currencyCode, "en-GB")}
+                    Paid{" "}
+                    {formatMoney(order.paidMinor, order.currencyCode, "en-GB")}
                   </span>
                 ) : (
                   <span className="rounded-full bg-orange-100 px-2.5 py-1 text-[0.65rem] font-bold text-orange-950">
@@ -262,7 +264,9 @@ function ReadyList({
                   disabled={handoverPendingId === order.id}
                   onClick={() => onHandover(order)}
                 >
-                  {handoverPendingId === order.id ? "Handing over…" : "Hand over"}
+                  {handoverPendingId === order.id
+                    ? "Handing over…"
+                    : "Hand over"}
                 </Button>
               )}
             </li>
@@ -298,7 +302,10 @@ function PreOrdersList({
   return (
     <>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="Today's pre-orders" value={String(preOrdersCount ?? orders.length)} />
+        <StatCard
+          label="Today's pre-orders"
+          value={String(preOrdersCount ?? orders.length)}
+        />
         <StatCard
           label="Balance due"
           value={formatMoney(balanceDueTotal, currency, "en-GB")}
@@ -371,7 +378,9 @@ function PreOrdersList({
                     disabled={handoverPendingId === row.id}
                     onClick={() => onHandover(row)}
                   >
-                    {handoverPendingId === row.id ? "Handing over…" : "Hand over"}
+                    {handoverPendingId === row.id
+                      ? "Handing over…"
+                      : "Hand over"}
                   </Button>
                 )}
               </div>

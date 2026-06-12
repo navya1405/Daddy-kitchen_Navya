@@ -142,7 +142,9 @@ export function KdsIncomingScreen() {
           setRejectNotes("");
         },
         onError: (err) => {
-          setRejectError(err instanceof Error ? err.message : "Failed to cancel order.");
+          setRejectError(
+            err instanceof Error ? err.message : "Failed to cancel order.",
+          );
         },
       },
     );

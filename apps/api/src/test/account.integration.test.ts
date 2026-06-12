@@ -23,7 +23,9 @@ const dbMocks = vi.hoisted(() => ({
   savedAddressUpdate: vi.fn(),
   savedAddressUpdateMany: vi.fn(),
   savedAddressDelete: vi.fn(),
-  transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(mockPrisma)),
+  transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
+    callback(mockPrisma),
+  ),
 }));
 
 const mockPrisma = vi.hoisted(() => ({
@@ -58,10 +60,8 @@ vi.mock("@/modules/retention/soft-delete-retention.js", () => ({
 }));
 
 vi.mock("@repo/db", () => ({
-  runWithPrismaContext: (
-    _context: unknown,
-    callback: () => unknown,
-  ) => callback(),
+  runWithPrismaContext: (_context: unknown, callback: () => unknown) =>
+    callback(),
   prisma: mockPrisma,
 }));
 
@@ -200,8 +200,8 @@ describe("account routes", () => {
     for (const mock of Object.values(dbMocks)) {
       mock.mockReset();
     }
-    dbMocks.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) =>
-      callback(mockPrisma),
+    dbMocks.transaction.mockImplementation(
+      async (callback: (tx: unknown) => unknown) => callback(mockPrisma),
     );
     authorizationMocks.readAuthorizationContext.mockResolvedValue(
       createAuthorizationContext({
@@ -532,7 +532,9 @@ describe("account routes", () => {
 
   it("soft-deletes a saved address by setting deletedAt and clearing default", async () => {
     dbMocks.savedAddressFindFirst.mockResolvedValue({ id: addressId });
-    dbMocks.savedAddressUpdate.mockResolvedValue(savedAddressRow({ isActive: false }));
+    dbMocks.savedAddressUpdate.mockResolvedValue(
+      savedAddressRow({ isActive: false }),
+    );
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
@@ -564,7 +566,13 @@ describe("account routes", () => {
 
     expect(response.status).toBe(404);
     expect(dbMocks.savedAddressFindFirst).toHaveBeenCalledWith({
-      where: { id: addressId, userId, market: "IN", isActive: true, deletedAt: null },
+      where: {
+        id: addressId,
+        userId,
+        market: "IN",
+        isActive: true,
+        deletedAt: null,
+      },
       select: { id: true },
     });
     expect(dbMocks.savedAddressUpdate).not.toHaveBeenCalled();

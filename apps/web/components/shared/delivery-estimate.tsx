@@ -35,7 +35,7 @@ export function DeliveryEstimate({
       <span
         className={cn(
           "inline-flex items-center gap-1 text-xs text-muted-foreground",
-          className
+          className,
         )}
       >
         {showIcon && <Clock className="size-3" />}
@@ -49,12 +49,14 @@ export function DeliveryEstimate({
       <div
         className={cn(
           "flex items-center gap-2 rounded-lg bg-surface-cool px-3 py-2",
-          className
+          className,
         )}
       >
         <Bike className="size-4 text-accent" />
         <div className="flex flex-col">
-          <span className="text-sm font-medium">{formatTime(minTime, maxTime)}</span>
+          <span className="text-sm font-medium">
+            {formatTime(minTime, maxTime)}
+          </span>
           <span className="text-xs text-muted-foreground">Delivery time</span>
         </div>
       </div>
@@ -65,7 +67,7 @@ export function DeliveryEstimate({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground",
-        className
+        className,
       )}
     >
       {showIcon && <Clock className="size-3" />}
@@ -97,14 +99,14 @@ export function DeliveryFeeBadge({
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-        isFree
-          ? "bg-accent/10 text-accent"
-          : "bg-muted text-muted-foreground",
-        className
+        isFree ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground",
+        className,
       )}
     >
       <Bike className="size-3" />
-      {isFree ? "Free delivery" : `${currency}${(fee / 100).toFixed(0)} delivery`}
+      {isFree
+        ? "Free delivery"
+        : `${currency}${(fee / 100).toFixed(0)} delivery`}
     </span>
   );
 }

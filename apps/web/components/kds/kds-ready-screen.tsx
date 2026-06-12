@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import type { DeliveryStaffAvailabilityDto, KdsOrderCardDto } from "@repo/shared";
+import type {
+  DeliveryStaffAvailabilityDto,
+  KdsOrderCardDto,
+} from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -70,7 +73,8 @@ export function KdsReadyScreen() {
     () => new Map(riders.map((rider) => [rider.id, rider])),
     [riders],
   );
-  const [assignmentTarget, setAssignmentTarget] = useState<KdsOrderCardDto | null>(null);
+  const [assignmentTarget, setAssignmentTarget] =
+    useState<KdsOrderCardDto | null>(null);
   const [selectedRiderId, setSelectedRiderId] = useState("");
   const [assignmentError, setAssignmentError] = useState<string | null>(null);
 
@@ -82,10 +86,15 @@ export function KdsReadyScreen() {
     const parsed = readyOrders.map(elapsedSeconds).filter((s) => s > 0);
     return {
       total: readyOrders.length,
-      delivery: readyOrders.filter((order) => order.fulfillmentType === "delivery").length,
-      pickup: readyOrders.filter((order) => order.fulfillmentType === "pickup").length,
+      delivery: readyOrders.filter(
+        (order) => order.fulfillmentType === "delivery",
+      ).length,
+      pickup: readyOrders.filter((order) => order.fulfillmentType === "pickup")
+        .length,
       avgSec: parsed.length
-        ? Math.round(parsed.reduce((sum, value) => sum + value, 0) / parsed.length)
+        ? Math.round(
+            parsed.reduce((sum, value) => sum + value, 0) / parsed.length,
+          )
         : 0,
     };
   }, [readyOrders]);
@@ -141,7 +150,12 @@ export function KdsReadyScreen() {
                 ? query.error.message
                 : "Could not load ready orders."}
             </span>
-            <Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => query.refetch()}
+            >
               Retry
             </Button>
           </div>
@@ -149,9 +163,21 @@ export function KdsReadyScreen() {
 
         <div className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-[#E5DAC8] bg-[#EDE4D8] md:grid-cols-4">
           {[
-            { label: "Ready", value: String(stats.total), color: "text-emerald-700" },
-            { label: "Delivery", value: String(stats.delivery), color: "text-teal-700" },
-            { label: "Pickup", value: String(stats.pickup), color: "text-sky-700" },
+            {
+              label: "Ready",
+              value: String(stats.total),
+              color: "text-emerald-700",
+            },
+            {
+              label: "Delivery",
+              value: String(stats.delivery),
+              color: "text-teal-700",
+            },
+            {
+              label: "Pickup",
+              value: String(stats.pickup),
+              color: "text-sky-700",
+            },
             { label: "Avg Prep", value: fmtDuration(stats.avgSec), color: "" },
           ].map((cell) => (
             <div
@@ -205,7 +231,9 @@ export function KdsReadyScreen() {
                   <td className="px-4 py-3 text-muted-foreground">
                     {itemsSummary(row.items)}
                   </td>
-                  <td className="px-4 py-3 capitalize">{row.fulfillmentType}</td>
+                  <td className="px-4 py-3 capitalize">
+                    {row.fulfillmentType}
+                  </td>
                   <td className="px-4 py-3 tabular-nums">
                     {formatClock(row.confirmedAt)}
                   </td>
@@ -216,20 +244,21 @@ export function KdsReadyScreen() {
                     {fmtDuration(elapsedSeconds(row))}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">
-                    {row.fulfillmentType === "delivery" ? (
-                      row.deliveryAssignment?.partnerUserId ? (
-                        riderById.get(row.deliveryAssignment.partnerUserId)?.name ??
-                        "Assigned rider"
-                      ) : (
-                        "Unassigned"
-                      )
-                    ) : (
-                      "Counter"
-                    )}
+                    {row.fulfillmentType === "delivery"
+                      ? row.deliveryAssignment?.partnerUserId
+                        ? (riderById.get(row.deliveryAssignment.partnerUserId)
+                            ?.name ?? "Assigned rider")
+                        : "Unassigned"
+                      : "Counter"}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
-                      <Button asChild size="sm" variant="outline" className="rounded-full">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="rounded-full"
+                      >
                         <Link href={`/kds/ready/${row.id}`}>View</Link>
                       </Button>
                       {row.fulfillmentType === "delivery" ? (
@@ -239,7 +268,9 @@ export function KdsReadyScreen() {
                           className="rounded-full"
                           onClick={() => openAssignment(row)}
                         >
-                          {row.deliveryAssignment?.partnerUserId ? "Reassign" : "Assign rider"}
+                          {row.deliveryAssignment?.partnerUserId
+                            ? "Reassign"
+                            : "Assign rider"}
                         </Button>
                       ) : null}
                     </div>
@@ -276,15 +307,19 @@ export function KdsReadyScreen() {
             <>
               <DialogHeader>
                 <DialogTitle className="text-xl font-bold">
-                  Assign rider - {formatOrderRef(assignmentTarget.displayReference)}
+                  Assign rider -{" "}
+                  {formatOrderRef(assignmentTarget.displayReference)}
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 text-sm">
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                   <span>
-                    Free riders are shown first, followed by riders with more active orders.
+                    Free riders are shown first, followed by riders with more
+                    active orders.
                   </span>
-                  {deliveryStaffQuery.isFetching ? <span>Refreshing</span> : null}
+                  {deliveryStaffQuery.isFetching ? (
+                    <span>Refreshing</span>
+                  ) : null}
                 </div>
                 {deliveryStaffQuery.isError ? (
                   <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs font-semibold text-destructive">
@@ -312,7 +347,9 @@ export function KdsReadyScreen() {
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <p className="font-bold leading-tight">{rider.name}</p>
+                            <p className="font-bold leading-tight">
+                              {rider.name}
+                            </p>
                             <p className="mt-1 text-xs text-muted-foreground">
                               {rider.staffCode} / {vehicleLabel(rider.vehicle)}
                             </p>

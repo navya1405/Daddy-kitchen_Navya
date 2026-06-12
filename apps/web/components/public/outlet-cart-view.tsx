@@ -121,7 +121,8 @@ export function OutletCartView({
     !validation.isFetching &&
     !hasUnavailableItems &&
     validation.data?.minimumOrderMet !== false &&
-    (!isPreorderCart || Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode));
+    (!isPreorderCart ||
+      Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode));
   const modeLabel = cartModeLabel(cartMode);
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
 

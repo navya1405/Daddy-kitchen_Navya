@@ -3,7 +3,12 @@ import { fileURLToPath } from "node:url";
 
 import swaggerJSDoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
-import { Router, type Request, type Response, type Router as ExpressRouter } from "express";
+import {
+  Router,
+  type Request,
+  type Response,
+  type Router as ExpressRouter,
+} from "express";
 
 import type { ApiConfig } from "@/config/api-config.js";
 
@@ -41,7 +46,8 @@ function createOpenApiSpec(config: ApiConfig) {
       info: {
         title: `${config.appName} API`,
         version: "1.0.0",
-        description: "Development-only Swagger documentation for the Express API.",
+        description:
+          "Development-only Swagger documentation for the Express API.",
       },
       servers: [
         {
@@ -60,7 +66,10 @@ function createOpenApiSpec(config: ApiConfig) {
         { name: "Metadata", description: "Public outlet metadata endpoints" },
         { name: "Superadmin", description: "Superadmin endpoints" },
         { name: "Orders", description: "Customer-facing order endpoints" },
-        { name: "KDS", description: "Kitchen Display System and counter staff endpoints" },
+        {
+          name: "KDS",
+          description: "Kitchen Display System and counter staff endpoints",
+        },
         { name: "Example", description: "Example endpoints" },
       ],
       components: {
@@ -327,7 +336,13 @@ function createOpenApiSpec(config: ApiConfig) {
             description: "Sort order.",
             schema: {
               type: "string",
-              enum: ["default", "price_asc", "price_desc", "name_asc", "name_desc"],
+              enum: [
+                "default",
+                "price_asc",
+                "price_desc",
+                "name_asc",
+                "name_desc",
+              ],
             },
           },
           KdsStationParam: {
@@ -402,7 +417,8 @@ function createOpenApiSpec(config: ApiConfig) {
             in: "query",
             name: "fulfillmentType",
             required: false,
-            description: "Comma-separated fulfillment types. Ignored for counter station.",
+            description:
+              "Comma-separated fulfillment types. Ignored for counter station.",
             schema: {
               type: "string",
               example: "delivery,pickup",
@@ -460,8 +476,17 @@ function createOpenApiSpec(config: ApiConfig) {
             required: ["name"],
             properties: {
               name: { type: "string", example: "Starters" },
-              description: { type: "string", nullable: true, example: "Small plates" },
-              sortOrder: { type: "integer", minimum: 0, maximum: 999, example: 1 },
+              description: {
+                type: "string",
+                nullable: true,
+                example: "Small plates",
+              },
+              sortOrder: {
+                type: "integer",
+                minimum: 0,
+                maximum: 999,
+                example: 1,
+              },
               isActive: { type: "boolean", example: true },
             },
           },
@@ -469,19 +494,38 @@ function createOpenApiSpec(config: ApiConfig) {
             type: "object",
             properties: {
               name: { type: "string", example: "Mains" },
-              description: { type: "string", nullable: true, example: "Popular dishes" },
-              sortOrder: { type: "integer", minimum: 0, maximum: 999, example: 2 },
+              description: {
+                type: "string",
+                nullable: true,
+                example: "Popular dishes",
+              },
+              sortOrder: {
+                type: "integer",
+                minimum: 0,
+                maximum: 999,
+                example: 2,
+              },
               isActive: { type: "boolean", example: true },
             },
           },
           AdminCreateMenuItemInput: {
             type: "object",
-            required: ["kitchenId", "categoryId", "name", "priceMinor", "foodType"],
+            required: [
+              "kitchenId",
+              "categoryId",
+              "name",
+              "priceMinor",
+              "foodType",
+            ],
             properties: {
               kitchenId: { type: "string", format: "uuid" },
               categoryId: { type: "string", format: "uuid" },
               name: { type: "string", example: "Chicken Biryani" },
-              description: { type: "string", nullable: true, example: "Serves one" },
+              description: {
+                type: "string",
+                nullable: true,
+                example: "Serves one",
+              },
               imageUrl: { type: "string", format: "uri", nullable: true },
               priceMinor: { type: "integer", minimum: 0, example: 1299 },
               foodType: {
@@ -691,12 +735,24 @@ function createOpenApiSpec(config: ApiConfig) {
                   ],
                   properties: {
                     id: { type: "string", format: "uuid" },
-                    outletId: { type: "string", format: "uuid", nullable: true },
+                    outletId: {
+                      type: "string",
+                      format: "uuid",
+                      nullable: true,
+                    },
                     outletCode: { type: "string", nullable: true },
                     outletName: { type: "string", nullable: true },
                     role: {
                       type: "string",
-                      enum: ["super_admin", "owner", "outlet_admin", "kitchen_staff", "counter_staff", "delivery_staff", "reports_viewer"],
+                      enum: [
+                        "super_admin",
+                        "owner",
+                        "outlet_admin",
+                        "kitchen_staff",
+                        "counter_staff",
+                        "delivery_staff",
+                        "reports_viewer",
+                      ],
                     },
                     isActive: { type: "boolean" },
                   },
@@ -868,7 +924,14 @@ function createOpenApiSpec(config: ApiConfig) {
           },
           AdminCreatePricingRuleInput: {
             type: "object",
-            required: ["code", "name", "kind", "calculationType", "currencyCode", "appliesTo"],
+            required: [
+              "code",
+              "name",
+              "kind",
+              "calculationType",
+              "currencyCode",
+              "appliesTo",
+            ],
             properties: {
               code: { type: "string", example: "IN_CGST_FOOD" },
               name: { type: "string", example: "CGST 2.5%" },
@@ -880,7 +943,12 @@ function createOpenApiSpec(config: ApiConfig) {
                 type: "string",
                 enum: ["percentage", "fixed"],
               },
-              rateBps: { type: "integer", minimum: 0, maximum: 5000, nullable: true },
+              rateBps: {
+                type: "integer",
+                minimum: 0,
+                maximum: 5000,
+                nullable: true,
+              },
               amountMinor: { type: "integer", minimum: 0, nullable: true },
               currencyCode: { type: "string", example: "INR" },
               appliesTo: {
@@ -1122,16 +1190,35 @@ function createOpenApiSpec(config: ApiConfig) {
               },
               status: {
                 type: "string",
-                enum: ["pending", "preparing", "ready", "dispatched", "cancelled"],
+                enum: [
+                  "pending",
+                  "preparing",
+                  "ready",
+                  "dispatched",
+                  "cancelled",
+                ],
               },
-              preparedAt: { type: "string", format: "date-time", nullable: true },
+              preparedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
               readyAt: { type: "string", format: "date-time", nullable: true },
-              dispatchedAt: { type: "string", format: "date-time", nullable: true },
+              dispatchedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
             },
           },
           KdsPaymentSummaryDto: {
             type: "object",
-            required: ["paidMinor", "balanceDueMinor", "totalMinor", "paidInFull"],
+            required: [
+              "paidMinor",
+              "balanceDueMinor",
+              "totalMinor",
+              "paidInFull",
+            ],
             properties: {
               paidMinor: { type: "integer", minimum: 0 },
               balanceDueMinor: { type: "integer", minimum: 0 },
@@ -1159,10 +1246,26 @@ function createOpenApiSpec(config: ApiConfig) {
                 ],
               },
               notes: { type: "string", nullable: true },
-              assignedAt: { type: "string", format: "date-time", nullable: true },
-              acceptedAt: { type: "string", format: "date-time", nullable: true },
-              pickedUpAt: { type: "string", format: "date-time", nullable: true },
-              deliveredAt: { type: "string", format: "date-time", nullable: true },
+              assignedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              acceptedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              pickedUpAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              deliveredAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
               failedAt: { type: "string", format: "date-time", nullable: true },
             },
           },
@@ -1174,9 +1277,21 @@ function createOpenApiSpec(config: ApiConfig) {
               mode: { type: "string", example: "advance" },
               fulfillmentDate: { type: "string", format: "date-time" },
               advanceDueMinor: { type: "integer", minimum: 0 },
-              amendmentCutoffAt: { type: "string", format: "date-time", nullable: true },
-              reconfirmedAt: { type: "string", format: "date-time", nullable: true },
-              cancelledAt: { type: "string", format: "date-time", nullable: true },
+              amendmentCutoffAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              reconfirmedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
+              cancelledAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
             },
           },
           KdsStatusLogDto: {
@@ -1207,7 +1322,15 @@ function createOpenApiSpec(config: ApiConfig) {
           },
           KdsPaymentDto: {
             type: "object",
-            required: ["id", "type", "status", "gateway", "amountMinor", "currencyCode", "createdAt"],
+            required: [
+              "id",
+              "type",
+              "status",
+              "gateway",
+              "amountMinor",
+              "currencyCode",
+              "createdAt",
+            ],
             properties: {
               id: { type: "string", format: "uuid" },
               type: { type: "string", example: "remaining" },
@@ -1262,17 +1385,36 @@ function createOpenApiSpec(config: ApiConfig) {
               preorderState: {
                 type: "string",
                 nullable: true,
-                enum: ["scheduled", "due_soon", "active", "ready", "completed", "cancelled"],
+                enum: [
+                  "scheduled",
+                  "due_soon",
+                  "active",
+                  "ready",
+                  "completed",
+                  "cancelled",
+                ],
               },
               fulfillmentType: { type: "string", enum: ["delivery", "pickup"] },
               channelLabel: { type: "string" },
               customerName: { type: "string" },
               customerPhone: { type: "string", nullable: true },
-              scheduledFor: { type: "string", format: "date-time", nullable: true },
+              scheduledFor: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
               placedAt: { type: "string", format: "date-time" },
-              confirmedAt: { type: "string", format: "date-time", nullable: true },
+              confirmedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
               readyAt: { type: "string", format: "date-time", nullable: true },
-              completedAt: { type: "string", format: "date-time", nullable: true },
+              completedAt: {
+                type: "string",
+                format: "date-time",
+                nullable: true,
+              },
               paidMinor: { type: "integer", minimum: 0 },
               balanceDueMinor: { type: "integer", minimum: 0 },
               totalMinor: { type: "integer", minimum: 0 },
@@ -1282,7 +1424,9 @@ function createOpenApiSpec(config: ApiConfig) {
                 type: "array",
                 items: { $ref: "#/components/schemas/KdsOrderItemDto" },
               },
-              deliveryAssignment: { $ref: "#/components/schemas/KdsDeliveryAssignmentDto" },
+              deliveryAssignment: {
+                $ref: "#/components/schemas/KdsDeliveryAssignmentDto",
+              },
             },
           },
           KdsOrderDetailDto: {
@@ -1329,7 +1473,14 @@ function createOpenApiSpec(config: ApiConfig) {
           },
           KdsOrderListDto: {
             type: "object",
-            required: ["outlet", "station", "view", "generatedAt", "summary", "orders"],
+            required: [
+              "outlet",
+              "station",
+              "view",
+              "generatedAt",
+              "summary",
+              "orders",
+            ],
             properties: {
               outlet: { $ref: "#/components/schemas/KdsOutletDto" },
               station: { type: "string", enum: ["kitchen", "counter"] },
@@ -1435,7 +1586,14 @@ function createOpenApiSpec(config: ApiConfig) {
             properties: {
               status: {
                 type: "string",
-                enum: ["preparing", "ready", "dispatched", "delivered", "collected", "completed"],
+                enum: [
+                  "preparing",
+                  "ready",
+                  "dispatched",
+                  "delivered",
+                  "collected",
+                  "completed",
+                ],
               },
               note: { type: "string", maxLength: 500 },
               station: { type: "string", enum: ["kitchen", "counter"] },

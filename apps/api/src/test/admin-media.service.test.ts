@@ -98,7 +98,8 @@ describe("admin media service", () => {
       AWS_S3_REGION: "eu-west-2",
       CDN_BASE_URL: "https://cdn.example.com",
       CF_KEY_PAIR_ID: "K123456789",
-      CF_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\ntest\\n-----END PRIVATE KEY-----",
+      CF_PRIVATE_KEY:
+        "-----BEGIN PRIVATE KEY-----\\ntest\\n-----END PRIVATE KEY-----",
     });
   });
 
@@ -109,9 +110,8 @@ describe("admin media service", () => {
       CDN_BASE_URL: "https://cdn.example.com",
     });
 
-    const { createAdminPresignedUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { createAdminPresignedUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       createAdminPresignedUpload(authorization, "UK", {
@@ -134,9 +134,8 @@ describe("admin media service", () => {
       "https://uploads.example.com/presigned",
     );
 
-    const { createAdminPresignedUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { createAdminPresignedUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     const result = await createAdminPresignedUpload(authorization, "UK", {
       fileName: "burger.JPG",
@@ -179,9 +178,8 @@ describe("admin media service", () => {
       "https://uploads.example.com/private-presigned",
     );
 
-    const { createAdminPresignedUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { createAdminPresignedUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     const result = await createAdminPresignedUpload(authorization, "UK", {
       fileName: "daily-export.csv",
@@ -222,9 +220,8 @@ describe("admin media service", () => {
   });
 
   it("rejects invalid MIME types for private upload targets", async () => {
-    const { createAdminPresignedUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { createAdminPresignedUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       createAdminPresignedUpload(authorization, "UK", {
@@ -262,9 +259,8 @@ describe("admin media service", () => {
     });
     s3Mocks.headObject.mockResolvedValue(null);
 
-    const { confirmAdminMediaUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { confirmAdminMediaUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       confirmAdminMediaUpload(authorization, "UK", {
@@ -319,9 +315,8 @@ describe("admin media service", () => {
       uploadedByUserId: authorization.user.id,
     });
 
-    const { confirmAdminMediaUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { confirmAdminMediaUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     const result = await confirmAdminMediaUpload(authorization, "UK", {
       objectKey:
@@ -378,9 +373,8 @@ describe("admin media service", () => {
       contentType: "text/csv",
     });
 
-    const { confirmAdminMediaUpload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { confirmAdminMediaUpload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       confirmAdminMediaUpload(authorization, "UK", {
@@ -419,9 +413,8 @@ describe("admin media service", () => {
       uploadedByUserId: authorization.user.id,
     });
 
-    const { deleteAdminMediaAsset } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { deleteAdminMediaAsset } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       deleteAdminMediaAsset(
@@ -463,9 +456,8 @@ describe("admin media service", () => {
       "https://cdn.example.com/private-download?Expires=60&Signature=test&Key-Pair-Id=K123456789",
     );
 
-    const { getAdminMediaDownload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { getAdminMediaDownload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       getAdminMediaDownload(authorization, "UK", {
@@ -513,9 +505,8 @@ describe("admin media service", () => {
       uploadedByUserId: authorization.user.id,
     });
 
-    const { getAdminMediaDownload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { getAdminMediaDownload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       getAdminMediaDownload(authorization, "UK", {
@@ -535,8 +526,10 @@ describe("admin media service", () => {
       AWS_S3_BUCKET: "dk-media-development",
       AWS_S3_REGION: "eu-west-2",
       CDN_BASE_URL: "https://cdn.example.com",
-      CF_KEY_PAIR_ID: "-----BEGIN PUBLIC KEY-----\ntest\n-----END PUBLIC KEY-----",
-      CF_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----",
+      CF_KEY_PAIR_ID:
+        "-----BEGIN PUBLIC KEY-----\ntest\n-----END PUBLIC KEY-----",
+      CF_PRIVATE_KEY:
+        "-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----",
     });
     dbMocks.mediaAssetFindUnique.mockResolvedValue({
       id: "88888888-8888-8888-8888-888888888888",
@@ -557,9 +550,8 @@ describe("admin media service", () => {
       uploadedByUserId: authorization.user.id,
     });
 
-    const { getAdminMediaDownload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { getAdminMediaDownload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       getAdminMediaDownload(authorization, "UK", {
@@ -594,9 +586,8 @@ describe("admin media service", () => {
       uploadedByUserId: authorization.user.id,
     });
 
-    const { getAdminMediaDownload } = await import(
-      "@/modules/admin/media/media.service.js"
-    );
+    const { getAdminMediaDownload } =
+      await import("@/modules/admin/media/media.service.js");
 
     await expect(
       getAdminMediaDownload(authorization, "UK", {

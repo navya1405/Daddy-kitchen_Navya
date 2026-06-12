@@ -19,7 +19,9 @@ export type CheckoutQuoteForOrder = PublicCheckoutQuoteDto & {
   orderAdjustmentSnapshots: Awaited<
     ReturnType<typeof calculatePricingTotals>
   >["orderAdjustmentSnapshots"];
-  appliedCoupon: Awaited<ReturnType<typeof calculatePricingTotals>>["appliedCoupon"];
+  appliedCoupon: Awaited<
+    ReturnType<typeof calculatePricingTotals>
+  >["appliedCoupon"];
 };
 
 type DeliveryZoneQuote = {
@@ -47,7 +49,9 @@ type PreOrderCheckoutContext = {
   slotItemsById: Map<string, PreOrderSlotItemQuote>;
 };
 
-function buildFallbackServiceability(zone: DeliveryZoneQuote): PublicServiceabilityResultDto {
+function buildFallbackServiceability(
+  zone: DeliveryZoneQuote,
+): PublicServiceabilityResultDto {
   return {
     serviceable: true,
     zone,
@@ -70,7 +74,9 @@ function formatCancellationLabel(hours: number | null): string | null {
 }
 
 function uniqueDefined(values: Array<string | null | undefined>): string[] {
-  return Array.from(new Set(values.filter((value): value is string => Boolean(value))));
+  return Array.from(
+    new Set(values.filter((value): value is string => Boolean(value))),
+  );
 }
 
 function lineDepositMinor(
@@ -85,7 +91,9 @@ function lineDepositMinor(
 
   return Math.max(
     0,
-    Math.round((line.lineTotalMinor * (slotItem.depositBasisPoints ?? 0)) / 10_000),
+    Math.round(
+      (line.lineTotalMinor * (slotItem.depositBasisPoints ?? 0)) / 10_000,
+    ),
   );
 }
 
@@ -198,7 +206,10 @@ function buildPreOrderQuote(input: {
       : undefined;
     return sum + lineDepositMinor(line, slotItem);
   }, 0);
-  const totalAfterGiftCardMinor = Math.max(0, input.totalMinor - input.giftCardMinor);
+  const totalAfterGiftCardMinor = Math.max(
+    0,
+    input.totalMinor - input.giftCardMinor,
+  );
   const payNowMinor = Math.min(totalAfterGiftCardMinor, depositMinor);
   const balanceDueMinor = Math.max(
     0,
@@ -232,7 +243,11 @@ async function resolveDefaultDeliveryZone(
     select: {
       deliveryZones: {
         where: { isActive: true },
-        orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+        orderBy: [
+          { isDefault: "desc" },
+          { sortOrder: "asc" },
+          { createdAt: "asc" },
+        ],
         select: {
           id: true,
           type: true,
@@ -283,7 +298,9 @@ async function quoteDelivery(
         },
         deliveryFeeMinor: 0,
         minimumOrderMinor: 0,
-        warnings: ["Delivery is not available for this address from the selected outlet."],
+        warnings: [
+          "Delivery is not available for this address from the selected outlet.",
+        ],
       };
     }
 
@@ -332,9 +349,7 @@ export async function quoteCheckoutForOrder(
     fulfillmentType: body.fulfillmentType,
     date: body.orderTiming === "pre_order" ? body.fulfillmentDate : undefined,
     slot:
-      body.orderTiming === "pre_order"
-        ? preOrderContext?.slotCode
-        : undefined,
+      body.orderTiming === "pre_order" ? preOrderContext?.slotCode : undefined,
     preOrderMode:
       body.orderTiming === "pre_order" ? body.preOrderMode : undefined,
     items: body.items,
@@ -400,8 +415,14 @@ export async function quoteCheckoutForOrder(
 
   warnings.push(...(deliveryQuote?.warnings ?? []));
 
-  if (body.orderTiming === "pre_order" && body.giftCardCode && !giftCardApplies) {
-    warnings.push("Gift cards can only be applied to advance preorders for now.");
+  if (
+    body.orderTiming === "pre_order" &&
+    body.giftCardCode &&
+    !giftCardApplies
+  ) {
+    warnings.push(
+      "Gift cards can only be applied to advance preorders for now.",
+    );
   }
 
   if (!minimumOrderMet) {
@@ -429,7 +450,8 @@ export async function quoteCheckoutForOrder(
       cart.unavailableItems.length === 0 &&
       minimumOrderMet &&
       (body.orderTiming !== "pre_order" || preOrder !== null) &&
-      (body.fulfillmentType === "pickup" || serviceability?.serviceable === true),
+      (body.fulfillmentType === "pickup" ||
+        serviceability?.serviceable === true),
   };
 }
 

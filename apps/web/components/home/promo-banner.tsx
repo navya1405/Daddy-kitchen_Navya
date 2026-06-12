@@ -29,32 +29,38 @@ const promoThemes = {
   ramadan: {
     gradient: "linear-gradient(135deg, #5a2d0c 0%, #92400e 50%, #b45309 100%)",
     icon: Moon,
-    pattern: "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%)",
+    pattern:
+      "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%)",
   },
   bogo: {
     gradient: "linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #dc2626 100%)",
     icon: Gift,
-    pattern: "radial-gradient(circle at 20% 80%, rgba(255,255,255,0.08) 0%, transparent 40%)",
+    pattern:
+      "radial-gradient(circle at 20% 80%, rgba(255,255,255,0.08) 0%, transparent 40%)",
   },
   chefSpecial: {
     gradient: "linear-gradient(135deg, #4c1d95 0%, #6d28d9 50%, #7c3aed 100%)",
     icon: ChefHat,
-    pattern: "radial-gradient(circle at 90% 90%, rgba(255,255,255,0.1) 0%, transparent 50%)",
+    pattern:
+      "radial-gradient(circle at 90% 90%, rgba(255,255,255,0.1) 0%, transparent 50%)",
   },
   freeDelivery: {
     gradient: "linear-gradient(135deg, #14532d 0%, #166534 50%, #15803d 100%)",
     icon: Truck,
-    pattern: "radial-gradient(circle at 10% 50%, rgba(255,255,255,0.08) 0%, transparent 40%)",
+    pattern:
+      "radial-gradient(circle at 10% 50%, rgba(255,255,255,0.08) 0%, transparent 40%)",
   },
   newKitchen: {
     gradient: "linear-gradient(135deg, #d4704a 0%, #f79e78 50%, #ffc4a8 100%)",
     icon: Sparkles,
-    pattern: "radial-gradient(circle at 50% 0%, rgba(255,255,255,0.15) 0%, transparent 50%)",
+    pattern:
+      "radial-gradient(circle at 50% 0%, rgba(255,255,255,0.15) 0%, transparent 50%)",
   },
   lateNight: {
     gradient: "linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%)",
     icon: Clock,
-    pattern: "radial-gradient(circle at 80% 80%, rgba(255,255,255,0.06) 0%, transparent 40%)",
+    pattern:
+      "radial-gradient(circle at 80% 80%, rgba(255,255,255,0.06) 0%, transparent 40%)",
   },
 } as const;
 
@@ -94,7 +100,7 @@ export function PromoBanner({
     <article
       className={cn(
         "relative overflow-hidden rounded-2xl text-white min-h-[180px]",
-        className
+        className,
       )}
       style={{ background: theme.gradient }}
     >
@@ -145,7 +151,9 @@ export function PromoBanner({
 
         {/* Subtitle */}
         {promo.subtitle && (
-          <p className="mt-2 max-w-[200px] text-sm text-white/75">{promo.subtitle}</p>
+          <p className="mt-2 max-w-[200px] text-sm text-white/75">
+            {promo.subtitle}
+          </p>
         )}
 
         {/* CTA */}
@@ -177,12 +185,7 @@ export function PromoGrid({ promos, className }: PromoGridProps) {
   if (promos.length === 0) return null;
 
   return (
-    <div
-      className={cn(
-        "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
-        className
-      )}
-    >
+    <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", className)}>
       {promos.map((promo) => (
         <PromoBanner key={promo.id} promo={promo} />
       ))}
@@ -223,7 +226,7 @@ export function PromoStrip({
     <div
       className={cn(
         "relative flex items-center justify-center gap-4 bg-surface-warm px-4 py-3 text-center text-sm",
-        className
+        className,
       )}
     >
       {promo.label && (

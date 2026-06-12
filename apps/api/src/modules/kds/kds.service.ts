@@ -73,7 +73,9 @@ const allowedOrderTransitions: Partial<Record<OrderStatus, OrderStatus[]>> = {
   collected: ["completed"],
 };
 
-const allowedItemTransitions: Partial<Record<OrderItemStatus, OrderItemStatus[]>> = {
+const allowedItemTransitions: Partial<
+  Record<OrderItemStatus, OrderItemStatus[]>
+> = {
   pending: ["preparing", "cancelled"],
   preparing: ["ready", "cancelled"],
 };
@@ -86,7 +88,9 @@ function isCompletedOrderStatus(status: OrderStatus): boolean {
   return ["collected", "delivered", "completed"].includes(status);
 }
 
-function isPreOrder(row: Pick<KdsOrderRow, "scheduledFor" | "preOrder">): boolean {
+function isPreOrder(
+  row: Pick<KdsOrderRow, "scheduledFor" | "preOrder">,
+): boolean {
   return Boolean(row.scheduledFor ?? row.preOrder);
 }
 
@@ -101,14 +105,15 @@ function isDueSoon(row: KdsOrderRow, now: Date): boolean {
 
   return Boolean(
     scheduledFor &&
-      scheduledFor.getTime() <= now.getTime() + preOrderDueWindowMs &&
-      ["placed", "confirmed"].includes(row.status),
+    scheduledFor.getTime() <= now.getTime() + preOrderDueWindowMs &&
+    ["placed", "confirmed"].includes(row.status),
   );
 }
 
 function toPreorderState(row: KdsOrderRow, now: Date): KdsPreorderState | null {
   if (!isPreOrder(row)) return null;
-  if (row.status === "cancelled" || row.preOrder?.cancelledAt) return "cancelled";
+  if (row.status === "cancelled" || row.preOrder?.cancelledAt)
+    return "cancelled";
   if (isCompletedOrderStatus(row.status)) return "completed";
   if (row.status === "ready") return "ready";
   if (row.status === "preparing") return "active";
@@ -197,7 +202,10 @@ function toOrderCardDto(row: KdsOrderRow, now: Date): KdsOrderCardDto {
   };
 }
 
-function toOrderDetailDto(row: KdsOrderDetailRow, now = new Date()): KdsOrderDetailDto {
+function toOrderDetailDto(
+  row: KdsOrderDetailRow,
+  now = new Date(),
+): KdsOrderDetailDto {
   return {
     ...toOrderCardDto(row, now),
     outlet: row.outlet,
@@ -249,7 +257,10 @@ function toOrderDetailDto(row: KdsOrderDetailRow, now = new Date()): KdsOrderDet
   };
 }
 
-async function resolveOutlet(market: Market, outletCode: string): Promise<KdsOutletRow> {
+async function resolveOutlet(
+  market: Market,
+  outletCode: string,
+): Promise<KdsOutletRow> {
   const outlet = await prisma.outlet.findFirst({
     where: { market, code: outletCode },
     select: { id: true, code: true, name: true },
@@ -262,18 +273,41 @@ async function resolveOutlet(market: Market, outletCode: string): Promise<KdsOut
   return outlet;
 }
 
-function statusFilterForView(station: KdsStation, view: KdsView): OrderStatus[] {
+function statusFilterForView(
+  station: KdsStation,
+  view: KdsView,
+): OrderStatus[] {
   if (station === "kitchen") {
     if (view === "incoming") return ["placed"];
     if (view === "queue") return ["confirmed"];
     if (view === "active") return ["preparing"];
-    if (view === "preorders") return ["placed", "confirmed", "preparing", "ready", "cancelled", "collected", "dispatched", "delivered", "completed"];
+    if (view === "preorders")
+      return [
+        "placed",
+        "confirmed",
+        "preparing",
+        "ready",
+        "cancelled",
+        "collected",
+        "dispatched",
+        "delivered",
+        "completed",
+      ];
     if (view === "ready" || view === "completed") return ["ready"];
   }
 
   if (station === "counter") {
     if (view === "ready") return ["ready"];
-    if (view === "preorders") return ["placed", "confirmed", "preparing", "ready", "cancelled", "collected", "completed"];
+    if (view === "preorders")
+      return [
+        "placed",
+        "confirmed",
+        "preparing",
+        "ready",
+        "cancelled",
+        "collected",
+        "completed",
+      ];
     if (view === "in-progress") return ["placed", "confirmed", "preparing"];
     if (view === "history") return ["collected", "completed", "cancelled"];
   }
@@ -283,7 +317,10 @@ function statusFilterForView(station: KdsStation, view: KdsView): OrderStatus[] 
   ]);
 }
 
-function baseWhere(input: KdsListInput, outlet: KdsOutletRow): Prisma.OrderWhereInput {
+function baseWhere(
+  input: KdsListInput,
+  outlet: KdsOutletRow,
+): Prisma.OrderWhereInput {
   const where: Prisma.OrderWhereInput = {
     market: input.market,
     outletId: outlet.id,
@@ -292,9 +329,24 @@ function baseWhere(input: KdsListInput, outlet: KdsOutletRow): Prisma.OrderWhere
 
   if (input.query.search) {
     where.OR = [
-      { publicId: { contains: input.query.search, mode: Prisma.QueryMode.insensitive } },
-      { customerName: { contains: input.query.search, mode: Prisma.QueryMode.insensitive } },
-      { customerPhone: { contains: input.query.search, mode: Prisma.QueryMode.insensitive } },
+      {
+        publicId: {
+          contains: input.query.search,
+          mode: Prisma.QueryMode.insensitive,
+        },
+      },
+      {
+        customerName: {
+          contains: input.query.search,
+          mode: Prisma.QueryMode.insensitive,
+        },
+      },
+      {
+        customerPhone: {
+          contains: input.query.search,
+          mode: Prisma.QueryMode.insensitive,
+        },
+      },
     ];
   }
 
@@ -346,14 +398,17 @@ function matchesViewSemantics(
   return true;
 }
 
-function summarizeOrders(orders: KdsOrderCardDto[]): KdsOrderListDto["summary"] {
+function summarizeOrders(
+  orders: KdsOrderCardDto[],
+): KdsOrderListDto["summary"] {
   return {
     total: orders.length,
     incoming: orders.filter((order) => order.status === "placed").length,
     queue: orders.filter((order) => order.status === "confirmed").length,
     active: orders.filter((order) => order.status === "preparing").length,
     ready: orders.filter((order) => order.status === "ready").length,
-    preordersToday: orders.filter((order) => order.timing === "pre-order").length,
+    preordersToday: orders.filter((order) => order.timing === "pre-order")
+      .length,
     balanceDueMinor: orders.reduce(
       (total, order) => total + order.balanceDueMinor,
       0,
@@ -554,7 +609,9 @@ async function transitionOrder(input: {
   return toOrderDetailDto(updated);
 }
 
-export async function listKdsOrders(input: KdsListInput): Promise<KdsOrderListDto> {
+export async function listKdsOrders(
+  input: KdsListInput,
+): Promise<KdsOrderListDto> {
   const now = new Date();
   const outlet = await resolveOutlet(input.market, input.outletCode);
   const rows = await prisma.order.findMany({
@@ -784,7 +841,9 @@ export async function handoverKdsOrder(input: {
   }
 
   if (order.fulfillmentType !== "pickup") {
-    throw new ConflictError("Only pickup orders can be handed over at counter.");
+    throw new ConflictError(
+      "Only pickup orders can be handed over at counter.",
+    );
   }
 
   if (order.balanceDueMinor > 0) {
@@ -840,11 +899,14 @@ export async function setKdsDeliveryAssignment(input: {
     }
 
     if (order.fulfillmentType !== "delivery") {
-      throw new ConflictError("Only delivery orders can have delivery assignments.");
+      throw new ConflictError(
+        "Only delivery orders can have delivery assignments.",
+      );
     }
 
     const now = new Date();
-    const status = input.body.status ?? (input.body.partnerUserId ? "assigned" : "pending");
+    const status =
+      input.body.status ?? (input.body.partnerUserId ? "assigned" : "pending");
     await tx.deliveryAssignment.upsert({
       where: { orderId: order.id },
       create: {

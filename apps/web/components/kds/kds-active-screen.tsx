@@ -9,16 +9,17 @@ import { cn } from "@/lib/utils";
 import type { KdsOrderCardDto, KdsOrderItemDto } from "@repo/shared";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
-import { formatDuration, useLiveSeconds } from "@/components/kds/kds-live-clock";
+import {
+  formatDuration,
+  useLiveSeconds,
+} from "@/components/kds/kds-live-clock";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 import {
   useUpdateKdsOrderItemStatus,
   useUpdateKdsOrderStatus,
 } from "@/hooks/kds/use-kds-order-actions";
-import {
-  updateKdsOrderItemStatus as updateKdsOrderItemStatusRequest,
-} from "@/services/kds/kds.service";
+import { updateKdsOrderItemStatus as updateKdsOrderItemStatusRequest } from "@/services/kds/kds.service";
 import { useCurrentOutletCode } from "@/lib/kds/kds-outlet";
 import { useQueryClient } from "@tanstack/react-query";
 import { kdsKeys } from "@/lib/kds/kds-query-keys";
@@ -89,7 +90,11 @@ export function KdsActiveScreen() {
   const [itemError, setItemError] = useState<string | null>(null);
   const [bulkPendingId, setBulkPendingId] = useState<string | null>(null);
 
-  function toggle<T>(setter: (fn: (prev: Set<T>) => Set<T>) => void, options: T[], value: T) {
+  function toggle<T>(
+    setter: (fn: (prev: Set<T>) => Set<T>) => void,
+    options: T[],
+    value: T,
+  ) {
     setter((prev) => {
       const next = new Set(prev);
       if (next.has(value)) next.delete(value);
@@ -134,19 +139,13 @@ export function KdsActiveScreen() {
       for (const item of order.items) {
         if (item.status === "ready" || item.status === "cancelled") continue;
         if (item.status === "pending") {
-          await updateKdsOrderItemStatusRequest(
-            outletCode,
-            order.id,
-            item.id,
-            { status: "preparing" },
-          );
+          await updateKdsOrderItemStatusRequest(outletCode, order.id, item.id, {
+            status: "preparing",
+          });
         }
-        await updateKdsOrderItemStatusRequest(
-          outletCode,
-          order.id,
-          item.id,
-          { status: "ready" },
-        );
+        await updateKdsOrderItemStatusRequest(outletCode, order.id, item.id, {
+          status: "ready",
+        });
       }
       qc.invalidateQueries({ queryKey: kdsKeys.lists(outletCode) });
       qc.invalidateQueries({ queryKey: kdsKeys.orders(outletCode) });
@@ -166,7 +165,9 @@ export function KdsActiveScreen() {
           <button
             key={channel}
             type="button"
-            onClick={() => toggle(setFulfillmentFilters, FULFILLMENT_OPTIONS, channel)}
+            onClick={() =>
+              toggle(setFulfillmentFilters, FULFILLMENT_OPTIONS, channel)
+            }
             className={cn(
               "rounded-full px-3 py-1.5 text-xs font-semibold capitalize",
               fulfillmentFilters.has(channel)
@@ -211,9 +212,16 @@ export function KdsActiveScreen() {
       {query.isError ? (
         <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive md:mx-8">
           <span>
-            {query.error instanceof Error ? query.error.message : "Could not load."}
+            {query.error instanceof Error
+              ? query.error.message
+              : "Could not load."}
           </span>
-          <Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => query.refetch()}
+          >
             Retry
           </Button>
         </div>
@@ -231,7 +239,8 @@ export function KdsActiveScreen() {
               key={order.id}
               order={order}
               busy={
-                orderStatus.isPending && orderStatus.variables?.orderId === order.id
+                orderStatus.isPending &&
+                orderStatus.variables?.orderId === order.id
               }
               bulkBusy={bulkPendingId === order.id}
               onAdvanceItem={(item) => advanceItem(order, item)}
@@ -246,7 +255,6 @@ export function KdsActiveScreen() {
           ) : null}
         </div>
       </div>
-
     </>
   );
 }
@@ -286,7 +294,12 @@ function ActiveOrderCard({
           {formatOrderRef(order.displayReference)}
         </Link>
         <div className="text-right">
-          <p className={cn("text-2xl font-bold tabular-nums", tone.split(" ")[1])}>
+          <p
+            className={cn(
+              "text-2xl font-bold tabular-nums",
+              tone.split(" ")[1],
+            )}
+          >
             {formatDuration(live)}
           </p>
           <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -305,7 +318,11 @@ function ActiveOrderCard({
             <span className="flex-1">{line.name}</span>
             <button
               type="button"
-              disabled={line.status === "ready" || line.status === "cancelled" || bulkBusy}
+              disabled={
+                line.status === "ready" ||
+                line.status === "cancelled" ||
+                bulkBusy
+              }
               className={cn(
                 "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
                 line.status === "ready"

@@ -1,6 +1,9 @@
 import type { Server } from "node:http";
 
-import { disconnectDependencies, markServerStopping } from "@/bootstrap/dependencies.js";
+import {
+  disconnectDependencies,
+  markServerStopping,
+} from "@/bootstrap/dependencies.js";
 import { logger } from "@/lib/logger.js";
 
 const shutdownSignals = ["SIGINT", "SIGTERM"] as const;

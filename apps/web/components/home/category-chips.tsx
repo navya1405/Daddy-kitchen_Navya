@@ -52,7 +52,7 @@ export function CategoryChips({
 
   const chipBaseStyles = cn(
     "inline-flex items-center whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   );
 
   const getChipStyles = (isSelected: boolean) => {
@@ -62,21 +62,21 @@ export function CategoryChips({
           chipBaseStyles,
           isSelected
             ? "bg-white text-primary shadow-md"
-            : "bg-white/20 text-white hover:bg-white/30"
+            : "bg-white/20 text-white hover:bg-white/30",
         );
       case "outline":
         return cn(
           chipBaseStyles,
           isSelected
             ? "border-2 border-primary bg-primary/5 text-primary"
-            : "border border-border bg-background text-foreground hover:border-primary/50 hover:bg-muted"
+            : "border border-border bg-background text-foreground hover:border-primary/50 hover:bg-muted",
         );
       default:
         return cn(
           chipBaseStyles,
           isSelected
             ? "bg-primary text-primary-foreground"
-            : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+            : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground",
         );
     }
   };
@@ -112,35 +112,48 @@ export function CategoryChips({
 
   return (
     <ScrollArea className={cn("w-full", className)}>
-      <div className="flex gap-2 pb-2">
-        {categories.map(renderChip)}
-      </div>
+      <div className="flex gap-2 pb-2">{categories.map(renderChip)}</div>
       <ScrollBar orientation="horizontal" className="invisible" />
     </ScrollArea>
   );
 }
 
 // Category icon mapping with Lucide icons
-const categoryIconMap: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
-  "Street Bites": { icon: Sandwich, color: "text-amber-600", bg: "bg-amber-50" },
+const categoryIconMap: Record<
+  string,
+  { icon: LucideIcon; color: string; bg: string }
+> = {
+  "Street Bites": {
+    icon: Sandwich,
+    color: "text-amber-600",
+    bg: "bg-amber-50",
+  },
   "Rice Bowls": { icon: Soup, color: "text-primary-600", bg: "bg-primary-50" },
   "Noodle Bowls": { icon: Soup, color: "text-red-600", bg: "bg-red-50" },
-  "Curries": { icon: Flame, color: "text-primary-600", bg: "bg-primary-50" },
-  "Tandoor": { icon: Flame, color: "text-red-600", bg: "bg-red-50" },
-  "Late Night Snacks": { icon: Moon, color: "text-indigo-600", bg: "bg-indigo-50" },
-  "Biryani": { icon: Soup, color: "text-amber-600", bg: "bg-amber-50" },
-  "Pizza": { icon: Pizza, color: "text-red-600", bg: "bg-red-50" },
-  "Burgers": { icon: Beef, color: "text-amber-700", bg: "bg-amber-50" },
-  "Desserts": { icon: IceCream, color: "text-pink-600", bg: "bg-pink-50" },
-  "Drinks": { icon: Coffee, color: "text-amber-700", bg: "bg-amber-50" },
-  "Salads": { icon: Salad, color: "text-green-600", bg: "bg-green-50" },
-  "Seafood": { icon: Fish, color: "text-blue-600", bg: "bg-blue-50" },
-  "Breakfast": { icon: Wheat, color: "text-amber-600", bg: "bg-amber-50" },
-  "Healthy": { icon: Cherry, color: "text-green-600", bg: "bg-green-50" },
-  "Snacks": { icon: Cookie, color: "text-amber-600", bg: "bg-amber-50" },
+  Curries: { icon: Flame, color: "text-primary-600", bg: "bg-primary-50" },
+  Tandoor: { icon: Flame, color: "text-red-600", bg: "bg-red-50" },
+  "Late Night Snacks": {
+    icon: Moon,
+    color: "text-indigo-600",
+    bg: "bg-indigo-50",
+  },
+  Biryani: { icon: Soup, color: "text-amber-600", bg: "bg-amber-50" },
+  Pizza: { icon: Pizza, color: "text-red-600", bg: "bg-red-50" },
+  Burgers: { icon: Beef, color: "text-amber-700", bg: "bg-amber-50" },
+  Desserts: { icon: IceCream, color: "text-pink-600", bg: "bg-pink-50" },
+  Drinks: { icon: Coffee, color: "text-amber-700", bg: "bg-amber-50" },
+  Salads: { icon: Salad, color: "text-green-600", bg: "bg-green-50" },
+  Seafood: { icon: Fish, color: "text-blue-600", bg: "bg-blue-50" },
+  Breakfast: { icon: Wheat, color: "text-amber-600", bg: "bg-amber-50" },
+  Healthy: { icon: Cherry, color: "text-green-600", bg: "bg-green-50" },
+  Snacks: { icon: Cookie, color: "text-amber-600", bg: "bg-amber-50" },
 };
 
-const defaultCategoryStyle = { icon: UtensilsCrossed, color: "text-primary", bg: "bg-primary/10" };
+const defaultCategoryStyle = {
+  icon: UtensilsCrossed,
+  color: "text-primary",
+  bg: "bg-primary/10",
+};
 
 interface CategoryCardProps {
   /** Category name */
@@ -171,7 +184,7 @@ export function CategoryCard({
       className={cn(
         "group flex flex-col items-center gap-3 rounded-xl border border-border/50 bg-card p-4 transition-all",
         "hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5",
-        className
+        className,
       )}
     >
       {imageUrl ? (
@@ -183,10 +196,12 @@ export function CategoryCard({
           />
         </div>
       ) : (
-        <div className={cn(
-          "flex size-14 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
-          style.bg
-        )}>
+        <div
+          className={cn(
+            "flex size-14 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
+            style.bg,
+          )}
+        >
           <Icon className={cn("size-7", style.color)} strokeWidth={1.5} />
         </div>
       )}
@@ -223,7 +238,7 @@ export function CategoryGrid({ categories, className }: CategoryGridProps) {
     <div
       className={cn(
         "grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8",
-        className
+        className,
       )}
     >
       {categories.map((category) => (

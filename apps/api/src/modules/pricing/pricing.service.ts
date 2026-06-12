@@ -8,7 +8,9 @@ import { donationRuleMetadataSchema } from "@repo/shared";
 
 import { ValidationError } from "@/errors/validation-error.js";
 
-type PricingRuleRow = Awaited<ReturnType<typeof loadActivePricingRules>>[number];
+type PricingRuleRow = Awaited<
+  ReturnType<typeof loadActivePricingRules>
+>[number];
 
 type PricingTotalsInput = {
   market: Market;
@@ -108,7 +110,9 @@ async function assertPromoUsageAllowed(input: {
     });
 
     if (userUsageCount >= input.perUserLimit) {
-      throw couponValidationIssue("Coupon usage limit has been reached for this account.");
+      throw couponValidationIssue(
+        "Coupon usage limit has been reached for this account.",
+      );
     }
   }
 }
@@ -167,8 +171,10 @@ async function evaluateCoupon(input: {
   const promoCode = await loadPromoCodeByCode(code);
 
   if (!promoCode) throw couponValidationIssue("Coupon code was not found.");
-  if (!promoCode.isActive) throw couponValidationIssue("Coupon code is inactive.");
-  if (promoCode.validFrom > input.at) throw couponValidationIssue("Coupon code is not active yet.");
+  if (!promoCode.isActive)
+    throw couponValidationIssue("Coupon code is inactive.");
+  if (promoCode.validFrom > input.at)
+    throw couponValidationIssue("Coupon code is not active yet.");
   if (promoCode.validTo && promoCode.validTo <= input.at) {
     throw couponValidationIssue("Coupon code has expired.");
   }
@@ -176,10 +182,17 @@ async function evaluateCoupon(input: {
     throw couponValidationIssue("Coupon code is not available in this market.");
   }
   if (promoCode.outletId && promoCode.outletId !== input.outletId) {
-    throw couponValidationIssue("Coupon code is not available for this outlet.");
+    throw couponValidationIssue(
+      "Coupon code is not available for this outlet.",
+    );
   }
-  if (promoCode.minimumOrderMinor != null && input.subtotalMinor < promoCode.minimumOrderMinor) {
-    throw couponValidationIssue("Cart subtotal is below the coupon minimum order.");
+  if (
+    promoCode.minimumOrderMinor != null &&
+    input.subtotalMinor < promoCode.minimumOrderMinor
+  ) {
+    throw couponValidationIssue(
+      "Cart subtotal is below the coupon minimum order.",
+    );
   }
 
   const eligibleSubtotalMinor = eligibleSubtotalForPromo({
@@ -189,7 +202,9 @@ async function evaluateCoupon(input: {
   });
 
   if (promoCode.brandId && eligibleSubtotalMinor <= 0) {
-    throw couponValidationIssue("Coupon code is not valid for the selected items.");
+    throw couponValidationIssue(
+      "Coupon code is not valid for the selected items.",
+    );
   }
 
   await assertPromoUsageAllowed({
@@ -210,7 +225,9 @@ async function evaluateCoupon(input: {
     promoCode,
     discountMinor: Math.max(0, Math.min(input.subtotalMinor, discountMinor)),
     taxableAmountMinor:
-      promoCode.discountType === "free_delivery" ? input.deliveryFeeMinor : eligibleSubtotalMinor,
+      promoCode.discountType === "free_delivery"
+        ? input.deliveryFeeMinor
+        : eligibleSubtotalMinor,
   };
 }
 
@@ -375,7 +392,10 @@ export async function calculatePricingTotals(
     at: quotedAt,
   });
   const discountMinor = coupon?.discountMinor ?? 0;
-  const itemsAfterDiscountMinor = Math.max(0, input.subtotalMinor - discountMinor);
+  const itemsAfterDiscountMinor = Math.max(
+    0,
+    input.subtotalMinor - discountMinor,
+  );
 
   const snapshots: OrderAdjustmentSnapshot[] = [];
 
@@ -407,7 +427,9 @@ export async function calculatePricingTotals(
 
     feeMinor += amountMinor;
     if (rule.isTaxable) taxableFeeMinor += amountMinor;
-    snapshots.push(snapshot({ rule, amountMinor, taxableAmountMinor: baseMinor }));
+    snapshots.push(
+      snapshot({ rule, amountMinor, taxableAmountMinor: baseMinor }),
+    );
   }
 
   // 2. Taxes. `items_after_discount` includes taxable fees so admin can flag a
@@ -423,7 +445,9 @@ export async function calculatePricingTotals(
     if (amountMinor <= 0) continue;
 
     taxMinor += amountMinor;
-    snapshots.push(snapshot({ rule, amountMinor, taxableAmountMinor: baseMinor }));
+    snapshots.push(
+      snapshot({ rule, amountMinor, taxableAmountMinor: baseMinor }),
+    );
   }
 
   // 3. Customer-selected donation. Validated against configured allowed
@@ -451,7 +475,10 @@ export async function calculatePricingTotals(
 
     if (!allowed.includes(donationMinor)) {
       throw new ValidationError("Selected donation amount is not available.", [
-        { path: "donationMinor", message: "Choose a configured donation amount." },
+        {
+          path: "donationMinor",
+          message: "Choose a configured donation amount.",
+        },
       ]);
     }
 

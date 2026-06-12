@@ -76,9 +76,8 @@ describe("admin banner service", () => {
   it("lists banners scoped to accessible outlets and market", async () => {
     dbMocks.outletBannerFindMany.mockResolvedValue([bannerRow]);
 
-    const { listAdminBanners } = await import(
-      "@/modules/admin/banner/banner.service.js"
-    );
+    const { listAdminBanners } =
+      await import("@/modules/admin/banner/banner.service.js");
 
     await expect(listAdminBanners(authorization, "UK")).resolves.toEqual([
       {
@@ -111,9 +110,8 @@ describe("admin banner service", () => {
     });
     dbMocks.outletBannerCreate.mockResolvedValue(bannerRow);
 
-    const { createAdminBanner } = await import(
-      "@/modules/admin/banner/banner.service.js"
-    );
+    const { createAdminBanner } =
+      await import("@/modules/admin/banner/banner.service.js");
 
     await expect(
       createAdminBanner(authorization, "UK", {
@@ -159,9 +157,8 @@ describe("admin banner service", () => {
       isActive: false,
     });
 
-    const { createAdminBanner } = await import(
-      "@/modules/admin/banner/banner.service.js"
-    );
+    const { createAdminBanner } =
+      await import("@/modules/admin/banner/banner.service.js");
 
     await createAdminBanner(authorization, "UK", {
       linkUrl: null,
@@ -195,9 +192,8 @@ describe("admin banner service", () => {
       isActive: false,
     });
 
-    const { updateAdminBanner } = await import(
-      "@/modules/admin/banner/banner.service.js"
-    );
+    const { updateAdminBanner } =
+      await import("@/modules/admin/banner/banner.service.js");
 
     await expect(
       updateAdminBanner(
@@ -236,9 +232,8 @@ describe("admin banner service", () => {
     });
     dbMocks.outletBannerDelete.mockResolvedValue(bannerRow);
 
-    const { deleteAdminBanner } = await import(
-      "@/modules/admin/banner/banner.service.js"
-    );
+    const { deleteAdminBanner } =
+      await import("@/modules/admin/banner/banner.service.js");
 
     await expect(
       deleteAdminBanner(

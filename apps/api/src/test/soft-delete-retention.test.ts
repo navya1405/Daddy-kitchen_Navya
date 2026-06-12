@@ -65,7 +65,8 @@ const loggerMocks = vi.hoisted(() => ({
 
 vi.mock("@repo/config", () => ({
   readEnv: configMocks.readEnv,
-  resolveSoftDeleteRetentionPolicy: configMocks.resolveSoftDeleteRetentionPolicy,
+  resolveSoftDeleteRetentionPolicy:
+    configMocks.resolveSoftDeleteRetentionPolicy,
 }));
 
 vi.mock("@repo/db", () => ({
@@ -129,11 +130,12 @@ describe("soft-delete retention", () => {
     dbMocks.delegates.category!.findMany.mockResolvedValue([
       { id: "33333333-3333-3333-3333-333333333333" },
     ]);
-    dbMocks.delegates.category!.delete.mockRejectedValue(new Error("referenced"));
-
-    const { runSoftDeleteRetention } = await import(
-      "@/modules/retention/soft-delete-retention.js"
+    dbMocks.delegates.category!.delete.mockRejectedValue(
+      new Error("referenced"),
     );
+
+    const { runSoftDeleteRetention } =
+      await import("@/modules/retention/soft-delete-retention.js");
     const now = new Date("2026-05-07T12:00:00.000Z");
 
     await expect(runSoftDeleteRetention("UK", now)).resolves.toEqual({

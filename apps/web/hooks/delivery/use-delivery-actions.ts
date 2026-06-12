@@ -25,7 +25,8 @@ export function useMarkDeliveryPickedUp() {
   const invalidate = useInvalidateDelivery();
 
   return useMutation({
-    mutationFn: (vars: { orderId: string }) => markDeliveryPickedUp(vars.orderId),
+    mutationFn: (vars: { orderId: string }) =>
+      markDeliveryPickedUp(vars.orderId),
     onSuccess: (detail: DeliveryOrderDetailDto) => {
       qc.setQueryData(deliveryKeys.order(detail.id), detail);
       invalidate();
@@ -38,7 +39,8 @@ export function useMarkDeliveryDelivered() {
   const invalidate = useInvalidateDelivery();
 
   return useMutation({
-    mutationFn: (vars: { orderId: string }) => markDeliveryDelivered(vars.orderId),
+    mutationFn: (vars: { orderId: string }) =>
+      markDeliveryDelivered(vars.orderId),
     onSuccess: (detail: DeliveryOrderDetailDto) => {
       qc.setQueryData(deliveryKeys.order(detail.id), detail);
       invalidate();

@@ -49,7 +49,10 @@ export async function listSuperAdminPromoCodesController(
   res: Response,
 ) {
   requireValidatedQuery<SuperAdminPromotionsQuery>(req);
-  return sendSuccess(res, await listSuperAdminPromoCodes(readRequestMarket(req)));
+  return sendSuccess(
+    res,
+    await listSuperAdminPromoCodes(readRequestMarket(req)),
+  );
 }
 
 export async function getSuperAdminPromoCodeDetailController(
@@ -119,7 +122,10 @@ export async function listSuperAdminGiftCardsController(
   res: Response,
 ) {
   const query = requireValidatedQuery<SuperAdminGiftCardsQuery>(req);
-  return sendSuccess(res, await listSuperAdminGiftCards(readRequestMarket(req), query));
+  return sendSuccess(
+    res,
+    await listSuperAdminGiftCards(readRequestMarket(req), query),
+  );
 }
 
 export async function getSuperAdminGiftCardDetailController(
@@ -138,7 +144,10 @@ export async function getSuperAdminPromoReportsController(
   res: Response,
 ) {
   requireValidatedQuery<SuperAdminPromotionsQuery>(req);
-  return sendSuccess(res, await getSuperAdminPromoReports(readRequestMarket(req)));
+  return sendSuccess(
+    res,
+    await getSuperAdminPromoReports(readRequestMarket(req)),
+  );
 }
 
 export async function getSuperAdminGiftCardReportsController(
@@ -184,7 +193,8 @@ export async function issueSuperAdminComplimentaryGiftCardController(
   req: Request,
   res: Response,
 ) {
-  const body = requireValidatedBody<SuperAdminIssueComplimentaryGiftCardInput>(req);
+  const body =
+    requireValidatedBody<SuperAdminIssueComplimentaryGiftCardInput>(req);
   return sendSuccess(
     res,
     await issueSuperAdminComplimentaryGiftCard({

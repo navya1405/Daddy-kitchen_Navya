@@ -24,9 +24,9 @@ export function errorHandler(
   const appError = normalizeError(err);
 
   if (appError) {
-    res.status(appError.statusCode).json(
-      createApiError(appError.code, appError.message, appError.details),
-    );
+    res
+      .status(appError.statusCode)
+      .json(createApiError(appError.code, appError.message, appError.details));
     return;
   }
 
@@ -45,9 +45,7 @@ export function errorHandler(
 
   res
     .status(500)
-    .json(
-      createApiError("INTERNAL_SERVER_ERROR", "Unexpected server error."),
-    );
+    .json(createApiError("INTERNAL_SERVER_ERROR", "Unexpected server error."));
 }
 
 function normalizeError(error: unknown): AppError | null {

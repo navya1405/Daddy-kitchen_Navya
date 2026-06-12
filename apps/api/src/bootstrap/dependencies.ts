@@ -143,7 +143,7 @@ export function startDatabaseWatchdog(server: Server) {
           threshold: DB_WATCHDOG_FAILURE_THRESHOLD,
           reason: database.message,
         },
-      `db.watchdog_failed - ${database.message}`,
+        `db.watchdog_failed - ${database.message}`,
       );
 
       if (consecutiveFailures < DB_WATCHDOG_FAILURE_THRESHOLD) {
@@ -210,7 +210,7 @@ async function probeDatabase() {
         code: failure.code,
         database: summarizeDatabaseUrl(readEnv().DATABASE_URL),
       },
-        `db.failed - ${failure.message}`,
+      `db.failed - ${failure.message}`,
     );
   }
 

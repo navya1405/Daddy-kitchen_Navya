@@ -16,7 +16,10 @@ import { formatMoney } from "@/lib/money";
 
 import type { KdsCollectBalanceMethod } from "@repo/shared";
 
-import { useCollectKdsOrderBalance, useHandoverKdsOrder } from "@/hooks/kds/use-kds-counter-actions";
+import {
+  useCollectKdsOrderBalance,
+  useHandoverKdsOrder,
+} from "@/hooks/kds/use-kds-counter-actions";
 
 type Props = {
   open: boolean;
@@ -111,7 +114,9 @@ export function KdsCollectBalanceDialog({
         <div className="space-y-5 px-6 py-5">
           <div className="rounded-2xl bg-orange-50/90 px-4 py-4 ring-1 ring-orange-100">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-orange-950">Amount due</p>
+              <p className="text-sm font-semibold text-orange-950">
+                Amount due
+              </p>
             </div>
             <p className="mt-2 text-3xl font-black tabular-nums tracking-tight text-orange-950">
               {amountLabel}

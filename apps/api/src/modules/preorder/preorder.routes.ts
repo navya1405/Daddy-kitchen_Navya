@@ -19,7 +19,10 @@ export const preorderRouter: ExpressRouter = Router();
 
 preorderRouter.get(
   "/outlets/:outletCode/home",
-  validate({ params: publicOutletParamsSchema, query: PublicPreorderHomeQuerySchema }),
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicPreorderHomeQuerySchema,
+  }),
   getPublicPreorderHomeController,
 );
 

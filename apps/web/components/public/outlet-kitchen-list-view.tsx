@@ -12,7 +12,11 @@ type OutletKitchenListViewProps = {
   preorderSummary?: string | null;
 };
 
-function kitchenHref(outletCode: string, kitchenSlug: string, modeQuery: string) {
+function kitchenHref(
+  outletCode: string,
+  kitchenSlug: string,
+  modeQuery: string,
+) {
   const qs = modeQuery ? `?${modeQuery}` : "";
   return `/outlets/${encodeURIComponent(outletCode)}/kitchens/${encodeURIComponent(kitchenSlug)}${qs}`;
 }
@@ -32,14 +36,20 @@ export function OutletKitchenListView({
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="grid size-11 shrink-0 place-items-center rounded-2xl border-2 border-primary-foreground/40 bg-primary-foreground/15 sm:size-12">
-                  <UtensilsCrossed className="size-5 text-primary-foreground sm:size-[1.35rem]" strokeWidth={2.25} />
+                  <UtensilsCrossed
+                    className="size-5 text-primary-foreground sm:size-[1.35rem]"
+                    strokeWidth={2.25}
+                  />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[0.58rem] font-black uppercase leading-none tracking-[0.28em] text-primary-foreground/70 sm:text-[0.6rem]">
                     Outlet
                   </p>
                   <p className="mt-1.5 flex items-center gap-1 text-[0.7rem] font-bold text-primary-foreground/95 sm:text-[0.75rem]">
-                    <Sparkles className="size-3.5 shrink-0 text-primary-foreground" strokeWidth={2.5} />
+                    <Sparkles
+                      className="size-3.5 shrink-0 text-primary-foreground"
+                      strokeWidth={2.5}
+                    />
                     Pick a kitchen to load its menu
                   </p>
                 </div>
@@ -57,11 +67,16 @@ export function OutletKitchenListView({
               {home.outlet.name}
             </h1>
             <p className="mt-4 max-w-lg text-[0.875rem] font-semibold leading-relaxed text-primary-foreground/90 sm:text-[0.9375rem]">
-              Browse live kitchens first. Full categories and dishes load only after you choose one.
+              Browse live kitchens first. Full categories and dishes load only
+              after you choose one.
             </p>
             {preorderSummary ? (
               <p className="mt-3 flex items-center gap-1.5 text-[0.72rem] font-bold text-primary-foreground/95 sm:text-[0.75rem]">
-                <Clock className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
+                <Clock
+                  className="size-3.5 shrink-0"
+                  strokeWidth={2.25}
+                  aria-hidden
+                />
                 {preorderSummary}
               </p>
             ) : null}
@@ -69,10 +84,26 @@ export function OutletKitchenListView({
 
           <div className="relative z-[1] -mt-7 px-3 pb-5 sm:-mt-9 sm:px-5 sm:pb-6 md:px-6">
             <div className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-border bg-card px-4 py-4 sm:grid-cols-4 sm:gap-2.5 sm:rounded-[1.35rem] sm:px-5 sm:py-5 md:px-6 md:py-6">
-              <StatTile label="Area" value={home.outlet.city ?? home.outlet.market} icon={Clock} />
-              <StatTile label="Kitchens" value={String(home.kitchens.length)} icon={UtensilsCrossed} />
-              <StatTile label="Featured" value={String(featuredItems.length)} icon={Sparkles} />
-              <StatTile label="Mode" value={preorderSummary ? "Preorder" : "Live"} icon={Clock} />
+              <StatTile
+                label="Area"
+                value={home.outlet.city ?? home.outlet.market}
+                icon={Clock}
+              />
+              <StatTile
+                label="Kitchens"
+                value={String(home.kitchens.length)}
+                icon={UtensilsCrossed}
+              />
+              <StatTile
+                label="Featured"
+                value={String(featuredItems.length)}
+                icon={Sparkles}
+              />
+              <StatTile
+                label="Mode"
+                value={preorderSummary ? "Preorder" : "Live"}
+                icon={Clock}
+              />
             </div>
           </div>
         </section>
@@ -83,7 +114,10 @@ export function OutletKitchenListView({
               <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">
                 Kitchens
               </p>
-              <h2 id="kitchens-heading" className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
+              <h2
+                id="kitchens-heading"
+                className="mt-1 text-2xl font-extrabold tracking-tight text-foreground"
+              >
                 Choose one kitchen
               </h2>
             </div>
@@ -97,7 +131,8 @@ export function OutletKitchenListView({
                   slug: kitchen.slug,
                   name: kitchen.name,
                   tagline: `${kitchen.menuItemCount} dishes`,
-                  imageUrl: kitchen.brandLogoUrl ?? "/images/signature-bowl.jpg",
+                  imageUrl:
+                    kitchen.brandLogoUrl ?? "/images/signature-bowl.jpg",
                 }}
                 href={kitchenHref(home.outlet.code, kitchen.slug, modeQuery)}
               />
@@ -112,8 +147,13 @@ export function OutletKitchenListView({
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {featuredItems.map((item) => (
-                <div key={item.id} className="rounded-xl border border-border bg-background p-3">
-                  <p className="font-bold leading-snug text-foreground">{item.name}</p>
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-border bg-background p-3"
+                >
+                  <p className="font-bold leading-snug text-foreground">
+                    {item.name}
+                  </p>
                   <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                     {item.description ?? item.categoryName}
                   </p>
@@ -148,7 +188,11 @@ function StatTile({
         <span className="truncate text-right text-base font-black tabular-nums text-foreground sm:text-lg">
           {value}
         </span>
-        <Icon className="size-3.5 shrink-0 text-primary sm:size-4" strokeWidth={2.25} aria-hidden />
+        <Icon
+          className="size-3.5 shrink-0 text-primary sm:size-4"
+          strokeWidth={2.25}
+          aria-hidden
+        />
       </div>
     </div>
   );

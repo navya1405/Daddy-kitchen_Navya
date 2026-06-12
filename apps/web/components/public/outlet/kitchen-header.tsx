@@ -48,7 +48,8 @@ export function KitchenHeader({
               </CardTitle>
               <CardDescription className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
                 Browse all kitchens in one place, filter the menu quickly, and
-                pay from your cart when you are ready — no separate checkout step.
+                pay from your cart when you are ready — no separate checkout
+                step.
               </CardDescription>
             </div>
 
@@ -135,7 +136,11 @@ export function KitchenHeader({
             </div>
           </div>
 
-          <Button size="lg" onClick={onBrowseMenu} className="mt-5 rounded-full">
+          <Button
+            size="lg"
+            onClick={onBrowseMenu}
+            className="mt-5 rounded-full"
+          >
             Browse menu
           </Button>
         </div>

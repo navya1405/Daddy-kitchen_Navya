@@ -1,9 +1,4 @@
-import {
-  Prisma,
-  prisma,
-  type DeliveryStatus,
-  type Market,
-} from "@repo/db";
+import { Prisma, prisma, type DeliveryStatus, type Market } from "@repo/db";
 import type {
   DeliveryAssignmentBucket,
   DeliveryHistoryQuery,
@@ -78,7 +73,9 @@ function displayReference(publicId: string): string {
   return `#${publicId.slice(-6).toUpperCase()}`;
 }
 
-function shortenAddress(parts: Array<string | null | undefined>): string | null {
+function shortenAddress(
+  parts: Array<string | null | undefined>,
+): string | null {
   const cleaned = parts
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part && part.length));
@@ -86,7 +83,9 @@ function shortenAddress(parts: Array<string | null | undefined>): string | null 
   return cleaned.join(", ");
 }
 
-function decimalToNumber(value: Prisma.Decimal | null | undefined): number | null {
+function decimalToNumber(
+  value: Prisma.Decimal | null | undefined,
+): number | null {
   if (value === null || value === undefined) return null;
   return Number(value.toString());
 }
@@ -106,7 +105,8 @@ function customerNameShort(name: string): string {
 
 function toCardDto(row: DeliveryCardOrderRow): DeliveryOrderCardDto {
   const assignment = row.deliveryAssignment;
-  const firstKitchenName = row.items.find((item) => item.kitchen)?.kitchen?.name ?? null;
+  const firstKitchenName =
+    row.items.find((item) => item.kitchen)?.kitchen?.name ?? null;
 
   return {
     id: row.id,
@@ -266,7 +266,9 @@ export async function getDeliveryProfile(input: {
       }
     : null;
 
-  const staffCode = partnerProfile ? staffCodeFor(partnerProfile.id) : "DL-XXXX";
+  const staffCode = partnerProfile
+    ? staffCodeFor(partnerProfile.id)
+    : "DL-XXXX";
   const isActive =
     (user.staffProfile?.isActive ?? true) &&
     (partnerProfile?.isAvailable ?? true) &&

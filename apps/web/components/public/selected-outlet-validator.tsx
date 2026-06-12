@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 
 import { useOutletStatus } from "@/hooks/use-outlets";
-import { clearSelectedOutlet, getSelectedOutlet } from "@/lib/storage/selected-outlet";
+import {
+  clearSelectedOutlet,
+  getSelectedOutlet,
+} from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
 

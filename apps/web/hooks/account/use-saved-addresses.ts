@@ -36,7 +36,9 @@ export function useCreateAccountSavedAddress(market: Market) {
     mutationFn: (data: AccountSavedAddressCreateRequest) =>
       createAccountSavedAddress({ market, data }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: accountSavedAddressesKey(market) });
+      queryClient.invalidateQueries({
+        queryKey: accountSavedAddressesKey(market),
+      });
     },
   });
 }
@@ -53,7 +55,9 @@ export function useUpdateAccountSavedAddress(market: Market) {
       data: AccountSavedAddressUpdateRequest;
     }) => updateAccountSavedAddress({ market, id, data }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: accountSavedAddressesKey(market) });
+      queryClient.invalidateQueries({
+        queryKey: accountSavedAddressesKey(market),
+      });
     },
   });
 }
@@ -64,7 +68,9 @@ export function useDeleteAccountSavedAddress(market: Market) {
   return useMutation({
     mutationFn: (id: string) => deleteAccountSavedAddress({ market, id }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: accountSavedAddressesKey(market) });
+      queryClient.invalidateQueries({
+        queryKey: accountSavedAddressesKey(market),
+      });
     },
   });
 }

@@ -146,7 +146,9 @@ export function StaticOrdersPage() {
                   >
                     {order.orderNumber}
                   </p>
-                  <p className="mt-1 text-lg font-extrabold text-primary-950">{order.outlet}</p>
+                  <p className="mt-1 text-lg font-extrabold text-primary-950">
+                    {order.outlet}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="text-lg font-extrabold text-primary">
@@ -168,7 +170,9 @@ export function StaticOrdersPage() {
                 </span>
               </div>
 
-              <p className="mt-3 text-sm font-medium text-foreground">{order.summary}</p>
+              <p className="mt-3 text-sm font-medium text-foreground">
+                {order.summary}
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">{order.meta}</p>
 
               <div className="mt-4">
@@ -215,7 +219,9 @@ export function StaticOrdersPage() {
                 <ul className="space-y-3">
                   {order.lineItems.map((line) => (
                     <li key={line.id}>
-                      <p className="text-sm font-bold text-foreground">{line.name}</p>
+                      <p className="text-sm font-bold text-foreground">
+                        {line.name}
+                      </p>
                       <OrdersLineRating
                         orderId={order.id}
                         lineItemId={line.id}

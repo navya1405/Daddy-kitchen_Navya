@@ -232,33 +232,39 @@ export async function deleteOutlet(market: Market, outletId: string) {
   const data = { deletedAt, deletedBy };
 
   await prisma.$transaction(async (tx) => {
-    const [menuItems, categories, kitchens, deliveryZones, outletBanners, memberships] =
-      await Promise.all([
-        tx.menuItem.findMany({
-          where: { deletedAt: null, kitchen: { outletId } },
-          select: { id: true },
-        }),
-        tx.category.findMany({
-          where: { deletedAt: null, kitchen: { outletId } },
-          select: { id: true },
-        }),
-        tx.kitchen.findMany({
-          where: { deletedAt: null, outletId },
-          select: { id: true },
-        }),
-        tx.deliveryZone.findMany({
-          where: { deletedAt: null, outletId },
-          select: { id: true },
-        }),
-        tx.outletBanner.findMany({
-          where: { deletedAt: null, outletId },
-          select: { id: true },
-        }),
-        tx.userMembership.findMany({
-          where: { deletedAt: null, outletId },
-          select: { id: true },
-        }),
-      ]);
+    const [
+      menuItems,
+      categories,
+      kitchens,
+      deliveryZones,
+      outletBanners,
+      memberships,
+    ] = await Promise.all([
+      tx.menuItem.findMany({
+        where: { deletedAt: null, kitchen: { outletId } },
+        select: { id: true },
+      }),
+      tx.category.findMany({
+        where: { deletedAt: null, kitchen: { outletId } },
+        select: { id: true },
+      }),
+      tx.kitchen.findMany({
+        where: { deletedAt: null, outletId },
+        select: { id: true },
+      }),
+      tx.deliveryZone.findMany({
+        where: { deletedAt: null, outletId },
+        select: { id: true },
+      }),
+      tx.outletBanner.findMany({
+        where: { deletedAt: null, outletId },
+        select: { id: true },
+      }),
+      tx.userMembership.findMany({
+        where: { deletedAt: null, outletId },
+        select: { id: true },
+      }),
+    ]);
 
     await tx.menuItem.updateMany({
       where: { deletedAt: null, kitchen: { outletId } },

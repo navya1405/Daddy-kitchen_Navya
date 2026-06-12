@@ -10,7 +10,9 @@ type OutletSelectorMountProps = {
   initialOutlets?: PublicOutletMetadataDto[];
 };
 
-export function OutletSelectorMount({ initialOutlets = [] }: OutletSelectorMountProps) {
+export function OutletSelectorMount({
+  initialOutlets = [],
+}: OutletSelectorMountProps) {
   const router = useRouter();
   const pathname = usePathname();
   const open = useOutletSelectorStore((s) => s.open);

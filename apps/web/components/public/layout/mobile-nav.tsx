@@ -24,12 +24,7 @@ export function MobileNav({ cartCount = 0, onCartClick }: MobileNavProps) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-outline-ghost bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
       <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
-        <NavItem
-          href="/"
-          icon={Home}
-          label="Home"
-          active={pathname === "/"}
-        />
+        <NavItem href="/" icon={Home} label="Home" active={pathname === "/"} />
         <NavItem
           href="/search"
           icon={Search}
@@ -82,7 +77,7 @@ function NavItem({ href, icon: Icon, label, active }: NavItemProps) {
       href={href}
       className={cn(
         "flex flex-col items-center justify-center gap-1 px-4 py-2 transition-colors",
-        active ? "text-primary" : "text-muted-foreground hover:text-primary"
+        active ? "text-primary" : "text-muted-foreground hover:text-primary",
       )}
     >
       <Icon className="size-5" />

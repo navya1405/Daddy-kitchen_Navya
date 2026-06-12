@@ -11,7 +11,9 @@ export default function GlobalError({
     <html lang="en">
       <body>
         <div style={{ padding: 24, fontFamily: "system-ui, sans-serif" }}>
-          <h1 style={{ fontSize: 20, fontWeight: 600 }}>Something went wrong</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 600 }}>
+            Something went wrong
+          </h1>
           <p style={{ marginTop: 8, color: "#555" }}>
             {error.message || "An unexpected error occurred."}
           </p>

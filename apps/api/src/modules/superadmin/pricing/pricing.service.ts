@@ -73,14 +73,18 @@ export async function createPricingRule(
       name: input.name,
       kind: input.kind,
       calculationType: input.calculationType,
-      rateBps: input.calculationType === "percentage" ? (input.rateBps ?? null) : null,
-      amountMinor: input.calculationType === "fixed" ? (input.amountMinor ?? null) : null,
+      rateBps:
+        input.calculationType === "percentage" ? (input.rateBps ?? null) : null,
+      amountMinor:
+        input.calculationType === "fixed" ? (input.amountMinor ?? null) : null,
       currencyCode: input.currencyCode,
       appliesTo: input.appliesTo,
       isTaxable: input.isTaxable ?? false,
       isCustomerOptional: input.isCustomerOptional ?? false,
       isActive: input.isActive ?? true,
-      effectiveFrom: input.effectiveFrom ? new Date(input.effectiveFrom) : new Date(),
+      effectiveFrom: input.effectiveFrom
+        ? new Date(input.effectiveFrom)
+        : new Date(),
       effectiveTo: input.effectiveTo ? new Date(input.effectiveTo) : null,
       metadata: toMetadataInput(input.metadata) ?? Prisma.DbNull,
     },
@@ -101,9 +105,13 @@ export async function updatePricingRule(
 
   const merged = mergePatch(existing, input);
 
-  const result = z.object({}).passthrough().superRefine((value, ctx) => {
-    validateMergedPricingRule(value as never, ctx);
-  }).safeParse(merged);
+  const result = z
+    .object({})
+    .passthrough()
+    .superRefine((value, ctx) => {
+      validateMergedPricingRule(value as never, ctx);
+    })
+    .safeParse(merged);
 
   if (!result.success) {
     throw new ValidationError(
@@ -140,7 +148,9 @@ export async function updatePricingRule(
         calculationType === "fixed"
           ? (input.amountMinor ?? existing.amountMinor)
           : null,
-      effectiveFrom: input.effectiveFrom ? new Date(input.effectiveFrom) : undefined,
+      effectiveFrom: input.effectiveFrom
+        ? new Date(input.effectiveFrom)
+        : undefined,
       effectiveTo:
         input.effectiveTo === undefined
           ? undefined
@@ -148,7 +158,9 @@ export async function updatePricingRule(
             ? new Date(input.effectiveTo)
             : null,
       metadata:
-        input.metadata === undefined ? undefined : toMetadataInput(input.metadata),
+        input.metadata === undefined
+          ? undefined
+          : toMetadataInput(input.metadata),
     },
   });
 
@@ -172,7 +184,9 @@ function mergePatch(
     calculationType: input.calculationType ?? existing.calculationType,
     rateBps: input.rateBps === undefined ? existing.rateBps : input.rateBps,
     amountMinor:
-      input.amountMinor === undefined ? existing.amountMinor : input.amountMinor,
+      input.amountMinor === undefined
+        ? existing.amountMinor
+        : input.amountMinor,
     currencyCode: input.currencyCode ?? existing.currencyCode,
     appliesTo: input.appliesTo ?? existing.appliesTo,
     isTaxable: input.isTaxable ?? existing.isTaxable,
@@ -185,7 +199,11 @@ function mergePatch(
   };
 }
 
-async function ensureUniqueCode(market: Market, code: string, ignoreId?: string) {
+async function ensureUniqueCode(
+  market: Market,
+  code: string,
+  ignoreId?: string,
+) {
   const clash = await prisma.pricingRule.findFirst({
     where: { market, code, ...(ignoreId ? { NOT: { id: ignoreId } } : {}) },
     select: { id: true },

@@ -141,10 +141,18 @@ export default async function OrderConfirmationPage({
     ? statusSteps.indexOf(currentStep)
     : statusSteps.length - 1;
   const fmt = (minor: number) => formatMoney(minor, order.currency, locale);
-  const discountAdjustments = orderDetails.adjustments.filter((line) => line.kind === "discount");
-  const feeAdjustments = orderDetails.adjustments.filter((line) => line.kind === "fee");
-  const taxAdjustments = orderDetails.adjustments.filter((line) => line.kind === "tax");
-  const donationAdjustments = orderDetails.adjustments.filter((line) => line.kind === "donation");
+  const discountAdjustments = orderDetails.adjustments.filter(
+    (line) => line.kind === "discount",
+  );
+  const feeAdjustments = orderDetails.adjustments.filter(
+    (line) => line.kind === "fee",
+  );
+  const taxAdjustments = orderDetails.adjustments.filter(
+    (line) => line.kind === "tax",
+  );
+  const donationAdjustments = orderDetails.adjustments.filter(
+    (line) => line.kind === "donation",
+  );
   const shortId = shortOrderNumber(order.orderNumber);
   const paymentLabel =
     order.paymentMethod === "pay_at_pickup"
@@ -366,7 +374,10 @@ export default async function OrderConfirmationPage({
             </div>
             {discountAdjustments.length ? (
               discountAdjustments.map((line) => (
-                <div key={line.code} className="flex justify-between text-green-700">
+                <div
+                  key={line.code}
+                  className="flex justify-between text-green-700"
+                >
                   <dt>{line.name}</dt>
                   <dd className="tabular-nums">-{fmt(line.amountMinor)}</dd>
                 </div>

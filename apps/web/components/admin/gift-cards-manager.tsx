@@ -76,8 +76,9 @@ const STATUS_FILTERS: Array<{
 export function GiftCardsManager({ market }: GiftCardsManagerProps) {
   const locale = marketDefaults[market].locale;
   const [scope, setScope] = useState<Scope>("all");
-  const [statusFilter, setStatusFilter] =
-    useState<"all" | GiftCardStatus>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | GiftCardStatus>(
+    "all",
+  );
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [issueOpen, setIssueOpen] = useState(false);
@@ -129,9 +130,7 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
           </p>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Gift Cards
-          </h1>
+          <h1 className="text-2xl font-semibold text-foreground">Gift Cards</h1>
           <p className="text-sm text-muted-foreground">
             View gift cards issued at or redeemed at this outlet, and issue
             complimentary cards.
@@ -149,10 +148,7 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
       </header>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs
-          value={scope}
-          onValueChange={(value) => setScope(value as Scope)}
-        >
+        <Tabs value={scope} onValueChange={(value) => setScope(value as Scope)}>
           <TabsList>
             {SCOPES.map((option) => (
               <TabsTrigger key={option.value} value={option.value}>
@@ -239,9 +235,7 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
                     className="cursor-pointer"
                     onClick={() => setSelectedId(card.id)}
                   >
-                    <TableCell className="font-semibold">
-                      {card.code}
-                    </TableCell>
+                    <TableCell className="font-semibold">{card.code}</TableCell>
                     <TableCell>
                       {card.recipientName ?? "—"}
                       {card.recipientEmail ? (

@@ -131,8 +131,9 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
 
   const [giftSearch, setGiftSearch] = useState("");
   const [giftQuerySearch, setGiftQuerySearch] = useState("");
-  const [giftStatusFilter, setGiftStatusFilter] =
-    useState<"all" | GiftCardStatus>("all");
+  const [giftStatusFilter, setGiftStatusFilter] = useState<
+    "all" | GiftCardStatus
+  >("all");
   const [issueOpen, setIssueOpen] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
   const [selectedGiftCardId, setSelectedGiftCardId] = useState<string | null>(
@@ -255,9 +256,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
               title="Promo codes"
               loading={promoReportQuery.isPending}
               error={
-                promoReportQuery.isError
-                  ? promoReportQuery.error.message
-                  : null
+                promoReportQuery.isError ? promoReportQuery.error.message : null
               }
               entries={
                 promoReportQuery.data
@@ -343,7 +342,8 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            Switch markets via the region picker to view {market === "UK" ? "India" : "UK"} reports.
+            Switch markets via the region picker to view{" "}
+            {market === "UK" ? "India" : "UK"} reports.
           </p>
         </TabsContent>
 
@@ -682,13 +682,9 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
           </DialogHeader>
           {promoEdit ? (
             <PromoCodeForm
-              key={
-                promoEdit.mode === "edit" ? promoEdit.promoCode.id : "new"
-              }
+              key={promoEdit.mode === "edit" ? promoEdit.promoCode.id : "new"}
               mode={promoEdit.mode}
-              initial={
-                promoEdit.mode === "edit" ? promoEdit.promoCode : null
-              }
+              initial={promoEdit.mode === "edit" ? promoEdit.promoCode : null}
               brands={brandsQuery.data ?? []}
               outlets={outletOptions}
               showOutletPicker

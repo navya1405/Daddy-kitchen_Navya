@@ -29,10 +29,7 @@ export function useAdminGiftCards(
   });
 }
 
-export function useAdminGiftCardDetail(
-  market: Market,
-  id: string | null,
-) {
+export function useAdminGiftCardDetail(market: Market, id: string | null) {
   return useQuery({
     queryKey: adminGiftCardDetailKey(market, id ?? "none"),
     queryFn: () => getAdminGiftCardDetail(id as string),

@@ -292,7 +292,9 @@ describe("calculatePricingTotals", () => {
     expect(result.totals.taxMinor).toBe(1_250);
     expect(result.totals.donationMinor).toBe(1_000);
     expect(result.totals.totalMinor).toBe(52_250);
-    expect(result.adjustments.find((line) => line.kind === "donation")).toMatchObject({
+    expect(
+      result.adjustments.find((line) => line.kind === "donation"),
+    ).toMatchObject({
       code: "FOOD_BANK",
       amountMinor: 1_000,
     });
@@ -441,7 +443,9 @@ describe("calculatePricingTotals", () => {
 
   it("rejects coupons that reached the usage limit", async () => {
     dbMocks.pricingRuleFindMany.mockResolvedValue([]);
-    dbMocks.promoCodeFindFirst.mockResolvedValue(buildPromoCode({ usageLimit: 2 }));
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      buildPromoCode({ usageLimit: 2 }),
+    );
     dbMocks.promoUsageCount.mockResolvedValue(2);
     const { calculatePricingTotals } = await importService();
 

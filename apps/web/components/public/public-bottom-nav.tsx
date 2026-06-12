@@ -5,7 +5,10 @@ import { usePathname } from "next/navigation";
 import { Bike, ChefHat, ShieldCheck, Store } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { PUBLIC_PRIMARY_NAV, type PublicPrimaryNavItem } from "@/lib/public-nav";
+import {
+  PUBLIC_PRIMARY_NAV,
+  type PublicPrimaryNavItem,
+} from "@/lib/public-nav";
 
 export type PublicRoleNavTarget =
   | "superadmin"
@@ -91,7 +94,9 @@ export function PublicBottomNav({ roleNavTargets }: PublicBottomNavProps) {
                 strokeWidth={active ? 2.25 : 1.85}
                 aria-hidden
               />
-              <span className="max-w-[4.75rem] truncate text-center">{label}</span>
+              <span className="max-w-[4.75rem] truncate text-center">
+                {label}
+              </span>
             </Link>
           );
         })}

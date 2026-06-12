@@ -37,9 +37,7 @@ export function DeliveryHomeScreen() {
 
       <Tabs
         value={bucket}
-        onValueChange={(value) =>
-          setBucket(value as DeliveryAssignmentBucket)
-        }
+        onValueChange={(value) => setBucket(value as DeliveryAssignmentBucket)}
       >
         <TabsList className="w-full">
           {TABS.map((tab) => (

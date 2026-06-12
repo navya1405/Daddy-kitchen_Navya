@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const pricingRuleKindSchema = z.enum(["tax", "fee", "donation", "discount"]);
+export const pricingRuleKindSchema = z.enum([
+  "tax",
+  "fee",
+  "donation",
+  "discount",
+]);
 export const pricingCalculationTypeSchema = z.enum(["percentage", "fixed"]);
 export const pricingRuleAppliesToSchema = z.enum([
   "items_after_discount",
@@ -45,7 +50,12 @@ export const AdminPricingRuleDtoSchema = z.object({
 });
 
 const pricingRuleWriteShape = {
-  code: z.string().trim().min(2).max(64).regex(/^[A-Z0-9_:-]+$/),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(64)
+    .regex(/^[A-Z0-9_:-]+$/),
   name: z.string().trim().min(2).max(120),
   kind: pricingRuleKindSchema,
   calculationType: pricingCalculationTypeSchema,
@@ -83,7 +93,10 @@ export function validateMergedPricingRule(
     });
   }
 
-  if (input.isCustomerOptional && (input.kind !== "donation" || input.isTaxable)) {
+  if (
+    input.isCustomerOptional &&
+    (input.kind !== "donation" || input.isTaxable)
+  ) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Optional customer rules must be non-taxable donations.",
@@ -91,10 +104,7 @@ export function validateMergedPricingRule(
     });
   }
 
-  if (
-    input.kind === "donation" &&
-    input.calculationType !== "fixed"
-  ) {
+  if (input.kind === "donation" && input.calculationType !== "fixed") {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Donation rules must use fixed amounts.",
@@ -129,11 +139,19 @@ export const AdminUpdatePricingRuleSchema = z.object({
 export const adminPricingRuleIdParamsSchema = z.object({ id: z.uuid() });
 
 export type PricingRuleKind = z.infer<typeof pricingRuleKindSchema>;
-export type PricingCalculationType = z.infer<typeof pricingCalculationTypeSchema>;
+export type PricingCalculationType = z.infer<
+  typeof pricingCalculationTypeSchema
+>;
 export type PricingRuleAppliesTo = z.infer<typeof pricingRuleAppliesToSchema>;
 export type PricingRuleMetadata = z.infer<typeof pricingRuleMetadataSchema>;
 export type DonationRuleMetadata = z.infer<typeof donationRuleMetadataSchema>;
 export type AdminPricingRuleDto = z.infer<typeof AdminPricingRuleDtoSchema>;
-export type AdminCreatePricingRuleInput = z.infer<typeof AdminCreatePricingRuleSchema>;
-export type AdminUpdatePricingRuleInput = z.infer<typeof AdminUpdatePricingRuleSchema>;
-export type AdminPricingRuleIdParams = z.infer<typeof adminPricingRuleIdParamsSchema>;
+export type AdminCreatePricingRuleInput = z.infer<
+  typeof AdminCreatePricingRuleSchema
+>;
+export type AdminUpdatePricingRuleInput = z.infer<
+  typeof AdminUpdatePricingRuleSchema
+>;
+export type AdminPricingRuleIdParams = z.infer<
+  typeof adminPricingRuleIdParamsSchema
+>;

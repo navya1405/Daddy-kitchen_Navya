@@ -42,12 +42,16 @@ function toIso(value: Date): string {
   return value.toISOString();
 }
 
-function decimalToNumber(value: { toNumber: () => number } | number | null): number | null {
+function decimalToNumber(
+  value: { toNumber: () => number } | number | null,
+): number | null {
   if (value == null) return null;
   return typeof value === "number" ? value : value.toNumber();
 }
 
-function toAccountOrderSummary(row: AccountOrderListRow): AccountOrderListDto["orders"][number] {
+function toAccountOrderSummary(
+  row: AccountOrderListRow,
+): AccountOrderListDto["orders"][number] {
   return {
     publicId: row.publicId,
     status: row.status as PublicCustomerOrderStatus,
@@ -62,7 +66,9 @@ function toAccountOrderSummary(row: AccountOrderListRow): AccountOrderListDto["o
   };
 }
 
-function toAccountOrderDetail(row: AccountOrderDetailRow): AccountOrderDetailDto {
+function toAccountOrderDetail(
+  row: AccountOrderDetailRow,
+): AccountOrderDetailDto {
   return {
     publicId: row.publicId,
     savedAddressId: row.savedAddressId,
@@ -100,7 +106,10 @@ function toAccountOrderDetail(row: AccountOrderDetailRow): AccountOrderDetailDto
     },
     payment: row.payments[0]
       ? {
-          method: row.payments[0].gateway === "pay_at_pickup" ? "pay_at_pickup" : "cod",
+          method:
+            row.payments[0].gateway === "pay_at_pickup"
+              ? "pay_at_pickup"
+              : "cod",
           status: "pending",
           amountMinor: row.payments[0].amountMinor,
           paidMinor: row.paidMinor,
@@ -204,7 +213,8 @@ function savedAddressUpdateData(input: AccountSavedAddressUpdateRequest) {
     recipientName: input.recipientName ?? undefined,
     phone: input.phone === undefined ? undefined : input.phone,
     addressLine1: input.addressLine1 ?? undefined,
-    addressLine2: input.addressLine2 === undefined ? undefined : input.addressLine2,
+    addressLine2:
+      input.addressLine2 === undefined ? undefined : input.addressLine2,
     locality: input.locality === undefined ? undefined : input.locality,
     city: input.city === undefined ? undefined : input.city,
     state: input.state === undefined ? undefined : input.state,
@@ -213,12 +223,18 @@ function savedAddressUpdateData(input: AccountSavedAddressUpdateRequest) {
     latitude: input.latitude === undefined ? undefined : input.latitude,
     longitude: input.longitude === undefined ? undefined : input.longitude,
     deliveryInstructions:
-      input.deliveryInstructions === undefined ? undefined : input.deliveryInstructions,
+      input.deliveryInstructions === undefined
+        ? undefined
+        : input.deliveryInstructions,
     isDefault: input.isDefault ?? undefined,
   };
 }
 
-async function requireOwnedSavedAddress(userId: string, market: Market, id: string) {
+async function requireOwnedSavedAddress(
+  userId: string,
+  market: Market,
+  id: string,
+) {
   const row = await prisma.savedAddress.findFirst({
     where: { id, userId, market, isActive: true, deletedAt: null },
     select: { id: true },

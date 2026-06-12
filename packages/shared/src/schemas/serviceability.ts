@@ -26,7 +26,8 @@ export const PublicServiceabilityResultDtoSchema = z.object({
   zone: PublicServiceabilityZoneDtoSchema.nullable().optional(),
 });
 
-export const publicServiceabilityRequestSchema = PublicServiceabilityRequestSchema;
+export const publicServiceabilityRequestSchema =
+  PublicServiceabilityRequestSchema;
 export const publicServiceabilityOutletDtoSchema =
   PublicServiceabilityOutletDtoSchema;
 export const publicServiceabilityZoneDtoSchema =

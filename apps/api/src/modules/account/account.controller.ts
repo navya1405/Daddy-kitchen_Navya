@@ -28,10 +28,16 @@ import {
 } from "@/modules/account/account.service.js";
 
 export function getCurrentAccountController(req: Request, res: Response) {
-  return sendSuccess(res, getCurrentAccount(requireAuthorization(req), readRequestMarket(req)));
+  return sendSuccess(
+    res,
+    getCurrentAccount(requireAuthorization(req), readRequestMarket(req)),
+  );
 }
 
-export async function eraseCurrentAccountController(req: Request, res: Response) {
+export async function eraseCurrentAccountController(
+  req: Request,
+  res: Response,
+) {
   return sendSuccess(res, await eraseCurrentAccount(requireAuthorization(req)));
 }
 
@@ -47,7 +53,11 @@ export async function getAccountOrderController(req: Request, res: Response) {
 
   return sendSuccess(
     res,
-    await getAccountOrder(requireAuthorization(req), readRequestMarket(req), publicId),
+    await getAccountOrder(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      publicId,
+    ),
   );
 }
 
@@ -55,44 +65,75 @@ export async function getAccountProfileController(req: Request, res: Response) {
   return sendSuccess(res, await getAccountProfile(requireAuthorization(req)));
 }
 
-export async function updateAccountProfileController(req: Request, res: Response) {
+export async function updateAccountProfileController(
+  req: Request,
+  res: Response,
+) {
   const body = requireValidatedBody<AccountProfileUpdateRequest>(req);
 
-  return sendSuccess(res, await updateAccountProfile(requireAuthorization(req), body));
+  return sendSuccess(
+    res,
+    await updateAccountProfile(requireAuthorization(req), body),
+  );
 }
 
-export async function listSavedAddressesController(req: Request, res: Response) {
+export async function listSavedAddressesController(
+  req: Request,
+  res: Response,
+) {
   return sendSuccess(
     res,
     await listSavedAddresses(requireAuthorization(req), readRequestMarket(req)),
   );
 }
 
-export async function createSavedAddressController(req: Request, res: Response) {
+export async function createSavedAddressController(
+  req: Request,
+  res: Response,
+) {
   const body = requireValidatedBody<AccountSavedAddressCreateRequest>(req);
 
   return sendSuccess(
     res,
-    await createSavedAddress(requireAuthorization(req), readRequestMarket(req), body),
+    await createSavedAddress(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      body,
+    ),
     { statusCode: 201 },
   );
 }
 
-export async function updateSavedAddressController(req: Request, res: Response) {
+export async function updateSavedAddressController(
+  req: Request,
+  res: Response,
+) {
   const { id } = requireValidatedParams<AccountSavedAddressIdParams>(req);
   const body = requireValidatedBody<AccountSavedAddressUpdateRequest>(req);
 
   return sendSuccess(
     res,
-    await updateSavedAddress(requireAuthorization(req), readRequestMarket(req), id, body),
+    await updateSavedAddress(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      id,
+      body,
+    ),
   );
 }
 
-export async function deleteSavedAddressController(req: Request, res: Response) {
+export async function deleteSavedAddressController(
+  req: Request,
+  res: Response,
+) {
   const { id } = requireValidatedParams<AccountSavedAddressIdParams>(req);
 
   return sendSuccess(
     res,
-    await deleteSavedAddress(requireAuthorization(req), readRequestMarket(req), id),
+    await deleteSavedAddress(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      id,
+    ),
   );
 }

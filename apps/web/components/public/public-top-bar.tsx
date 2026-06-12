@@ -43,7 +43,9 @@ export function PublicTopBar({
 
   useEffect(() => {
     const stored = getSelectedOutlet(runtime.market);
-    setPersistedCode(stored?.selectedOutletCode ?? initialSelectedOutlet?.code ?? null);
+    setPersistedCode(
+      stored?.selectedOutletCode ?? initialSelectedOutlet?.code ?? null,
+    );
     const unsub = useOutletSelectorStore.subscribe((state, prev) => {
       if (prev.open && !state.open) {
         const next = getSelectedOutlet(runtime.market);

@@ -80,12 +80,10 @@ type ActionTileProps = {
 };
 
 const toneStyles: Record<ActionTileProps["tone"], string> = {
-  primary:
-    "bg-primary-50 text-primary-700 group-hover:bg-primary-100",
+  primary: "bg-primary-50 text-primary-700 group-hover:bg-primary-100",
   accent:
     "bg-[color:var(--surface-cool)] text-accent group-hover:bg-[color-mix(in_srgb,var(--accent)_15%,white)]",
-  warm:
-    "bg-[color:var(--surface-warm)] text-primary-700 group-hover:bg-primary-100",
+  warm: "bg-[color:var(--surface-warm)] text-primary-700 group-hover:bg-primary-100",
   info: "bg-primary-100 text-primary-800 group-hover:bg-primary-200",
 };
 
@@ -99,7 +97,7 @@ function ActionTile({
 }: ActionTileProps) {
   const className = cn(
     "group relative flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm transition-all",
-    "hover:-translate-y-0.5 hover:shadow-md hover:border-primary-200"
+    "hover:-translate-y-0.5 hover:shadow-md hover:border-primary-200",
   );
 
   const inner = (
@@ -107,7 +105,7 @@ function ActionTile({
       <div
         className={cn(
           "flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors",
-          toneStyles[tone]
+          toneStyles[tone],
         )}
       >
         {icon}
@@ -135,9 +133,7 @@ function ActionTile({
   );
 }
 
-export function AccountDashboard({
-  accountData,
-}: AccountDashboardProps) {
+export function AccountDashboard({ accountData }: AccountDashboardProps) {
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const roleLabel = getPrimaryRoleLabel(accountData.memberships);

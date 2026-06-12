@@ -54,7 +54,9 @@ function accessibleOutletIds(authorization: AuthorizationContext): string[] {
   return authorization.accessibleOutlets.map((outlet) => outlet.id);
 }
 
-function compactPayload(value: Record<string, unknown>): Prisma.InputJsonObject {
+function compactPayload(
+  value: Record<string, unknown>,
+): Prisma.InputJsonObject {
   return Object.fromEntries(
     Object.entries(value).filter(([, entry]) => entry !== undefined),
   ) as Prisma.InputJsonObject;
@@ -278,14 +280,18 @@ function mergePromoPatch(
     type: input.type ?? existing.type,
     name: input.name ?? existing.name,
     description:
-      input.description === undefined ? existing.description : input.description,
+      input.description === undefined
+        ? existing.description
+        : input.description,
     organizationName:
       input.organizationName === undefined
         ? existing.organizationName
         : input.organizationName,
     discountType: input.discountType ?? existing.discountType,
     amountMinor:
-      input.amountMinor === undefined ? existing.amountMinor : input.amountMinor,
+      input.amountMinor === undefined
+        ? existing.amountMinor
+        : input.amountMinor,
     percentageBasisPoints:
       input.percentageBasisPoints === undefined
         ? existing.percentageBasisPoints
@@ -308,7 +314,7 @@ function mergePromoPatch(
     validFrom: input.validFrom ?? existing.validFrom.toISOString(),
     validTo:
       input.validTo === undefined
-        ? existing.validTo?.toISOString() ?? null
+        ? (existing.validTo?.toISOString() ?? null)
         : input.validTo,
     isActive: input.isActive ?? existing.isActive,
   };
@@ -542,8 +548,12 @@ export async function listAdminGiftCards(input: {
     and.push({
       OR: [
         { code: { contains: input.query.search, mode: "insensitive" } },
-        { recipientName: { contains: input.query.search, mode: "insensitive" } },
-        { recipientEmail: { contains: input.query.search, mode: "insensitive" } },
+        {
+          recipientName: { contains: input.query.search, mode: "insensitive" },
+        },
+        {
+          recipientEmail: { contains: input.query.search, mode: "insensitive" },
+        },
       ],
     });
   }

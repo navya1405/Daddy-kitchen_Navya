@@ -10,10 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import {
-  deliveryStatusLabel,
-  deliveryStatusTone,
-} from "./delivery-status";
+import { deliveryStatusLabel, deliveryStatusTone } from "./delivery-status";
 
 type DeliveryOrderCardProps = {
   order: DeliveryOrderCardDto;

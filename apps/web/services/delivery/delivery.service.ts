@@ -54,10 +54,9 @@ export async function getDeliveryOrder(
   return response.data.data;
 }
 
-async function postOrderAction<Body extends Record<string, unknown> | undefined>(
-  path: string,
-  body?: Body,
-): Promise<DeliveryOrderDetailDto> {
+async function postOrderAction<
+  Body extends Record<string, unknown> | undefined,
+>(path: string, body?: Body): Promise<DeliveryOrderDetailDto> {
   const response = await apiClient.post<ApiSuccess<DeliveryOrderDetailDto>>(
     path,
     body ?? {},

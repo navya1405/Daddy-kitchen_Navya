@@ -69,13 +69,13 @@ export function SearchBar({
             "relative flex items-center transition-all",
             isHero
               ? "rounded-xl bg-white shadow-lg"
-              : "rounded-lg border border-input bg-background shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-ring"
+              : "rounded-lg border border-input bg-background shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-ring",
           )}
         >
           <Search
             className={cn(
               "absolute left-4 size-5",
-              isHero ? "text-muted-foreground" : "text-muted-foreground"
+              isHero ? "text-muted-foreground" : "text-muted-foreground",
             )}
           />
           <input
@@ -94,7 +94,7 @@ export function SearchBar({
               "w-full bg-transparent outline-none placeholder:text-muted-foreground",
               isHero
                 ? "h-14 pl-12 pr-4 text-base sm:h-16 sm:text-lg"
-                : "h-11 pl-11 pr-4 text-sm"
+                : "h-11 pl-11 pr-4 text-sm",
             )}
           />
           {query && (
@@ -111,7 +111,7 @@ export function SearchBar({
             size={isHero ? "lg" : "sm"}
             className={cn(
               "absolute right-2",
-              isHero && "h-10 px-4 sm:h-12 sm:px-6"
+              isHero && "h-10 px-4 sm:h-12 sm:px-6",
             )}
           >
             <span className="hidden sm:inline">Search</span>
@@ -125,7 +125,7 @@ export function SearchBar({
         <div
           className={cn(
             "absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-xl border bg-background shadow-lg",
-            isHero && "border-0 shadow-xl"
+            isHero && "border-0 shadow-xl",
           )}
         >
           <div className="flex items-center justify-between border-b px-4 py-2">

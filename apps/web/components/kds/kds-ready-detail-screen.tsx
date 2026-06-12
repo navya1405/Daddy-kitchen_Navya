@@ -107,7 +107,9 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <dt className="font-semibold text-foreground">Fulfillment:</dt>
-                <dd className="text-foreground capitalize">{order.fulfillmentType}</dd>
+                <dd className="text-foreground capitalize">
+                  {order.fulfillmentType}
+                </dd>
               </div>
             </dl>
           </section>
@@ -184,13 +186,15 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
             <dl className="mt-4 grid gap-2 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Channel</dt>
-                <dd className="font-semibold capitalize">{order.fulfillmentType}</dd>
+                <dd className="font-semibold capitalize">
+                  {order.fulfillmentType}
+                </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Rider</dt>
                 <dd className="font-semibold">
                   {order.fulfillmentType === "delivery"
-                    ? order.deliveryAssignment?.partnerUserId ?? "Unassigned"
+                    ? (order.deliveryAssignment?.partnerUserId ?? "Unassigned")
                     : "Counter pickup"}
                 </dd>
               </div>
@@ -226,7 +230,11 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Balance due</dt>
                   <dd className="font-bold text-orange-700">
-                    {formatMoney(order.balanceDueMinor, order.currencyCode, "en-GB")}
+                    {formatMoney(
+                      order.balanceDueMinor,
+                      order.currencyCode,
+                      "en-GB",
+                    )}
                   </dd>
                 </div>
               ) : null}
@@ -241,7 +249,9 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
               {order.statusLogs.map((entry) => (
                 <li key={entry.id} className="relative">
                   <span className="absolute -left-[27px] top-2 size-2.5 rounded-full bg-emerald-500" />
-                  <p className="font-bold tabular-nums">{formatClock(entry.createdAt)}</p>
+                  <p className="font-bold tabular-nums">
+                    {formatClock(entry.createdAt)}
+                  </p>
                   <p className="text-muted-foreground capitalize">
                     {entry.status.replace(/_/g, " ")}
                     {entry.note ? ` - ${entry.note}` : ""}
@@ -249,7 +259,9 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
                 </li>
               ))}
               {order.statusLogs.length === 0 ? (
-                <li className="text-muted-foreground">No status updates recorded.</li>
+                <li className="text-muted-foreground">
+                  No status updates recorded.
+                </li>
               ) : null}
             </ul>
           </section>

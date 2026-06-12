@@ -121,7 +121,10 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
                 : "We couldn't load category data for this kitchen."
             }
             actions={
-              <Button variant="outline" onClick={() => void categoriesQuery.refetch()}>
+              <Button
+                variant="outline"
+                onClick={() => void categoriesQuery.refetch()}
+              >
                 Try again
               </Button>
             }
@@ -144,9 +147,7 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
                   <p className="truncate text-xs text-muted-foreground">
                     {category.menuItemCount} item
                     {category.menuItemCount === 1 ? "" : "s"}
-                    {category.description
-                      ? ` · ${category.description}`
-                      : ""}
+                    {category.description ? ` · ${category.description}` : ""}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -185,9 +186,7 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
             <DialogTitle>
               {editing?.mode === "edit" ? "Edit Category" : "Add Category"}
             </DialogTitle>
-            <DialogDescription>
-              {kitchen.name}
-            </DialogDescription>
+            <DialogDescription>{kitchen.name}</DialogDescription>
           </DialogHeader>
           {editing !== null && (
             <CategoryForm

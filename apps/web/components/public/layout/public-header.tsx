@@ -5,7 +5,12 @@ import Link from "next/link";
 import { Menu, Search, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 interface PublicHeaderProps {
   /** Render the cart button (passed from parent to avoid circular deps) */
@@ -47,7 +52,9 @@ export function PublicHeader({ cartButton }: PublicHeaderProps) {
         {/* Center: Location */}
         <button className="flex items-center gap-1.5 text-sm">
           <MapPin className="size-4 text-primary" />
-          <span className="max-w-24 truncate text-muted-foreground">Location</span>
+          <span className="max-w-24 truncate text-muted-foreground">
+            Location
+          </span>
         </button>
 
         {/* Right: Search + Cart */}
@@ -79,7 +86,9 @@ function MobileMenu({ onClose }: MobileMenuProps) {
           </div>
           <div>
             <p className="text-lg font-bold">Daddy&apos;s Kitchen</p>
-            <p className="text-xs text-muted-foreground">Home-cooked goodness</p>
+            <p className="text-xs text-muted-foreground">
+              Home-cooked goodness
+            </p>
           </div>
         </Link>
       </div>

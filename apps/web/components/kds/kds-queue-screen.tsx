@@ -61,7 +61,11 @@ export function KdsQueueScreen() {
   });
   const startPrep = useUpdateKdsOrderStatus();
 
-  function toggle<T>(setter: (fn: (prev: Set<T>) => Set<T>) => void, options: T[], value: T) {
+  function toggle<T>(
+    setter: (fn: (prev: Set<T>) => Set<T>) => void,
+    options: T[],
+    value: T,
+  ) {
     setter((prev) => {
       const next = new Set(prev);
       if (next.has(value)) next.delete(value);
@@ -96,7 +100,9 @@ export function KdsQueueScreen() {
           <button
             key={channel}
             type="button"
-            onClick={() => toggle(setFulfillmentFilters, FULFILLMENT_OPTIONS, channel)}
+            onClick={() =>
+              toggle(setFulfillmentFilters, FULFILLMENT_OPTIONS, channel)
+            }
             className={cn(
               "rounded-full px-3 py-1.5 text-xs font-semibold capitalize",
               fulfillmentFilters.has(channel)
@@ -149,9 +155,16 @@ export function KdsQueueScreen() {
       {query.isError ? (
         <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive md:mx-8">
           <span>
-            {query.error instanceof Error ? query.error.message : "Could not load queue."}
+            {query.error instanceof Error
+              ? query.error.message
+              : "Could not load queue."}
           </span>
-          <Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => query.refetch()}
+          >
             Retry
           </Button>
         </div>
@@ -160,7 +173,9 @@ export function KdsQueueScreen() {
       <div className="px-4 py-6 md:px-8 md:py-8">
         <div className="flex gap-4 overflow-x-auto pb-4">
           {orders.map((order, idx) => {
-            const waitSeconds = waitingSecondsSince(order.confirmedAt ?? order.placedAt);
+            const waitSeconds = waitingSecondsSince(
+              order.confirmedAt ?? order.placedAt,
+            );
             return (
               <article
                 key={order.id}
@@ -198,10 +213,12 @@ export function KdsQueueScreen() {
                   variant="outline"
                   onClick={() => startOrder(order)}
                   disabled={
-                    startPrep.isPending && startPrep.variables?.orderId === order.id
+                    startPrep.isPending &&
+                    startPrep.variables?.orderId === order.id
                   }
                 >
-                  {startPrep.isPending && startPrep.variables?.orderId === order.id
+                  {startPrep.isPending &&
+                  startPrep.variables?.orderId === order.id
                     ? "Starting…"
                     : "Pull into Active"}
                 </Button>
@@ -209,7 +226,9 @@ export function KdsQueueScreen() {
             );
           })}
           {!query.isLoading && orders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No orders waiting in queue.</p>
+            <p className="text-sm text-muted-foreground">
+              No orders waiting in queue.
+            </p>
           ) : null}
         </div>
       </div>

@@ -10,11 +10,7 @@ function formatHm(d: Date) {
   });
 }
 
-export function KdsLiveClock({
-  className,
-}: {
-  className?: string;
-}) {
+export function KdsLiveClock({ className }: { className?: string }) {
   const [tick, setTick] = useState<number | null>(null);
 
   useEffect(() => {

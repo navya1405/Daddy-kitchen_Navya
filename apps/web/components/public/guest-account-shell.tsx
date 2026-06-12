@@ -114,7 +114,10 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-card px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs">
-                  <MapPin className="size-3.5 text-primary-600" strokeWidth={2} />
+                  <MapPin
+                    className="size-3.5 text-primary-600"
+                    strokeWidth={2}
+                  />
                   {market}
                 </span>
               </div>
@@ -122,7 +125,10 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
           </div>
 
           <div className="flex w-full shrink-0 flex-col gap-2.5 sm:max-w-[14rem] sm:self-stretch sm:justify-center">
-            <Button asChild className="h-10 w-full rounded-full font-semibold shadow-none">
+            <Button
+              asChild
+              className="h-10 w-full rounded-full font-semibold shadow-none"
+            >
               <Link href="/login">
                 <LogIn className="size-4" />
                 Sign in

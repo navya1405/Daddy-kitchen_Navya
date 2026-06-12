@@ -25,7 +25,12 @@ import {
 import type { CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import type { Kitchen, MarketSnapshot, MenuItem, OutletMenu } from "@/lib/public-api";
+import type {
+  Kitchen,
+  MarketSnapshot,
+  MenuItem,
+  OutletMenu,
+} from "@/lib/public-api";
 
 type FoodFilter = "all" | "veg" | "non-veg";
 type SortMode = "default" | "price-asc" | "price-desc";
@@ -201,21 +206,38 @@ export function KitchenDetailView({
             {/* Inline stat chips */}
             <div className="mt-5 flex flex-wrap gap-2 sm:mt-6">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[0.75rem] font-extrabold text-foreground">
-                <UtensilsCrossed className="size-3.5 text-primary" strokeWidth={2.25} aria-hidden />
-                {kitchen.categories.length} {kitchen.categories.length === 1 ? "category" : "categories"}
+                <UtensilsCrossed
+                  className="size-3.5 text-primary"
+                  strokeWidth={2.25}
+                  aria-hidden
+                />
+                {kitchen.categories.length}{" "}
+                {kitchen.categories.length === 1 ? "category" : "categories"}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[0.75rem] font-extrabold text-foreground">
-                <Sparkles className="size-3.5 text-primary" strokeWidth={2.25} aria-hidden />
+                <Sparkles
+                  className="size-3.5 text-primary"
+                  strokeWidth={2.25}
+                  aria-hidden
+                />
                 {totalDishes} dishes
               </span>
               {fromLabel ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[0.75rem] font-extrabold text-foreground">
-                  <Tag className="size-3.5 text-primary" strokeWidth={2.25} aria-hidden />
+                  <Tag
+                    className="size-3.5 text-primary"
+                    strokeWidth={2.25}
+                    aria-hidden
+                  />
                   From {fromLabel}
                 </span>
               ) : null}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[0.75rem] font-extrabold text-foreground">
-                <Clock className="size-3.5 text-primary" strokeWidth={2.25} aria-hidden />
+                <Clock
+                  className="size-3.5 text-primary"
+                  strokeWidth={2.25}
+                  aria-hidden
+                />
                 20–30 min
               </span>
             </div>
@@ -368,8 +390,12 @@ export function KitchenDetailView({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="default">Sort: Default</SelectItem>
-                      <SelectItem value="price-asc">Price: Low → High</SelectItem>
-                      <SelectItem value="price-desc">Price: High → Low</SelectItem>
+                      <SelectItem value="price-asc">
+                        Price: Low → High
+                      </SelectItem>
+                      <SelectItem value="price-desc">
+                        Price: High → Low
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

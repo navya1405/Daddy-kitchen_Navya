@@ -57,9 +57,8 @@ describe("admin media cleanup", () => {
   it("skips cleanup when media storage is not configured", async () => {
     configMocks.readEnv.mockReturnValue({ AWS_S3_BUCKET: undefined });
 
-    const { cleanupStaleMediaUploads } = await import(
-      "@/modules/admin/media/media-cleanup.js"
-    );
+    const { cleanupStaleMediaUploads } =
+      await import("@/modules/admin/media/media-cleanup.js");
 
     await expect(cleanupStaleMediaUploads()).resolves.toEqual({
       skipped: true,
@@ -81,9 +80,8 @@ describe("admin media cleanup", () => {
       },
     ]);
 
-    const { cleanupStaleMediaUploads } = await import(
-      "@/modules/admin/media/media-cleanup.js"
-    );
+    const { cleanupStaleMediaUploads } =
+      await import("@/modules/admin/media/media-cleanup.js");
 
     const now = new Date("2026-04-29T12:00:00.000Z");
     await expect(cleanupStaleMediaUploads(now)).resolves.toEqual({

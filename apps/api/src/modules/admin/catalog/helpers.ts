@@ -4,7 +4,9 @@ import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
-export function resolveAdminOutletId(authorization: AuthorizationContext): string {
+export function resolveAdminOutletId(
+  authorization: AuthorizationContext,
+): string {
   const [outlet] = authorization.accessibleOutlets;
 
   if (!outlet) {

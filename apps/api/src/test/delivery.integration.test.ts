@@ -16,7 +16,9 @@ const dbMocks = vi.hoisted(() => ({
   orderUpdate: vi.fn(),
   deliveryAssignmentGroupBy: vi.fn(),
   deliveryAssignmentUpsert: vi.fn(),
-  transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(mockPrisma)),
+  transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
+    callback(mockPrisma),
+  ),
 }));
 
 const mockPrisma = vi.hoisted(() => ({
@@ -39,7 +41,8 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 }));
 
 vi.mock("@repo/db", () => ({
-  runWithPrismaContext: (_context: unknown, callback: () => unknown) => callback(),
+  runWithPrismaContext: (_context: unknown, callback: () => unknown) =>
+    callback(),
   runWithPrismaUser: (_userId: unknown, callback: () => unknown) => callback(),
   prisma: mockPrisma,
   Prisma: {
@@ -157,7 +160,10 @@ function cardOrderRow(overrides: Record<string, unknown> = {}) {
     items: [
       {
         id: "77777777-7777-4777-8777-777777777777",
-        kitchen: { id: "88888888-8888-4888-8888-888888888888", name: "Hot Kitchen" },
+        kitchen: {
+          id: "88888888-8888-4888-8888-888888888888",
+          name: "Hot Kitchen",
+        },
       },
     ],
     deliveryAssignment: {
@@ -218,7 +224,10 @@ function detailOrderRow(overrides: Record<string, unknown> = {}) {
         note: null,
         categoryId: "88888888-8888-4888-8888-888888888888",
         categoryName: "Street Bites",
-        kitchen: { id: "88888888-8888-4888-8888-888888888888", name: "Hot Kitchen" },
+        kitchen: {
+          id: "88888888-8888-4888-8888-888888888888",
+          name: "Hot Kitchen",
+        },
         status: "ready",
         preparedAt: new Date("2026-05-14T12:08:00.000Z"),
         readyAt: new Date("2026-05-14T12:10:00.000Z"),
@@ -245,7 +254,9 @@ describe("delivery routes", () => {
     vi.resetModules();
     authorizationMocks.readAuthorizationContext.mockReset();
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
-    dbMocks.transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    dbMocks.transaction.mockImplementation(async (callback) =>
+      callback(mockPrisma),
+    );
     authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
   });
 
@@ -378,9 +389,7 @@ describe("delivery routes", () => {
       phone: "+91-99999-12345",
       isActive: true,
       role: "delivery_staff",
-      outlets: [
-        { id: outletId, code: outletCode, name: "Mumbai Outlet" },
-      ],
+      outlets: [{ id: outletId, code: outletCode, name: "Mumbai Outlet" }],
       vehicle: { type: "scooter", registration: "MH01-AB-1234" },
     });
   });
@@ -584,7 +593,9 @@ describe("delivery routes", () => {
       name: "Mumbai Outlet",
     });
     dbMocks.deliveryAssignmentUpsert.mockResolvedValue({ id: assignmentId });
-    dbMocks.orderUpdate.mockResolvedValue(detailOrderRow({ status: "dispatched" }));
+    dbMocks.orderUpdate.mockResolvedValue(
+      detailOrderRow({ status: "dispatched" }),
+    );
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())

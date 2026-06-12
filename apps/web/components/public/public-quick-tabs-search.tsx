@@ -40,7 +40,9 @@ export function PublicQuickTabsSearch() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [pendingQuick, setPendingQuick] = useState<PublicQuickMode | null>(null);
+  const [pendingQuick, setPendingQuick] = useState<PublicQuickMode | null>(
+    null,
+  );
   const cartItems = useCartItems();
   const cartMode = useCartMode();
   const clearCart = useClearCart();
@@ -144,7 +146,8 @@ export function PublicQuickTabsSearch() {
           <DialogHeader>
             <DialogTitle>Clear current cart?</DialogTitle>
             <DialogDescription>
-              Switching to {pendingModeLabel} will clear your current {cartModeLabel(cartMode)} cart.
+              Switching to {pendingModeLabel} will clear your current{" "}
+              {cartModeLabel(cartMode)} cart.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

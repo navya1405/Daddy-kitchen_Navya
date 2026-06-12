@@ -121,7 +121,9 @@ export function BannerManager({ market }: BannerManagerProps) {
             mobileImageUrl = uploadedMobileAsset.cdnUrl;
           } catch (error) {
             await Promise.all(
-              uploadedAssetIds.map((id) => deleteMediaAssetIfPresent(market, id)),
+              uploadedAssetIds.map((id) =>
+                deleteMediaAssetIfPresent(market, id),
+              ),
             );
 
             setEditState({ mode: "edit", banner: draftBanner });

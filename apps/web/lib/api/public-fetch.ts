@@ -27,7 +27,15 @@ type RequestOptions<T> = {
 export async function requestPublicApi<T>(
   options: RequestOptions<T>,
 ): Promise<T> {
-  const { runtime, path, schema, method = "GET", body, headers, signal } = options;
+  const {
+    runtime,
+    path,
+    schema,
+    method = "GET",
+    body,
+    headers,
+    signal,
+  } = options;
   const apiUrl = new URL(`${runtime.apiBasePath}${path}`, runtime.apiUrl);
 
   const response = await fetch(apiUrl, {

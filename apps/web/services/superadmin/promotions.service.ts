@@ -114,9 +114,9 @@ export async function getSuperAdminPromoReports(): Promise<SuperAdminPromoReport
 }
 
 export async function getSuperAdminGiftCardReports(): Promise<SuperAdminGiftCardReportDto> {
-  const response = await apiClient.get<
-    ApiSuccess<SuperAdminGiftCardReportDto>
-  >(`${BASE}/reports/gift-cards`);
+  const response = await apiClient.get<ApiSuccess<SuperAdminGiftCardReportDto>>(
+    `${BASE}/reports/gift-cards`,
+  );
   return response.data.data;
 }
 

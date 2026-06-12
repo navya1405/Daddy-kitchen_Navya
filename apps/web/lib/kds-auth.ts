@@ -13,7 +13,9 @@ type KdsMembershipRole = Extract<
 
 async function readKdsMemberships() {
   const requestHeaders = await headers();
-  const sessionResult = await getServerSessionSafely({ headers: requestHeaders });
+  const sessionResult = await getServerSessionSafely({
+    headers: requestHeaders,
+  });
 
   if (sessionResult.status === "unavailable") {
     return sessionResult;

@@ -14,7 +14,10 @@ type KitchenShowcaseCardProps = {
   href: string;
 };
 
-export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps) {
+export function KitchenShowcaseCard({
+  kitchen,
+  href,
+}: KitchenShowcaseCardProps) {
   return (
     <article className="h-full">
       <Link
@@ -33,12 +36,17 @@ export function KitchenShowcaseCard({ kitchen, href }: KitchenShowcaseCardProps)
                 className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-2.5 py-1 text-[0.6875rem] font-semibold text-primary-800 backdrop-blur-sm"
                 aria-label={`${kitchen.rating} average rating · ${kitchen.timeRange}`}
               >
-                <span className="tabular-nums tracking-tight">{kitchen.rating}</span>
+                <span className="tabular-nums tracking-tight">
+                  {kitchen.rating}
+                </span>
                 <span className="text-muted-foreground" aria-hidden>
                   |
                 </span>
                 <span className="flex items-center gap-1 tabular-nums text-primary-700">
-                  <Clock3 className="size-3 shrink-0 text-primary" strokeWidth={2} />
+                  <Clock3
+                    className="size-3 shrink-0 text-primary"
+                    strokeWidth={2}
+                  />
                   {kitchen.timeRange.replace(" MIN", " min")}
                 </span>
               </div>

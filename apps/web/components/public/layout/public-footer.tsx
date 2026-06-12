@@ -22,7 +22,8 @@ export function PublicFooter() {
               <span className="text-xl font-bold">Daddy&apos;s Kitchen</span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              Home-cooked meals delivered with love. Fresh ingredients, family recipes, unforgettable flavors.
+              Home-cooked meals delivered with love. Fresh ingredients, family
+              recipes, unforgettable flavors.
             </p>
           </div>
 
@@ -64,7 +65,8 @@ export function PublicFooter() {
         {/* Bottom Bar */}
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} Daddy&apos;s Kitchen. All rights reserved.
+            &copy; {new Date().getFullYear()} Daddy&apos;s Kitchen. All rights
+            reserved.
           </p>
           <div className="flex gap-4">
             <SocialLink href="#" label="Instagram" />

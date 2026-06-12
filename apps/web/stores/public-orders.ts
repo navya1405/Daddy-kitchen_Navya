@@ -32,7 +32,9 @@ type PublicOrdersState = {
 };
 
 type PublicOrdersActions = {
-  placeOrder: (input: Omit<PlacedOrder, "id" | "placedAt" | "etaAt" | "orderNumber">) => string;
+  placeOrder: (
+    input: Omit<PlacedOrder, "id" | "placedAt" | "etaAt" | "orderNumber">,
+  ) => string;
   clearLiveOrder: () => void;
 };
 

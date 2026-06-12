@@ -48,8 +48,9 @@ export function OutletSelectorDialog({
   const [unserviceableReason, setUnserviceableReason] = useState<string | null>(
     null,
   );
-  const [addressForm, setAddressForm] =
-    useState<DeliveryAddressDraft>(EMPTY_DELIVERY_ADDRESS_DRAFT);
+  const [addressForm, setAddressForm] = useState<DeliveryAddressDraft>(
+    EMPTY_DELIVERY_ADDRESS_DRAFT,
+  );
   const [addressFormError, setAddressFormError] = useState<string | null>(null);
   const [addressLookupBusy, setAddressLookupBusy] = useState(false);
 
@@ -186,7 +187,9 @@ export function OutletSelectorDialog({
 
     const query = deliveryAddressGeocodeQuery(addressForm);
     if (query.length < 4) {
-      setAddressFormError("Add a bit more detail to your address and try again.");
+      setAddressFormError(
+        "Add a bit more detail to your address and try again.",
+      );
       return;
     }
 

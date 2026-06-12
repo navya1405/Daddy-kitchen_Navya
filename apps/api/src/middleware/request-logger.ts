@@ -43,7 +43,8 @@ export function requestLoggerMiddleware(
 
   res.on("finish", () => {
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
-    const event = res.statusCode >= 500 ? "request.failed" : "request.completed";
+    const event =
+      res.statusCode >= 500 ? "request.failed" : "request.completed";
     const level =
       res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
 

@@ -18,8 +18,7 @@ const KITCHENS_PATH = "/admin/kitchens";
 const MENU_ITEMS_PATH = "/admin/menu-items";
 
 export async function getAdminKitchens(): Promise<KitchenDto[]> {
-  const response =
-    await apiClient.get<ApiSuccess<KitchenDto[]>>(KITCHENS_PATH);
+  const response = await apiClient.get<ApiSuccess<KitchenDto[]>>(KITCHENS_PATH);
   return response.data.data;
 }
 

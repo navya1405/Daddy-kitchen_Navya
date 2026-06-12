@@ -1,11 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  ClipboardList,
-  Crown,
-  Home,
-  Search,
-  UserRound,
-} from "lucide-react";
+import { ClipboardList, Crown, Home, Search, UserRound } from "lucide-react";
 
 /** Single source for primary IA: bottom bar, top bar, mobile menu. */
 export type PublicPrimaryNavItem = {

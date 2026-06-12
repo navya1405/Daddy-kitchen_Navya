@@ -21,17 +21,20 @@ type PublicBottomDockProps = {
  * Tab bar flush to the bottom (with safe-area inset). Cart chip sits above it
  * with a small gap — only when the cart has items.
  */
-export function PublicBottomDock({ locale, roleNavTargets }: PublicBottomDockProps) {
+export function PublicBottomDock({
+  locale,
+  roleNavTargets,
+}: PublicBottomDockProps) {
   const pathname = usePathname();
   const items = useCartItems();
   const liveOrder = useLiveOrder();
   const etaLeft = useEtaMs(liveOrder?.etaAt);
   const hasActiveLive = Boolean(liveOrder && etaLeft > 0);
   const hasCart = items.length > 0;
-  const hideOnCartOrCheckout =
-    /^\/outlets\/[^/]+\/(cart|checkout)$/.test(pathname ?? "");
-  const showFloatingCart =
-    !hideOnCartOrCheckout && (hasCart || hasActiveLive);
+  const hideOnCartOrCheckout = /^\/outlets\/[^/]+\/(cart|checkout)$/.test(
+    pathname ?? "",
+  );
+  const showFloatingCart = !hideOnCartOrCheckout && (hasCart || hasActiveLive);
 
   return (
     <div

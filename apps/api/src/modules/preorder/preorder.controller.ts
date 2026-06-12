@@ -25,7 +25,9 @@ const PREORDER_CACHE_SECONDS = 5 * 60;
 const PREORDER_STALE_SECONDS = 60 * 60;
 
 function durationMs(startedAt: bigint) {
-  return Number((Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2));
+  return Number(
+    (Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2),
+  );
 }
 
 function setPreorderCacheHeaders(res: Response, outletCode: string) {
@@ -43,7 +45,11 @@ export async function getPublicPreorderHomeController(
   const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
   const query = requireValidatedQuery<PublicPreorderHomeQuery>(req);
   const startedAt = process.hrtime.bigint();
-  const data = await getPublicPreorderHome(readRequestMarket(req), outletCode, query);
+  const data = await getPublicPreorderHome(
+    readRequestMarket(req),
+    outletCode,
+    query,
+  );
   setPreorderCacheHeaders(res, outletCode);
   req.requestLogger.debug(
     {

@@ -97,7 +97,10 @@ export function OutletDealsRail({
           ? `${kitchenCount} kitchens · chef-led picks`
           : "Chef-led picks today",
       sub: "Featured items · while stocks last",
-      stats: [fromPriceLabel ? `From ${fromPriceLabel}` : "Fresh menu drops", `${dishCount} dishes live`],
+      stats: [
+        fromPriceLabel ? `From ${fromPriceLabel}` : "Fresh menu drops",
+        `${dishCount} dishes live`,
+      ],
     },
     {
       key: "club",
@@ -164,7 +167,11 @@ export function OutletDealsRail({
             data-deal-card
             className="flex min-w-[min(100%,17.5rem)] max-w-[20rem] shrink-0 snap-start snap-always items-stretch gap-3 rounded-2xl border-2 border-primary-100 bg-card px-3.5 py-3 sm:min-w-[18.5rem] sm:gap-3.5 sm:px-4 sm:py-3.5"
           >
-            <DealBadge top={d.badgeTop} bottom={d.badgeBottom} variant={d.variant} />
+            <DealBadge
+              top={d.badgeTop}
+              bottom={d.badgeBottom}
+              variant={d.variant}
+            />
             <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div>
                 <p className="text-[0.9375rem] font-extrabold leading-tight tracking-tight text-foreground sm:text-base">
@@ -176,11 +183,17 @@ export function OutletDealsRail({
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-primary-50 pt-2 text-[0.6875rem] font-bold sm:text-[0.75rem]">
                 <span className="inline-flex items-center gap-1 text-primary-700">
-                  <TrendingUp className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} />
+                  <TrendingUp
+                    className="size-3.5 shrink-0 text-primary"
+                    strokeWidth={2.25}
+                  />
                   {d.stats[0]}
                 </span>
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <UtensilsCrossed className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} />
+                  <UtensilsCrossed
+                    className="size-3.5 shrink-0 text-primary"
+                    strokeWidth={2.25}
+                  />
                   {d.stats[1]}
                 </span>
               </div>

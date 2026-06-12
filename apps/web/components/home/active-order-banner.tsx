@@ -42,7 +42,7 @@ export function ActiveOrderBanner({
       href={`/orders/${order.orderNumber}`}
       className={cn(
         "group block rounded-xl border border-accent/30 bg-surface-cool p-4 transition-all hover:border-accent/50 hover:shadow-md",
-        className
+        className,
       )}
     >
       <div className="flex items-start gap-4">

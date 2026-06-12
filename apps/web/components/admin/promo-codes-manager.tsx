@@ -170,9 +170,7 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
           </p>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Promotions
-          </h1>
+          <h1 className="text-2xl font-semibold text-foreground">Promotions</h1>
           <p className="text-sm text-muted-foreground">
             Manage promo codes and corporate codes available at checkout.
           </p>
@@ -243,10 +241,7 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
               : "We couldn't fetch promo codes."
           }
           actions={
-            <Button
-              variant="outline"
-              onClick={() => void promoQuery.refetch()}
-            >
+            <Button variant="outline" onClick={() => void promoQuery.refetch()}>
               Try again
             </Button>
           }
@@ -396,9 +391,7 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
             <PromoCodeForm
               key={editState.mode === "edit" ? editState.promoCode.id : "new"}
               mode={editState.mode}
-              initial={
-                editState.mode === "edit" ? editState.promoCode : null
-              }
+              initial={editState.mode === "edit" ? editState.promoCode : null}
               brands={brandsQuery.data ?? []}
               isSubmitting={
                 createMutation.isPending || updateMutation.isPending

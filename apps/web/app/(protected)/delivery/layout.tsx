@@ -35,7 +35,10 @@ export default async function DeliveryLayout({
 function WorkspaceUnavailablePanel({ message }: { message: string }) {
   return (
     <div className="min-h-screen bg-surface-warm p-6 text-foreground">
-      <PageStatusPanel title="Delivery workspace unavailable" description={message} />
+      <PageStatusPanel
+        title="Delivery workspace unavailable"
+        description={message}
+      />
     </div>
   );
 }

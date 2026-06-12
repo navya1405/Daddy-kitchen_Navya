@@ -43,7 +43,7 @@ export function SectionContainer({
         spacingClasses[spacing],
         backgroundClasses[background],
         bordered && "border-y border-outline-ghost",
-        className
+        className,
       )}
       {...props}
     >
@@ -71,7 +71,12 @@ export function SectionHeader({
   className,
 }: SectionHeaderProps) {
   return (
-    <div className={cn("mb-6 flex items-end justify-between gap-4 sm:mb-8", className)}>
+    <div
+      className={cn(
+        "mb-6 flex items-end justify-between gap-4 sm:mb-8",
+        className,
+      )}
+    >
       <div className="space-y-2">
         {eyebrow && <p className="text-label">{eyebrow}</p>}
         <h2 className="text-2xl sm:text-3xl">{title}</h2>

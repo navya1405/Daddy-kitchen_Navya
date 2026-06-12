@@ -39,11 +39,11 @@ export function PublicSearchBar() {
   return (
     <form
       action={SEARCH_PATH}
-        onSubmit={(e) => {
-          e.preventDefault();
-          startTransition(() => {
-            router.push(buildTarget(value), { scroll: false });
-          });
+      onSubmit={(e) => {
+        e.preventDefault();
+        startTransition(() => {
+          router.push(buildTarget(value), { scroll: false });
+        });
       }}
       className="mx-auto flex w-full max-w-6xl items-center px-4 pb-2 sm:px-6"
       role="search"

@@ -41,7 +41,9 @@ function parseDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-function parseDateTime(value: string | null | undefined): Date | null | undefined {
+function parseDateTime(
+  value: string | null | undefined,
+): Date | null | undefined {
   if (value === undefined) return undefined;
   if (value === null) return null;
   return new Date(value);
@@ -91,11 +93,15 @@ function validateDeposit(input: {
   depositBasisPoints?: number | null;
 }) {
   if (input.depositType === "fixed_amount" && input.depositValueMinor == null) {
-    throw new ValidationError("depositValueMinor is required for fixed deposits.");
+    throw new ValidationError(
+      "depositValueMinor is required for fixed deposits.",
+    );
   }
 
   if (input.depositType === "percentage" && input.depositBasisPoints == null) {
-    throw new ValidationError("depositBasisPoints is required for percentage deposits.");
+    throw new ValidationError(
+      "depositBasisPoints is required for percentage deposits.",
+    );
   }
 }
 
@@ -214,7 +220,9 @@ export async function updateAdminPreOrderSlot(
     });
 
     if (existing) {
-      throw new ConflictError("A pre-order slot with this code already exists.");
+      throw new ConflictError(
+        "A pre-order slot with this code already exists.",
+      );
     }
   }
 
@@ -236,7 +244,9 @@ export async function updateAdminPreOrderSlot(
       advanceCapacity:
         input.advanceCapacity === undefined ? undefined : input.advanceCapacity,
       payLaterCapacity:
-        input.payLaterCapacity === undefined ? undefined : input.payLaterCapacity,
+        input.payLaterCapacity === undefined
+          ? undefined
+          : input.payLaterCapacity,
       isActive: input.isActive ?? undefined,
     },
   });
@@ -252,7 +262,10 @@ export async function deactivateAdminPreOrderSlot(
   await requireSlotForOutlet(slotId, outletId);
 
   await prisma.$transaction([
-    prisma.preOrderSlot.update({ where: { id: slotId }, data: { isActive: false } }),
+    prisma.preOrderSlot.update({
+      where: { id: slotId },
+      data: { isActive: false },
+    }),
     prisma.preOrderSlotItem.updateMany({
       where: { slotId },
       data: { isActive: false },
@@ -283,7 +296,9 @@ export async function createAdminPreOrderSlotItem(
   });
 
   if (existing) {
-    throw new ConflictError("This menu item is already configured for the slot.");
+    throw new ConflictError(
+      "This menu item is already configured for the slot.",
+    );
   }
 
   await prisma.preOrderSlotItem.create({
@@ -319,7 +334,8 @@ export async function updateAdminPreOrderSlotItem(
   }
 
   validateDeposit({
-    depositType: input.depositType === undefined ? item.depositType : input.depositType,
+    depositType:
+      input.depositType === undefined ? item.depositType : input.depositType,
     depositValueMinor:
       input.depositValueMinor === undefined
         ? item.depositValueMinor

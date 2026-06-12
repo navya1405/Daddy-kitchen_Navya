@@ -1,6 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CalendarClock, ChevronRight, UtensilsCrossed, Zap } from "lucide-react";
+import {
+  CalendarClock,
+  ChevronRight,
+  UtensilsCrossed,
+  Zap,
+} from "lucide-react";
 
 import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
 import { HomeEntry } from "@/components/public/home-entry";
@@ -88,7 +93,12 @@ type PublicHomePageProps = {
 };
 
 function buildShowcaseFromHome(
-  kitchens: { id: string; name: string; slug: string; brandLogoUrl: string | null }[],
+  kitchens: {
+    id: string;
+    name: string;
+    slug: string;
+    brandLogoUrl: string | null;
+  }[],
 ): ShowcaseKitchen[] {
   return kitchens.slice(0, 6).map((kitchen) => ({
     slug: kitchen.slug,
@@ -103,7 +113,11 @@ function buildOffersFromHome(
   outletCode: string,
 ): HomeOffer[] {
   if (featured.length === 0) return [];
-  const variants: HomeOffer["variant"][] = ["ramadan", "bogo-red", "bogo-purple"];
+  const variants: HomeOffer["variant"][] = [
+    "ramadan",
+    "bogo-red",
+    "bogo-purple",
+  ];
   return featured.slice(0, 3).map((item, idx) => ({
     key: item.id,
     variant: variants[idx % variants.length]!,
@@ -114,7 +128,9 @@ function buildOffersFromHome(
   }));
 }
 
-export default async function PublicHomePage({ searchParams }: PublicHomePageProps) {
+export default async function PublicHomePage({
+  searchParams,
+}: PublicHomePageProps) {
   const [runtime, raw, persistedCode] = await Promise.all([
     getRequestRuntimeConfig(),
     searchParams,
@@ -123,43 +139,51 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
   const quickMode = parsePublicQuickMode(raw.mode ?? raw.quick);
   const isPreorder = quickMode === "pre-order";
   const selectedPreorderDate =
-    isPreorder && raw.date && isValidPreorderDateParam(raw.date, runtime.market.timezone, Date.now())
+    isPreorder &&
+    raw.date &&
+    isValidPreorderDateParam(raw.date, runtime.market.timezone, Date.now())
       ? raw.date
       : null;
   const selectedPreorderSlot =
-    isPreorder && selectedPreorderDate ? (raw.slot?.trim() || null) : null;
+    isPreorder && selectedPreorderDate ? raw.slot?.trim() || null : null;
 
-  const catalogOptions: FetchOutletHomeOptions = quickMode === "pre-order"
-    ? {
-        orderTiming: "pre_order",
-        ...(selectedPreorderDate ? { date: selectedPreorderDate } : {}),
-        ...(selectedPreorderSlot ? { slot: selectedPreorderSlot } : {}),
-      }
-    : resolvePublicCatalogOptions(
-        { mode: raw.mode, quick: raw.quick, orderTiming: raw.orderTiming },
-        runtime.market.timezone,
-      );
+  const catalogOptions: FetchOutletHomeOptions =
+    quickMode === "pre-order"
+      ? {
+          orderTiming: "pre_order",
+          ...(selectedPreorderDate ? { date: selectedPreorderDate } : {}),
+          ...(selectedPreorderSlot ? { slot: selectedPreorderSlot } : {}),
+        }
+      : resolvePublicCatalogOptions(
+          { mode: raw.mode, quick: raw.quick, orderTiming: raw.orderTiming },
+          runtime.market.timezone,
+        );
   const kitchensCopy = KITCHENS_SECTION_COPY[quickMode];
 
   const outletsPromise = fetchActiveOutlets(runtime);
-  const preorderHomePromise = persistedCode && isPreorder
-    ? fetchPreorderHome(runtime, persistedCode, catalogOptions)
-    : Promise.resolve(null);
-  const catalogHomePromise = persistedCode && !isPreorder
-    ? fetchOutletHome(runtime, persistedCode, catalogOptions)
-    : Promise.resolve(null);
-  const [outlets, preorderHomeCandidate, catalogHomeCandidate] = await Promise.all([
-    outletsPromise,
-    preorderHomePromise,
-    catalogHomePromise,
-  ]);
+  const preorderHomePromise =
+    persistedCode && isPreorder
+      ? fetchPreorderHome(runtime, persistedCode, catalogOptions)
+      : Promise.resolve(null);
+  const catalogHomePromise =
+    persistedCode && !isPreorder
+      ? fetchOutletHome(runtime, persistedCode, catalogOptions)
+      : Promise.resolve(null);
+  const [outlets, preorderHomeCandidate, catalogHomeCandidate] =
+    await Promise.all([
+      outletsPromise,
+      preorderHomePromise,
+      catalogHomePromise,
+    ]);
   const selectedOutlet = persistedCode
     ? (outlets.find((outlet) => outlet.code === persistedCode) ?? null)
     : null;
   const defaultOutletCode = selectedOutlet?.code ?? null;
 
-  const preorderHome = defaultOutletCode && isPreorder ? preorderHomeCandidate : null;
-  const catalogHome = defaultOutletCode && !isPreorder ? catalogHomeCandidate : null;
+  const preorderHome =
+    defaultOutletCode && isPreorder ? preorderHomeCandidate : null;
+  const catalogHome =
+    defaultOutletCode && !isPreorder ? catalogHomeCandidate : null;
   const home = preorderHome ?? catalogHome;
 
   if (defaultOutletCode && !home) {
@@ -174,7 +198,8 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
   }
 
   const showcaseSource = home ? buildShowcaseFromHome(home.kitchens) : [];
-  const showcaseOffset = quickMode === "delivery" ? 0 : quickMode === "pre-order" ? 2 : 4;
+  const showcaseOffset =
+    quickMode === "delivery" ? 0 : quickMode === "pre-order" ? 2 : 4;
   const showcaseKitchens = [
     ...showcaseSource.slice(showcaseOffset),
     ...showcaseSource.slice(0, showcaseOffset),
@@ -229,7 +254,10 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
             <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0 space-y-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-surface-warm px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary-800">
-                  <SectionIcon className="size-3 text-primary" strokeWidth={2.5} />
+                  <SectionIcon
+                    className="size-3 text-primary"
+                    strokeWidth={2.5}
+                  />
                   {kitchensCopy.badge}
                 </span>
                 <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
@@ -259,7 +287,11 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
                 <KitchenShowcaseCard
                   key={kitchen.slug}
                   kitchen={kitchen}
-                  href={resolveKitchenHref(kitchen.slug, defaultOutletCode, modeQuery)}
+                  href={resolveKitchenHref(
+                    kitchen.slug,
+                    defaultOutletCode,
+                    modeQuery,
+                  )}
                 />
               ))}
             </div>
@@ -270,7 +302,10 @@ export default async function PublicHomePage({ searchParams }: PublicHomePagePro
       {offers.length > 0 ? <HomeOffersCarousel offers={offers} /> : null}
 
       {catalogHome?.banner ? (
-        <section className="mt-8 pb-2 sm:mt-10" aria-label="Test banner section">
+        <section
+          className="mt-8 pb-2 sm:mt-10"
+          aria-label="Test banner section"
+        >
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <img
               src={catalogHome.banner.imageUrl}

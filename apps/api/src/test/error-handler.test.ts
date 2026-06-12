@@ -16,10 +16,7 @@ function createErrorApp(error: Error) {
   return app;
 }
 
-function createPrismaError(
-  name: string,
-  extras: Record<string, unknown> = {},
-) {
+function createPrismaError(name: string, extras: Record<string, unknown> = {}) {
   return Object.assign(new Error("prisma failure"), {
     name,
     ...extras,

@@ -29,7 +29,10 @@ import {
 } from "@/lib/delivery-address-draft";
 import { cn } from "@/lib/utils";
 import { useRuntime } from "@/providers/runtime-provider";
-import { type SavedAddress, usePreferencesStore } from "@/stores/user-preferences";
+import {
+  type SavedAddress,
+  usePreferencesStore,
+} from "@/stores/user-preferences";
 
 const EMPTY_SAVED_ADDRESSES: SavedAddress[] = [];
 
@@ -153,7 +156,9 @@ function AccountAddressFormFields({
           <Input
             id="account-address-label"
             value={draft.label}
-            onChange={(event) => onChange({ ...draft, label: event.target.value })}
+            onChange={(event) =>
+              onChange({ ...draft, label: event.target.value })
+            }
             placeholder="Home, Office, Parents"
             autoComplete="off"
             disabled={disabled}
@@ -203,7 +208,9 @@ function AccountAddressFormFields({
           <Input
             id="account-address-locality"
             value={draft.locality}
-            onChange={(event) => onChange({ ...draft, locality: event.target.value })}
+            onChange={(event) =>
+              onChange({ ...draft, locality: event.target.value })
+            }
             placeholder="Area or neighbourhood"
             autoComplete="address-level3"
             disabled={disabled}
@@ -214,7 +221,9 @@ function AccountAddressFormFields({
           <Input
             id="account-address-city"
             value={draft.city}
-            onChange={(event) => onChange({ ...draft, city: event.target.value })}
+            onChange={(event) =>
+              onChange({ ...draft, city: event.target.value })
+            }
             placeholder="City"
             autoComplete="address-level2"
             disabled={disabled}
@@ -225,7 +234,9 @@ function AccountAddressFormFields({
           <Input
             id="account-address-state"
             value={draft.state}
-            onChange={(event) => onChange({ ...draft, state: event.target.value })}
+            onChange={(event) =>
+              onChange({ ...draft, state: event.target.value })
+            }
             placeholder="State or county"
             autoComplete="address-level1"
             disabled={disabled}
@@ -266,14 +277,18 @@ function AccountAddressFormFields({
             id="account-address-phone"
             type="tel"
             value={draft.phone}
-            onChange={(event) => onChange({ ...draft, phone: event.target.value })}
+            onChange={(event) =>
+              onChange({ ...draft, phone: event.target.value })
+            }
             placeholder="Delivery contact number"
             autoComplete="tel"
             disabled={disabled}
           />
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="account-address-instructions">Delivery instructions</Label>
+          <Label htmlFor="account-address-instructions">
+            Delivery instructions
+          </Label>
           <Textarea
             id="account-address-instructions"
             value={draft.deliveryInstructions}
@@ -366,7 +381,9 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const addresses = addressesQuery.data?.addresses ?? [];
   const isMutating =
-    createAddress.isPending || updateAddress.isPending || deleteAddress.isPending;
+    createAddress.isPending ||
+    updateAddress.isPending ||
+    deleteAddress.isPending;
   const mutationError =
     createAddress.error?.message ??
     updateAddress.error?.message ??
@@ -382,14 +399,21 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
     e.preventDefault();
 
     const payload = draftToRequest(draft);
-    if (!payload.label || !payload.recipientName || !payload.addressLine1 || !payload.postalCode) {
+    if (
+      !payload.label ||
+      !payload.recipientName ||
+      !payload.addressLine1 ||
+      !payload.postalCode
+    ) {
       return;
     }
 
     if (editingId) {
       await updateAddress.mutateAsync({ id: editingId, data: payload });
     } else {
-      await createAddress.mutateAsync(payload as AccountSavedAddressCreateRequest);
+      await createAddress.mutateAsync(
+        payload as AccountSavedAddressCreateRequest,
+      );
     }
 
     resetDraft();
@@ -417,11 +441,15 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
           </div>
         ) : addressesQuery.isError ? (
           <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-6 text-sm text-destructive">
-            {addressesQuery.error.message || "We could not load saved addresses."}
+            {addressesQuery.error.message ||
+              "We could not load saved addresses."}
           </div>
         ) : addresses.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 px-4 py-12 text-center">
-            <MapPin className="mx-auto size-10 text-primary-400" strokeWidth={1.5} />
+            <MapPin
+              className="mx-auto size-10 text-primary-400"
+              strokeWidth={1.5}
+            />
             <p className="mt-3 text-sm font-semibold text-foreground">
               No saved addresses yet
             </p>
@@ -454,7 +482,9 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-foreground">{address.label}</p>
+                      <p className="text-sm font-bold text-foreground">
+                        {address.label}
+                      </p>
                       {address.isDefault ? (
                         <Badge
                           variant="outline"
@@ -489,7 +519,8 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
                   >
                     {address.isDefault ? (
                       <>
-                        <Check className="size-3.5" strokeWidth={2.25} /> Default address
+                        <Check className="size-3.5" strokeWidth={2.25} />{" "}
+                        Default address
                       </>
                     ) : (
                       "Make default"
@@ -542,7 +573,11 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
         ) : null}
 
         <div className="mt-6 flex flex-wrap gap-2">
-          <Button type="submit" className="rounded-full font-bold" disabled={isMutating}>
+          <Button
+            type="submit"
+            className="rounded-full font-bold"
+            disabled={isMutating}
+          >
             {editingId
               ? updateAddress.isPending
                 ? "Saving..."
@@ -578,7 +613,9 @@ function GuestSavedAddresses() {
   const updateSavedAddress = usePreferencesStore((s) => s.updateSavedAddress);
   const removeSavedAddress = usePreferencesStore((s) => s.removeSavedAddress);
 
-  const [draft, setDraft] = useState<DeliveryAddressDraft>(EMPTY_DELIVERY_ADDRESS_DRAFT);
+  const [draft, setDraft] = useState<DeliveryAddressDraft>(
+    EMPTY_DELIVERY_ADDRESS_DRAFT,
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const sorted = useMemo(
@@ -630,7 +667,10 @@ function GuestSavedAddresses() {
       <section className="mt-8 space-y-3">
         {sorted.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 px-4 py-12 text-center">
-            <MapPin className="mx-auto size-10 text-primary-400" strokeWidth={1.5} />
+            <MapPin
+              className="mx-auto size-10 text-primary-400"
+              strokeWidth={1.5}
+            />
             <p className="mt-3 text-sm font-semibold text-foreground">
               No guest addresses yet
             </p>
@@ -644,7 +684,9 @@ function GuestSavedAddresses() {
                   key={a.id}
                   className={cn(
                     "rounded-2xl border bg-card px-4 py-3.5 shadow-sm transition-colors",
-                    active ? "border-primary ring-1 ring-primary/25" : "border-primary-100",
+                    active
+                      ? "border-primary ring-1 ring-primary/25"
+                      : "border-primary-100",
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -659,12 +701,16 @@ function GuestSavedAddresses() {
                       <Home className="size-[1.125rem]" strokeWidth={2.25} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-foreground">{a.label}</p>
+                      <p className="text-sm font-bold text-foreground">
+                        {a.label}
+                      </p>
                       <p className="mt-1 text-[0.8125rem] leading-snug text-muted-foreground">
                         {a.address}
                       </p>
                       {a.landmark ? (
-                        <p className="mt-1 text-xs text-muted-foreground">Near {a.landmark}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Near {a.landmark}
+                        </p>
                       ) : null}
                     </div>
                   </div>
@@ -678,7 +724,8 @@ function GuestSavedAddresses() {
                     >
                       {active ? (
                         <>
-                          <Check className="size-3.5" strokeWidth={2.25} /> Delivery here
+                          <Check className="size-3.5" strokeWidth={2.25} />{" "}
+                          Delivery here
                         </>
                       ) : (
                         "Use for delivery"
@@ -727,7 +774,12 @@ function GuestSavedAddresses() {
             {editingId ? "Save changes" : "Save guest address"}
           </Button>
           {editingId ? (
-            <Button type="button" variant="ghost" className="rounded-full" onClick={resetDraft}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="rounded-full"
+              onClick={resetDraft}
+            >
               Cancel
             </Button>
           ) : null}

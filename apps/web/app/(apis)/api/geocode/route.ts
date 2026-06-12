@@ -4,7 +4,8 @@ import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 const MAX_QUERY_LEN = 450;
 const USER_AGENT =
-  process.env.NOMINATIM_USER_AGENT?.trim() || "primetime-web/1.0 (contact: hello@primetime.invalid)";
+  process.env.NOMINATIM_USER_AGENT?.trim() ||
+  "primetime-web/1.0 (contact: hello@primetime.invalid)";
 
 type GeocodeBody = {
   /** Full search string assembled by the client; optional when `parts` is set. */
@@ -50,7 +51,10 @@ export async function POST(req: Request) {
     );
   }
   if (raw.length > MAX_QUERY_LEN) {
-    return NextResponse.json({ error: "Address is too long." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Address is too long." },
+      { status: 400 },
+    );
   }
 
   const runtime = await getRequestRuntimeConfig();
@@ -73,7 +77,10 @@ export async function POST(req: Request) {
     });
   } catch {
     return NextResponse.json(
-      { error: "Could not reach the address lookup service. Try again in a moment." },
+      {
+        error:
+          "Could not reach the address lookup service. Try again in a moment.",
+      },
       { status: 502 },
     );
   }
@@ -96,7 +103,10 @@ export async function POST(req: Request) {
 
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
     return NextResponse.json(
-      { error: "We could not find that address. Check the fields and try again." },
+      {
+        error:
+          "We could not find that address. Check the fields and try again.",
+      },
       { status: 404 },
     );
   }

@@ -39,5 +39,7 @@ export function sendSuccess<T>(
   },
 ) {
   const statusCode = options?.statusCode ?? 200;
-  return response.status(statusCode).json(createApiSuccess(data, options?.meta));
+  return response
+    .status(statusCode)
+    .json(createApiSuccess(data, options?.meta));
 }

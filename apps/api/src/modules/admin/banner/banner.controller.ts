@@ -26,10 +26,7 @@ export async function listAdminBannersController(req: Request, res: Response) {
   );
 }
 
-export async function createAdminBannerController(
-  req: Request,
-  res: Response,
-) {
+export async function createAdminBannerController(req: Request, res: Response) {
   const body = requireValidatedBody<AdminCreateBannerInput>(req);
 
   return sendSuccess(
@@ -43,10 +40,7 @@ export async function createAdminBannerController(
   );
 }
 
-export async function updateAdminBannerController(
-  req: Request,
-  res: Response,
-) {
+export async function updateAdminBannerController(req: Request, res: Response) {
   const { id } = requireValidatedParams<AdminBannerIdParams>(req);
   const body = requireValidatedBody<AdminUpdateBannerInput>(req);
 
@@ -61,14 +55,15 @@ export async function updateAdminBannerController(
   );
 }
 
-export async function deleteAdminBannerController(
-  req: Request,
-  res: Response,
-) {
+export async function deleteAdminBannerController(req: Request, res: Response) {
   const { id } = requireValidatedParams<AdminBannerIdParams>(req);
 
   return sendSuccess(
     res,
-    await deleteAdminBanner(requireAuthorization(req), readRequestMarket(req), id),
+    await deleteAdminBanner(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      id,
+    ),
   );
 }

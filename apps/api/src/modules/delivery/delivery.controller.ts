@@ -75,10 +75,7 @@ export async function listDeliveryOrdersController(
   return sendSuccess<DeliveryOrderCardDto[]>(res, result);
 }
 
-export async function getDeliveryOrderController(
-  req: Request,
-  res: Response,
-) {
+export async function getDeliveryOrderController(req: Request, res: Response) {
   const authorization = requireAuthorization(req);
   const params = requireValidatedParams<DeliveryOrderParams>(req);
   const result = await getDeliveryOrderForRider({

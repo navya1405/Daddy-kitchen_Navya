@@ -49,7 +49,8 @@ function createTransport() {
       singleLine: false,
       hideObject: true,
       translateTime: "HH:MM:ss",
-      ignore: "pid,hostname,service,stage,market,name,requestId,method,route,statusCode,durationMs,event,reason",
+      ignore:
+        "pid,hostname,service,stage,market,name,requestId,method,route,statusCode,durationMs,event,reason",
       messageFormat: "{msg}",
     },
   });

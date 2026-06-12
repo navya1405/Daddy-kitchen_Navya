@@ -4,7 +4,9 @@ type PreorderPageProps = {
   searchParams: Promise<{ q?: string }>;
 };
 
-export default async function PreorderPage({ searchParams }: PreorderPageProps) {
+export default async function PreorderPage({
+  searchParams,
+}: PreorderPageProps) {
   const raw = await searchParams;
   const params = new URLSearchParams();
   if (raw.q) params.set("q", raw.q);

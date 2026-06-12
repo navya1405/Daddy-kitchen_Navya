@@ -33,8 +33,10 @@ export function MenuItemCard({
   const currentMode = useCartStore((s) => s.mode);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const quantity =
-    cartOutletCode === outletCode && cartModesMatch(currentMode, DEFAULT_CART_MODE)
-      ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
+    cartOutletCode === outletCode &&
+    cartModesMatch(currentMode, DEFAULT_CART_MODE)
+      ? (items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ??
+        0)
       : 0;
 
   const handleAdd = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -83,7 +85,9 @@ export function MenuItemCard({
             </div>
 
             <div>
-              <h3 className="text-lg font-semibold tracking-tight">{item.name}</h3>
+              <h3 className="text-lg font-semibold tracking-tight">
+                {item.name}
+              </h3>
               <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
                 {item.description ?? "Freshly made to order from this kitchen."}
               </p>

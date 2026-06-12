@@ -30,7 +30,9 @@ function invalidatePreOrderSlots(
   queryClient: ReturnType<typeof useQueryClient>,
   market: Market,
 ) {
-  queryClient.invalidateQueries({ queryKey: ["admin", "preorder-slots", market] });
+  queryClient.invalidateQueries({
+    queryKey: ["admin", "preorder-slots", market],
+  });
 }
 
 export function useAdminPreOrderSlots(

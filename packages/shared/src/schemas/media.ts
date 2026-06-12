@@ -97,7 +97,9 @@ export const MediaAssetDtoSchema = z.object({
   createdAt: z.string(),
 });
 
-export type PresignedUploadRequest = z.infer<typeof PresignedUploadRequestSchema>;
+export type PresignedUploadRequest = z.infer<
+  typeof PresignedUploadRequestSchema
+>;
 export type ConfirmUploadRequest = z.infer<typeof ConfirmUploadRequestSchema>;
 export type DeleteMediaByUrlRequest = z.infer<
   typeof DeleteMediaByUrlRequestSchema

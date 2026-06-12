@@ -60,7 +60,11 @@ export default async function PublicLayout({
         <PublicTopBar
           initialOutlets={outlets}
           initialSelectedOutlet={selectedOutlet}
-          user={session?.user ? { name: session.user.name, email: session.user.email } : null}
+          user={
+            session?.user
+              ? { name: session.user.name, email: session.user.email }
+              : null
+          }
         />
         <Suspense fallback={null}>
           <PublicSearchBar />

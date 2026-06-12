@@ -42,8 +42,11 @@ export function MenuItemDetail({
   const updateQuantity = useCartStore((s) => s.updateQuantity);
 
   const quantity =
-    item && cartOutletCode === outletCode && cartModesMatch(currentMode, DEFAULT_CART_MODE)
-      ? items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ?? 0
+    item &&
+    cartOutletCode === outletCode &&
+    cartModesMatch(currentMode, DEFAULT_CART_MODE)
+      ? (items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ??
+        0)
       : 0;
 
   return (
@@ -87,7 +90,8 @@ export function MenuItemDetail({
                 {item.name}
               </SheetTitle>
               <SheetDescription className="text-sm leading-6 text-muted-foreground sm:text-base">
-                {item.description ?? "Cooked to order and sent out fresh from the kitchen."}
+                {item.description ??
+                  "Cooked to order and sent out fresh from the kitchen."}
               </SheetDescription>
             </SheetHeader>
 

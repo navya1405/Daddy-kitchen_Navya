@@ -110,16 +110,17 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
   const [rateBps, setRateBps] = useState("250");
   const [amountMinor, setAmountMinor] = useState("");
   const [currencyCode, setCurrencyCode] = useState(defaultCurrency(market));
-  const [appliesTo, setAppliesTo] =
-    useState<PricingRuleAppliesTo>("items_after_discount");
+  const [appliesTo, setAppliesTo] = useState<PricingRuleAppliesTo>(
+    "items_after_discount",
+  );
   const [isTaxable, setIsTaxable] = useState(false);
   const [donationAmounts, setDonationAmounts] = useState(
     DEFAULT_DONATION_AMOUNTS[market].join(", "),
   );
-  const [toggleTarget, setToggleTarget] = useState<
-    | { rule: AdminPricingRuleDto; mode: "activate" | "deactivate" }
-    | null
-  >(null);
+  const [toggleTarget, setToggleTarget] = useState<{
+    rule: AdminPricingRuleDto;
+    mode: "activate" | "deactivate";
+  } | null>(null);
   const [editTarget, setEditTarget] = useState<AdminPricingRuleDto | null>(
     null,
   );
@@ -372,9 +373,9 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
         <CardHeader className="px-6">
           <CardTitle className="text-xl">Rules for {market}</CardTitle>
           <CardDescription className="max-w-none text-sm leading-snug">
-            Active rules apply to new quotes only. Deactivating or
-            reactivating a rule never changes existing order totals — every
-            order keeps a snapshot of the rule values used at checkout.
+            Active rules apply to new quotes only. Deactivating or reactivating
+            a rule never changes existing order totals — every order keeps a
+            snapshot of the rule values used at checkout.
           </CardDescription>
         </CardHeader>
         <CardContent className="px-6">
@@ -417,7 +418,9 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
                       </TableCell>
                       <TableCell className="capitalize">{rule.kind}</TableCell>
                       <TableCell>{describeValue(rule)}</TableCell>
-                      <TableCell className="text-xs">{rule.appliesTo}</TableCell>
+                      <TableCell className="text-xs">
+                        {rule.appliesTo}
+                      </TableCell>
                       <TableCell>
                         <span
                           className={
@@ -446,9 +449,7 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
                             onClick={() =>
                               setToggleTarget({
                                 rule,
-                                mode: rule.isActive
-                                  ? "deactivate"
-                                  : "activate",
+                                mode: rule.isActive ? "deactivate" : "activate",
                               })
                             }
                           >
@@ -587,8 +588,9 @@ function EditRuleDialog({
   const [rateBps, setRateBps] = useState("");
   const [amountMinor, setAmountMinor] = useState("");
   const [currencyCode, setCurrencyCode] = useState("");
-  const [appliesTo, setAppliesTo] =
-    useState<PricingRuleAppliesTo>("items_after_discount");
+  const [appliesTo, setAppliesTo] = useState<PricingRuleAppliesTo>(
+    "items_after_discount",
+  );
   const [isTaxable, setIsTaxable] = useState(false);
   const [donationAmounts, setDonationAmounts] = useState("");
 
@@ -602,7 +604,9 @@ function EditRuleDialog({
     setAppliesTo(rule.appliesTo);
     setIsTaxable(rule.isTaxable);
     const donation = rule.metadata?.donation?.allowedAmountsMinor;
-    setDonationAmounts(donation && donation.length > 0 ? donation.join(", ") : "");
+    setDonationAmounts(
+      donation && donation.length > 0 ? donation.join(", ") : "",
+    );
   }, [rule]);
 
   if (!rule) {
@@ -664,8 +668,7 @@ function EditRuleDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            Edit{" "}
-            <span className="font-mono text-base">{rule.code}</span>
+            Edit <span className="font-mono text-base">{rule.code}</span>
           </DialogTitle>
           <DialogDescription>
             Updates apply to new checkout quotes only. Historical orders keep

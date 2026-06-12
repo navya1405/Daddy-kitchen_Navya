@@ -16,7 +16,14 @@ function LanternIcon({ className }: { className?: string }) {
       aria-hidden
     >
       <defs>
-        <linearGradient id={gradId} x1="6" y1="4" x2="16" y2="24" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={gradId}
+          x1="6"
+          y1="4"
+          x2="16"
+          y2="24"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="rgb(254 240 138)" />
           <stop offset="0.45" stopColor="rgb(250 204 21)" />
           <stop offset="1" stopColor="rgb(217 119 6)" />
@@ -79,7 +86,10 @@ function RamadanOfferCard({ offer }: { offer: HomeOffer }) {
         />
       </div>
 
-      <BrandPill offer={offer} className="from-primary-900 to-primary-800 ring-primary-200/50" />
+      <BrandPill
+        offer={offer}
+        className="from-primary-900 to-primary-800 ring-primary-200/50"
+      />
     </article>
   );
 }
@@ -231,7 +241,6 @@ export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
             <OfferCard key={offer.key} offer={offer} />
           ))}
         </div>
-
       </div>
     </section>
   );

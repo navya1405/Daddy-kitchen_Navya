@@ -1,6 +1,8 @@
 import type { MembershipRole } from "@repo/db";
 
-export function getPortalRedirectPath(memberships: Array<{ role: MembershipRole }>) {
+export function getPortalRedirectPath(
+  memberships: Array<{ role: MembershipRole }>,
+) {
   if (memberships.some((membership) => membership.role === "super_admin")) {
     return "/superadmin";
   }

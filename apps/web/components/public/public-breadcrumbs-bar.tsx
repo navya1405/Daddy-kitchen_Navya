@@ -25,7 +25,13 @@ function humanizeSegment(slug: string): string {
 
 export type RouteSegment =
   | { key: string; kind: "link"; label: string; href: string }
-  | { key: string; kind: "outlet"; code: string; href: string; isCurrent: boolean }
+  | {
+      key: string;
+      kind: "outlet";
+      code: string;
+      href: string;
+      isCurrent: boolean;
+    }
   | { key: string; kind: "current"; label: string };
 
 export function segmentsForPath(pathname: string): RouteSegment[] | null {
@@ -38,7 +44,12 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
 
   if (head === "search") {
     if (parts[1] === "explore") {
-      out.push({ key: "browse", kind: "link", label: "Browse", href: "/search" });
+      out.push({
+        key: "browse",
+        kind: "link",
+        label: "Browse",
+        href: "/search",
+      });
       out.push({ key: "explore", kind: "current", label: "Explore" });
     } else {
       out.push({ key: "browse", kind: "current", label: "Browse" });
@@ -158,12 +169,15 @@ function OutletCrumb({
   isCurrent: boolean;
   outlets: PublicOutletMetadataDto[];
 }) {
-  const label = outlets.find((outlet) => outlet.code === code)?.name?.trim() || code;
+  const label =
+    outlets.find((outlet) => outlet.code === code)?.name?.trim() || code;
 
   return (
     <BreadcrumbItem>
       {isCurrent ? (
-        <BreadcrumbPage className="max-w-[45vw] truncate sm:max-w-xs">{label}</BreadcrumbPage>
+        <BreadcrumbPage className="max-w-[45vw] truncate sm:max-w-xs">
+          {label}
+        </BreadcrumbPage>
       ) : (
         <BreadcrumbLink asChild className="max-w-[40vw] truncate sm:max-w-xs">
           <Link href={href}>{label}</Link>
@@ -177,7 +191,9 @@ type PublicBreadcrumbsBarProps = {
   initialOutlets: PublicOutletMetadataDto[];
 };
 
-export function PublicBreadcrumbsBar({ initialOutlets }: PublicBreadcrumbsBarProps) {
+export function PublicBreadcrumbsBar({
+  initialOutlets,
+}: PublicBreadcrumbsBarProps) {
   const pathname = usePathname() ?? "/";
   if (pathname === "/" || pathname === "") return null;
   if (pathname.startsWith("/login") || pathname.startsWith("/signup")) {

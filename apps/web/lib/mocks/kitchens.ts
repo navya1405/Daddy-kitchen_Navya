@@ -46,7 +46,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "crispy-chicken-pops",
             name: "Crispy Chicken Pops",
-            description: "Golden fried chicken bites tossed in house spice dust, served with a cooling mint dip.",
+            description:
+              "Golden fried chicken bites tossed in house spice dust, served with a cooling mint dip.",
             priceMinor: 550,
             imageUrl:
               "https://images.unsplash.com/photo-1562967914-608f82629710?w=320&h=320&fit=crop&q=80",
@@ -58,7 +59,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "masala-loaded-fries",
             name: "Masala Loaded Fries",
-            description: "Crisp fries layered with tangy sauces, pickled onions, and a dusting of chaat masala.",
+            description:
+              "Crisp fries layered with tangy sauces, pickled onions, and a dusting of chaat masala.",
             priceMinor: 620,
             imageUrl:
               "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=320&h=320&fit=crop&q=80",
@@ -69,7 +71,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "paneer-65-skewers",
             name: "Paneer 65 Skewers",
-            description: "Fiery south-style paneer cubes on bamboo skewers, curry leaf oil finish.",
+            description:
+              "Fiery south-style paneer cubes on bamboo skewers, curry leaf oil finish.",
             priceMinor: 540,
             imageUrl:
               "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=320&h=320&fit=crop&q=80",
@@ -80,7 +83,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "crunchy-corn-cups",
             name: "Crunchy Corn Cups",
-            description: "Buttery sweetcorn tossed with peppers, cheese, and a hint of lime.",
+            description:
+              "Buttery sweetcorn tossed with peppers, cheese, and a hint of lime.",
             priceMinor: 380,
             imageUrl:
               "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=320&h=320&fit=crop&q=80",
@@ -90,7 +94,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "chilli-garlic-wings",
             name: "Chilli Garlic Wings",
-            description: "Six-piece chicken wings glazed in sticky chilli garlic sauce.",
+            description:
+              "Six-piece chicken wings glazed in sticky chilli garlic sauce.",
             priceMinor: 640,
             imageUrl:
               "https://images.unsplash.com/photo-1527477396000-e27163b481c2?w=320&h=320&fit=crop&q=80",
@@ -101,7 +106,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "veg-manchurian-dry",
             name: "Veg Manchurian Dry",
-            description: "Indo-Chinese classic with crisp veg dumplings tossed in a glossy soy glaze.",
+            description:
+              "Indo-Chinese classic with crisp veg dumplings tossed in a glossy soy glaze.",
             priceMinor: 420,
             imageUrl:
               "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=320&h=320&fit=crop&q=80",
@@ -118,7 +124,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "smoky-popcorn-chicken",
             name: "Smoky Popcorn Chicken",
-            description: "Bite-size chicken with a pepper glaze and smoked paprika dust.",
+            description:
+              "Bite-size chicken with a pepper glaze and smoked paprika dust.",
             priceMinor: 590,
             imageUrl:
               "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=320&h=320&fit=crop&q=80",
@@ -128,7 +135,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "cheesy-jalapeno-poppers",
             name: "Cheesy Jalapeño Poppers",
-            description: "Crumb-fried jalapeños loaded with a three-cheese filling.",
+            description:
+              "Crumb-fried jalapeños loaded with a three-cheese filling.",
             priceMinor: 460,
             imageUrl:
               "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=320&h=320&fit=crop&q=80",
@@ -139,7 +147,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "bbq-sliders-duo",
             name: "BBQ Sliders Duo",
-            description: "Two mini burger buns with smoky BBQ pulled chicken and crunchy slaw.",
+            description:
+              "Two mini burger buns with smoky BBQ pulled chicken and crunchy slaw.",
             priceMinor: 520,
             imageUrl:
               "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=320&h=320&fit=crop&q=80",
@@ -160,7 +169,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "chicken-shawarma-roll",
             name: "Chicken Shawarma Roll",
-            description: "Marinated chicken, pickled veg, and garlic sauce rolled in a warm pita.",
+            description:
+              "Marinated chicken, pickled veg, and garlic sauce rolled in a warm pita.",
             priceMinor: 360,
             imageUrl:
               "https://images.unsplash.com/photo-1628191011227-522c7c3f0af9?w=320&h=320&fit=crop&q=80",
@@ -170,7 +180,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "cheesy-garlic-bread",
             name: "Cheesy Garlic Bread",
-            description: "Stone-baked flatbread slathered in garlic butter and a blend of cheeses.",
+            description:
+              "Stone-baked flatbread slathered in garlic butter and a blend of cheeses.",
             priceMinor: 320,
             imageUrl:
               "https://images.unsplash.com/photo-1573140401552-3fab0b24306f?w=320&h=320&fit=crop&q=80",
@@ -187,7 +198,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "peri-peri-chicken-wrap",
             name: "Peri Peri Chicken Wrap",
-            description: "Grilled peri-peri chicken, lettuce, and smoky mayo in a soft tortilla.",
+            description:
+              "Grilled peri-peri chicken, lettuce, and smoky mayo in a soft tortilla.",
             priceMinor: 420,
             imageUrl:
               "https://images.unsplash.com/photo-1565299585323-38174c26a4f7?w=320&h=320&fit=crop&q=80",
@@ -198,7 +210,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "falafel-hummus-wrap",
             name: "Falafel Hummus Wrap",
-            description: "Crispy falafel, creamy hummus, pickles, and greens in a whole-wheat wrap.",
+            description:
+              "Crispy falafel, creamy hummus, pickles, and greens in a whole-wheat wrap.",
             priceMinor: 380,
             imageUrl:
               "https://images.unsplash.com/photo-1542512055-b0b0a53f23a4?w=320&h=320&fit=crop&q=80",
@@ -209,7 +222,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "paneer-kathi-roll",
             name: "Paneer Kathi Roll",
-            description: "Charred paneer, onions, and kachumber rolled in a flaky paratha.",
+            description:
+              "Charred paneer, onions, and kachumber rolled in a flaky paratha.",
             priceMinor: 340,
             imageUrl:
               "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=320&h=320&fit=crop&q=80",
@@ -219,7 +233,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "egg-double-roll",
             name: "Egg Double Roll",
-            description: "Double egg, fried onions, and house masala in a buttery paratha.",
+            description:
+              "Double egg, fried onions, and house masala in a buttery paratha.",
             priceMinor: 300,
             imageUrl:
               "https://images.unsplash.com/photo-1525351326368-efbb5cb6814d?w=320&h=320&fit=crop&q=80",
@@ -229,7 +244,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "bbq-beef-tortilla",
             name: "BBQ Beef Tortilla",
-            description: "Smoky shredded beef, jalapeños, and cheddar in a grilled tortilla.",
+            description:
+              "Smoky shredded beef, jalapeños, and cheddar in a grilled tortilla.",
             priceMinor: 520,
             imageUrl:
               "https://images.unsplash.com/photo-1551782450-17144efb9c50?w=320&h=320&fit=crop&q=80",
@@ -239,7 +255,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "veg-makhani-wrap",
             name: "Veg Makhani Wrap",
-            description: "Butter-tossed veggies in a creamy makhani gravy, rolled warm.",
+            description:
+              "Butter-tossed veggies in a creamy makhani gravy, rolled warm.",
             priceMinor: 360,
             imageUrl:
               "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=320&h=320&fit=crop&q=80",
@@ -263,7 +280,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "molten-chocolate-slice",
             name: "Molten Chocolate Slice",
-            description: "Warm chocolate sponge with a gooey molten centre and vanilla cream.",
+            description:
+              "Warm chocolate sponge with a gooey molten centre and vanilla cream.",
             priceMinor: 520,
             imageUrl:
               "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=320&h=320&fit=crop&q=80",
@@ -274,7 +292,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "vanilla-berry-cheesecake",
             name: "Vanilla Berry Cheesecake",
-            description: "Silky vanilla cheesecake topped with mixed berries and berry glaze.",
+            description:
+              "Silky vanilla cheesecake topped with mixed berries and berry glaze.",
             priceMinor: 560,
             imageUrl:
               "https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=320&h=320&fit=crop&q=80",
@@ -284,7 +303,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "red-velvet-slice",
             name: "Red Velvet Slice",
-            description: "Classic red velvet with whipped cream cheese frosting.",
+            description:
+              "Classic red velvet with whipped cream cheese frosting.",
             priceMinor: 480,
             imageUrl:
               "https://images.unsplash.com/photo-1586788224331-947f68671cf1?w=320&h=320&fit=crop&q=80",
@@ -294,7 +314,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "tiramisu-cup",
             name: "Tiramisu Cup",
-            description: "Coffee-soaked sponge layered with mascarpone cream and cocoa.",
+            description:
+              "Coffee-soaked sponge layered with mascarpone cream and cocoa.",
             priceMinor: 540,
             imageUrl:
               "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=320&h=320&fit=crop&q=80",
@@ -305,7 +326,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "hazelnut-praline-gateau",
             name: "Hazelnut Praline Gateau",
-            description: "Crunchy hazelnut praline layered with chocolate mousse.",
+            description:
+              "Crunchy hazelnut praline layered with chocolate mousse.",
             priceMinor: 600,
             imageUrl:
               "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=320&h=320&fit=crop&q=80",
@@ -342,7 +364,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "mango-sorbet-cup",
             name: "Mango Sorbet Cup",
-            description: "Fresh Alphonso mango sorbet, dairy-free and naturally sweet.",
+            description:
+              "Fresh Alphonso mango sorbet, dairy-free and naturally sweet.",
             priceMinor: 380,
             imageUrl:
               "https://images.unsplash.com/photo-1488900128323-21503983a07e?w=320&h=320&fit=crop&q=80",
@@ -353,7 +376,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "belgian-choco-shake",
             name: "Belgian Chocolate Shake",
-            description: "Thick cold shake blended with Belgian chocolate and vanilla ice cream.",
+            description:
+              "Thick cold shake blended with Belgian chocolate and vanilla ice cream.",
             priceMinor: 440,
             imageUrl:
               "https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=320&h=320&fit=crop&q=80",
@@ -374,7 +398,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "berry-sundae",
             name: "Berry Sundae",
-            description: "Vanilla scoops with warm berry compote and toasted almonds.",
+            description:
+              "Vanilla scoops with warm berry compote and toasted almonds.",
             priceMinor: 420,
             imageUrl:
               "https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=320&h=320&fit=crop&q=80",
@@ -384,7 +409,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "kulfi-falooda",
             name: "Kulfi Falooda",
-            description: "Dense kulfi with rose syrup, basil seeds, and vermicelli.",
+            description:
+              "Dense kulfi with rose syrup, basil seeds, and vermicelli.",
             priceMinor: 340,
             imageUrl:
               "https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?w=320&h=320&fit=crop&q=80",
@@ -401,7 +427,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "choco-brownie-jar",
             name: "Choco Brownie Jar",
-            description: "Layers of fudge brownie, chocolate mousse, and ganache.",
+            description:
+              "Layers of fudge brownie, chocolate mousse, and ganache.",
             priceMinor: 380,
             imageUrl:
               "https://images.unsplash.com/photo-1586985289906-406988974504?w=320&h=320&fit=crop&q=80",
@@ -412,7 +439,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "biscoff-cream-jar",
             name: "Biscoff Cream Jar",
-            description: "Crushed Biscoff layered with whipped mascarpone and caramel.",
+            description:
+              "Crushed Biscoff layered with whipped mascarpone and caramel.",
             priceMinor: 420,
             imageUrl:
               "https://images.unsplash.com/photo-1617026061256-a1a5a0c64ce5?w=320&h=320&fit=crop&q=80",
@@ -422,7 +450,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "mango-delight-jar",
             name: "Mango Delight Jar",
-            description: "Mango mousse layered with sponge and fresh mango chunks.",
+            description:
+              "Mango mousse layered with sponge and fresh mango chunks.",
             priceMinor: 360,
             imageUrl:
               "https://images.unsplash.com/photo-1562007908-17c67e878c88?w=320&h=320&fit=crop&q=80",
@@ -442,7 +471,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "gulab-jamun-cheesecake",
             name: "Gulab Jamun Cheesecake",
-            description: "Fusion jar with mini gulab jamuns and cardamom cheesecake cream.",
+            description:
+              "Fusion jar with mini gulab jamuns and cardamom cheesecake cream.",
             priceMinor: 440,
             imageUrl:
               "https://images.unsplash.com/photo-1606312619070-d48b4c652a52?w=320&h=320&fit=crop&q=80",
@@ -452,7 +482,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "strawberry-trifle-jar",
             name: "Strawberry Trifle Jar",
-            description: "Vanilla sponge, strawberry compote, and whipped cream layers.",
+            description:
+              "Vanilla sponge, strawberry compote, and whipped cream layers.",
             priceMinor: 340,
             imageUrl:
               "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=320&h=320&fit=crop&q=80",
@@ -499,7 +530,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "grilled-paneer-salad",
             name: "Grilled Paneer Salad",
-            description: "Char-grilled paneer on a bed of greens with balsamic dressing.",
+            description:
+              "Char-grilled paneer on a bed of greens with balsamic dressing.",
             priceMinor: 560,
             imageUrl:
               "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=320&h=320&fit=crop&q=80",
@@ -510,7 +542,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "mediterranean-chickpea-salad",
             name: "Mediterranean Chickpea Salad",
-            description: "Chickpeas, olives, cucumber, and feta in an olive oil dressing.",
+            description:
+              "Chickpeas, olives, cucumber, and feta in an olive oil dressing.",
             priceMinor: 540,
             imageUrl:
               "https://images.unsplash.com/photo-1512852939750-1305098529bf?w=320&h=320&fit=crop&q=80",
@@ -521,7 +554,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "smoked-chicken-caesar",
             name: "Smoked Chicken Caesar",
-            description: "Romaine, smoked chicken, parmesan, and a light caesar dressing.",
+            description:
+              "Romaine, smoked chicken, parmesan, and a light caesar dressing.",
             priceMinor: 680,
             imageUrl:
               "https://images.unsplash.com/photo-1550304943-4f24f54ddde9?w=320&h=320&fit=crop&q=80",
@@ -561,7 +595,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "tofu-buddha-bowl",
             name: "Tofu Buddha Bowl",
-            description: "Roasted tofu, edamame, quinoa, and peanut-lime dressing.",
+            description:
+              "Roasted tofu, edamame, quinoa, and peanut-lime dressing.",
             priceMinor: 660,
             imageUrl:
               "https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=320&h=320&fit=crop&q=80",
@@ -572,7 +607,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "egg-white-breakfast-bowl",
             name: "Egg White Breakfast Bowl",
-            description: "Egg whites, spinach, cherry tomatoes, and sweet potato hash.",
+            description:
+              "Egg whites, spinach, cherry tomatoes, and sweet potato hash.",
             priceMinor: 520,
             imageUrl:
               "https://images.unsplash.com/photo-1525351326368-efbb5cb6814d?w=320&h=320&fit=crop&q=80",
@@ -583,7 +619,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "steak-quinoa-bowl",
             name: "Steak & Quinoa Bowl",
-            description: "Pepper-seared steak strips over quinoa, kale, and roasted squash.",
+            description:
+              "Pepper-seared steak strips over quinoa, kale, and roasted squash.",
             priceMinor: 820,
             imageUrl:
               "https://images.unsplash.com/photo-1558030006-450675393462?w=320&h=320&fit=crop&q=80",
@@ -594,7 +631,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "lentil-protein-bowl",
             name: "Lentil Protein Bowl",
-            description: "Slow-cooked lentils, brown rice, avocado, and lemon tahini.",
+            description:
+              "Slow-cooked lentils, brown rice, avocado, and lemon tahini.",
             priceMinor: 580,
             imageUrl:
               "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=320&h=320&fit=crop&q=80",
@@ -605,7 +643,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "salmon-greens-bowl",
             name: "Salmon & Greens Bowl",
-            description: "Pan-seared salmon, sautéed greens, and a miso ginger dressing.",
+            description:
+              "Pan-seared salmon, sautéed greens, and a miso ginger dressing.",
             priceMinor: 880,
             imageUrl:
               "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=320&h=320&fit=crop&q=80",
@@ -624,7 +663,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "berry-protein-smoothie",
             name: "Berry Protein Smoothie",
-            description: "Mixed berries, banana, and whey protein in almond milk.",
+            description:
+              "Mixed berries, banana, and whey protein in almond milk.",
             priceMinor: 320,
             imageUrl:
               "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=320&h=320&fit=crop&q=80",
@@ -635,7 +675,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "green-detox-smoothie",
             name: "Green Detox Smoothie",
-            description: "Spinach, apple, cucumber, ginger, and lemon cold press.",
+            description:
+              "Spinach, apple, cucumber, ginger, and lemon cold press.",
             priceMinor: 280,
             imageUrl:
               "https://images.unsplash.com/photo-1610970881699-44a5587cabec?w=320&h=320&fit=crop&q=80",
@@ -646,7 +687,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "peanut-banana-shake",
             name: "Peanut Banana Shake",
-            description: "Peanut butter, banana, oats, and chia in cold skim milk.",
+            description:
+              "Peanut butter, banana, oats, and chia in cold skim milk.",
             priceMinor: 300,
             imageUrl:
               "https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=320&h=320&fit=crop&q=80",
@@ -657,7 +699,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "tropical-sunrise-smoothie",
             name: "Tropical Sunrise",
-            description: "Pineapple, mango, and orange with a hint of turmeric.",
+            description:
+              "Pineapple, mango, and orange with a hint of turmeric.",
             priceMinor: 260,
             imageUrl:
               "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?w=320&h=320&fit=crop&q=80",
@@ -703,7 +746,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "smoky-bbq-rice-bowl",
             name: "Smoky BBQ Rice Bowl",
-            description: "Charred veg, herbed rice, and smoky barbecue dressing.",
+            description:
+              "Charred veg, herbed rice, and smoky barbecue dressing.",
             priceMinor: 700,
             imageUrl:
               "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=320&h=320&fit=crop&q=80",
@@ -724,7 +768,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "teriyaki-chicken-bowl",
             name: "Teriyaki Chicken Bowl",
-            description: "Glazed teriyaki chicken over sesame rice with stir-fried veg.",
+            description:
+              "Glazed teriyaki chicken over sesame rice with stir-fried veg.",
             priceMinor: 760,
             imageUrl:
               "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=320&h=320&fit=crop&q=80",
@@ -746,7 +791,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "kimchi-egg-rice-bowl",
             name: "Kimchi Egg Rice Bowl",
-            description: "Short-grain rice topped with fried egg, kimchi, and sesame.",
+            description:
+              "Short-grain rice topped with fried egg, kimchi, and sesame.",
             priceMinor: 580,
             imageUrl:
               "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=320&h=320&fit=crop&q=80",
@@ -757,7 +803,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "mushroom-truffle-bowl",
             name: "Mushroom Truffle Bowl",
-            description: "Sautéed mushrooms, herbed rice, and a drizzle of truffle oil.",
+            description:
+              "Sautéed mushrooms, herbed rice, and a drizzle of truffle oil.",
             priceMinor: 720,
             imageUrl:
               "https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=320&h=320&fit=crop&q=80",
@@ -784,7 +831,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "thai-red-curry-noodles",
             name: "Thai Red Curry Noodles",
-            description: "Rice noodles in spicy coconut red curry broth with basil.",
+            description:
+              "Rice noodles in spicy coconut red curry broth with basil.",
             priceMinor: 740,
             imageUrl:
               "https://images.unsplash.com/photo-1569562211093-4ed0d0758f12?w=320&h=320&fit=crop&q=80",
@@ -795,7 +843,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "hakka-chicken-noodles",
             name: "Hakka Chicken Noodles",
-            description: "Wok-tossed noodles with shredded chicken and schezwan heat.",
+            description:
+              "Wok-tossed noodles with shredded chicken and schezwan heat.",
             priceMinor: 680,
             imageUrl:
               "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=320&h=320&fit=crop&q=80",
@@ -817,7 +866,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "peanut-sesame-noodles",
             name: "Peanut Sesame Noodles",
-            description: "Cold noodles in a creamy peanut sesame sauce with cucumber.",
+            description:
+              "Cold noodles in a creamy peanut sesame sauce with cucumber.",
             priceMinor: 620,
             imageUrl:
               "https://images.unsplash.com/photo-1555126634-323283e090fa?w=320&h=320&fit=crop&q=80",
@@ -828,7 +878,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "khao-soi-bowl",
             name: "Khao Soi Bowl",
-            description: "Northern Thai curry noodle soup with crispy egg noodle crown.",
+            description:
+              "Northern Thai curry noodle soup with crispy egg noodle crown.",
             priceMinor: 780,
             imageUrl:
               "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=320&h=320&fit=crop&q=80",
@@ -846,7 +897,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "mediterranean-farro-bowl",
             name: "Mediterranean Farro Bowl",
-            description: "Farro, olives, roasted veg, and a lemony yogurt drizzle.",
+            description:
+              "Farro, olives, roasted veg, and a lemony yogurt drizzle.",
             priceMinor: 640,
             imageUrl:
               "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=320&h=320&fit=crop&q=80",
@@ -857,7 +909,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "harissa-chickpea-bowl",
             name: "Harissa Chickpea Bowl",
-            description: "Spiced chickpeas, bulgur, charred tomato, and herby tahini.",
+            description:
+              "Spiced chickpeas, bulgur, charred tomato, and herby tahini.",
             priceMinor: 600,
             imageUrl:
               "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=320&h=320&fit=crop&q=80",
@@ -868,7 +921,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "millet-veg-bowl",
             name: "Millet Veg Bowl",
-            description: "Pearl millet with sautéed veg and a mustard-curd dressing.",
+            description:
+              "Pearl millet with sautéed veg and a mustard-curd dressing.",
             priceMinor: 560,
             imageUrl:
               "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=320&h=320&fit=crop&q=80",
@@ -879,7 +933,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "barley-mushroom-bowl",
             name: "Barley Mushroom Bowl",
-            description: "Pearl barley with roasted mushrooms and caramelised onions.",
+            description:
+              "Pearl barley with roasted mushrooms and caramelised onions.",
             priceMinor: 580,
             imageUrl:
               "https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=320&h=320&fit=crop&q=80",
@@ -890,7 +945,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "buckwheat-chicken-bowl",
             name: "Buckwheat Chicken Bowl",
-            description: "Herbed buckwheat with shredded chicken and roasted squash.",
+            description:
+              "Herbed buckwheat with shredded chicken and roasted squash.",
             priceMinor: 720,
             imageUrl:
               "https://images.unsplash.com/photo-1559847844-5315695dadae?w=320&h=320&fit=crop&q=80",
@@ -901,7 +957,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "freekeh-kale-bowl",
             name: "Freekeh Kale Bowl",
-            description: "Smoked freekeh with kale, pomegranate, and lemon-olive dressing.",
+            description:
+              "Smoked freekeh with kale, pomegranate, and lemon-olive dressing.",
             priceMinor: 620,
             imageUrl:
               "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=320&h=320&fit=crop&q=80",
@@ -926,7 +983,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "kerala-fish-curry",
             name: "Kerala Fish Curry",
-            description: "Coconut-based fish curry with curry leaves and kokum.",
+            description:
+              "Coconut-based fish curry with curry leaves and kokum.",
             priceMinor: 820,
             imageUrl:
               "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=320&h=320&fit=crop&q=80",
@@ -947,7 +1005,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "mutton-sunday-curry",
             name: "Mutton Sunday Curry",
-            description: "Slow-cooked mutton in a whole-spice gravy, served with ghee rice.",
+            description:
+              "Slow-cooked mutton in a whole-spice gravy, served with ghee rice.",
             priceMinor: 920,
             imageUrl:
               "https://images.unsplash.com/photo-1631292784640-2b24be784d5c?w=320&h=320&fit=crop&q=80",
@@ -969,7 +1028,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "nadan-chicken-curry",
             name: "Nadan Chicken Curry",
-            description: "Home-style Kerala chicken curry with roasted coconut.",
+            description:
+              "Home-style Kerala chicken curry with roasted coconut.",
             priceMinor: 760,
             imageUrl:
               "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=320&h=320&fit=crop&q=80",
@@ -997,7 +1057,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "banana-chips",
             name: "Kerala Banana Chips",
-            description: "Crisp coconut-oil fried banana chips, lightly salted.",
+            description:
+              "Crisp coconut-oil fried banana chips, lightly salted.",
             priceMinor: 260,
             imageUrl:
               "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=320&h=320&fit=crop&q=80",
@@ -1008,7 +1069,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "parippu-vada",
             name: "Parippu Vada",
-            description: "Crunchy lentil fritters with green chillies and curry leaves.",
+            description:
+              "Crunchy lentil fritters with green chillies and curry leaves.",
             priceMinor: 240,
             imageUrl:
               "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=320&h=320&fit=crop&q=80",
@@ -1029,7 +1091,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "unniappam",
             name: "Unniappam",
-            description: "Jaggery and banana bites fried in ghee, temple-style.",
+            description:
+              "Jaggery and banana bites fried in ghee, temple-style.",
             priceMinor: 260,
             imageUrl:
               "https://images.unsplash.com/photo-1608835291093-394b0c943a75?w=320&h=320&fit=crop&q=80",
@@ -1049,7 +1112,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "tapioca-chilli",
             name: "Tapioca & Green Chilli",
-            description: "Steamed tapioca with a fiery green chilli coconut chutney.",
+            description:
+              "Steamed tapioca with a fiery green chilli coconut chutney.",
             priceMinor: 280,
             imageUrl:
               "https://images.unsplash.com/photo-1625938145744-e380515399b7?w=320&h=320&fit=crop&q=80",
@@ -1067,7 +1131,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "puttu-kadala",
             name: "Puttu & Kadala Curry",
-            description: "Steamed rice puttu with black chickpea coconut curry.",
+            description:
+              "Steamed rice puttu with black chickpea coconut curry.",
             priceMinor: 380,
             imageUrl:
               "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=320&h=320&fit=crop&q=80",
@@ -1078,7 +1143,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "idiyappam-stew",
             name: "Idiyappam & Stew",
-            description: "String hoppers with a gently spiced veg coconut stew.",
+            description:
+              "String hoppers with a gently spiced veg coconut stew.",
             priceMinor: 360,
             imageUrl:
               "https://images.unsplash.com/photo-1631452180773-afb1d6d1bb16?w=320&h=320&fit=crop&q=80",
@@ -1098,7 +1164,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "egg-roast-appam",
             name: "Egg Roast with Appam",
-            description: "Boiled eggs in a rich onion-tomato masala with soft appams.",
+            description:
+              "Boiled eggs in a rich onion-tomato masala with soft appams.",
             priceMinor: 420,
             imageUrl:
               "https://images.unsplash.com/photo-1525351326368-efbb5cb6814d?w=320&h=320&fit=crop&q=80",
@@ -1109,7 +1176,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "poha-plate",
             name: "Poha Plate",
-            description: "Flattened rice tempered with peanuts, onion, and lemon.",
+            description:
+              "Flattened rice tempered with peanuts, onion, and lemon.",
             priceMinor: 240,
             imageUrl:
               "https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=320&h=320&fit=crop&q=80",
@@ -1120,7 +1188,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "uttapam-onion-chilli",
             name: "Onion Chilli Uttapam",
-            description: "Thick rice-lentil pancake topped with onions and green chilli.",
+            description:
+              "Thick rice-lentil pancake topped with onions and green chilli.",
             priceMinor: 280,
             imageUrl:
               "https://images.unsplash.com/photo-1630383249896-424e482df921?w=320&h=320&fit=crop&q=80",
@@ -1166,7 +1235,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "dal-makhani",
             name: "Dal Makhani",
-            description: "Slow-simmered black lentils finished with butter and cream.",
+            description:
+              "Slow-simmered black lentils finished with butter and cream.",
             priceMinor: 520,
             imageUrl:
               "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=320&h=320&fit=crop&q=80",
@@ -1176,7 +1246,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "rogan-josh",
             name: "Kashmiri Rogan Josh",
-            description: "Slow-cooked lamb in a Kashmiri chilli and yogurt gravy.",
+            description:
+              "Slow-cooked lamb in a Kashmiri chilli and yogurt gravy.",
             priceMinor: 880,
             imageUrl:
               "https://images.unsplash.com/photo-1631292784640-2b24be784d5c?w=320&h=320&fit=crop&q=80",
@@ -1269,7 +1340,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "afghani-mushroom",
             name: "Afghani Mushroom",
-            description: "Button mushrooms in a creamy cashew marinade, tandoor-fired.",
+            description:
+              "Button mushrooms in a creamy cashew marinade, tandoor-fired.",
             priceMinor: 580,
             imageUrl:
               "https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=320&h=320&fit=crop&q=80",
@@ -1296,7 +1368,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "garlic-naan",
             name: "Garlic Naan",
-            description: "Tandoor-baked naan topped with fresh garlic and coriander.",
+            description:
+              "Tandoor-baked naan topped with fresh garlic and coriander.",
             priceMinor: 220,
             imageUrl:
               "https://images.unsplash.com/photo-1619535860434-cf54aab1a60c?w=320&h=320&fit=crop&q=80",
@@ -1326,7 +1399,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "hyderabadi-biryani",
             name: "Hyderabadi Chicken Biryani",
-            description: "Dum-cooked long-grain rice with chicken, saffron, and fried onions.",
+            description:
+              "Dum-cooked long-grain rice with chicken, saffron, and fried onions.",
             priceMinor: 640,
             imageUrl:
               "https://images.unsplash.com/photo-1596797038530-2c107229654b?w=320&h=320&fit=crop&q=80",
@@ -1338,7 +1412,8 @@ export const MOCK_KITCHEN_CATALOG: MockKitchen[] = [
           {
             id: "veg-dum-biryani",
             name: "Veg Dum Biryani",
-            description: "Aromatic veg biryani sealed and cooked on dum with raita.",
+            description:
+              "Aromatic veg biryani sealed and cooked on dum with raita.",
             priceMinor: 520,
             imageUrl:
               "https://images.unsplash.com/photo-1631292784640-2b24be784d5c?w=320&h=320&fit=crop&q=80",

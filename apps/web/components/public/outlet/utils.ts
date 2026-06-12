@@ -55,7 +55,9 @@ function buildSectionId(kitchen: Kitchen, category: MenuCategory) {
   return `${slugify(kitchen.slug || kitchen.name)}-${slugify(category.slug || category.name)}`;
 }
 
-export function buildOutletSections(outletMenu: OutletMenu): OutletMenuSection[] {
+export function buildOutletSections(
+  outletMenu: OutletMenu,
+): OutletMenuSection[] {
   return outletMenu.kitchens.flatMap((kitchen) =>
     kitchen.categories.map((category, categoryIndex) => {
       const items = category.menuItems.map((item, itemIndex) => {
@@ -95,7 +97,8 @@ export function buildHeroStats(
   const sections = buildOutletSections(outletMenu);
   const items = sections.flatMap((section) => section.items);
   const rating =
-    items.reduce((sum, item) => sum + item.rating, 0) / Math.max(items.length, 1);
+    items.reduce((sum, item) => sum + item.rating, 0) /
+    Math.max(items.length, 1);
   const prepTimes = items.map((item) => item.prepMinutes);
   const cuisines = Array.from(
     new Set(outletMenu.kitchens.map((kitchen) => inferCuisine(kitchen.name))),
@@ -121,7 +124,8 @@ export function buildHeroStats(
       .slice()
       .sort(
         (left, right) =>
-          (kitchenVolumes.get(right.id) ?? 0) - (kitchenVolumes.get(left.id) ?? 0),
+          (kitchenVolumes.get(right.id) ?? 0) -
+          (kitchenVolumes.get(left.id) ?? 0),
       )[0]?.name ?? outletMenu.outlet.name;
 
   return {

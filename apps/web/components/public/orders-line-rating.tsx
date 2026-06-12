@@ -92,7 +92,10 @@ export function OrdersLineRating({
               }}
             >
               <Star
-                className={cn("size-6", active ? "fill-amber-400" : "fill-transparent")}
+                className={cn(
+                  "size-6",
+                  active ? "fill-amber-400" : "fill-transparent",
+                )}
                 strokeWidth={active ? 0 : 1.75}
               />
             </button>

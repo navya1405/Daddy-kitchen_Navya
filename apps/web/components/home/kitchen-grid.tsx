@@ -110,9 +110,7 @@ export function KitchenGrid({
           </div>
         )}
         <ScrollArea className="-mx-4 px-4">
-          <div className="flex gap-4 pb-4">
-            {renderCards()}
-          </div>
+          <div className="flex gap-4 pb-4">{renderCards()}</div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </section>

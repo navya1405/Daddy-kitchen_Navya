@@ -172,10 +172,10 @@ describe("superadmin pricing rules routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ data: updated });
-    expect(serviceMocks.updatePricingRule).toHaveBeenCalledWith(
-      sampleRule.id,
-      { rateBps: 300, name: "CGST 3.0%" },
-    );
+    expect(serviceMocks.updatePricingRule).toHaveBeenCalledWith(sampleRule.id, {
+      rateBps: 300,
+      name: "CGST 3.0%",
+    });
   });
 
   it("deactivates a pricing rule", async () => {
@@ -191,6 +191,8 @@ describe("superadmin pricing rules routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.isActive).toBe(false);
-    expect(serviceMocks.deactivatePricingRule).toHaveBeenCalledWith(sampleRule.id);
+    expect(serviceMocks.deactivatePricingRule).toHaveBeenCalledWith(
+      sampleRule.id,
+    );
   });
 });

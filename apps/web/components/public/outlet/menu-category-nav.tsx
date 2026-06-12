@@ -54,10 +54,7 @@ export function MenuCategoryNav({
               variant={isActive ? "default" : "outline"}
               size="sm"
               onClick={() => onSelectSection(section.id)}
-              className={cn(
-                "rounded-full",
-                !isActive && "bg-background/90",
-              )}
+              className={cn("rounded-full", !isActive && "bg-background/90")}
             >
               {section.navLabel}
             </Button>

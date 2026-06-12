@@ -109,7 +109,9 @@ describe("admin promotions routes", () => {
     vi.resetModules();
     authorizationMocks.readAuthorizationContext.mockReset();
     Object.values(promotionsServiceMocks).forEach((mock) => mock.mockReset());
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
   });
 
   it("lists promo codes for the requested admin market", async () => {
@@ -212,7 +214,9 @@ describe("admin promotions routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ data: { ...promoCode, isActive: false } });
-    expect(promotionsServiceMocks.deactivateAdminPromoCode).toHaveBeenCalledWith(
+    expect(
+      promotionsServiceMocks.deactivateAdminPromoCode,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         authorization,
         market: "UK",
@@ -239,7 +243,9 @@ describe("admin promotions routes", () => {
   });
 
   it("gets gift card detail", async () => {
-    promotionsServiceMocks.getAdminGiftCardDetail.mockResolvedValue(giftCardDetail);
+    promotionsServiceMocks.getAdminGiftCardDetail.mockResolvedValue(
+      giftCardDetail,
+    );
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp()).get(
@@ -273,7 +279,9 @@ describe("admin promotions routes", () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({ data: giftCardDetail });
-    expect(promotionsServiceMocks.issueComplimentaryGiftCard).toHaveBeenCalledWith(
+    expect(
+      promotionsServiceMocks.issueComplimentaryGiftCard,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         authorization,
         market: "UK",

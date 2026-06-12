@@ -12,7 +12,9 @@ import { protectedSuperAdminDataSchema } from "@repo/shared";
 export default async function SuperadminOutletsPage() {
   const requestHeaders = await headers();
   const runtime = await getRequestRuntimeConfig();
-  const sessionResult = await getServerSessionSafely({ headers: requestHeaders });
+  const sessionResult = await getServerSessionSafely({
+    headers: requestHeaders,
+  });
 
   if (sessionResult.status === "unavailable") {
     return (

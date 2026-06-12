@@ -109,7 +109,10 @@ export function eligibleSlotsForCalendarDay(
   if (!Number.isFinite(y + mo + d)) return [];
 
   const todayYmd = calendarYmdInZone(nowMs, timeZone);
-  const minStartUtc = todayYmd === calendarYmd ? nowMs + PREORDER_LEAD_MS : Number.NEGATIVE_INFINITY;
+  const minStartUtc =
+    todayYmd === calendarYmd
+      ? nowMs + PREORDER_LEAD_MS
+      : Number.NEGATIVE_INFINITY;
 
   return allPreorderSlotLabels().filter((slot) => {
     const hhmm = parseSlotLabel(slot);
@@ -145,7 +148,10 @@ export function latestPreorderCalendarDay(
   timeZone: string,
   nowMs: number,
 ): string {
-  return calendarYmdInZone(nowMs + PREORDER_DAY_RANGE * 24 * 60 * 60 * 1000, timeZone);
+  return calendarYmdInZone(
+    nowMs + PREORDER_DAY_RANGE * 24 * 60 * 60 * 1000,
+    timeZone,
+  );
 }
 
 export function isValidPreorderDateParam(

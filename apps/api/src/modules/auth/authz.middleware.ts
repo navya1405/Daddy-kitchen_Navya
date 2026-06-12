@@ -92,9 +92,7 @@ export function requireDeliveryStaff(
   );
 
   if (!hasDeliveryStaffMembership) {
-    throw new ForbiddenError(
-      "Active delivery_staff membership required.",
-    );
+    throw new ForbiddenError("Active delivery_staff membership required.");
   }
 
   next();

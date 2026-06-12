@@ -1204,9 +1204,7 @@ function GrantAccessDialog({
                       <SelectTrigger className="h-10 w-full rounded-xl border-sidebar-border/25 bg-white shadow-none focus-visible:border-sidebar-border focus-visible:ring-4 focus-visible:ring-sidebar-ring/20">
                         <SelectValue
                           placeholder={
-                            users.length
-                              ? "Select a user"
-                              : "No users found"
+                            users.length ? "Select a user" : "No users found"
                           }
                         />
                       </SelectTrigger>

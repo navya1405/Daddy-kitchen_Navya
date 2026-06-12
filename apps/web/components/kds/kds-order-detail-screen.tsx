@@ -133,7 +133,8 @@ export function KdsOrderDetailScreen({ slug }: Props) {
                             orderId: order.id,
                             itemId: line.id,
                             body: {
-                              status: line.status === "ready" ? "preparing" : "ready",
+                              status:
+                                line.status === "ready" ? "preparing" : "ready",
                             },
                           })
                         }

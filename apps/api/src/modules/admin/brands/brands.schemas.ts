@@ -1,4 +1,1 @@
-export {
-  AdminUpdateBrandSchema,
-  adminBrandIdParamsSchema,
-} from "@repo/shared";
+export { AdminUpdateBrandSchema, adminBrandIdParamsSchema } from "@repo/shared";

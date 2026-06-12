@@ -17,7 +17,9 @@ export default async function AdminLayout({
 }) {
   const requestHeaders = await headers();
   const runtime = await getRequestRuntimeConfig();
-  const sessionResult = await getServerSessionSafely({ headers: requestHeaders });
+  const sessionResult = await getServerSessionSafely({
+    headers: requestHeaders,
+  });
 
   if (sessionResult.status === "unavailable") {
     return <UnavailablePanel message={sessionResult.message} />;
@@ -55,7 +57,10 @@ export default async function AdminLayout({
 
 function UnavailablePanel({ message }: { message: string }) {
   return (
-    <div data-role="admin" className="min-h-screen bg-background p-6 text-foreground">
+    <div
+      data-role="admin"
+      className="min-h-screen bg-background p-6 text-foreground"
+    >
       <PageStatusPanel title="Admin unavailable" description={message} />
     </div>
   );

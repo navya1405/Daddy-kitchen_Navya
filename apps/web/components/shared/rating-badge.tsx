@@ -49,7 +49,7 @@ export function RatingBadge({
               iconSizes[size],
               star <= rating
                 ? "fill-amber-400 text-amber-400"
-                : "fill-muted text-muted"
+                : "fill-muted text-muted",
             )}
           />
         ))}
@@ -65,7 +65,7 @@ export function RatingBadge({
       className={cn(
         "inline-flex items-center rounded-md bg-accent px-2 py-0.5 font-medium text-accent-foreground",
         sizeClasses[size],
-        className
+        className,
       )}
     >
       <Star className={cn(iconSizes[size], "fill-current")} />
@@ -89,11 +89,18 @@ interface RatingStarsProps {
 /**
  * RatingStars - Displays rating as filled stars
  */
-export function RatingStars({ rating, size = "md", className }: RatingStarsProps) {
+export function RatingStars({
+  rating,
+  size = "md",
+  className,
+}: RatingStarsProps) {
   return (
     <div className={cn("flex items-center gap-0.5", className)}>
       {[1, 2, 3, 4, 5].map((star) => {
-        const fillPercentage = Math.min(100, Math.max(0, (rating - star + 1) * 100));
+        const fillPercentage = Math.min(
+          100,
+          Math.max(0, (rating - star + 1) * 100),
+        );
 
         return (
           <div key={star} className="relative">
@@ -102,7 +109,9 @@ export function RatingStars({ rating, size = "md", className }: RatingStarsProps
               className="absolute inset-0 overflow-hidden"
               style={{ width: `${fillPercentage}%` }}
             >
-              <Star className={cn(iconSizes[size], "fill-amber-400 text-amber-400")} />
+              <Star
+                className={cn(iconSizes[size], "fill-amber-400 text-amber-400")}
+              />
             </div>
           </div>
         );

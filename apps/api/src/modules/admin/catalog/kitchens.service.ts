@@ -1,8 +1,5 @@
 import { Prisma, prisma } from "@repo/db";
-import type {
-  AdminUpdateKitchenStatusInput,
-  KitchenDto,
-} from "@repo/shared";
+import type { AdminUpdateKitchenStatusInput, KitchenDto } from "@repo/shared";
 
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import {

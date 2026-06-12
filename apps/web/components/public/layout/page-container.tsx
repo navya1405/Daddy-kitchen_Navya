@@ -32,7 +32,7 @@ export function PageContainer({
         "mx-auto w-full px-4 sm:px-6 lg:px-8",
         sizeClasses[size],
         withMobileNav && "pb-20 lg:pb-0",
-        className
+        className,
       )}
       {...props}
     >

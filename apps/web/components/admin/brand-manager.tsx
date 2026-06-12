@@ -12,7 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useAdminBrands, useUpdateAdminBrand } from "@/hooks/admin/brand/use-brands";
+import {
+  useAdminBrands,
+  useUpdateAdminBrand,
+} from "@/hooks/admin/brand/use-brands";
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
 import {
   deleteAdminMediaAsset,
@@ -37,7 +40,8 @@ export function BrandManager({ market }: BrandManagerProps) {
           Brand Management
         </h1>
         <p className="text-sm text-muted-foreground">
-          Update brand details and logos for the kitchens assigned to this outlet.
+          Update brand details and logos for the kitchens assigned to this
+          outlet.
         </p>
       </header>
 
@@ -54,7 +58,10 @@ export function BrandManager({ market }: BrandManagerProps) {
               : "We couldn't fetch brands for this outlet."
           }
           actions={
-            <Button variant="outline" onClick={() => void brandsQuery.refetch()}>
+            <Button
+              variant="outline"
+              onClick={() => void brandsQuery.refetch()}
+            >
               Try again
             </Button>
           }
@@ -89,7 +96,8 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
     setError(null);
     logoUpload.clearError();
 
-    let uploadedLogo: Awaited<ReturnType<typeof logoUpload.upload>> | null = null;
+    let uploadedLogo: Awaited<ReturnType<typeof logoUpload.upload>> | null =
+      null;
 
     try {
       let logoUrl: string | null | undefined;
@@ -107,7 +115,8 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
         id: brand.id,
         data: {
           name: name.trim(),
-          description: description.trim().length > 0 ? description.trim() : null,
+          description:
+            description.trim().length > 0 ? description.trim() : null,
           ...(logoUrl !== undefined ? { logoUrl } : {}),
         },
       });
@@ -141,7 +150,9 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
           </h2>
           <p className="text-sm text-muted-foreground">{brand.code}</p>
         </div>
-        <Badge variant="outline">{brand.isActive ? "Active" : "Inactive"}</Badge>
+        <Badge variant="outline">
+          {brand.isActive ? "Active" : "Inactive"}
+        </Badge>
       </div>
 
       {(error || logoUpload.error) && (
@@ -194,8 +205,15 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
       </div>
 
       <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isBusy || name.trim().length < 2}>
-          {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+        <Button
+          onClick={handleSave}
+          disabled={isBusy || name.trim().length < 2}
+        >
+          {isBusy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Save className="size-4" />
+          )}
           Save Brand
         </Button>
       </div>

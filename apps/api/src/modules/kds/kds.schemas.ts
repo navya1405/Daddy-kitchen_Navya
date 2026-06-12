@@ -21,17 +21,20 @@ const outletCodeSchema = z
     message: "Outlet code must use letters, numbers, and hyphens only.",
   });
 
-const commaListSchema = z.preprocess((value) => {
-  if (Array.isArray(value)) {
-    return value.flatMap((item) => String(item).split(","));
-  }
+const commaListSchema = z.preprocess(
+  (value) => {
+    if (Array.isArray(value)) {
+      return value.flatMap((item) => String(item).split(","));
+    }
 
-  if (typeof value === "string") {
-    return value.split(",");
-  }
+    if (typeof value === "string") {
+      return value.split(",");
+    }
 
-  return value;
-}, z.array(z.string().trim().min(1)).optional());
+    return value;
+  },
+  z.array(z.string().trim().min(1)).optional(),
+);
 
 const timingListSchema = commaListSchema.pipe(
   z.array(z.enum(["instant", "pre-order"])).optional(),

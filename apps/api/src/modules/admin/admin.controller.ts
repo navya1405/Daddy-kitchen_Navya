@@ -1,9 +1,6 @@
 import type { Request, Response } from "express";
 
-import {
-  readRequestMarket,
-  requireAuthorization,
-} from "@/lib/request.js";
+import { readRequestMarket, requireAuthorization } from "@/lib/request.js";
 import { sendSuccess } from "@/lib/response.js";
 import {
   getAdminDashboard,

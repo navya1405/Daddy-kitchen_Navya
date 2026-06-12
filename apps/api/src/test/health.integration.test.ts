@@ -89,7 +89,8 @@ describe("health endpoints", () => {
             required: false,
             status: "unconfigured",
             checkedAt: "2026-04-16T00:00:00.000Z",
-            message: "AWS_S3_BUCKET is not configured; media uploads are disabled.",
+            message:
+              "AWS_S3_BUCKET is not configured; media uploads are disabled.",
           },
           {
             name: "cloudFrontSigning",
@@ -135,7 +136,8 @@ describe("health endpoints", () => {
           required: false,
           status: "unconfigured",
           checkedAt: "2026-04-16T00:00:00.000Z",
-          message: "AWS_S3_BUCKET is not configured; media uploads are disabled.",
+          message:
+            "AWS_S3_BUCKET is not configured; media uploads are disabled.",
         },
         {
           name: "cloudFrontSigning",
@@ -181,7 +183,8 @@ describe("health endpoints", () => {
             required: false,
             status: "unconfigured",
             checkedAt: "2026-04-16T00:00:00.000Z",
-            message: "AWS_S3_BUCKET is not configured; media uploads are disabled.",
+            message:
+              "AWS_S3_BUCKET is not configured; media uploads are disabled.",
           },
           {
             name: "cloudFrontSigning",

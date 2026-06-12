@@ -118,7 +118,10 @@ export function KitchensManager({ market }: KitchensManagerProps) {
                     : "We couldn't fetch kitchen availability right now."
                 }
                 actions={
-                  <Button variant="outline" onClick={() => void kitchensQuery.refetch()}>
+                  <Button
+                    variant="outline"
+                    onClick={() => void kitchensQuery.refetch()}
+                  >
                     Try again
                   </Button>
                 }
@@ -184,7 +187,9 @@ function SummaryCard({
           </p>
           <p className="text-2xl font-semibold text-foreground">{value}</p>
         </div>
-        <span className={cn("rounded-full px-2 py-1 text-xs font-semibold", tone)}>
+        <span
+          className={cn("rounded-full px-2 py-1 text-xs font-semibold", tone)}
+        >
           {label}
         </span>
       </CardContent>

@@ -11,7 +11,9 @@ import { getServerSessionSafely } from "@/lib/safe-auth";
 export default async function AccountPage() {
   const runtime = await getRequestRuntimeConfig();
   const requestHeaders = await headers();
-  const sessionResult = await getServerSessionSafely({ headers: requestHeaders });
+  const sessionResult = await getServerSessionSafely({
+    headers: requestHeaders,
+  });
 
   if (sessionResult.status === "unavailable") {
     return (

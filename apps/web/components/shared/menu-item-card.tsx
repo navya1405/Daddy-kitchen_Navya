@@ -83,7 +83,7 @@ export function MenuItemCard({
         className={cn(
           "group flex gap-4 rounded-xl border border-outline-ghost bg-card p-3",
           !isAvailable && "opacity-60",
-          className
+          className,
         )}
       >
         {/* Content */}
@@ -115,7 +115,11 @@ export function MenuItemCard({
 
           {/* Price & rating */}
           <div className="mt-2 flex items-center gap-3">
-            <PriceDisplay price={price} originalPrice={originalPrice} size="sm" />
+            <PriceDisplay
+              price={price}
+              originalPrice={originalPrice}
+              size="sm"
+            />
             {rating !== undefined && <RatingStars rating={rating} size="sm" />}
           </div>
         </div>
@@ -170,7 +174,7 @@ export function MenuItemCard({
         className={cn(
           "group flex items-center gap-3 rounded-lg border border-outline-ghost bg-card p-2",
           !isAvailable && "opacity-60",
-          className
+          className,
         )}
       >
         <VegIcon className={cn("size-4 shrink-0", vegColor)} />
@@ -202,7 +206,7 @@ export function MenuItemCard({
       className={cn(
         "group overflow-hidden rounded-xl border border-outline-ghost bg-card",
         !isAvailable && "opacity-60",
-        className
+        className,
       )}
     >
       {/* Image */}
@@ -269,7 +273,11 @@ export function MenuItemCard({
 
         <div className="mt-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <PriceDisplay price={price} originalPrice={originalPrice} size="sm" />
+            <PriceDisplay
+              price={price}
+              originalPrice={originalPrice}
+              size="sm"
+            />
             {rating !== undefined && <RatingStars rating={rating} size="sm" />}
           </div>
 

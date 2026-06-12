@@ -61,7 +61,9 @@ describe("admin staff routes", () => {
     staffServiceMocks.listAdminStaffUsers.mockReset();
     staffServiceMocks.updateAdminStaffRoleAssignment.mockReset();
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
   });
 
   it("lists users available for staff role assignment", async () => {
@@ -101,12 +103,12 @@ describe("admin staff routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ data: [assignment] });
-    expect(staffServiceMocks.listAdminStaffRoleAssignments).toHaveBeenCalledWith(
-      {
-        authorization,
-        market: "UK",
-      },
-    );
+    expect(
+      staffServiceMocks.listAdminStaffRoleAssignments,
+    ).toHaveBeenCalledWith({
+      authorization,
+      market: "UK",
+    });
   });
 
   it("assigns a staff role", async () => {
@@ -126,17 +128,17 @@ describe("admin staff routes", () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({ data: assignment });
-    expect(staffServiceMocks.createAdminStaffRoleAssignment).toHaveBeenCalledWith(
-      {
-        authorization,
-        market: "UK",
-        body: {
-          userId: assignment.userId,
-          outletId: assignment.outletId,
-          role: "kitchen_staff",
-        },
+    expect(
+      staffServiceMocks.createAdminStaffRoleAssignment,
+    ).toHaveBeenCalledWith({
+      authorization,
+      market: "UK",
+      body: {
+        userId: assignment.userId,
+        outletId: assignment.outletId,
+        role: "kitchen_staff",
       },
-    );
+    });
   });
 
   it("rejects non-staff roles", async () => {
@@ -150,7 +152,9 @@ describe("admin staff routes", () => {
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
-    expect(staffServiceMocks.createAdminStaffRoleAssignment).not.toHaveBeenCalled();
+    expect(
+      staffServiceMocks.createAdminStaffRoleAssignment,
+    ).not.toHaveBeenCalled();
   });
 
   it("updates a staff role assignment", async () => {
@@ -166,14 +170,14 @@ describe("admin staff routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.role).toBe("counter_staff");
-    expect(staffServiceMocks.updateAdminStaffRoleAssignment).toHaveBeenCalledWith(
-      {
-        authorization,
-        market: "UK",
-        assignmentId: assignment.id,
-        body: { role: "counter_staff" },
-      },
-    );
+    expect(
+      staffServiceMocks.updateAdminStaffRoleAssignment,
+    ).toHaveBeenCalledWith({
+      authorization,
+      market: "UK",
+      assignmentId: assignment.id,
+      body: { role: "counter_staff" },
+    });
   });
 
   it("deactivates a staff role assignment", async () => {

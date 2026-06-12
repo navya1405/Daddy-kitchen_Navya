@@ -41,7 +41,13 @@ interface PopularDishesProps {
 /**
  * VegBadge - Indian-style veg/non-veg indicator
  */
-function VegBadge({ isVeg, size = "md" }: { isVeg: boolean; size?: "sm" | "md" }) {
+function VegBadge({
+  isVeg,
+  size = "md",
+}: {
+  isVeg: boolean;
+  size?: "sm" | "md";
+}) {
   const sizes = {
     sm: { outer: "size-4", inner: "size-2" },
     md: { outer: "size-5", inner: "size-2.5" },
@@ -53,7 +59,7 @@ function VegBadge({ isVeg, size = "md" }: { isVeg: boolean; size?: "sm" | "md" }
       className={cn(
         "flex items-center justify-center rounded-sm border-2",
         s.outer,
-        isVeg ? "border-green-600 bg-white" : "border-red-600 bg-white"
+        isVeg ? "border-green-600 bg-white" : "border-red-600 bg-white",
       )}
       title={isVeg ? "Vegetarian" : "Non-vegetarian"}
     >
@@ -61,7 +67,7 @@ function VegBadge({ isVeg, size = "md" }: { isVeg: boolean; size?: "sm" | "md" }
         className={cn(
           "rounded-full",
           s.inner,
-          isVeg ? "bg-green-600" : "bg-red-600"
+          isVeg ? "bg-green-600" : "bg-red-600",
         )}
       />
     </div>
@@ -140,7 +146,7 @@ function DishCard({ dish, onAddToCart, className }: DishCardProps) {
     <article
       className={cn(
         "group overflow-hidden rounded-xl border border-border/60 bg-card transition-all hover:shadow-lg hover:-translate-y-0.5",
-        className
+        className,
       )}
     >
       {/* Image with overlay */}
@@ -158,7 +164,8 @@ function DishCard({ dish, onAddToCart, className }: DishCardProps) {
               <div
                 className="absolute inset-0"
                 style={{
-                  background: "linear-gradient(135deg, #fef3c7 0%, #fed7aa 50%, #fecaca 100%)",
+                  background:
+                    "linear-gradient(135deg, #fef3c7 0%, #fed7aa 50%, #fecaca 100%)",
                 }}
               />
               {/* Pattern overlay */}
@@ -169,7 +176,10 @@ function DishCard({ dish, onAddToCart, className }: DishCardProps) {
                 }}
               />
               <div className="absolute inset-0 flex items-center justify-center">
-                <ChefHat className="size-12 text-primary/25" strokeWidth={1.5} />
+                <ChefHat
+                  className="size-12 text-primary/25"
+                  strokeWidth={1.5}
+                />
               </div>
             </div>
           )}
@@ -255,7 +265,7 @@ export function DishCardHorizontal({
     <article
       className={cn(
         "group flex gap-4 rounded-xl border border-border/60 bg-card p-3 transition-all hover:shadow-md",
-        className
+        className,
       )}
     >
       {/* Image */}
@@ -272,7 +282,9 @@ export function DishCardHorizontal({
         ) : (
           <div
             className="flex size-full items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%)" }}
+            style={{
+              background: "linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%)",
+            }}
           >
             <ChefHat className="size-6 text-primary/30" />
           </div>

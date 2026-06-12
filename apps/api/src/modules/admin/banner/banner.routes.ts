@@ -75,7 +75,10 @@ bannerRouter.post(
  */
 bannerRouter.patch(
   "/:id",
-  validate({ params: adminBannerIdParamsSchema, body: AdminUpdateBannerSchema }),
+  validate({
+    params: adminBannerIdParamsSchema,
+    body: AdminUpdateBannerSchema,
+  }),
   updateAdminBannerController,
 );
 

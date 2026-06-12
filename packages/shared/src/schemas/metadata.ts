@@ -59,7 +59,9 @@ export const publicOutletStatusDtoSchema = PublicOutletStatusDtoSchema;
 export { marketSchema, publicOutletCodeSchema };
 
 export type PublicDeliveryZoneDto = z.infer<typeof PublicDeliveryZoneDtoSchema>;
-export type PublicOutletMetadataDto = z.infer<typeof PublicOutletMetadataDtoSchema>;
+export type PublicOutletMetadataDto = z.infer<
+  typeof PublicOutletMetadataDtoSchema
+>;
 export type PublicOutletStatusDto = z.infer<typeof PublicOutletStatusDtoSchema>;
 export type PublicOutletLookupParams = z.infer<
   typeof publicOutletLookupParamsSchema

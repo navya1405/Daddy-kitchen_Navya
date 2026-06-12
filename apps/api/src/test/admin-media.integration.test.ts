@@ -70,8 +70,9 @@ describe("admin media routes", () => {
 
   it("returns a validation envelope for invalid media ids on delete", async () => {
     const { createApp } = await import("@/app.js");
-    const response = await request(createApp())
-      .delete("/api/v1/admin/media/not-a-uuid");
+    const response = await request(createApp()).delete(
+      "/api/v1/admin/media/not-a-uuid",
+    );
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
@@ -116,8 +117,12 @@ describe("admin media routes", () => {
       maxSizeBytes: 5 * 1024 * 1024,
     };
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
-    mediaServiceMocks.createAdminPresignedUpload.mockResolvedValue(presignedUpload);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
+    mediaServiceMocks.createAdminPresignedUpload.mockResolvedValue(
+      presignedUpload,
+    );
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
@@ -151,8 +156,12 @@ describe("admin media routes", () => {
       isGlobalSuperAdmin: false,
     });
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
-    mediaServiceMocks.deleteAdminMediaAsset.mockResolvedValue({ success: true });
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
+    mediaServiceMocks.deleteAdminMediaAsset.mockResolvedValue({
+      success: true,
+    });
 
     const { createApp } = await import("@/app.js");
     const response = await request(createApp()).delete(
@@ -175,7 +184,9 @@ describe("admin media routes", () => {
       isGlobalSuperAdmin: false,
     });
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
     mediaServiceMocks.deleteAdminMediaAssetByUrl.mockResolvedValue({
       success: true,
     });
@@ -212,7 +223,9 @@ describe("admin media routes", () => {
       expiresInSeconds: 60,
     };
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
     mediaServiceMocks.getAdminMediaDownload.mockResolvedValue(download);
 
     const { createApp } = await import("@/app.js");
@@ -257,7 +270,9 @@ describe("admin media routes", () => {
       createdAt: "2026-04-23T09:58:00.000Z",
     };
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
     mediaServiceMocks.confirmAdminMediaUpload.mockResolvedValue(asset);
 
     const { createApp } = await import("@/app.js");

@@ -45,7 +45,13 @@ const promoCodeWriteShape = {
   organizationName: nullableTrimmed(160),
   discountType: promoDiscountTypeSchema,
   amountMinor: nullableMoney,
-  percentageBasisPoints: z.number().int().min(1).max(10_000).nullable().optional(),
+  percentageBasisPoints: z
+    .number()
+    .int()
+    .min(1)
+    .max(10_000)
+    .nullable()
+    .optional(),
   maxDiscountMinor: nullableMoney,
   minimumOrderMinor: nullableMoney,
   usageLimit: z.number().int().positive().nullable().optional(),
@@ -82,7 +88,11 @@ export function validatePromoCodeWrite(
     const validFrom = Date.parse(input.validFrom);
     const validTo = Date.parse(input.validTo);
 
-    if (Number.isFinite(validFrom) && Number.isFinite(validTo) && validTo <= validFrom) {
+    if (
+      Number.isFinite(validFrom) &&
+      Number.isFinite(validTo) &&
+      validTo <= validFrom
+    ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: "validTo must be after validFrom.",
@@ -198,11 +208,13 @@ export const AdminIssueComplimentaryGiftCardSchema = z.object({
 
 export const SuperAdminPromotionsQuerySchema = z.object({}).strict();
 
-export const SuperAdminGiftCardsQuerySchema = AdminListGiftCardsQuerySchema.strict();
+export const SuperAdminGiftCardsQuerySchema =
+  AdminListGiftCardsQuerySchema.strict();
 
-export const SuperAdminCreatePromoCodeSchema = AdminCreatePromoCodeSchema.extend({
-  outletId: z.uuid().nullable().optional(),
-});
+export const SuperAdminCreatePromoCodeSchema =
+  AdminCreatePromoCodeSchema.extend({
+    outletId: z.uuid().nullable().optional(),
+  });
 
 export const SuperAdminGiftCardDenominationConfigDtoSchema = z.object({
   id: z.uuid(),

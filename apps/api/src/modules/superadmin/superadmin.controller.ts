@@ -54,13 +54,19 @@ export async function updateOutletController(req: Request, res: Response) {
   const input = requireValidatedBody<AdminUpdateOutletInput>(req);
   const params = requireValidatedParams<OutletIdParams>(req);
 
-  return sendSuccess(res, await updateOutlet(readRequestMarket(req), params.id, input));
+  return sendSuccess(
+    res,
+    await updateOutlet(readRequestMarket(req), params.id, input),
+  );
 }
 
 export async function deleteOutletController(req: Request, res: Response) {
   const params = requireValidatedParams<OutletIdParams>(req);
 
-  return sendSuccess(res, await deleteOutlet(readRequestMarket(req), params.id));
+  return sendSuccess(
+    res,
+    await deleteOutlet(readRequestMarket(req), params.id),
+  );
 }
 
 export async function grantOutletAdminAccessController(

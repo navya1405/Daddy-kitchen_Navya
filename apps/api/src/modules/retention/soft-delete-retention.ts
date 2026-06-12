@@ -145,7 +145,10 @@ export async function eraseUserPersonalData(userId: string, now = new Date()) {
     });
     await tx.auditLog.createMany({
       data: createErasureSoftDeleteAuditRows([
-        { entityType: "CustomerProfile", ids: customerProfiles.map(({ id }) => id) },
+        {
+          entityType: "CustomerProfile",
+          ids: customerProfiles.map(({ id }) => id),
+        },
         { entityType: "SavedAddress", ids: savedAddresses.map(({ id }) => id) },
         { entityType: "UserMembership", ids: memberships.map(({ id }) => id) },
         { entityType: "User", ids: [userId] },
@@ -284,9 +287,9 @@ function runRetentionOnce(market: Market) {
 }
 
 function readSoftDeleteDelegate(delegateName: (typeof tierBDelegates)[number]) {
-  const delegate = (prisma.$unfiltered as unknown as Record<string, SoftDeleteDelegate>)[
-    delegateName
-  ];
+  const delegate = (
+    prisma.$unfiltered as unknown as Record<string, SoftDeleteDelegate>
+  )[delegateName];
 
   if (!delegate) {
     throw new Error(`Unknown Prisma delegate: ${delegateName}`);

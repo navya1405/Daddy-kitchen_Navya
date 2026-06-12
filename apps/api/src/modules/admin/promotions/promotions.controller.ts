@@ -31,7 +31,10 @@ export async function listAdminPromoCodesController(
 ) {
   return sendSuccess(
     res,
-    await listAdminPromoCodes(requireAuthorization(req), readRequestMarket(req)),
+    await listAdminPromoCodes(
+      requireAuthorization(req),
+      readRequestMarket(req),
+    ),
   );
 }
 

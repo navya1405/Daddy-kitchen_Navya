@@ -17,8 +17,10 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
   const amountMinor = Number(params.amountMinor ?? 0);
   const currency = params.currency ?? "INR";
   const itemCount = Number(params.items ?? 0);
-  const safeAmountMinor = Number.isFinite(amountMinor) && amountMinor > 0 ? amountMinor : 105200;
-  const safeItemCount = Number.isFinite(itemCount) && itemCount > 0 ? itemCount : 3;
+  const safeAmountMinor =
+    Number.isFinite(amountMinor) && amountMinor > 0 ? amountMinor : 105200;
+  const safeItemCount =
+    Number.isFinite(itemCount) && itemCount > 0 ? itemCount : 3;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
@@ -81,10 +83,16 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
         </Button>
 
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" className="rounded-xl border-primary text-primary">
+          <Button
+            variant="outline"
+            className="rounded-xl border-primary text-primary"
+          >
             Demo success
           </Button>
-          <Button variant="outline" className="rounded-xl border-primary text-primary">
+          <Button
+            variant="outline"
+            className="rounded-xl border-primary text-primary"
+          >
             Demo fail
           </Button>
         </div>

@@ -70,7 +70,12 @@ function readPoint(
   }
 
   if (typeof value === "object" && value !== null) {
-    const candidate = value as { lat?: unknown; lng?: unknown; latitude?: unknown; longitude?: unknown };
+    const candidate = value as {
+      lat?: unknown;
+      lng?: unknown;
+      latitude?: unknown;
+      longitude?: unknown;
+    };
     const latitude =
       typeof candidate.latitude === "number"
         ? candidate.latitude
@@ -98,7 +103,11 @@ function pointInRing(
 ) {
   let inside = false;
 
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+  for (
+    let index = 0, previous = ring.length - 1;
+    index < ring.length;
+    previous = index++
+  ) {
     const current = ring[index];
     const prior = ring[previous];
 
@@ -111,7 +120,7 @@ function pointInRing(
       point.longitude <
         ((prior.longitude - current.longitude) *
           (point.latitude - current.latitude)) /
-          ((prior.latitude - current.latitude) || Number.EPSILON) +
+          (prior.latitude - current.latitude || Number.EPSILON) +
           current.longitude;
 
     if (intersects) {
@@ -122,7 +131,9 @@ function pointInRing(
   return inside;
 }
 
-function readPolygonRings(polygon: unknown): Array<Array<{ latitude: number; longitude: number }>> {
+function readPolygonRings(
+  polygon: unknown,
+): Array<Array<{ latitude: number; longitude: number }>> {
   if (!polygon) {
     return [];
   }
@@ -134,7 +145,12 @@ function readPolygonRings(polygon: unknown): Array<Array<{ latitude: number; lon
       return geoJson.coordinates
         .map((ring) =>
           Array.isArray(ring)
-            ? ring.map(readPoint).filter((point): point is { latitude: number; longitude: number } => point !== null)
+            ? ring
+                .map(readPoint)
+                .filter(
+                  (point): point is { latitude: number; longitude: number } =>
+                    point !== null,
+                )
             : [],
         )
         .filter((ring) => ring.length >= 3);
@@ -148,7 +164,12 @@ function readPolygonRings(polygon: unknown): Array<Array<{ latitude: number; lon
                 Array.isArray(ring)
                   ? ring
                       .map(readPoint)
-                      .filter((point): point is { latitude: number; longitude: number } => point !== null)
+                      .filter(
+                        (
+                          point,
+                        ): point is { latitude: number; longitude: number } =>
+                          point !== null,
+                      )
                   : [],
               )
               .filter((ring) => ring.length >= 3)
@@ -164,7 +185,12 @@ function readPolygonRings(polygon: unknown): Array<Array<{ latitude: number; lon
   const rings = polygon
     .map((ring) =>
       Array.isArray(ring)
-        ? ring.map(readPoint).filter((point): point is { latitude: number; longitude: number } => point !== null)
+        ? ring
+            .map(readPoint)
+            .filter(
+              (point): point is { latitude: number; longitude: number } =>
+                point !== null,
+            )
         : [],
     )
     .filter((ring) => ring.length >= 3);
@@ -214,7 +240,10 @@ function findOutletMatch(
   const outletLatitude = outlet.latitude?.toNumber();
   const outletLongitude = outlet.longitude?.toNumber();
 
-  if (typeof outletLatitude !== "number" || typeof outletLongitude !== "number") {
+  if (
+    typeof outletLatitude !== "number" ||
+    typeof outletLongitude !== "number"
+  ) {
     return null;
   }
 
@@ -230,7 +259,8 @@ function findOutletMatch(
 
   for (const zone of outlet.deliveryZones) {
     if (zone.type === "radius") {
-      const radiusKm = zone.radiusKm?.toNumber() ?? outlet.defaultDeliveryRadiusKm?.toNumber();
+      const radiusKm =
+        zone.radiusKm?.toNumber() ?? outlet.defaultDeliveryRadiusKm?.toNumber();
 
       if (typeof radiusKm === "number" && distanceKm <= radiusKm) {
         return {
@@ -318,7 +348,8 @@ export async function resolveServiceability(
     .filter((match): match is MatchCandidate => match !== null)
     .sort(
       (left, right) =>
-        left.distanceKm - right.distanceKm || left.zoneSortOrder - right.zoneSortOrder,
+        left.distanceKm - right.distanceKm ||
+        left.zoneSortOrder - right.zoneSortOrder,
     )[0];
 
   if (!bestMatch) {

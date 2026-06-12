@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type {
-  AdminListGiftCardsQuery,
-  Market,
-} from "@repo/shared";
+import type { AdminListGiftCardsQuery, Market } from "@repo/shared";
 
 import {
   createSuperAdminPromoCode,
@@ -20,8 +17,7 @@ import {
   updateSuperAdminPromoCode,
 } from "@/services/superadmin/promotions.service";
 
-const root = (market: Market) =>
-  ["superadmin", "promotions", market] as const;
+const root = (market: Market) => ["superadmin", "promotions", market] as const;
 
 export function superadminPromotionsOverviewKey(market: Market) {
   return [...root(market), "overview"] as const;
@@ -79,10 +75,7 @@ export function useSuperAdminGiftCards(
   });
 }
 
-export function useSuperAdminGiftCardDetail(
-  market: Market,
-  id: string | null,
-) {
+export function useSuperAdminGiftCardDetail(market: Market, id: string | null) {
   return useQuery({
     queryKey: superadminGiftCardDetailKey(market, id ?? "none"),
     queryFn: () => getSuperAdminGiftCardDetail(id as string),

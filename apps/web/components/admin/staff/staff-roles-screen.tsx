@@ -294,8 +294,7 @@ function AssignRoleDialog({
   );
 
   const requiresOutletPicker = accessibleOutlets.length > 1;
-  const canSubmit =
-    !!selectedUserId && (!requiresOutletPicker || !!outletId);
+  const canSubmit = !!selectedUserId && (!requiresOutletPicker || !!outletId);
 
   async function handleSubmit() {
     setError(null);
@@ -395,9 +394,7 @@ function AssignRoleDialog({
             </p>
           ) : null}
 
-          {error ? (
-            <p className="text-xs text-destructive">{error}</p>
-          ) : null}
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
         </div>
 
         <DialogFooter>
@@ -435,10 +432,7 @@ function FieldGroup({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label
-        htmlFor={htmlFor}
-        className="text-xs font-medium text-foreground"
-      >
+      <Label htmlFor={htmlFor} className="text-xs font-medium text-foreground">
         {label}
       </Label>
       {children}
@@ -625,9 +619,7 @@ function ChangeRoleDialog({
 
         <div className="flex flex-col gap-3">
           <RoleCardPicker value={role} onChange={setRole} />
-          {error ? (
-            <p className="text-xs text-destructive">{error}</p>
-          ) : null}
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
         </div>
 
         <DialogFooter>
@@ -718,9 +710,7 @@ function DeactivateDialog({
           </div>
         ) : null}
 
-        {error ? (
-          <p className="text-xs text-destructive">{error}</p>
-        ) : null}
+        {error ? <p className="text-xs text-destructive">{error}</p> : null}
 
         <DialogFooter>
           <Button

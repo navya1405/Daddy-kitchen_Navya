@@ -18,8 +18,7 @@ function webEnvSource(): NodeJS.ProcessEnv {
       env.DATABASE_URL ??
       "postgresql://127.0.0.1:5432/daddys_kitchen_local_dev_placeholder",
     JWT_ACCESS_SECRET:
-      env.JWT_ACCESS_SECRET ??
-      "local-dev-only-jwt-access-secret-32-chars-min",
+      env.JWT_ACCESS_SECRET ?? "local-dev-only-jwt-access-secret-32-chars-min",
   };
 }
 

@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Loader2,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import type {
   KitchenDto,
@@ -17,9 +11,7 @@ import type {
 } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
-import {
-  CategoriesManager,
-} from "@/components/admin/categories-manager";
+import { CategoriesManager } from "@/components/admin/categories-manager";
 import {
   MenuItemForm,
   type MenuItemFormPayload,
@@ -83,8 +75,7 @@ export function MenuManager({ market }: MenuManagerProps) {
   const [selectedKitchenId, setSelectedKitchenId] = useState<string | null>(
     null,
   );
-  const [statusFilter, setStatusFilter] =
-    useState<MenuItemStatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<MenuItemStatusFilter>("all");
   const [search, setSearch] = useState("");
   const [editState, setEditState] = useState<EditState>(null);
   const [priceEdit, setPriceEdit] = useState<MenuItemDto | null>(null);
@@ -292,7 +283,10 @@ export function MenuManager({ market }: MenuManagerProps) {
               : "We couldn't fetch the kitchens for this outlet."
           }
           actions={
-            <Button variant="outline" onClick={() => void kitchensQuery.refetch()}>
+            <Button
+              variant="outline"
+              onClick={() => void kitchensQuery.refetch()}
+            >
               Try again
             </Button>
           }
@@ -325,17 +319,17 @@ export function MenuManager({ market }: MenuManagerProps) {
                   <Button
                     className="gap-1"
                     onClick={() => {
-                        setFormError(null);
-                        menuItemImageUpload.reset();
-                        setEditState({
-                          mode: "create",
-                          kitchenId: activeKitchen.id,
-                        });
+                      setFormError(null);
+                      menuItemImageUpload.reset();
+                      setEditState({
+                        mode: "create",
+                        kitchenId: activeKitchen.id,
+                      });
                     }}
                     disabled={categories.length === 0}
                   >
-                     <Plus className="size-4" /> Add Menu Item
-                   </Button>
+                    <Plus className="size-4" /> Add Menu Item
+                  </Button>
                 </div>
 
                 <StatusFilterTabs
@@ -491,17 +485,13 @@ export function MenuManager({ market }: MenuManagerProps) {
             <DialogTitle>
               {editState?.mode === "edit" ? "Edit Menu Item" : "Add Menu Item"}
             </DialogTitle>
-            <DialogDescription>
-              {activeKitchen?.name}
-            </DialogDescription>
+            <DialogDescription>{activeKitchen?.name}</DialogDescription>
           </DialogHeader>
           {editState !== null && activeKitchen && (
             <MenuItemForm
               key={editState.mode === "edit" ? editState.item.id : "new"}
               categories={categories}
-              initialItem={
-                editState.mode === "edit" ? editState.item : null
-              }
+              initialItem={editState.mode === "edit" ? editState.item : null}
               currencyCode={currency}
               onSubmit={handleSubmitForm}
               onCancel={closeEditDialog}
@@ -511,7 +501,9 @@ export function MenuManager({ market }: MenuManagerProps) {
                 menuItemImageUpload.isUploading
               }
               submitLabel={
-                editState.mode === "edit" ? "Save Changes" : "Save & Publish Item"
+                editState.mode === "edit"
+                  ? "Save Changes"
+                  : "Save & Publish Item"
               }
               submitError={formError}
               isUploadingImage={menuItemImageUpload.isUploading}
@@ -563,10 +555,7 @@ export function MenuManager({ market }: MenuManagerProps) {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-            >
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
               Cancel
             </Button>
             <Button
@@ -770,7 +759,7 @@ function MenuItemCard({
         </p>
       </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onToggleStatus}

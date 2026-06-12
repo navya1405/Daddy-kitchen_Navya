@@ -81,7 +81,7 @@ export function QuantityStepper({
       className={cn(
         "inline-flex items-center rounded-full border border-outline-ghost bg-background",
         classes.container,
-        className
+        className,
       )}
     >
       <Button
@@ -91,7 +91,8 @@ export function QuantityStepper({
         className={cn(
           "rounded-full hover:bg-muted",
           classes.button,
-          showDelete && "text-destructive hover:text-destructive hover:bg-destructive/10"
+          showDelete &&
+            "text-destructive hover:text-destructive hover:bg-destructive/10",
         )}
         onClick={handleDecrement}
         disabled={disabled || isAtMin}
@@ -105,10 +106,7 @@ export function QuantityStepper({
       </Button>
 
       <span
-        className={cn(
-          "text-center font-medium tabular-nums",
-          classes.text
-        )}
+        className={cn("text-center font-medium tabular-nums", classes.text)}
         aria-live="polite"
         aria-atomic="true"
       >
@@ -163,7 +161,7 @@ export function AddToCartButton({
       className={cn(
         "rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground",
         heightClasses[size],
-        className
+        className,
       )}
       onClick={onAdd}
       disabled={disabled}

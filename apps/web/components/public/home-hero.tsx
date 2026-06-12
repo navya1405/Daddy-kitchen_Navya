@@ -4,7 +4,10 @@ import { Anton, Fraunces, Unbounded } from "next/font/google";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
-import type { HomeFulfillmentChrome, HomePromoTile } from "@/lib/home-fulfillment-content";
+import type {
+  HomeFulfillmentChrome,
+  HomePromoTile,
+} from "@/lib/home-fulfillment-content";
 import { HOME_FULFILLMENT } from "@/lib/home-fulfillment-content";
 
 const heroKitchenFont = Fraunces({
@@ -93,13 +96,19 @@ function PromoTileCard({
           <h3
             className={cn(
               "text-left font-bold leading-snug tracking-tight text-primary-950",
-              variant === "rail" ? "text-sm sm:text-base" : "text-[0.8125rem] sm:text-sm",
+              variant === "rail"
+                ? "text-sm sm:text-base"
+                : "text-[0.8125rem] sm:text-sm",
             )}
           >
             {title}
           </h3>
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary sm:size-10">
-            <Icon className="size-[1.125rem] sm:size-5" strokeWidth={2.25} aria-hidden />
+            <Icon
+              className="size-[1.125rem] sm:size-5"
+              strokeWidth={2.25}
+              aria-hidden
+            />
           </span>
         </div>
       </div>
@@ -235,7 +244,9 @@ function TakeAwayBody({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">Tonight</p>
+          <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">
+            Tonight
+          </p>
           <h2 className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-2xl">
             {content.featured.title}
           </h2>
@@ -260,7 +271,12 @@ function TakeAwayBody({
   );
 }
 
-export function HomeHero({ orderHref, onOrderRequest, quickMode, variant = "standalone" }: HomeHeroProps) {
+export function HomeHero({
+  orderHref,
+  onOrderRequest,
+  quickMode,
+  variant = "standalone",
+}: HomeHeroProps) {
   const merged = variant === "merged";
   const content = HOME_FULFILLMENT[quickMode];
 
@@ -278,20 +294,29 @@ export function HomeHero({ orderHref, onOrderRequest, quickMode, variant = "stan
           className={cn(
             "flex w-full flex-1 flex-col py-7 sm:py-9 md:py-10",
             merged ? "px-3 sm:px-4 md:px-4" : "px-4 sm:px-6 md:px-8",
-            content.layout === "delivery"
-              ? "gap-0"
-              : "gap-6 sm:gap-7 md:gap-8",
+            content.layout === "delivery" ? "gap-0" : "gap-6 sm:gap-7 md:gap-8",
             content.layout === "delivery" && "min-h-0 flex-1",
           )}
         >
-          <HeroHeader eyebrow={content.eyebrow} headline={content.headline} chip={content.chip} />
+          <HeroHeader
+            eyebrow={content.eyebrow}
+            headline={content.headline}
+            chip={content.chip}
+          />
 
           {content.layout === "pre-order" ? (
-            <PreorderBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
+            <PreorderBody
+              content={content}
+              orderHref={orderHref}
+              onOrderRequest={onOrderRequest}
+            />
           ) : content.layout === "take-away" ? (
-            <TakeAwayBody content={content} orderHref={orderHref} onOrderRequest={onOrderRequest} />
+            <TakeAwayBody
+              content={content}
+              orderHref={orderHref}
+              onOrderRequest={onOrderRequest}
+            />
           ) : null}
-
         </div>
       </div>
     </section>

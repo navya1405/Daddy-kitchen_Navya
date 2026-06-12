@@ -170,8 +170,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "onion-rings-basket",
             name: "Onion Rings Basket",
-            description:
-              "Crunchy beer-battered onion rings with a smoky dip.",
+            description: "Crunchy beer-battered onion rings with a smoky dip.",
             priceMinor: 340,
             imageUrl:
               "https://images.unsplash.com/photo-1639024471283-03518883512d?w=320&h=320&fit=crop&q=80",
@@ -348,8 +347,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "lemon-cheesecake-slice",
             name: "Lemon Cheesecake Slice",
-            description:
-              "Zesty baked cheesecake with a citrus curd top.",
+            description: "Zesty baked cheesecake with a citrus curd top.",
             priceMinor: 500,
             imageUrl:
               "https://images.unsplash.com/photo-1519915028121-7d3463d20b13?w=320&h=320&fit=crop&q=80",
@@ -366,8 +364,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "salted-caramel-gelato",
             name: "Salted Caramel Gelato",
-            description:
-              "House-churned gelato with a salted caramel ribbon.",
+            description: "House-churned gelato with a salted caramel ribbon.",
             priceMinor: 420,
             imageUrl:
               "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?w=320&h=320&fit=crop&q=80",
@@ -473,8 +470,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "oreo-cheesecake-jar",
             name: "Oreo Cheesecake Jar",
-            description:
-              "Crushed Oreos layered with no-bake cheesecake cream.",
+            description: "Crushed Oreos layered with no-bake cheesecake cream.",
             priceMinor: 380,
             imageUrl:
               "https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=320&h=320&fit=crop&q=80",
@@ -520,8 +516,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "garden-crunch-salad",
             name: "Garden Crunch Salad",
-            description:
-              "Crisp greens, seeds, and a lemon-herb vinaigrette.",
+            description: "Crisp greens, seeds, and a lemon-herb vinaigrette.",
             priceMinor: 580,
             imageUrl:
               "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=320&h=320&fit=crop&q=80",
@@ -532,8 +527,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "quinoa-avocado-bowl",
             name: "Quinoa Avocado Bowl",
-            description:
-              "Warm quinoa with avocado, chickpeas, and tahini.",
+            description: "Warm quinoa with avocado, chickpeas, and tahini.",
             priceMinor: 640,
             imageUrl:
               "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=320&h=320&fit=crop&q=80",
@@ -580,8 +574,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "thai-papaya-salad",
             name: "Thai Papaya Salad",
-            description:
-              "Green papaya tossed with peanuts, lime, and chilli.",
+            description: "Green papaya tossed with peanuts, lime, and chilli.",
             priceMinor: 460,
             imageUrl:
               "https://images.unsplash.com/photo-1565895405227-31cffbe0cf86?w=320&h=320&fit=crop&q=80",
@@ -599,8 +592,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "grilled-chicken-power-bowl",
             name: "Grilled Chicken Power Bowl",
-            description:
-              "Lean grilled chicken, brown rice, and roasted veg.",
+            description: "Lean grilled chicken, brown rice, and roasted veg.",
             priceMinor: 720,
             imageUrl:
               "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=320&h=320&fit=crop&q=80",
@@ -726,8 +718,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "beet-ginger-pressed",
             name: "Beet Ginger Press",
-            description:
-              "Cold-pressed beet, carrot, apple, and fresh ginger.",
+            description: "Cold-pressed beet, carrot, apple, and fresh ginger.",
             priceMinor: 280,
             imageUrl:
               "https://images.unsplash.com/photo-1622597467836-f3285f2131b8?w=320&h=320&fit=crop&q=80",
@@ -738,8 +729,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "matcha-coconut-smoothie",
             name: "Matcha Coconut Smoothie",
-            description:
-              "Matcha, coconut milk, banana, and a touch of honey.",
+            description: "Matcha, coconut milk, banana, and a touch of honey.",
             priceMinor: 320,
             imageUrl:
               "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?w=320&h=320&fit=crop&q=80",
@@ -774,8 +764,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "peri-paneer-rice-bowl",
             name: "Peri Paneer Rice Bowl",
-            description:
-              "Paneer, peppers, and warm grain bowl seasoning.",
+            description: "Paneer, peppers, and warm grain bowl seasoning.",
             priceMinor: 740,
             imageUrl:
               "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=320&h=320&fit=crop&q=80",
@@ -797,8 +786,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "cajun-shrimp-bowl",
             name: "Cajun Shrimp Rice Bowl",
-            description:
-              "Blackened cajun shrimp, lime rice, and charred corn.",
+            description: "Blackened cajun shrimp, lime rice, and charred corn.",
             priceMinor: 820,
             imageUrl:
               "https://images.unsplash.com/photo-1633504581786-316c8002b1b9?w=320&h=320&fit=crop&q=80",
@@ -839,8 +827,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "teriyaki-noodle-bowl",
             name: "Teriyaki Noodle Bowl",
-            description:
-              "Saucy noodles with crisp vegetables and sesame.",
+            description: "Saucy noodles with crisp vegetables and sesame.",
             priceMinor: 720,
             imageUrl:
               "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=320&h=320&fit=crop&q=80",
@@ -1013,8 +1000,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "appam-stew",
             name: "Appam with Veg Stew",
-            description:
-              "Lacy rice appams served with coconut veg stew.",
+            description: "Lacy rice appams served with coconut veg stew.",
             priceMinor: 640,
             imageUrl:
               "https://images.unsplash.com/photo-1631452180773-afb1d6d1bb16?w=320&h=320&fit=crop&q=80",
@@ -1036,8 +1022,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "prawns-moilee",
             name: "Prawns Moilee",
-            description:
-              "Kerala-style prawn curry in a light coconut gravy.",
+            description: "Kerala-style prawn curry in a light coconut gravy.",
             priceMinor: 880,
             imageUrl:
               "https://images.unsplash.com/photo-1633504581786-316c8002b1b9?w=320&h=320&fit=crop&q=80",
@@ -1059,8 +1044,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "veg-thoran-platter",
             name: "Veg Thoran Platter",
-            description:
-              "Three-veg thoran with rice, sambar, and papadum.",
+            description: "Three-veg thoran with rice, sambar, and papadum.",
             priceMinor: 620,
             imageUrl:
               "https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=320&h=320&fit=crop&q=80",
@@ -1101,8 +1085,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "pazham-pori",
             name: "Pazham Pori",
-            description:
-              "Ripe banana fritters in a crisp chickpea batter.",
+            description: "Ripe banana fritters in a crisp chickpea batter.",
             priceMinor: 220,
             imageUrl:
               "https://images.unsplash.com/photo-1625938145744-e380515399b7?w=320&h=320&fit=crop&q=80",
@@ -1123,8 +1106,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "kozhi-ada",
             name: "Kozhi Ada",
-            description:
-              "Rice parcel steamed with masala chicken filling.",
+            description: "Rice parcel steamed with masala chicken filling.",
             priceMinor: 320,
             imageUrl:
               "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=320&h=320&fit=crop&q=80",
@@ -1175,8 +1157,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "masala-dosa",
             name: "Masala Dosa",
-            description:
-              "Crispy rice crepe stuffed with spiced potato masala.",
+            description: "Crispy rice crepe stuffed with spiced potato masala.",
             priceMinor: 320,
             imageUrl:
               "https://images.unsplash.com/photo-1630383249896-424e482df921?w=320&h=320&fit=crop&q=80",
@@ -1236,8 +1217,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "butter-chicken-masala",
             name: "Butter Chicken Masala",
-            description:
-              "Rich tomato gravy finished with cream and fenugreek.",
+            description: "Rich tomato gravy finished with cream and fenugreek.",
             priceMinor: 760,
             imageUrl:
               "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=320&h=320&fit=crop&q=80",
@@ -1291,8 +1271,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "egg-curry",
             name: "Dhaba Egg Curry",
-            description:
-              "Boiled eggs in a roadside-style onion-tomato masala.",
+            description: "Boiled eggs in a roadside-style onion-tomato masala.",
             priceMinor: 480,
             imageUrl:
               "https://images.unsplash.com/photo-1525351326368-efbb5cb6814d?w=320&h=320&fit=crop&q=80",
@@ -1320,8 +1299,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "tandoori-chicken-half",
             name: "Tandoori Chicken (Half)",
-            description:
-              "Yogurt-marinated chicken charred in a clay tandoor.",
+            description: "Yogurt-marinated chicken charred in a clay tandoor.",
             priceMinor: 720,
             imageUrl:
               "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=320&h=320&fit=crop&q=80",
@@ -1332,8 +1310,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "malai-tikka",
             name: "Murgh Malai Tikka",
-            description:
-              "Creamy, mildly spiced chicken tikka with cardamom.",
+            description: "Creamy, mildly spiced chicken tikka with cardamom.",
             priceMinor: 680,
             imageUrl:
               "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=320&h=320&fit=crop&q=80",
@@ -1343,8 +1320,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "seekh-kebab",
             name: "Mutton Seekh Kebab",
-            description:
-              "Minced mutton kebabs with onion, chilli, and mint.",
+            description: "Minced mutton kebabs with onion, chilli, and mint.",
             priceMinor: 820,
             imageUrl:
               "https://images.unsplash.com/photo-1633321088355-d0f81134ca4b?w=320&h=320&fit=crop&q=80",
@@ -1355,8 +1331,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "tandoori-broccoli",
             name: "Tandoori Broccoli",
-            description:
-              "Hung-curd marinated broccoli charred in the tandoor.",
+            description: "Hung-curd marinated broccoli charred in the tandoor.",
             priceMinor: 540,
             imageUrl:
               "https://images.unsplash.com/photo-1604908177453-7462950a6a3b?w=320&h=320&fit=crop&q=80",
@@ -1406,8 +1381,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "laccha-paratha",
             name: "Laccha Paratha",
-            description:
-              "Flaky layered whole-wheat paratha, tandoor-finished.",
+            description: "Flaky layered whole-wheat paratha, tandoor-finished.",
             priceMinor: 200,
             imageUrl:
               "https://images.unsplash.com/photo-1574653853027-5b3fb00e0b1b?w=320&h=320&fit=crop&q=80",
@@ -1417,8 +1391,7 @@ export const BRAND_CATALOGS: Record<string, SeedKitchenCatalog> = {
           {
             id: "jeera-rice",
             name: "Jeera Rice",
-            description:
-              "Long-grain basmati tempered with cumin and ghee.",
+            description: "Long-grain basmati tempered with cumin and ghee.",
             priceMinor: 260,
             imageUrl:
               "https://images.unsplash.com/photo-1596797038530-2c107229654b?w=320&h=320&fit=crop&q=80",

@@ -147,7 +147,9 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
         fulfillmentDate: slotForm.fulfillmentDate,
         orderCutoffAt: toIsoOrNull(slotForm.orderCutoffAt),
         amendmentCutoffAt: toIsoOrNull(slotForm.amendmentCutoffAt),
-        cancellationWindowHours: toOptionalInt(slotForm.cancellationWindowHours),
+        cancellationWindowHours: toOptionalInt(
+          slotForm.cancellationWindowHours,
+        ),
         advanceCapacity: toOptionalInt(slotForm.advanceCapacity),
         payLaterCapacity: toOptionalInt(slotForm.payLaterCapacity),
         isActive: slotForm.isActive,
@@ -155,7 +157,9 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
       setSlotForm(emptySlotForm);
       setSelectedSlotId(slot.id);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't save slot.");
+      setError(
+        caught instanceof Error ? caught.message : "Couldn't save slot.",
+      );
     }
   }
 
@@ -167,7 +171,9 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
         data: { isActive: !slot.isActive },
       });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't update slot.");
+      setError(
+        caught instanceof Error ? caught.message : "Couldn't update slot.",
+      );
     }
   }
 
@@ -183,7 +189,9 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
       });
       setSlotItemForm(emptySlotItemForm);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't add slot item.");
+      setError(
+        caught instanceof Error ? caught.message : "Couldn't add slot item.",
+      );
     }
   }
 
@@ -194,9 +202,15 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
   ) {
     setError(null);
     try {
-      await updateSlotItem.mutateAsync({ slotId: slot.id, itemId: item.id, data });
+      await updateSlotItem.mutateAsync({
+        slotId: slot.id,
+        itemId: item.id,
+        data,
+      });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't update item.");
+      setError(
+        caught instanceof Error ? caught.message : "Couldn't update item.",
+      );
     }
   }
 
@@ -210,7 +224,10 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
         title="Couldn't load kitchens"
         description="Pre-order configuration needs the outlet kitchen list."
         actions={
-          <Button variant="outline" onClick={() => void kitchensQuery.refetch()}>
+          <Button
+            variant="outline"
+            onClick={() => void kitchensQuery.refetch()}
+          >
             Try again
           </Button>
         }
@@ -228,7 +245,8 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
           Pre-Order Configuration
         </h1>
         <p className="text-sm text-muted-foreground">
-          Configure fulfilment slots, booking capacities, cutoffs, and eligible menu items.
+          Configure fulfilment slots, booking capacities, cutoffs, and eligible
+          menu items.
         </p>
       </header>
 
@@ -318,13 +336,15 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
                       onSelect={() => setSelectedSlotId(slot.id)}
                       onToggleActive={() => void handleUpdateSlot(slot)}
                       onDeactivate={() =>
-                        void deactivateSlot.mutateAsync(slot.id).catch((caught) => {
-                          setError(
-                            caught instanceof Error
-                              ? caught.message
-                              : "Couldn't deactivate slot.",
-                          );
-                        })
+                        void deactivateSlot
+                          .mutateAsync(slot.id)
+                          .catch((caught) => {
+                            setError(
+                              caught instanceof Error
+                                ? caught.message
+                                : "Couldn't deactivate slot.",
+                            );
+                          })
                       }
                     />
                   ))}
@@ -341,7 +361,9 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
               setForm={setSlotItemForm}
               isMenuLoading={menuItemsQuery.isPending}
               isSubmitting={createSlotItem.isPending}
-              isMutating={updateSlotItem.isPending || deactivateSlotItem.isPending}
+              isMutating={
+                updateSlotItem.isPending || deactivateSlotItem.isPending
+              }
               onSubmit={handleAddSlotItem}
               onToggleItem={(item) =>
                 void handleUpdateSlotItem(selectedSlot, item, {
@@ -395,14 +417,61 @@ function SlotForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        <TextField label="Code" value={form.code} onChange={(code) => setForm({ ...form, code })} required />
-        <TextField label="Name" value={form.name} onChange={(name) => setForm({ ...form, name })} required />
-        <TextField label="Fulfilment date" type="date" value={form.fulfillmentDate} onChange={(fulfillmentDate) => setForm({ ...form, fulfillmentDate })} required />
-        <TextField label="Order cutoff" type="datetime-local" value={form.orderCutoffAt} onChange={(orderCutoffAt) => setForm({ ...form, orderCutoffAt })} />
-        <TextField label="Amendment cutoff" type="datetime-local" value={form.amendmentCutoffAt} onChange={(amendmentCutoffAt) => setForm({ ...form, amendmentCutoffAt })} />
-        <TextField label="Cancellation window hours" type="number" value={form.cancellationWindowHours} onChange={(cancellationWindowHours) => setForm({ ...form, cancellationWindowHours })} />
-        <TextField label="Advance capacity" type="number" value={form.advanceCapacity} onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })} />
-        <TextField label="Pay-later capacity" type="number" value={form.payLaterCapacity} onChange={(payLaterCapacity) => setForm({ ...form, payLaterCapacity })} />
+        <TextField
+          label="Code"
+          value={form.code}
+          onChange={(code) => setForm({ ...form, code })}
+          required
+        />
+        <TextField
+          label="Name"
+          value={form.name}
+          onChange={(name) => setForm({ ...form, name })}
+          required
+        />
+        <TextField
+          label="Fulfilment date"
+          type="date"
+          value={form.fulfillmentDate}
+          onChange={(fulfillmentDate) => setForm({ ...form, fulfillmentDate })}
+          required
+        />
+        <TextField
+          label="Order cutoff"
+          type="datetime-local"
+          value={form.orderCutoffAt}
+          onChange={(orderCutoffAt) => setForm({ ...form, orderCutoffAt })}
+        />
+        <TextField
+          label="Amendment cutoff"
+          type="datetime-local"
+          value={form.amendmentCutoffAt}
+          onChange={(amendmentCutoffAt) =>
+            setForm({ ...form, amendmentCutoffAt })
+          }
+        />
+        <TextField
+          label="Cancellation window hours"
+          type="number"
+          value={form.cancellationWindowHours}
+          onChange={(cancellationWindowHours) =>
+            setForm({ ...form, cancellationWindowHours })
+          }
+        />
+        <TextField
+          label="Advance capacity"
+          type="number"
+          value={form.advanceCapacity}
+          onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
+        />
+        <TextField
+          label="Pay-later capacity"
+          type="number"
+          value={form.payLaterCapacity}
+          onChange={(payLaterCapacity) =>
+            setForm({ ...form, payLaterCapacity })
+          }
+        />
       </div>
       <label className="flex items-center gap-2 text-sm">
         <Switch
@@ -436,7 +505,8 @@ function SlotCard({
   onDeactivate: () => void;
 }) {
   const kitchenName =
-    slot.kitchenName ?? kitchens.find((kitchen) => kitchen.id === slot.kitchenId)?.name;
+    slot.kitchenName ??
+    kitchens.find((kitchen) => kitchen.id === slot.kitchenId)?.name;
 
   return (
     <div
@@ -458,17 +528,30 @@ function SlotCard({
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {slot.fulfillmentDate} {kitchenName ? `• ${kitchenName}` : "• All kitchens"}
+            {slot.fulfillmentDate}{" "}
+            {kitchenName ? `• ${kitchenName}` : "• All kitchens"}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Advance cap: {slot.advanceCapacity ?? "Unlimited"} · Pay-later cap: {slot.payLaterCapacity ?? "Unlimited"} · Items: {slot.itemCount}
+            Advance cap: {slot.advanceCapacity ?? "Unlimited"} · Pay-later cap:{" "}
+            {slot.payLaterCapacity ?? "Unlimited"} · Items: {slot.itemCount}
           </p>
         </button>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onToggleActive} disabled={isMutating}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggleActive}
+            disabled={isMutating}
+          >
             {slot.isActive ? "Disable" : "Enable"}
           </Button>
-          <Button variant="outline" size="sm" onClick={onDeactivate} disabled={isMutating} className="text-destructive">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onDeactivate}
+            disabled={isMutating}
+            className="text-destructive"
+          >
             <Trash2 className="size-3.5" />
           </Button>
         </div>
@@ -506,7 +589,10 @@ function SlotItemsCard({
         <CardTitle className="text-base">Slot Items — {slot.name}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <form onSubmit={onSubmit} className="grid gap-3 rounded-2xl border border-border bg-surface-warm/50 p-4 md:grid-cols-6">
+        <form
+          onSubmit={onSubmit}
+          className="grid gap-3 rounded-2xl border border-border bg-surface-warm/50 p-4 md:grid-cols-6"
+        >
           <div className="space-y-1.5 md:col-span-2">
             <Label>Menu item</Label>
             <Select
@@ -515,7 +601,9 @@ function SlotItemsCard({
               disabled={isMenuLoading || menuItems.length === 0}
             >
               <SelectTrigger>
-                <SelectValue placeholder={isMenuLoading ? "Loading items…" : "Select item"} />
+                <SelectValue
+                  placeholder={isMenuLoading ? "Loading items…" : "Select item"}
+                />
               </SelectTrigger>
               <SelectContent>
                 {menuItems.map((item) => (
@@ -528,17 +616,25 @@ function SlotItemsCard({
           </div>
           <div className="space-y-1.5">
             <Label>Mode</Label>
-            <ModeSelect value={form.mode} onChange={(mode) => setForm({ ...form, mode })} />
+            <ModeSelect
+              value={form.mode}
+              onChange={(mode) => setForm({ ...form, mode })}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Deposit</Label>
             <Select
               value={form.depositType}
               onValueChange={(depositType) =>
-                setForm({ ...form, depositType: depositType as SlotItemFormState["depositType"] })
+                setForm({
+                  ...form,
+                  depositType: depositType as SlotItemFormState["depositType"],
+                })
               }
             >
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">None</SelectItem>
                 <SelectItem value="fixed_amount">Fixed</SelectItem>
@@ -546,10 +642,26 @@ function SlotItemsCard({
               </SelectContent>
             </Select>
           </div>
-          <TextField label="Amount" type="number" value={form.depositValueMajor} onChange={(depositValueMajor) => setForm({ ...form, depositValueMajor })} />
-          <TextField label="Percent" type="number" value={form.depositPercent} onChange={(depositPercent) => setForm({ ...form, depositPercent })} />
+          <TextField
+            label="Amount"
+            type="number"
+            value={form.depositValueMajor}
+            onChange={(depositValueMajor) =>
+              setForm({ ...form, depositValueMajor })
+            }
+          />
+          <TextField
+            label="Percent"
+            type="number"
+            value={form.depositPercent}
+            onChange={(depositPercent) => setForm({ ...form, depositPercent })}
+          />
           <div className="flex items-end md:col-span-6">
-            <Button type="submit" disabled={isSubmitting || !form.menuItemId} className="gap-1">
+            <Button
+              type="submit"
+              disabled={isSubmitting || !form.menuItemId}
+              className="gap-1"
+            >
               <Plus className="size-4" /> Add item
             </Button>
           </div>
@@ -574,20 +686,38 @@ function SlotItemsCard({
               <TableBody>
                 {slot.items.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.menuItemName}</TableCell>
+                    <TableCell className="font-medium">
+                      {item.menuItemName}
+                    </TableCell>
                     <TableCell>{modeLabel(item.mode)}</TableCell>
                     <TableCell>{depositLabel(item)}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={item.isActive ? "text-emerald-700" : "text-rose-700"}>
+                      <Badge
+                        variant="outline"
+                        className={
+                          item.isActive ? "text-emerald-700" : "text-rose-700"
+                        }
+                      >
                         {item.isActive ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex gap-2">
-                        <Button variant="outline" size="sm" disabled={isMutating} onClick={() => onToggleItem(item)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isMutating}
+                          onClick={() => onToggleItem(item)}
+                        >
                           {item.isActive ? "Disable" : "Enable"}
                         </Button>
-                        <Button variant="outline" size="sm" disabled={isMutating} className="text-destructive" onClick={() => onDeactivateItem(item)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isMutating}
+                          className="text-destructive"
+                          onClick={() => onDeactivateItem(item)}
+                        >
                           <Trash2 className="size-3.5" />
                         </Button>
                       </div>
@@ -638,8 +768,13 @@ function ModeSelect({
   onChange: (value: PreOrderMode) => void;
 }) {
   return (
-    <Select value={value} onValueChange={(mode) => onChange(mode as PreOrderMode)}>
-      <SelectTrigger><SelectValue /></SelectTrigger>
+    <Select
+      value={value}
+      onValueChange={(mode) => onChange(mode as PreOrderMode)}
+    >
+      <SelectTrigger>
+        <SelectValue />
+      </SelectTrigger>
       <SelectContent>
         <SelectItem value="advance">Advance</SelectItem>
         <SelectItem value="pay_later">Pay later</SelectItem>

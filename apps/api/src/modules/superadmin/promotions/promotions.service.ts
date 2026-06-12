@@ -39,7 +39,9 @@ type GiftCardDetailRow = Prisma.GiftCardGetPayload<{
 type AuditClient = Pick<Prisma.TransactionClient, "auditLog">;
 type GiftCardCodeClient = Pick<Prisma.TransactionClient, "giftCard">;
 
-function compactPayload(value: Record<string, unknown>): Prisma.InputJsonObject {
+function compactPayload(
+  value: Record<string, unknown>,
+): Prisma.InputJsonObject {
   return Object.fromEntries(
     Object.entries(value).filter(([, entry]) => entry !== undefined),
   ) as Prisma.InputJsonObject;
@@ -240,7 +242,10 @@ async function ensureUniquePromoCode(code: string, ignoreId?: string) {
   }
 }
 
-async function requireOutlet(outletId: string | null | undefined, market: Market) {
+async function requireOutlet(
+  outletId: string | null | undefined,
+  market: Market,
+) {
   if (!outletId) return null;
 
   const outlet = await prisma.outlet.findFirst({
@@ -283,20 +288,27 @@ function validateMergedPromoCode(input: ReturnType<typeof mergePromoPatch>) {
   }
 }
 
-function mergePromoPatch(existing: PromoCodeRow, input: AdminUpdatePromoCodeInput) {
+function mergePromoPatch(
+  existing: PromoCodeRow,
+  input: AdminUpdatePromoCodeInput,
+) {
   return {
     code: input.code ?? existing.code,
     type: input.type ?? existing.type,
     name: input.name ?? existing.name,
     description:
-      input.description === undefined ? existing.description : input.description,
+      input.description === undefined
+        ? existing.description
+        : input.description,
     organizationName:
       input.organizationName === undefined
         ? existing.organizationName
         : input.organizationName,
     discountType: input.discountType ?? existing.discountType,
     amountMinor:
-      input.amountMinor === undefined ? existing.amountMinor : input.amountMinor,
+      input.amountMinor === undefined
+        ? existing.amountMinor
+        : input.amountMinor,
     percentageBasisPoints:
       input.percentageBasisPoints === undefined
         ? existing.percentageBasisPoints
@@ -319,13 +331,16 @@ function mergePromoPatch(existing: PromoCodeRow, input: AdminUpdatePromoCodeInpu
     validFrom: input.validFrom ?? existing.validFrom.toISOString(),
     validTo:
       input.validTo === undefined
-        ? existing.validTo?.toISOString() ?? null
+        ? (existing.validTo?.toISOString() ?? null)
         : input.validTo,
     isActive: input.isActive ?? existing.isActive,
   };
 }
 
-async function requirePromoCode(market: Market, id: string): Promise<PromoCodeRow> {
+async function requirePromoCode(
+  market: Market,
+  id: string,
+): Promise<PromoCodeRow> {
   const row = await prisma.promoCode.findFirst({
     where: { id, OR: [{ market }, { market: null }] },
     include: promoInclude(),
@@ -352,9 +367,7 @@ async function generateUniqueGiftCardCode(
   throw new ValidationError("Could not generate a unique gift card code.");
 }
 
-async function listPromoCodes(
-  market: Market,
-): Promise<AdminPromoCodeDto[]> {
+async function listPromoCodes(market: Market): Promise<AdminPromoCodeDto[]> {
   const rows = await prisma.promoCode.findMany({
     where: { OR: [{ market }, { market: null }] },
     include: promoInclude(),
@@ -367,14 +380,19 @@ async function listPromoCodes(
 export async function getSuperAdminPromotionsOverview(
   market: Market,
 ): Promise<SuperAdminPromotionsOverviewDto> {
-  const [promoCodes, giftCards, promoReport, giftCardReport, denominationConfigs] =
-    await Promise.all([
-      listPromoCodes(market),
-      listSuperAdminGiftCards(market, {}),
-      getSuperAdminPromoReports(market),
-      getSuperAdminGiftCardReports(market),
-      listSuperAdminGiftCardDenominationConfigs(market),
-    ]);
+  const [
+    promoCodes,
+    giftCards,
+    promoReport,
+    giftCardReport,
+    denominationConfigs,
+  ] = await Promise.all([
+    listPromoCodes(market),
+    listSuperAdminGiftCards(market, {}),
+    getSuperAdminPromoReports(market),
+    getSuperAdminGiftCardReports(market),
+    listSuperAdminGiftCardDenominationConfigs(market),
+  ]);
 
   return {
     promoCodes,
@@ -692,7 +710,9 @@ export async function updateSuperAdminGiftCardDenominationConfig(input: {
     ]);
   }
 
-  const sortedAmounts = [...new Set(input.input.amountsMinor)].sort((a, b) => a - b);
+  const sortedAmounts = [...new Set(input.input.amountsMinor)].sort(
+    (a, b) => a - b,
+  );
 
   const row = await prisma.$transaction(async (tx) => {
     const config = await tx.giftCardDenominationConfig.upsert({
@@ -775,7 +795,8 @@ export async function issueSuperAdminComplimentaryGiftCard(input: {
         entryType: "complimentary",
         amountMinor: input.input.amountMinor,
         balanceAfterMinor: input.input.amountMinor,
-        note: input.input.note ?? "Complimentary gift card issued by super admin.",
+        note:
+          input.input.note ?? "Complimentary gift card issued by super admin.",
         metadata: { code: giftCard.code, outletId },
       },
     });

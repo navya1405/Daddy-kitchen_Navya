@@ -52,7 +52,9 @@ describe("admin banner routes", () => {
     bannerServiceMocks.listAdminBanners.mockReset();
     bannerServiceMocks.updateAdminBanner.mockReset();
 
-    authorizationMocks.readAuthorizationContext.mockResolvedValue(authorization);
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      authorization,
+    );
   });
 
   it("lists banners for the requested admin market", async () => {

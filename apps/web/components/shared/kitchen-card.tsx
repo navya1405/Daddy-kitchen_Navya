@@ -39,24 +39,48 @@ interface KitchenCardProps {
 
 // Kitchen-specific colors based on name for visual variety
 const kitchenStyles = [
-  { gradient: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)", iconColor: "text-amber-600" },
-  { gradient: "linear-gradient(135deg, #fed7aa 0%, #fdba74 100%)", iconColor: "text-primary-600" },
-  { gradient: "linear-gradient(135deg, #fecaca 0%, #fca5a5 100%)", iconColor: "text-red-500" },
-  { gradient: "linear-gradient(135deg, #d9f99d 0%, #bef264 100%)", iconColor: "text-lime-600" },
-  { gradient: "linear-gradient(135deg, #bbf7d0 0%, #86efac 100%)", iconColor: "text-green-600" },
-  { gradient: "linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%)", iconColor: "text-purple-600" },
+  {
+    gradient: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)",
+    iconColor: "text-amber-600",
+  },
+  {
+    gradient: "linear-gradient(135deg, #fed7aa 0%, #fdba74 100%)",
+    iconColor: "text-primary-600",
+  },
+  {
+    gradient: "linear-gradient(135deg, #fecaca 0%, #fca5a5 100%)",
+    iconColor: "text-red-500",
+  },
+  {
+    gradient: "linear-gradient(135deg, #d9f99d 0%, #bef264 100%)",
+    iconColor: "text-lime-600",
+  },
+  {
+    gradient: "linear-gradient(135deg, #bbf7d0 0%, #86efac 100%)",
+    iconColor: "text-green-600",
+  },
+  {
+    gradient: "linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%)",
+    iconColor: "text-purple-600",
+  },
 ] as const;
 
 function getKitchenStyle(name: string) {
   // Simple hash based on name
-  const hash = name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const hash = name
+    .split("")
+    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
   return kitchenStyles[hash % kitchenStyles.length]!;
 }
 
 // Get appropriate icon for kitchen
 function getKitchenIcon(name: string) {
   const lowerName = name.toLowerCase();
-  if (lowerName.includes("tandoor") || lowerName.includes("grill") || lowerName.includes("bbq")) {
+  if (
+    lowerName.includes("tandoor") ||
+    lowerName.includes("grill") ||
+    lowerName.includes("bbq")
+  ) {
     return Flame;
   }
   if (lowerName.includes("bites") || lowerName.includes("snack")) {
@@ -105,7 +129,10 @@ export function KitchenCard({
           }}
         />
         <div className="absolute inset-0 flex items-center justify-center">
-          <KitchenIcon className={cn(iconSizes[size], kitchenStyle.iconColor)} strokeWidth={1.5} />
+          <KitchenIcon
+            className={cn(iconSizes[size], kitchenStyle.iconColor)}
+            strokeWidth={1.5}
+          />
         </div>
       </div>
     );
@@ -118,7 +145,7 @@ export function KitchenCard({
         className={cn(
           "group flex gap-4 rounded-xl border border-border/60 bg-card p-3 transition-all hover:shadow-md hover:-translate-y-0.5",
           !isOpen && "opacity-60",
-          className
+          className,
         )}
       >
         {/* Image */}
@@ -149,9 +176,17 @@ export function KitchenCard({
           </p>
           <div className="mt-2 flex items-center gap-2">
             {rating !== undefined && (
-              <RatingBadge rating={rating} reviewCount={reviewCount} size="sm" />
+              <RatingBadge
+                rating={rating}
+                reviewCount={reviewCount}
+                size="sm"
+              />
             )}
-            <DeliveryEstimate minTime={minDeliveryTime} maxTime={maxDeliveryTime} variant="compact" />
+            <DeliveryEstimate
+              minTime={minDeliveryTime}
+              maxTime={maxDeliveryTime}
+              variant="compact"
+            />
           </div>
         </div>
       </Link>
@@ -165,7 +200,7 @@ export function KitchenCard({
         className={cn(
           "group block overflow-hidden rounded-xl border border-border/60 bg-card transition-all hover:shadow-md hover:-translate-y-0.5",
           !isOpen && "opacity-60",
-          className
+          className,
         )}
       >
         {/* Image */}
@@ -208,7 +243,7 @@ export function KitchenCard({
       className={cn(
         "group block overflow-hidden rounded-2xl border border-border/60 bg-card transition-all hover:shadow-lg hover:-translate-y-0.5",
         !isOpen && "opacity-60",
-        className
+        className,
       )}
     >
       {/* Image */}
@@ -276,9 +311,7 @@ export function KitchenCard({
             maxTime={maxDeliveryTime}
             variant="compact"
           />
-          {deliveryFee > 0 && (
-            <DeliveryFeeBadge fee={deliveryFee} />
-          )}
+          {deliveryFee > 0 && <DeliveryFeeBadge fee={deliveryFee} />}
         </div>
       </div>
     </Link>

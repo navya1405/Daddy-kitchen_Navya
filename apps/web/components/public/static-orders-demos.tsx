@@ -62,7 +62,12 @@ export function StaticOrdersDemoList({
   return (
     <section className="space-y-3">
       <div>
-        <p className={cn(chip.className, "text-[0.65rem] tracking-[0.18em] text-muted-foreground")}>
+        <p
+          className={cn(
+            chip.className,
+            "text-[0.65rem] tracking-[0.18em] text-muted-foreground",
+          )}
+        >
           {title}
         </p>
         <p className="text-xs text-muted-foreground">{subtitle}</p>
@@ -75,11 +80,20 @@ export function StaticOrdersDemoList({
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className={cn(chip.className, "text-[0.65rem] tracking-[0.18em] text-primary")}>
+                <p
+                  className={cn(
+                    chip.className,
+                    "text-[0.65rem] tracking-[0.18em] text-primary",
+                  )}
+                >
                   {o.orderNumber}
                 </p>
-                <p className="mt-1 font-bold text-primary-950">{o.outletName}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{o.summary}</p>
+                <p className="mt-1 font-bold text-primary-950">
+                  {o.outletName}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {o.summary}
+                </p>
                 <p className="mt-2 text-xs text-muted-foreground">{o.meta}</p>
               </div>
               <p className="text-lg font-extrabold text-primary">

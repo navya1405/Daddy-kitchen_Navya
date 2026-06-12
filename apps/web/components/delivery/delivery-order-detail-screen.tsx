@@ -21,10 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDeliveryOrder } from "@/hooks/delivery/use-delivery-order";
 import { cn } from "@/lib/utils";
 
-import {
-  deliveryStatusLabel,
-  deliveryStatusTone,
-} from "./delivery-status";
+import { deliveryStatusLabel, deliveryStatusTone } from "./delivery-status";
 
 type DeliveryOrderDetailScreenProps = {
   orderId: string;

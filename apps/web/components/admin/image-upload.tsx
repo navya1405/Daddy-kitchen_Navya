@@ -44,7 +44,9 @@ export function ImageUpload({
   onRemoveImage,
 }: ImageUploadProps) {
   const inputId = useId();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(initialUrl ?? null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    initialUrl ?? null,
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -147,7 +149,8 @@ export function ImageUpload({
           <div className="min-w-0 flex-1 space-y-3">
             <div className="space-y-1">
               <p className="break-all text-sm font-medium text-foreground sm:line-clamp-2">
-                {selectedFile?.name ?? (previewUrl ? "Current image" : "Choose an image")}
+                {selectedFile?.name ??
+                  (previewUrl ? "Current image" : "Choose an image")}
               </p>
               <p className="text-sm text-muted-foreground">
                 Drag and drop here, or click to browse from your device.

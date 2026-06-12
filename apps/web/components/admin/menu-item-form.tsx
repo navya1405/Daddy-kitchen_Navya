@@ -122,8 +122,7 @@ export function MenuItemForm({
     defaultValues: {
       name: initialItem?.name ?? "",
       categoryId:
-        initialItem?.categoryId ??
-        (categories[0]?.id ? categories[0].id : ""),
+        initialItem?.categoryId ?? (categories[0]?.id ? categories[0].id : ""),
       priceMajor: initialItem ? centsToMajorString(initialItem.priceMinor) : "",
       foodType: initialItem?.foodType ?? "veg",
       description: initialItem?.description ?? "",
@@ -157,8 +156,7 @@ export function MenuItemForm({
       isActive: values.isActive,
       isAvailable: values.isAvailable,
       isPreOrderOnly: values.isPreOrderOnly,
-      preOrderMode:
-        values.preOrderMode === "none" ? null : values.preOrderMode,
+      preOrderMode: values.preOrderMode === "none" ? null : values.preOrderMode,
       availableFromDate: values.availableFromDate?.trim()
         ? values.availableFromDate.trim()
         : null,
@@ -323,7 +321,8 @@ export function MenuItemForm({
                 Pre-order availability
               </p>
               <p className="text-xs text-muted-foreground">
-                Configure whether this item can be booked through pre-order slots.
+                Configure whether this item can be booked through pre-order
+                slots.
               </p>
             </div>
             <FormField

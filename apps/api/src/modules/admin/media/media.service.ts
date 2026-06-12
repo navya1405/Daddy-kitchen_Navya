@@ -283,10 +283,7 @@ function requirePrivateDownloadConfig() {
   if (!env.CF_KEY_PAIR_ID || !env.CF_PRIVATE_KEY) {
     throw new ExternalServiceError(
       "CloudFront signing is not configured for private media downloads.",
-      [
-        { field: "CF_KEY_PAIR_ID" },
-        { field: "CF_PRIVATE_KEY" },
-      ],
+      [{ field: "CF_KEY_PAIR_ID" }, { field: "CF_PRIVATE_KEY" }],
       "MEDIA_CDN_SIGNING_UNAVAILABLE",
     );
   }
@@ -356,10 +353,7 @@ async function requireAccessibleMediaAsset(
 
   const target = mediaAsset.target as MediaTarget;
 
-  if (
-    mediaAsset.entityId &&
-    isPublicMediaTarget(target)
-  ) {
+  if (mediaAsset.entityId && isPublicMediaTarget(target)) {
     await requireAccessibleEntity(authorization, target, mediaAsset.entityId);
     return;
   }

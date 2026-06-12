@@ -7,13 +7,18 @@ type Env = Record<string, string>;
 
 const envFile = process.argv[2] ?? "env/.env.development.uk";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const resolvedEnvFile = isAbsolute(envFile) ? envFile : resolve(repoRoot, envFile);
+const resolvedEnvFile = isAbsolute(envFile)
+  ? envFile
+  : resolve(repoRoot, envFile);
 
 if (!existsSync(resolvedEnvFile)) {
   throw new Error(`Env file not found: ${resolvedEnvFile}`);
 }
 
-const env = { ...process.env, ...parseEnv(readFileSync(resolvedEnvFile, "utf8")) };
+const env = {
+  ...process.env,
+  ...parseEnv(readFileSync(resolvedEnvFile, "utf8")),
+};
 const bucket = requireEnv(env, "AWS_S3_BUCKET");
 const region = env.AWS_S3_REGION || "eu-west-2";
 const accessKeyId = requireEnv(env, "AWS_ACCESS_KEY_ID");
@@ -156,7 +161,9 @@ async function signedS3Request(
   });
 
   if (!response.ok) {
-    throw new Error(`S3 ${method} failed with ${response.status}: ${await response.text()}`);
+    throw new Error(
+      `S3 ${method} failed with ${response.status}: ${await response.text()}`,
+    );
   }
 }
 

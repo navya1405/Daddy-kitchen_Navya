@@ -33,11 +33,16 @@ import {
 const CATALOG_CACHE_SECONDS = 5 * 60;
 const CATALOG_STALE_SECONDS = 60 * 60;
 function durationMs(startedAt: bigint) {
-  return Number((Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2));
+  return Number(
+    (Number(process.hrtime.bigint() - startedAt) / 1_000_000).toFixed(2),
+  );
 }
 
 export function publicCatalogCacheTags(outletCode?: string) {
-  return ["public-catalog", ...(outletCode ? [`public-catalog:${outletCode}`] : [])];
+  return [
+    "public-catalog",
+    ...(outletCode ? [`public-catalog:${outletCode}`] : []),
+  ];
 }
 
 export function setCatalogCacheHeaders(res: Response, outletCode?: string) {
@@ -48,7 +53,10 @@ export function setCatalogCacheHeaders(res: Response, outletCode?: string) {
   });
 }
 
-export async function validatePublicCartController(req: Request, res: Response) {
+export async function validatePublicCartController(
+  req: Request,
+  res: Response,
+) {
   const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
   const body = requireValidatedBody<PublicCartValidateRequest>(req);
 
@@ -84,7 +92,11 @@ export async function getPublicKitchenMenuController(
   const params = requireValidatedParams<PublicKitchenSlugParams>(req);
   const query = requireValidatedQuery<PublicCatalogHomeQuery>(req);
   const startedAt = process.hrtime.bigint();
-  const data = await getPublicKitchenMenu(readRequestMarket(req), params, query);
+  const data = await getPublicKitchenMenu(
+    readRequestMarket(req),
+    params,
+    query,
+  );
   setCatalogCacheHeaders(res, params.outletCode);
   req.requestLogger.debug(
     {
@@ -121,7 +133,9 @@ export async function searchPublicMenuItemsController(
   res: Response,
 ) {
   const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
-  const query = requireValidatedQuery<PublicListMenuItemsQuery & { q?: string }>(req);
+  const query = requireValidatedQuery<
+    PublicListMenuItemsQuery & { q?: string }
+  >(req);
   const startedAt = process.hrtime.bigint();
   const data = await listPublicMenuItems(readRequestMarket(req), outletCode, {
     ...query,

@@ -2,10 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { kdsKeys } from "@/lib/kds/kds-query-keys";
 import { useCurrentOutletCode } from "@/lib/kds/kds-outlet";
-import {
-  listKdsOrders,
-  type KdsListParams,
-} from "@/services/kds/kds.service";
+import { listKdsOrders, type KdsListParams } from "@/services/kds/kds.service";
 
 export type UseKdsListOptions = Omit<KdsListParams, "outletCode"> & {
   refetchInterval?: number;

@@ -246,7 +246,10 @@ kdsRouter.post(
  */
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/collect-balance",
-  validate({ params: kdsOrderParamsSchema, body: KdsCollectBalanceRequestSchema }),
+  validate({
+    params: kdsOrderParamsSchema,
+    body: KdsCollectBalanceRequestSchema,
+  }),
   requireCounterStaff,
   collectKdsOrderBalanceController,
 );
@@ -342,7 +345,10 @@ kdsRouter.post(
  */
 kdsRouter.post(
   "/outlets/:outletCode/orders/:orderId/delivery-status",
-  validate({ params: kdsOrderParamsSchema, body: KdsDeliveryStatusRequestSchema }),
+  validate({
+    params: kdsOrderParamsSchema,
+    body: KdsDeliveryStatusRequestSchema,
+  }),
   requireKitchenStaff,
   updateKdsDeliveryStatusController,
 );
@@ -375,7 +381,9 @@ kdsRouter.get(
   validate({ params: kdsListParamsSchema, query: kdsListQuerySchema }),
   (req, res, next) => {
     const guard =
-      req.params.station === "counter" ? requireCounterStaff : requireKitchenStaff;
+      req.params.station === "counter"
+        ? requireCounterStaff
+        : requireKitchenStaff;
     return guard(req, res, next);
   },
   listKdsOrdersController,

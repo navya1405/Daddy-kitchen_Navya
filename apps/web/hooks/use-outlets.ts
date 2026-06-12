@@ -19,10 +19,12 @@ const OUTLET_METADATA_STALE_MS = 6 * 60 * 60 * 1000;
 const OUTLET_METADATA_GC_MS = 24 * 60 * 60 * 1000;
 const OUTLET_STATUS_STALE_MS = 60 * 1000;
 
-export function useOutlets(options: {
-  enabled?: boolean;
-  initialData?: PublicOutletMetadataDto[];
-} = {}) {
+export function useOutlets(
+  options: {
+    enabled?: boolean;
+    initialData?: PublicOutletMetadataDto[];
+  } = {},
+) {
   const runtime = useRuntime();
 
   return useQuery<PublicOutletMetadataDto[]>({
@@ -63,7 +65,10 @@ export function useOutletByCode(code: string | null) {
   });
 }
 
-export function useOutletStatus(code: string | null, options: { enabled?: boolean } = {}) {
+export function useOutletStatus(
+  code: string | null,
+  options: { enabled?: boolean } = {},
+) {
   const runtime = useRuntime();
 
   return useQuery<PublicOutletStatusDto>({

@@ -8,9 +8,7 @@ type OutletCartPageProps = {
   params: Promise<{ outletCode: string }>;
 };
 
-export default async function OutletCartPage({
-  params,
-}: OutletCartPageProps) {
+export default async function OutletCartPage({ params }: OutletCartPageProps) {
   const { outletCode } = await params;
   const runtime = await getRequestRuntimeConfig();
 
@@ -25,12 +23,12 @@ export default async function OutletCartPage({
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <OutletCartView
-          outletCode={outletCode}
-          outletName={outlet.name}
-          locale={runtime.market.locale}
-          market={runtime.market.market}
-        />
+      <OutletCartView
+        outletCode={outletCode}
+        outletName={outlet.name}
+        locale={runtime.market.locale}
+        market={runtime.market.market}
+      />
     </div>
   );
 }

@@ -26,9 +26,7 @@ type Props = {
 export function DenominationEditor({ market, config }: Props) {
   const currency = config?.currencyCode ?? marketDefaults[market].currency;
   const locale = marketDefaults[market].locale;
-  const [amounts, setAmounts] = useState<number[]>(
-    config?.amountsMinor ?? [],
-  );
+  const [amounts, setAmounts] = useState<number[]>(config?.amountsMinor ?? []);
   const [isActive, setIsActive] = useState(config?.isActive ?? true);
   const [newAmount, setNewAmount] = useState("");
   const [error, setError] = useState<string | null>(null);

@@ -63,7 +63,10 @@ export function ComplimentaryGiftCardForm({
       setLocalError("Enter a positive amount.");
       return;
     }
-    if (recipientEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) {
+    if (
+      recipientEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())
+    ) {
       setLocalError("Enter a valid email or leave blank.");
       return;
     }

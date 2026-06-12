@@ -45,7 +45,11 @@ export function MenuFilters({
         variant={diet === "veg" ? "default" : "outline"}
         size="sm"
         onClick={() => onDietChange("veg")}
-        className={cn("rounded-full", diet === "veg" && "bg-accent text-accent-foreground hover:bg-accent/90")}
+        className={cn(
+          "rounded-full",
+          diet === "veg" &&
+            "bg-accent text-accent-foreground hover:bg-accent/90",
+        )}
       >
         <Leaf data-icon="inline-start" />
         Veg
@@ -72,7 +76,12 @@ export function MenuFilters({
       </Button>
 
       {hasActiveFilters ? (
-        <Button variant="ghost" size="sm" onClick={onReset} className="rounded-full">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onReset}
+          className="rounded-full"
+        >
           Reset
         </Button>
       ) : null}
