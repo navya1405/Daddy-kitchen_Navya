@@ -86,7 +86,10 @@ export function MenuManager({ market }: MenuManagerProps) {
   const locale = marketDefaults[market].locale;
 
   const kitchensQuery = useAdminKitchens(market);
-  const kitchens = kitchensQuery.data ?? [];
+  const kitchens = useMemo(
+    () => kitchensQuery.data ?? [],
+    [kitchensQuery.data],
+  );
 
   const activeKitchenId = selectedKitchenId ?? kitchens[0]?.id ?? null;
   const activeKitchen = useMemo(
@@ -480,7 +483,7 @@ export function MenuManager({ market }: MenuManagerProps) {
           }
         }}
       >
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editState?.mode === "edit" ? "Edit Menu Item" : "Add Menu Item"}

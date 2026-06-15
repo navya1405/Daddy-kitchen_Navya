@@ -449,7 +449,7 @@ export function MenuItemForm({
           )}
         />
 
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-end gap-3 border-t bg-popover/95 p-4 backdrop-blur supports-backdrop-filter:bg-popover/85">
           <Button
             type="button"
             variant="outline"
