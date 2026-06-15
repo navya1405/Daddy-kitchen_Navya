@@ -18,9 +18,6 @@ export function OutletSelectorMount({
   const open = useOutletSelectorStore((s) => s.open);
   const setOpen = useOutletSelectorStore((s) => s.setOpen);
   const closeDialog = useOutletSelectorStore((s) => s.closeDialog);
-  const startWithManualAddress = useOutletSelectorStore(
-    (s) => s.startWithManualAddress,
-  );
 
   function handleSelected(code: string) {
     closeDialog();
@@ -43,7 +40,6 @@ export function OutletSelectorMount({
       open={open}
       onOpenChange={setOpen}
       onSelected={handleSelected}
-      startWithManualAddress={startWithManualAddress}
       initialOutlets={initialOutlets}
     />
   );
