@@ -8,6 +8,7 @@ export class PublicApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    public readonly details?: Array<Record<string, unknown>>,
   ) {
     super(message);
     this.name = "PublicApiError";
@@ -58,7 +59,10 @@ export async function requestPublicApi<T>(
       ? parsedError.data.error.message
       : `Request to ${path} failed with status ${response.status}`;
     const code = parsedError.success ? parsedError.data.error.code : undefined;
-    throw new PublicApiError(message, response.status, code);
+    const details = parsedError.success
+      ? parsedError.data.error.details
+      : undefined;
+    throw new PublicApiError(message, response.status, code, details);
   }
 
   const parsed = schema.safeParse((payload as { data?: unknown })?.data);

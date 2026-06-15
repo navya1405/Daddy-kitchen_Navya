@@ -17,6 +17,7 @@ import {
   usePublicCheckoutQuote,
   usePublicOrderCreate,
 } from "@/hooks/use-public-catalog";
+import { PublicApiError } from "@/lib/api/public-fetch";
 import {
   cartModeBadgeClass,
   cartModeDisplayLabel,
@@ -54,6 +55,27 @@ function formatSavedAddress(address: AccountSavedAddressDto) {
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+function getPublicApiFieldError(
+  error: unknown,
+  field: "couponCode" | "giftCardCode",
+  fallbackNeedle: string,
+) {
+  if (!(error instanceof PublicApiError)) {
+    return null;
+  }
+
+  const detail = error.details?.find((item) => item.path === field);
+  const detailMessage = detail?.message;
+
+  if (typeof detailMessage === "string" && detailMessage.trim()) {
+    return detailMessage;
+  }
+
+  return error.message.toLowerCase().includes(fallbackNeedle)
+    ? error.message
+    : null;
 }
 
 export function CheckoutForm({
@@ -184,10 +206,13 @@ export function CheckoutForm({
     cartMode.orderTiming !== "pre_order" ||
     Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode);
 
+  const customerNameComplete = customerName.trim().length >= 2;
+  const customerPhoneComplete = customerPhone.trim().length >= 6;
+  const customerEmailComplete = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+    customerEmail.trim(),
+  );
   const contactComplete =
-    customerName.trim().length >= 2 &&
-    customerPhone.trim().length >= 6 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
+    customerNameComplete && customerPhoneComplete && customerEmailComplete;
   const deliveryComplete =
     fulfillmentType === "pickup" ||
     Boolean(selectedSavedAddressId) ||
@@ -323,6 +348,30 @@ export function CheckoutForm({
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
   const canSubmitOrder = quoteReady && contactComplete && deliveryComplete;
+  const couponQuoteError = appliedCouponCode
+    ? getPublicApiFieldError(quote.error, "couponCode", "coupon")
+    : null;
+  const giftCardQuoteError = appliedGiftCardCode
+    ? getPublicApiFieldError(quote.error, "giftCardCode", "gift card")
+    : null;
+  const quoteBlockedByAppliedCode = Boolean(
+    couponQuoteError || giftCardQuoteError,
+  );
+  const submitBlockedReason = !quoteReady
+    ? quoteBlockedByAppliedCode
+      ? "Remove or correct the invalid promo or gift card code before placing the order."
+      : quote.isFetching
+      ? "Refreshing your checkout total before placement."
+      : "Wait for your checkout total to update before placing the order."
+    : !customerNameComplete
+      ? "Enter your name to place this order."
+      : !customerPhoneComplete
+        ? "Enter a phone number to place this order."
+        : !customerEmailComplete
+          ? "Enter a valid email address to place this order."
+          : !deliveryComplete
+            ? "Choose a saved address or enter a delivery address to place this order."
+            : null;
   const paymentMethod: PublicOrderCreateRequest["paymentMethod"] =
     fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
   const displayedSubtotalMinor =
@@ -360,12 +409,20 @@ export function CheckoutForm({
     Boolean(appliedCouponCode) &&
     quote.data !== undefined &&
     displayedDiscountMinor === 0;
+  const couponErrorMessage =
+    couponQuoteError ??
+    (couponRejected
+      ? `${appliedCouponCode} could not be applied to this cart.`
+      : null);
   const giftCardAccepted =
     Boolean(appliedGiftCardCode) && displayedGiftCardMinor > 0;
   const giftCardRejected =
     Boolean(appliedGiftCardCode) &&
     quote.data !== undefined &&
     displayedGiftCardMinor === 0;
+  const giftCardErrorMessage =
+    giftCardQuoteError ??
+    (giftCardRejected ? "This gift card could not be redeemed." : null);
   const maskCode = (code: string) =>
     code.length <= 4 ? code : `••••${code.slice(-4)}`;
   const preOrderSummary = quote.data?.preOrder ?? null;
@@ -436,12 +493,12 @@ export function CheckoutForm({
             </Button>
           </div>
         )}
-        {couponRejected ? (
+        {couponErrorMessage ? (
           <p
             aria-live="polite"
             className="text-xs font-medium text-destructive"
           >
-            {appliedCouponCode} could not be applied to this cart.{" "}
+            {couponErrorMessage}{" "}
             <button
               type="button"
               className="underline"
@@ -505,12 +562,12 @@ export function CheckoutForm({
             </Button>
           </div>
         )}
-        {giftCardRejected ? (
+        {giftCardErrorMessage ? (
           <p
             aria-live="polite"
             className="text-xs font-medium text-destructive"
           >
-            This gift card could not be redeemed.{" "}
+            {giftCardErrorMessage}{" "}
             <button
               type="button"
               className="underline"
@@ -939,10 +996,10 @@ export function CheckoutForm({
           </section>
         ) : null}
 
-        {quote.isError ? (
+        {quote.isError && !quoteBlockedByAppliedCode ? (
           <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            We could not quote this checkout right now. Check the details and
-            retry once the API is reachable again.
+            We could not update your checkout total right now. Please check your
+            details and try again.
           </div>
         ) : null}
 
@@ -988,10 +1045,10 @@ export function CheckoutForm({
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                Quoted items
+                Your items
               </p>
               <h2 className="mt-1 text-xl font-extrabold">
-                Server-priced checkout
+                Checkout items
               </h2>
             </div>
             {quote.isFetching ? (
@@ -1052,7 +1109,7 @@ export function CheckoutForm({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             Summary
           </p>
-          <h2 className="mt-1 text-xl font-extrabold">Server quote</h2>
+          <h2 className="mt-1 text-xl font-extrabold">Order total</h2>
 
           <div className="mt-5 space-y-3 text-sm">
             <div className="flex items-center justify-between">
@@ -1213,7 +1270,7 @@ export function CheckoutForm({
             </p>
             <p className="mt-1 text-muted-foreground">
               {isPreorderCart
-                ? "This preorder quote shows the amount due now and the remaining balance. Your order reference is also your booking reference."
+                ? "This preorder summary shows the amount due now and the remaining balance. Your order reference is also your booking reference."
                 : "Online payment is coming soon. No payment is collected until handoff."}
             </p>
           </div>
@@ -1229,7 +1286,7 @@ export function CheckoutForm({
             <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
               Enter guest details
               {fulfillmentType === "delivery" ? " and delivery address" : ""} to
-              get a server quote.
+              update your checkout total.
             </div>
           ) : null}
 
@@ -1245,6 +1302,9 @@ export function CheckoutForm({
             type="button"
             disabled={!canSubmitOrder || createOrder.isPending}
             onClick={placeOrder}
+            aria-describedby={
+              submitBlockedReason ? "checkout-submit-requirement" : undefined
+            }
             className="mt-3 h-11 w-full rounded-2xl"
           >
             {isPreorderCart
@@ -1255,6 +1315,15 @@ export function CheckoutForm({
                 ? "Placing order..."
                 : "Place order"}
           </Button>
+          {submitBlockedReason ? (
+            <p
+              id="checkout-submit-requirement"
+              aria-live="polite"
+              className="mt-2 text-center text-xs font-medium text-muted-foreground"
+            >
+              {submitBlockedReason}
+            </p>
+          ) : null}
         </section>
       </aside>
     </div>
