@@ -133,7 +133,7 @@ type OrderDetails = {
     totalMinor: number;
     paidMinor: number;
     balanceDueMinor: number;
-    paymentMethod: "cod" | "pay_at_pickup" | null;
+    paymentMethod: "cod" | "pay_at_pickup" | "online" | null;
     paymentStatus: "pending" | null;
     createdAt: string;
   };
@@ -369,6 +369,7 @@ export function resolvePublicCatalogOptions(
     quick?: string | null;
     orderTiming?: string | null;
     date?: string | null;
+    preOrderMode?: string | null;
   },
   timeZone: string,
   nowMs = Date.now(),
@@ -388,12 +389,15 @@ export function resolvePublicCatalogOptions(
   }
 
   const date = input.date?.trim();
+  const preOrderMode =
+    input.preOrderMode === "pay_later" ? "pay_later" : "advance";
   if (date && isValidPreorderDateParam(date, timeZone, nowMs)) {
-    return { orderTiming: "pre_order", date };
+    return { orderTiming: "pre_order", date, preOrderMode };
   }
   return {
     orderTiming: "pre_order",
     date: earliestPreorderCalendarDay(timeZone, nowMs),
+    preOrderMode,
   };
 }
 
@@ -403,6 +407,7 @@ export function resolvePreorderCatalogOptions(
     quick?: string | null;
     orderTiming?: string | null;
     date?: string | null;
+    preOrderMode?: string | null;
   },
   timeZone: string,
   nowMs = Date.now(),

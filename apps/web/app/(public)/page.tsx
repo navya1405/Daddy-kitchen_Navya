@@ -48,7 +48,11 @@ function resolveKitchenHref(
 
 function buildModeQuery(
   quickMode: PublicQuickMode,
-  selection?: { date: string | null; slot: string | null },
+  selection?: {
+    date: string | null;
+    slot: string | null;
+    preOrderMode: "advance" | "pay_later";
+  },
 ) {
   const params = new URLSearchParams();
   if (quickMode !== "delivery") {
@@ -57,6 +61,7 @@ function buildModeQuery(
   if (quickMode === "pre-order" && selection?.date) {
     params.set("date", selection.date);
     if (selection.slot) params.set("slot", selection.slot);
+    params.set("preOrderMode", selection.preOrderMode);
   }
   return params.toString();
 }
@@ -89,6 +94,7 @@ type PublicHomePageProps = {
     orderTiming?: string;
     date?: string;
     slot?: string;
+    preOrderMode?: string;
   }>;
 };
 
@@ -146,11 +152,14 @@ export default async function PublicHomePage({
       : null;
   const selectedPreorderSlot =
     isPreorder && selectedPreorderDate ? raw.slot?.trim() || null : null;
+  const selectedPreOrderMode =
+    raw.preOrderMode === "pay_later" ? "pay_later" : "advance";
 
   const catalogOptions: FetchOutletHomeOptions =
     quickMode === "pre-order"
       ? {
           orderTiming: "pre_order",
+          preOrderMode: selectedPreOrderMode,
           ...(selectedPreorderDate ? { date: selectedPreorderDate } : {}),
           ...(selectedPreorderSlot ? { slot: selectedPreorderSlot } : {}),
         }
@@ -213,6 +222,7 @@ export default async function PublicHomePage({
   const modeQuery = buildModeQuery(quickMode, {
     date: selectedPreorderDate,
     slot: selectedPreorderSlot,
+    preOrderMode: selectedPreOrderMode,
   });
 
   const seeAllKitchensHref = defaultOutletCode
@@ -242,6 +252,7 @@ export default async function PublicHomePage({
             fallbackOutletCode={defaultOutletCode ?? outlets[0]?.code ?? null}
             selectedPreorderDate={selectedPreorderDate}
             selectedPreorderSlot={selectedPreorderSlot}
+            selectedPreOrderMode={selectedPreOrderMode}
             preorderSlots={preorderHome?.availableSlots ?? []}
           />
         </HomeDiscoverShell>

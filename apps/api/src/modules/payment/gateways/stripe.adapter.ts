@@ -1,0 +1,261 @@
+import { AppError } from "@/errors/app-error.js";
+import { ExternalServiceError } from "@/errors/external-service-error.js";
+import { readEnv } from "@repo/config";
+import type { Market, NormalizedWebhookEvent, RefundStatus } from "@repo/shared";
+import Stripe from "stripe";
+
+import type {
+  GatewayCreateIntentInput,
+  GatewayCreateIntentResult,
+  GatewayRefundInput,
+  PaymentGateway,
+} from "./gateway.types.js";
+
+function requireStripeSecretKey(): string {
+  const { STRIPE_SECRET_KEY } = readEnv();
+
+  if (!STRIPE_SECRET_KEY) {
+    throw new ExternalServiceError(
+      "Stripe secret key is not configured.",
+      undefined,
+      "PAYMENT_GATEWAY_NOT_CONFIGURED",
+    );
+  }
+
+  return STRIPE_SECRET_KEY;
+}
+
+function requireStripeWebhookSecret(): string {
+  const { STRIPE_WEBHOOK_SECRET } = readEnv();
+
+  if (!STRIPE_WEBHOOK_SECRET) {
+    throw new ExternalServiceError(
+      "Stripe webhook secret is not configured.",
+      undefined,
+      "PAYMENT_WEBHOOK_NOT_CONFIGURED",
+    );
+  }
+
+  return STRIPE_WEBHOOK_SECRET;
+}
+
+function optionalIdempotencyOptions(
+  idempotencyKey?: string,
+): Stripe.RequestOptions | undefined {
+  return idempotencyKey ? { idempotencyKey } : undefined;
+}
+
+function getObjectId(value: string | { id: string } | null): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  return typeof value === "string" ? value : value.id;
+}
+
+function normalizeMarket(
+  value: Stripe.Metadata[string] | undefined,
+): Market | undefined {
+  return value === "UK" || value === "IN" ? value : undefined;
+}
+
+function eventDate(event: Stripe.Event): string {
+  return new Date(event.created * 1000).toISOString();
+}
+
+function unsupportedStripeEvent(event: Stripe.Event): never {
+  throw new AppError(
+    `Unsupported Stripe webhook event: ${event.type}`,
+    "PAYMENT_WEBHOOK_EVENT_UNSUPPORTED",
+    400,
+  );
+}
+
+export class StripeAdapter implements PaymentGateway {
+  readonly provider = "stripe" as const;
+
+  private readonly stripe: Stripe;
+
+  constructor(stripe: Stripe = new Stripe(requireStripeSecretKey())) {
+    this.stripe = stripe;
+  }
+
+  async createIntent(
+    input: GatewayCreateIntentInput,
+  ): Promise<GatewayCreateIntentResult> {
+    const paymentIntent = await this.stripe.paymentIntents.create(
+      {
+        amount: input.amountMinor,
+        currency: input.currencyCode.toLowerCase(),
+        metadata: {
+          ...input.metadata,
+          orderId: input.orderId,
+          paymentId: input.paymentId,
+          paymentType: input.paymentType,
+          market: input.market,
+        },
+      },
+      optionalIdempotencyOptions(input.idempotencyKey),
+    );
+
+    return {
+      providerRef: paymentIntent.id,
+      clientSecret: paymentIntent.client_secret ?? undefined,
+    };
+  }
+
+  verifyWebhook(rawBody: Buffer, signature: string): NormalizedWebhookEvent {
+    if (!Buffer.isBuffer(rawBody) || rawBody.length === 0) {
+      throw new AppError(
+        "Stripe webhook verification requires a raw request body.",
+        "PAYMENT_WEBHOOK_RAW_BODY_REQUIRED",
+        400,
+      );
+    }
+
+    if (!signature) {
+      throw new AppError(
+        "Stripe webhook signature is required.",
+        "PAYMENT_WEBHOOK_SIGNATURE_REQUIRED",
+        400,
+      );
+    }
+
+    let event: Stripe.Event;
+
+    try {
+      event = this.stripe.webhooks.constructEvent(
+        rawBody,
+        signature,
+        requireStripeWebhookSecret(),
+      );
+    } catch (error) {
+      throw new AppError(
+        "Stripe webhook signature verification failed.",
+        "PAYMENT_WEBHOOK_SIGNATURE_INVALID",
+        400,
+        error instanceof Error ? [{ message: error.message }] : undefined,
+      );
+    }
+
+    return this.normalizeWebhookEvent(event);
+  }
+
+  async refund(input: GatewayRefundInput): Promise<{
+    providerRef: string;
+    status: RefundStatus;
+  }> {
+    const refund = await this.stripe.refunds.create(
+      {
+        payment_intent: input.providerRef,
+        amount: input.amountMinor,
+        metadata: {
+          ...input.metadata,
+          paymentId: input.paymentId,
+        },
+        reason: "requested_by_customer",
+      },
+      optionalIdempotencyOptions(input.idempotencyKey),
+    );
+
+    return {
+      providerRef: refund.id,
+      status: this.normalizeRefundStatus(refund.status),
+    };
+  }
+
+  private normalizeWebhookEvent(event: Stripe.Event): NormalizedWebhookEvent {
+    switch (event.type) {
+      case "payment_intent.succeeded": {
+        const paymentIntent = event.data.object;
+
+        return {
+          id: event.id,
+          provider: this.provider,
+          kind: "succeeded",
+          orderId: paymentIntent.metadata.orderId,
+          paymentId: paymentIntent.metadata.paymentId,
+          providerRef: paymentIntent.id,
+          amountMinor: paymentIntent.amount_received,
+          currencyCode: paymentIntent.currency.toUpperCase(),
+          market: normalizeMarket(paymentIntent.metadata.market),
+          occurredAt: eventDate(event),
+        };
+      }
+
+      case "payment_intent.payment_failed": {
+        const paymentIntent = event.data.object;
+
+        return {
+          id: event.id,
+          provider: this.provider,
+          kind: "failed",
+          orderId: paymentIntent.metadata.orderId,
+          paymentId: paymentIntent.metadata.paymentId,
+          providerRef: paymentIntent.id,
+          amountMinor: paymentIntent.amount,
+          currencyCode: paymentIntent.currency.toUpperCase(),
+          market: normalizeMarket(paymentIntent.metadata.market),
+          failureCode: paymentIntent.last_payment_error?.code,
+          failureMessage: paymentIntent.last_payment_error?.message,
+          occurredAt: eventDate(event),
+        };
+      }
+
+      case "refund.created":
+      case "refund.updated":
+      case "refund.failed": {
+        const refund = event.data.object;
+        const paymentIntentId = getObjectId(refund.payment_intent);
+
+        return {
+          id: event.id,
+          provider: this.provider,
+          kind: "refunded",
+          paymentId: refund.metadata?.paymentId,
+          providerRef: paymentIntentId ?? refund.id,
+          amountMinor: refund.amount,
+          currencyCode: refund.currency.toUpperCase(),
+          failureCode: refund.failure_reason ?? undefined,
+          occurredAt: eventDate(event),
+        };
+      }
+
+      case "charge.refunded": {
+        const charge = event.data.object;
+        const paymentIntentId = getObjectId(charge.payment_intent);
+
+        if (!paymentIntentId) {
+          return unsupportedStripeEvent(event);
+        }
+
+        return {
+          id: event.id,
+          provider: this.provider,
+          kind: "refunded",
+          providerRef: paymentIntentId,
+          amountMinor: charge.amount_refunded,
+          currencyCode: charge.currency.toUpperCase(),
+          occurredAt: eventDate(event),
+        };
+      }
+
+      default:
+        return unsupportedStripeEvent(event);
+    }
+  }
+
+  private normalizeRefundStatus(status: Stripe.Refund["status"]): RefundStatus {
+    switch (status) {
+      case "succeeded":
+        return "completed";
+      case "failed":
+      case "canceled":
+        return "failed";
+      case "pending":
+      case "requires_action":
+      default:
+        return "pending";
+    }
+  }
+}

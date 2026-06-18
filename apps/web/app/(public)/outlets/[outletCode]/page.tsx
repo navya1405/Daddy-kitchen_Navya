@@ -22,6 +22,8 @@ type OutletMenuPageProps = {
     quick?: string;
     orderTiming?: string;
     date?: string;
+    slot?: string;
+    preOrderMode?: string;
   }>;
 };
 
@@ -30,17 +32,23 @@ export default async function OutletMenuPage({
   searchParams,
 }: OutletMenuPageProps) {
   const { outletCode } = await params;
-  const { mode, quick, orderTiming, date } = await searchParams;
+  const { mode, quick, orderTiming, date, slot, preOrderMode } =
+    await searchParams;
   const runtime = await getRequestRuntimeConfig();
 
   const catalogOpts = resolvePublicCatalogOptions(
-    { mode, quick, orderTiming, date },
+    { mode, quick, orderTiming, date, preOrderMode },
     runtime.market.timezone,
   );
+  const preorderSlot =
+    catalogOpts.orderTiming === "pre_order" ? slot : undefined;
 
   const home =
     catalogOpts.orderTiming === "pre_order"
-      ? await fetchPreorderHome(runtime, outletCode)
+      ? await fetchPreorderHome(runtime, outletCode, {
+          ...catalogOpts,
+          ...(preorderSlot ? { slot: preorderSlot } : {}),
+        })
       : await fetchOutletHome(runtime, outletCode, catalogOpts);
 
   if (!home) {
@@ -52,13 +60,22 @@ export default async function OutletMenuPage({
   if (quickMode !== "delivery") {
     modeParams.set("mode", publicQuickModeToUrlMode(quickMode));
   }
+  if (catalogOpts.orderTiming === "pre_order") {
+    if (catalogOpts.date) modeParams.set("date", catalogOpts.date);
+    if (preorderSlot) modeParams.set("slot", preorderSlot);
+    modeParams.set("preOrderMode", catalogOpts.preOrderMode ?? "advance");
+  }
 
   return (
     <OutletKitchenListView
       home={home}
       locale={runtime.market.locale}
       modeQuery={modeParams.toString()}
-      preorderSummary={null}
+      preorderSummary={
+        catalogOpts.orderTiming === "pre_order" && catalogOpts.date
+          ? `${catalogOpts.date}${preorderSlot ? ` · ${preorderSlot}` : ""}`
+          : null
+      }
     />
   );
 }

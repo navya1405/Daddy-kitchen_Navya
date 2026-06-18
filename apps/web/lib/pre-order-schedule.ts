@@ -23,17 +23,29 @@ export function marketTimeZone(market: Market): string {
   return marketDefaults[market].timezone;
 }
 
+// Constructing an `Intl.DateTimeFormat` is expensive (ICU init); reuse one per
+// time zone instead of building a fresh instance on every call.
+const zonedFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function zonedFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = zonedFormatterCache.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    zonedFormatterCache.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
 function partsInTz(utcMillis: number, timeZone: string): ZonedParts {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const parts = fmt.formatToParts(new Date(utcMillis));
+  const parts = zonedFormatter(timeZone).formatToParts(new Date(utcMillis));
   const pick = (type: Intl.DateTimeFormatPartTypes) =>
     +(parts.find((p) => p.type === type)?.value ?? NaN);
 
@@ -48,8 +60,21 @@ function partsInTz(utcMillis: number, timeZone: string): ZonedParts {
   return { y, mo, d, h, min };
 }
 
+/** Time-zone offset (tz wall clock − UTC) at a given instant, in whole minutes of ms. */
+function tzOffsetMsAt(utcMillis: number, timeZone: string): number {
+  const p = partsInTz(utcMillis, timeZone);
+  const wallAsUtc = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.min);
+  const minuteFloor = Math.floor(utcMillis / 60_000) * 60_000;
+  return wallAsUtc - minuteFloor;
+}
+
 /**
  * Inverse of zoned formatter: UTC instant matching given wall-clock in IANA TZ.
+ *
+ * Computes the instant directly from the zone offset (two `formatToParts`
+ * calls, with a refine pass to settle DST boundaries) instead of scanning the
+ * day minute-by-minute. Returns null for wall-clock times that don't exist
+ * (e.g. inside a DST spring-forward gap), matching the previous semantics.
  */
 export function utcInstantForWallClock(
   y: number,
@@ -59,18 +84,24 @@ export function utcInstantForWallClock(
   mi: number,
   timeZone: string,
 ): Date | null {
-  const anchor = Date.UTC(y, mo - 1, da, 12, 0, 0, 0);
-  for (
-    let ms = anchor - 16 * 60 * 60 * 1000;
-    ms <= anchor + 16 * 60 * 60 * 1000;
-    ms += 60_000
-  ) {
-    const p = partsInTz(ms, timeZone);
-    if (p.y === y && p.mo === mo && p.d === da && p.h === h && p.min === mi) {
-      return new Date(ms);
-    }
+  const wallAsUtc = Date.UTC(y, mo - 1, da, h, mi);
+  const offset = tzOffsetMsAt(wallAsUtc, timeZone);
+  let ms = wallAsUtc - offset;
+  const refined = tzOffsetMsAt(ms, timeZone);
+  if (refined !== offset) {
+    ms = wallAsUtc - refined;
   }
-  return null;
+  const check = partsInTz(ms, timeZone);
+  if (
+    check.y !== y ||
+    check.mo !== mo ||
+    check.d !== da ||
+    check.h !== h ||
+    check.min !== mi
+  ) {
+    return null;
+  }
+  return new Date(ms);
 }
 
 /** YYYY-MM-DD for calendar "today" in `timeZone` at instant `nowMs`. */

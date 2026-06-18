@@ -1,26 +1,42 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Clock, ShieldCheck, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { formatMoney } from "@/lib/money";
 
 type PayHubPageProps = {
   searchParams?: Promise<{
-    amountMinor?: string;
-    currency?: string;
-    items?: string;
+    order?: string;
+    status?: "processing" | "failed" | "success";
   }>;
 };
 
 export default async function PayHubPage({ searchParams }: PayHubPageProps) {
   const params = (await searchParams) ?? {};
-  const amountMinor = Number(params.amountMinor ?? 0);
-  const currency = params.currency ?? "INR";
-  const itemCount = Number(params.items ?? 0);
-  const safeAmountMinor =
-    Number.isFinite(amountMinor) && amountMinor > 0 ? amountMinor : 105200;
-  const safeItemCount =
-    Number.isFinite(itemCount) && itemCount > 0 ? itemCount : 3;
+  const orderPublicId = params.order?.trim() || null;
+  const status = params.status ?? "processing";
+  const orderHref = orderPublicId ? `/orders/${orderPublicId}` : "/";
+  const copy =
+    status === "failed"
+      ? {
+          icon: TriangleAlert,
+          eyebrow: "Payment failed",
+          title: "Your payment was not completed",
+          body: "No successful payment has been confirmed. You can return to the order page and try again if payment is still required.",
+        }
+      : status === "success"
+        ? {
+            icon: ShieldCheck,
+            eyebrow: "Payment received",
+            title: "Payment confirmation is on its way",
+            body: "Stripe has accepted the payment. The order page is updated by backend webhook confirmation, so it may show processing briefly.",
+          }
+        : {
+            icon: Clock,
+            eyebrow: "Payment processing",
+            title: "We are confirming your payment",
+            body: "Your order has been placed and Stripe is confirming the payment. We will not mark it paid until the backend receives Stripe's webhook.",
+          };
+  const Icon = copy.icon;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
@@ -33,70 +49,32 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
         <h1 className="text-xl font-extrabold">Payment</h1>
       </div>
 
-      <div className="space-y-3">
-        <section className="rounded-2xl border border-primary-100 bg-card p-4 shadow-xs sm:p-5">
-          <p className="text-[0.67rem] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-            Amount payable
-          </p>
-          <p className="mt-1 text-4xl font-extrabold tracking-tight text-foreground">
-            {formatMoney(safeAmountMinor, currency, "en-IN")}
-          </p>
-          <div className="mt-3 flex items-center gap-2 border-t border-primary-100 pt-3">
-            <span className="rounded-full bg-surface-warm px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary">
-              UPI
-            </span>
-            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">
-              {safeItemCount} items
-            </span>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-              Sasi's order
-            </span>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-primary-100 bg-card p-4 shadow-xs sm:p-5">
-          <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">
-            What happens next
-          </h2>
-          <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li>
-              <span className="mr-2 font-semibold text-primary">1.</span>
-              We securely authorize payment with your bank / UPI app.
-            </li>
-            <li>
-              <span className="mr-2 font-semibold text-primary">2.</span>
-              The kitchen is notified only after payment succeeds.
-            </li>
-            <li>
-              <span className="mr-2 font-semibold text-primary">3.</span>
-              You'll get live updates on prep & delivery.
-            </li>
-          </ol>
-        </section>
-
-        <section className="rounded-xl border border-primary-100 bg-card px-4 py-2.5 text-xs text-muted-foreground">
-          🔒 Secured by industry-standard encryption · PCI DSS ready demo
-        </section>
-
-        <Button className="h-12 w-full rounded-xl bg-primary text-base font-extrabold hover:bg-primary/90">
-          Pay {formatMoney(safeAmountMinor, currency, "en-IN")}
-        </Button>
-
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="outline"
-            className="rounded-xl border-primary text-primary"
-          >
-            Demo success
-          </Button>
-          <Button
-            variant="outline"
-            className="rounded-xl border-primary text-primary"
-          >
-            Demo fail
-          </Button>
+      <section className="rounded-3xl border border-primary-100 bg-card p-6 text-center shadow-xs">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Icon className="size-7" />
         </div>
-      </div>
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+          {copy.eyebrow}
+        </p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-tight">
+          {copy.title}
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          {copy.body}
+        </p>
+
+        {orderPublicId ? (
+          <p className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+            Order reference: <span className="font-semibold">{orderPublicId}</span>
+          </p>
+        ) : null}
+
+        <Button asChild className="mt-6 h-11 w-full rounded-2xl">
+          <Link href={orderHref}>
+            {orderPublicId ? "View order status" : "Back to home"}
+          </Link>
+        </Button>
+      </section>
     </div>
   );
 }

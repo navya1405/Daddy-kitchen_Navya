@@ -3,11 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PublicCheckoutQuoteDtoSchema,
+  PublicPaymentIntentDtoSchema,
   PublicOrderCreateDtoSchema,
   PublicCartValidationDtoSchema,
   PublicMenuItemDtoSchema,
   type PublicCheckoutQuoteDto,
   type PublicCheckoutQuoteRequest,
+  type PublicPaymentIntentDto,
+  type PublicPaymentIntentRequest,
   type PublicOrderCreateDto,
   type PublicOrderCreateRequest,
   type PublicCartValidateRequest,
@@ -236,5 +239,25 @@ export function usePublicOrderCreate() {
         queryKey: accountSavedAddressesKey(runtime.market),
       });
     },
+  });
+}
+
+export function usePublicPaymentIntentCreate() {
+  const runtime = useRuntime();
+
+  return useMutation<
+    PublicPaymentIntentDto,
+    Error,
+    { body: PublicPaymentIntentRequest; idempotencyKey: string }
+  >({
+    mutationFn: ({ body, idempotencyKey }) =>
+      requestPublicApi({
+        runtime,
+        path: "/payment/intent",
+        schema: PublicPaymentIntentDtoSchema,
+        method: "POST",
+        body,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
   });
 }

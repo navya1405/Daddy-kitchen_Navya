@@ -9,6 +9,7 @@ import { apiRateLimiter } from "@/middleware/rate-limit.js";
 import { notFoundHandler } from "@/middleware/not-found.js";
 import { requestLoggerMiddleware } from "@/middleware/request-logger.js";
 import { requestContextMiddleware } from "@/middleware/request-context.js";
+import { paymentWebhookRouter } from "@/modules/payment/payment.routes.js";
 import { apiRouter } from "@/routes.js";
 
 export function createApp(): Express {
@@ -20,10 +21,15 @@ export function createApp(): Express {
   app.use(cors({ origin: config.corsOrigins, credentials: true }));
   app.use(helmet());
   app.use(express.urlencoded({ extended: true }));
+  app.use(requestContextMiddleware);
 
   // Webhook routes that need raw-body verification should mount before JSON parsing.
+  app.use(
+    `${config.apiBasePath}/payment/webhook`,
+    express.raw({ type: "application/json" }),
+    paymentWebhookRouter,
+  );
   app.use(express.json());
-  app.use(requestContextMiddleware);
 
   if (config.nodeEnv === "development") {
     app.use(config.apiBasePath, createSwaggerRouter(config));

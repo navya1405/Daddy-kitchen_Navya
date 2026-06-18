@@ -19,6 +19,7 @@ type KitchenMenuPageProps = {
     orderTiming?: string;
     date?: string;
     slot?: string;
+    preOrderMode?: string;
   }>;
 };
 
@@ -27,19 +28,25 @@ export default async function KitchenMenuPage({
   searchParams,
 }: KitchenMenuPageProps) {
   const { outletCode, kitchenSlug } = await params;
-  const { mode, quick, orderTiming, date, slot } = await searchParams;
+  const { mode, quick, orderTiming, date, slot, preOrderMode } =
+    await searchParams;
   const runtime = await getRequestRuntimeConfig();
 
   const catalogOpts = resolvePublicCatalogOptions(
-    { mode, quick, orderTiming, date },
+    { mode, quick, orderTiming, date, preOrderMode },
     runtime.market.timezone,
   );
+  const preorderSlot =
+    catalogOpts.orderTiming === "pre_order" ? slot : undefined;
 
   const outletMenu = await fetchKitchenMenu(
     runtime,
     outletCode,
     kitchenSlug,
-    catalogOpts,
+    {
+      ...catalogOpts,
+      ...(preorderSlot ? { slot: preorderSlot } : {}),
+    },
   );
 
   if (!outletMenu) {
@@ -58,7 +65,10 @@ export default async function KitchenMenuPage({
       kitchen={kitchen}
       market={outletMenu.market}
       locale={runtime.market.locale}
-      cartMode={cartModeFromCatalogOptions({ ...catalogOpts, slot })}
+      cartMode={cartModeFromCatalogOptions({
+        ...catalogOpts,
+        slot: preorderSlot,
+      })}
     />
   );
 }

@@ -54,6 +54,7 @@ export function PublicQuickTabsSearch() {
   const stripPreorder = useCallback((keys: URLSearchParams) => {
     keys.delete("date");
     keys.delete("slot");
+    keys.delete("preOrderMode");
     keys.delete("orderTiming");
   }, []);
 

@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Elements } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type {
   AccountSavedAddressDto,
   Market,
   PublicCheckoutQuoteRequest,
+  PublicPaymentIntentDto,
   PublicOrderCreateRequest,
 } from "@repo/shared";
 
@@ -15,6 +18,7 @@ import { useAccountSavedAddresses } from "@/hooks/account/use-saved-addresses";
 import { useAuth } from "@/hooks/use-auth";
 import {
   usePublicCheckoutQuote,
+  usePublicPaymentIntentCreate,
   usePublicOrderCreate,
 } from "@/hooks/use-public-catalog";
 import { PublicApiError } from "@/lib/api/public-fetch";
@@ -36,6 +40,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  StripePaymentPanel,
+  stripeElementsOptions,
+} from "@/components/public/stripe-payment-panel";
+
+const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripePublishableKey
+  ? loadStripe(stripePublishableKey)
+  : null;
 
 type CheckoutFormProps = {
   outletCode: string;
@@ -120,6 +133,17 @@ export function CheckoutForm({
   const [appliedGiftCardCode, setAppliedGiftCardCode] = useState<string | null>(
     null,
   );
+  const [paymentChoice, setPaymentChoice] = useState<"online" | "handoff">(
+    "online",
+  );
+  const [onlinePayment, setOnlinePayment] = useState<{
+    orderPublicId: string;
+    trackingUrl: string;
+    intent: PublicPaymentIntentDto;
+    amountMinor: number;
+    currencyCode: string;
+  } | null>(null);
+  const [paymentProcessing, setPaymentProcessing] = useState(false);
   const savedAddressesQuery = useAccountSavedAddresses({
     market,
     enabled: isAuthenticated,
@@ -301,6 +325,7 @@ export function CheckoutForm({
     body: quoteBody,
   });
   const createOrder = usePublicOrderCreate();
+  const createPaymentIntent = usePublicPaymentIntentCreate();
 
   const quoteDonationOption = quote.data?.donationOption ?? null;
 
@@ -316,13 +341,16 @@ export function CheckoutForm({
     }
   }, [quoteDonationOption, donationMinor]);
 
-  if (createOrder.isPending || createOrder.isSuccess) {
+  const isCreatingOnlinePayment =
+    createOrder.isPending || createPaymentIntent.isPending;
+
+  if (isCreatingOnlinePayment) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
         <RefreshCw className="size-6 animate-spin text-primary" />
         <p className="text-lg text-muted-foreground">
-          {createOrder.isSuccess
-            ? "Order placed — redirecting…"
+          {createPaymentIntent.isPending
+            ? "Preparing secure payment…"
             : "Placing your order…"}
         </p>
       </div>
@@ -347,6 +375,10 @@ export function CheckoutForm({
   const isPreorderCart = cartMode.orderTiming === "pre_order";
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
+  const onlinePaymentAvailable = market === "UK" && Boolean(stripePromise);
+  const selectedPaymentChoice = onlinePaymentAvailable
+    ? paymentChoice
+    : "handoff";
   const canSubmitOrder = quoteReady && contactComplete && deliveryComplete;
   const couponQuoteError = appliedCouponCode
     ? getPublicApiFieldError(quote.error, "couponCode", "coupon")
@@ -373,7 +405,11 @@ export function CheckoutForm({
             ? "Choose a saved address or enter a delivery address to place this order."
             : null;
   const paymentMethod: PublicOrderCreateRequest["paymentMethod"] =
-    fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
+    selectedPaymentChoice === "online"
+      ? "online"
+      : fulfillmentType === "delivery"
+        ? "cod"
+        : "pay_at_pickup";
   const displayedSubtotalMinor =
     quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
   const displayedDeliveryFeeMinor = quote.data?.totals.deliveryFeeMinor ?? 0;
@@ -432,11 +468,23 @@ export function CheckoutForm({
       : cartMode.preOrderMode === "pay_later"
         ? "Pay later booking"
         : "Preorder booking";
+  const paymentType = isPreorderCart
+    ? cartMode.preOrderMode === "advance"
+      ? "advance"
+      : "remaining"
+    : "full";
   const preOrderFulfillmentLabel = preOrderSummary
     ? `${preOrderSummary.fulfillmentDate} · ${preOrderSummary.slotName}`
     : cartMode.date && cartMode.slot
       ? `${cartMode.date} · ${cartMode.slot}`
       : "Fulfilment window not selected";
+  const paymentReturnUrl = onlinePayment
+    ? `${
+        typeof window === "undefined" ? "" : window.location.origin
+      }/pay?order=${encodeURIComponent(
+        onlinePayment.orderPublicId,
+      )}&status=processing`
+    : "";
 
   const promotionsCard = (
     <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
@@ -644,7 +692,13 @@ export function CheckoutForm({
   ) : null;
 
   async function placeOrder() {
-    if (!canSubmitOrder || createOrder.isPending) return;
+    if (
+      !canSubmitOrder ||
+      createOrder.isPending ||
+      createPaymentIntent.isPending
+    ) {
+      return;
+    }
 
     const orderBody: PublicOrderCreateRequest = {
       outletCode,
@@ -694,6 +748,27 @@ export function CheckoutForm({
       });
 
       setIdempotencyKey(crypto.randomUUID());
+      if (paymentMethod === "online" && order.payment.amountMinor > 0) {
+        const intent = await createPaymentIntent.mutateAsync({
+          idempotencyKey: `${idempotencyKey}:payment-intent`,
+          body: {
+            orderPublicId: order.publicId,
+            paymentType,
+            amountMinor: order.payment.amountMinor,
+            currencyCode: order.currencyCode,
+          },
+        });
+
+        setOnlinePayment({
+          orderPublicId: order.publicId,
+          trackingUrl: order.trackingUrl,
+          intent,
+          amountMinor: order.payment.amountMinor,
+          currencyCode: order.currencyCode,
+        });
+        return;
+      }
+
       router.push(order.trackingUrl);
       clearCart();
     } catch {
@@ -1261,23 +1336,97 @@ export function CheckoutForm({
           ) : null}
 
           <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
-            <p className="font-semibold">
-              {isPreorderCart
-                ? preOrderModeLabel
-                : fulfillmentType === "delivery"
-                  ? "Cash on delivery"
-                  : "Pay at pickup"}
-            </p>
-            <p className="mt-1 text-muted-foreground">
-              {isPreorderCart
-                ? "This preorder summary shows the amount due now and the remaining balance. Your order reference is also your booking reference."
-                : "Online payment is coming soon. No payment is collected until handoff."}
-            </p>
+            <p className="font-semibold">Payment method</p>
+            <div className="mt-3 grid gap-2">
+              {onlinePaymentAvailable ? (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
+                    selectedPaymentChoice === "online"
+                      ? "border-primary bg-background"
+                      : "border-primary-100 bg-card hover:border-primary/50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentChoice"
+                    checked={selectedPaymentChoice === "online"}
+                    onChange={() => setPaymentChoice("online")}
+                    className="mt-1 size-4 border-primary-100 accent-primary"
+                  />
+                  <span>
+                    <span className="block font-semibold">Pay online now</span>
+                    <span className="mt-1 block text-muted-foreground">
+                      Secure card and wallet payment with Stripe. Your order will
+                      stay pending until payment is confirmed by the backend.
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
+                  selectedPaymentChoice === "handoff"
+                    ? "border-primary bg-background"
+                    : "border-primary-100 bg-card hover:border-primary/50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentChoice"
+                  checked={selectedPaymentChoice === "handoff"}
+                  onChange={() => setPaymentChoice("handoff")}
+                  className="mt-1 size-4 border-primary-100 accent-primary"
+                />
+                <span>
+                  <span className="block font-semibold">
+                    {fulfillmentType === "delivery"
+                      ? "Cash on delivery"
+                      : "Pay at pickup"}
+                  </span>
+                  <span className="mt-1 block text-muted-foreground">
+                    {isPreorderCart
+                      ? "Place the preorder now and settle the due amount according to your booking mode."
+                      : "No online payment is collected before handoff."}
+                  </span>
+                </span>
+              </label>
+            </div>
           </div>
 
-          {createOrder.isError ? (
+          {onlinePayment?.intent.clientSecret && stripePromise ? (
+            <Elements
+              stripe={stripePromise}
+              options={stripeElementsOptions(onlinePayment.intent.clientSecret)}
+            >
+              <StripePaymentPanel
+                amountMinor={onlinePayment.amountMinor}
+                currencyCode={onlinePayment.currencyCode}
+                locale={locale}
+                returnUrl={paymentReturnUrl}
+                onProcessing={() => {
+                  setPaymentProcessing(true);
+                  clearCart();
+                  router.push(
+                    `/pay?order=${encodeURIComponent(
+                      onlinePayment.orderPublicId,
+                    )}&status=processing`,
+                  );
+                }}
+              />
+            </Elements>
+          ) : null}
+
+          {paymentProcessing ? (
+            <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+              Payment confirmation is processing. The order page will update once
+              Stripe sends the backend confirmation.
+            </div>
+          ) : null}
+
+          {createOrder.isError || createPaymentIntent.isError ? (
             <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-              {createOrder.error.message ||
+              {createOrder.error?.message ||
+                createPaymentIntent.error?.message ||
                 "We could not place this order. Please retry."}
             </div>
           ) : null}
@@ -1300,7 +1449,12 @@ export function CheckoutForm({
 
           <Button
             type="button"
-            disabled={!canSubmitOrder || createOrder.isPending}
+            disabled={
+              !canSubmitOrder ||
+              createOrder.isPending ||
+              createPaymentIntent.isPending ||
+              Boolean(onlinePayment)
+            }
             onClick={placeOrder}
             aria-describedby={
               submitBlockedReason ? "checkout-submit-requirement" : undefined
@@ -1308,12 +1462,14 @@ export function CheckoutForm({
             className="mt-3 h-11 w-full rounded-2xl"
           >
             {isPreorderCart
-              ? createOrder.isPending
+              ? createOrder.isPending || createPaymentIntent.isPending
                 ? "Placing preorder..."
                 : "Place preorder"
-              : createOrder.isPending
+              : createOrder.isPending || createPaymentIntent.isPending
                 ? "Placing order..."
-                : "Place order"}
+                : selectedPaymentChoice === "online"
+                  ? "Place order and pay"
+                  : "Place order"}
           </Button>
           {submitBlockedReason ? (
             <p

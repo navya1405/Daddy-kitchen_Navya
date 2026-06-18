@@ -236,7 +236,11 @@ export const PublicCheckoutQuoteDtoSchema = z.object({
   canPlaceOrder: z.boolean(),
 });
 
-export const publicOrderPaymentMethodSchema = z.enum(["cod", "pay_at_pickup"]);
+export const publicOrderPaymentMethodSchema = z.enum([
+  "cod",
+  "pay_at_pickup",
+  "online",
+]);
 export const publicCustomerOrderStatusSchema = z.enum([
   "placed",
   "confirmed",
@@ -304,21 +308,24 @@ export const PublicOrderCreateRequestSchema = checkoutRequestBaseSchema
       });
     }
 
-    if (input.fulfillmentType === "delivery" && input.paymentMethod !== "cod") {
+    if (
+      input.fulfillmentType === "delivery" &&
+      !["cod", "online"].includes(input.paymentMethod)
+    ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Delivery orders must use cash on delivery for now.",
+        message: "Delivery orders must use cash on delivery or online payment.",
         path: ["paymentMethod"],
       });
     }
 
     if (
       input.fulfillmentType === "pickup" &&
-      input.paymentMethod !== "pay_at_pickup"
+      !["pay_at_pickup", "online"].includes(input.paymentMethod)
     ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Pickup orders must use pay at pickup for now.",
+        message: "Pickup orders must use pay at pickup or online payment.",
         path: ["paymentMethod"],
       });
     }
