@@ -12,7 +12,13 @@ COPY apps ./apps
 COPY packages ./packages
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @repo/web build
+
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001
+ARG NEXT_PUBLIC_API_BASE_PATH=/api/v1
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_BASE_PATH=$NEXT_PUBLIC_API_BASE_PATH
+
+RUN DATABASE_URL="postgresql://build:build@127.0.0.1:5432/daddys_kitchen_build" JWT_ACCESS_SECRET="build-only-jwt-token-placeholder-32-chars" pnpm --filter @repo/web build
 
 EXPOSE 3000
 

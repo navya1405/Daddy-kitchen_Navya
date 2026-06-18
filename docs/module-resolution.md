@@ -5,6 +5,7 @@
 All internal packages use **source exports** with `moduleResolution: "Bundler"`.
 
 Packages export raw TypeScript source. Consumers transpile it themselves:
+
 - `apps/web` via Next.js (`transpilePackages`)
 - `apps/api` via `tsx`
 
@@ -81,13 +82,13 @@ import { prisma } from "../../packages/db/src/client";
 
 ## Package summary
 
-| Package | Exports | moduleResolution | Build step |
-|---|---|---|---|
-| `@repo/shared` | `./src/index.ts` | Bundler | typecheck only |
-| `@repo/config` | `./src/index.ts` | Bundler | typecheck only |
-| `@repo/db` | `./src/index.ts` | Bundler | typecheck only |
-| `@repo/api` | app (not consumed) | Bundler | tsup (production) |
-| `@repo/web` | app (not consumed) | Bundler (via nextjs.json) | next build (production) |
+| Package        | Exports            | moduleResolution          | Build step              |
+| -------------- | ------------------ | ------------------------- | ----------------------- |
+| `@repo/shared` | `./src/index.ts`   | Bundler                   | typecheck only          |
+| `@repo/config` | `./src/index.ts`   | Bundler                   | typecheck only          |
+| `@repo/db`     | `./src/index.ts`   | Bundler                   | typecheck only          |
+| `@repo/api`    | app (not consumed) | Bundler                   | tsup (production)       |
+| `@repo/web`    | app (not consumed) | Bundler (via nextjs.json) | next build (production) |
 
 ## Future considerations
 

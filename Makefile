@@ -93,7 +93,7 @@ build:
 	  printf "Copy an example from env/ and fill in real values first.\n"; \
 	  exit 1; \
 	fi
-	pnpm exec dotenv -e $(BUILD_ENV_FILE) -- pnpm build
+	pnpm exec dotenv -e $(BUILD_ENV_FILE) -- sh -c 'NODE_ENV=production pnpm build'
 
 db-generate: ensure-env
 	pnpm exec dotenv -e $(ENV_FILE) -- pnpm db:generate

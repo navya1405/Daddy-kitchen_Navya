@@ -8,18 +8,18 @@ if [[ $# -lt 1 ]]; then
 fi
 
 market="$1"
-web_url="${2:-http://localhost:3000}"
-api_url="${3:-http://localhost:3001}"
 
 case "$market" in
   uk)
-    web_host="uk.daddyskitchen.localhost"
-    api_host="uk-api.daddyskitchen.localhost"
+    web_host="uk.daddys-kitchen.agri-receipts.in"
+    api_host="$web_host"
+    default_url="https://uk.daddys-kitchen.agri-receipts.in"
     expected_market="UK"
     ;;
   in)
-    web_host="in.daddyskitchen.localhost"
-    api_host="in-api.daddyskitchen.localhost"
+    web_host="in.daddys-kitchen.agri-receipts.in"
+    api_host="$web_host"
+    default_url="https://in.daddys-kitchen.agri-receipts.in"
     expected_market="IN"
     ;;
   *)
@@ -28,25 +28,44 @@ case "$market" in
     ;;
 esac
 
+web_url="${2:-$default_url}"
+api_url="${3:-$web_url}"
+
 web_payload="$(curl -sS -H "Host: ${web_host}" "${web_url}/health")"
 api_payload="$(curl -sS -H "Host: ${api_host}" "${api_url}/api/v1/health")"
 
-node -e '
-const expected = process.argv[1];
-const webPayload = JSON.parse(process.argv[2]);
-const apiPayload = JSON.parse(process.argv[3]);
+python3 - "$expected_market" "$web_payload" "$api_payload" <<'PY'
+import json
+import sys
 
-if (webPayload?.data?.status !== "ok" || apiPayload?.data?.status !== "ok") {
-  throw new Error("Health check did not return status=ok");
-}
+expected = sys.argv[1]
+web_payload = json.loads(sys.argv[2])
+api_payload = json.loads(sys.argv[3])
 
-if (webPayload?.data?.market !== expected) {
-  throw new Error(`Web market mismatch: expected ${expected}, got ${webPayload?.data?.market}`);
-}
+web_data = web_payload.get("data") or {}
+api_data = api_payload.get("data") or {}
 
-if (apiPayload?.data?.market !== expected) {
-  throw new Error(`API market mismatch: expected ${expected}, got ${apiPayload?.data?.market}`);
-}
+if web_data.get("status") != "ok":
+    raise SystemExit("Web health check did not return status=ok")
 
-console.log(`Smoke checks passed for ${expected}`);
-' "$expected_market" "$web_payload" "$api_payload"
+if web_data.get("market") != expected:
+    raise SystemExit(
+        f"Web market mismatch: expected {expected}, got {web_data.get('market')}"
+    )
+
+if api_data.get("market") != expected:
+    raise SystemExit(
+        f"API market mismatch: expected {expected}, got {api_data.get('market')}"
+    )
+
+if api_data.get("stopping") is not False:
+    raise SystemExit("API is stopping or health payload is invalid")
+
+for dependency in api_data.get("dependencies") or []:
+    if dependency.get("required") and dependency.get("status") != "ready":
+        raise SystemExit(
+            f"Required API dependency is not ready: {dependency.get('name')}"
+        )
+
+print(f"Smoke checks passed for {expected}")
+PY

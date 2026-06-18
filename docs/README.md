@@ -12,6 +12,10 @@ Keep docs lean. One fact, one home.
 - `backend.md` - `apps/api` invariants and key paths
 - `media-mgmt-implementation.md` - implemented media storage, API, and frontend upload behavior
 - `soft-delete-plan.md` - implemented soft-delete, retention, erasure, and audit policy
+- `aws-bootstrap-deployment-plan.md` - fresh AWS account setup and two-market EC2 deployment runbook
+- `uk-release-deploy-runbook.md` - repeated UK image rebuild, ECR push, EC2 pull/restart, and smoke-check flow
+- `india-release-deploy-runbook.md` - repeated India image rebuild, ECR push, EC2 pull/restart, and smoke-check flow
+- `aws-phase-2-media-infrastructure-plan.md` - completed production S3 and CloudFront media infrastructure record
 - `order-operations-core-plan.md` - phase 1 KDS, counter, and delivery-handoff backend API plan
 - `public-homepage-performance-plan.md` - current diagnosis and fix plan for slow public homepage/catalogue loads
 - Backend docs include dev-only Swagger/OpenAPI notes for `apps/api`

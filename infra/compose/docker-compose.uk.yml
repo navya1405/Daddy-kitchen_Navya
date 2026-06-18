@@ -1,12 +1,13 @@
 services:
   api:
-    build:
-      context: ../..
-      dockerfile: infra/docker/Dockerfile.api
+    restart: unless-stopped
+    image: ${ECR_REGISTRY}/daddys-kitchen/${MARKET}/api:${RELEASE_TAG}
     env_file:
       - ../../env/.env.production.uk
-    ports:
-      - "3001:3001"
+    expose:
+      - "3001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test:
         ["CMD", "wget", "-q", "-O", "-", "http://localhost:3001/api/v1/health"]
@@ -15,18 +16,39 @@ services:
       retries: 5
 
   web:
-    build:
-      context: ../..
-      dockerfile: infra/docker/Dockerfile.web
+    restart: unless-stopped
+    image: ${ECR_REGISTRY}/daddys-kitchen/${MARKET}/web:${RELEASE_TAG}
     env_file:
       - ../../env/.env.production.uk
     depends_on:
       api:
         condition: service_healthy
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:3000/health"]
       interval: 15s
       timeout: 5s
       retries: 5
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../caddy/Caddyfile.uk:/etc/caddy/Caddyfile:ro
+      - caddy_data_uk:/data
+      - caddy_config_uk:/config
+
+volumes:
+  caddy_data_uk:
+  caddy_config_uk:

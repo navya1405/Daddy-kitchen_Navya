@@ -108,12 +108,18 @@ pattern.
 import { apiClient } from "@/lib/api/client";
 import type {
   ApiSuccess,
-  KdsOrderListDto, KdsOrderDetailDto,
-  KdsOrderAcceptRequest, KdsOrderCancelRequest,
-  KdsOrderStatusRequest, KdsOrderItemStatusRequest,
-  KdsCollectBalanceRequest, KdsHandoverRequest,
-  KdsDeliveryAssignmentRequest, KdsDeliveryStatusRequest,
-  KdsStation, KdsView,
+  KdsOrderListDto,
+  KdsOrderDetailDto,
+  KdsOrderAcceptRequest,
+  KdsOrderCancelRequest,
+  KdsOrderStatusRequest,
+  KdsOrderItemStatusRequest,
+  KdsCollectBalanceRequest,
+  KdsHandoverRequest,
+  KdsDeliveryAssignmentRequest,
+  KdsDeliveryStatusRequest,
+  KdsStation,
+  KdsView,
 } from "@repo/shared";
 
 const base = (outletCode: string) => `/kds/outlets/${outletCode}`;
@@ -128,7 +134,9 @@ export type KdsListParams = {
   categoryIds?: string[];
 };
 
-export async function listKdsOrders(p: KdsListParams): Promise<KdsOrderListDto> {
+export async function listKdsOrders(
+  p: KdsListParams,
+): Promise<KdsOrderListDto> {
   const res = await apiClient.get<ApiSuccess<KdsOrderListDto>>(
     `${base(p.outletCode)}/${p.station}/${p.view}`,
     {
@@ -151,32 +159,58 @@ export async function getKdsOrder(outletCode: string, orderId: string) {
 }
 
 const post = <Body>(path: string, body: Body) =>
-  apiClient.post<ApiSuccess<KdsOrderDetailDto>>(path, body).then(r => r.data.data);
+  apiClient
+    .post<ApiSuccess<KdsOrderDetailDto>>(path, body)
+    .then((r) => r.data.data);
 
-export const acceptKdsOrder = (outletCode: string, orderId: string, body: KdsOrderAcceptRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/accept`, body);
+export const acceptKdsOrder = (
+  outletCode: string,
+  orderId: string,
+  body: KdsOrderAcceptRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/accept`, body);
 
-export const cancelKdsOrder = (outletCode: string, orderId: string, body: KdsOrderCancelRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/cancel`, body);
+export const cancelKdsOrder = (
+  outletCode: string,
+  orderId: string,
+  body: KdsOrderCancelRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/cancel`, body);
 
-export const updateKdsOrderStatus = (outletCode: string, orderId: string, body: KdsOrderStatusRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/status`, body);
+export const updateKdsOrderStatus = (
+  outletCode: string,
+  orderId: string,
+  body: KdsOrderStatusRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/status`, body);
 
 export const updateKdsOrderItemStatus = (
-  outletCode: string, orderId: string, itemId: string, body: KdsOrderItemStatusRequest,
+  outletCode: string,
+  orderId: string,
+  itemId: string,
+  body: KdsOrderItemStatusRequest,
 ) => post(`${base(outletCode)}/orders/${orderId}/items/${itemId}/status`, body);
 
-export const collectKdsOrderBalance = (outletCode: string, orderId: string, body: KdsCollectBalanceRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/collect-balance`, body);
+export const collectKdsOrderBalance = (
+  outletCode: string,
+  orderId: string,
+  body: KdsCollectBalanceRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/collect-balance`, body);
 
-export const handoverKdsOrder = (outletCode: string, orderId: string, body: KdsHandoverRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/handover`, body);
+export const handoverKdsOrder = (
+  outletCode: string,
+  orderId: string,
+  body: KdsHandoverRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/handover`, body);
 
-export const setKdsDeliveryAssignment = (outletCode: string, orderId: string, body: KdsDeliveryAssignmentRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/delivery-assignment`, body);
+export const setKdsDeliveryAssignment = (
+  outletCode: string,
+  orderId: string,
+  body: KdsDeliveryAssignmentRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/delivery-assignment`, body);
 
-export const updateKdsDeliveryStatus = (outletCode: string, orderId: string, body: KdsDeliveryStatusRequest) =>
-  post(`${base(outletCode)}/orders/${orderId}/delivery-status`, body);
+export const updateKdsDeliveryStatus = (
+  outletCode: string,
+  orderId: string,
+  body: KdsDeliveryStatusRequest,
+) => post(`${base(outletCode)}/orders/${orderId}/delivery-status`, body);
 ```
 
 ## Query Keys
@@ -188,12 +222,11 @@ export const updateKdsDeliveryStatus = (outletCode: string, orderId: string, bod
 export const kdsKeys = {
   all: ["kds"] as const,
   outlet: (code: string) => [...kdsKeys.all, code] as const,
-  lists:  (code: string) => [...kdsKeys.outlet(code), "list"] as const,
-  list:   (code: string, station: string, view: string, filters?: object) =>
+  lists: (code: string) => [...kdsKeys.outlet(code), "list"] as const,
+  list: (code: string, station: string, view: string, filters?: object) =>
     [...kdsKeys.lists(code), station, view, filters ?? {}] as const,
   orders: (code: string) => [...kdsKeys.outlet(code), "order"] as const,
-  order:  (code: string, id: string) =>
-    [...kdsKeys.orders(code), id] as const,
+  order: (code: string, id: string) => [...kdsKeys.orders(code), id] as const,
 };
 ```
 
@@ -204,8 +237,7 @@ swap for an auth-derived resolver later. No service or hook needs to change
 when the source of truth moves.
 
 ```ts
-const DEMO_OUTLET_CODE =
-  process.env.NEXT_PUBLIC_KDS_DEMO_OUTLET ?? "LON-01";
+const DEMO_OUTLET_CODE = process.env.NEXT_PUBLIC_KDS_DEMO_OUTLET ?? "LON-01";
 
 export function useCurrentOutletCode(): string {
   return DEMO_OUTLET_CODE;
@@ -277,21 +309,21 @@ Mutation map:
 
 ## Screen Wiring Map
 
-| Screen / component                                       | Hook                                                                                        |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `kds-incoming-screen.tsx`                                | `useKdsList({ station: "kitchen", view: "incoming" })` + `useAcceptKdsOrder`, `useCancelKdsOrder` |
-| `kds-queue-screen.tsx`                                   | `useKdsList({ station: "kitchen", view: "queue" })` + `useUpdateKdsOrderStatus("preparing")` |
-| `kds-active-screen.tsx`                                  | `useKdsList({ station: "kitchen", view: "active" })` + `useUpdateKdsOrderItemStatus`, `useUpdateKdsOrderStatus("ready")` |
-| `kds-pre-orders-screen.tsx`                              | `useKdsList({ station: "kitchen", view: "preorders" })`                                     |
-| `kds-completed-screen.tsx` / `kds-completed-detail-screen.tsx` | `useKdsList({ station: "kitchen", view: "completed" })`, `useKdsOrder`                |
-| `kds-counter-screen.tsx` — Ready now                     | `useKdsList({ station: "counter", view: "ready" })`                                         |
-| `kds-counter-screen.tsx` — Pre-orders today              | `useKdsList({ station: "counter", view: "preorders" })`                                     |
-| `kds-counter-screen.tsx` — In progress                   | `useKdsList({ station: "counter", view: "in-progress" })`                                   |
-| `kds-counter-screen.tsx` — History                       | `useKdsList({ station: "counter", view: "history" })`                                       |
-| `kds-collect-balance-dialog.tsx`                         | `useCollectKdsOrderBalance`                                                                 |
-| Counter `Hand over` / `Mark collected` buttons           | `useHandoverKdsOrder`                                                                       |
-| `kds-order-detail-screen.tsx`                            | `useKdsOrder` + relevant mutation hooks                                                     |
-| Delivery dispatch UI (after ready)                       | `useSetKdsDeliveryAssignment`, `useUpdateKdsDeliveryStatus`                                 |
+| Screen / component                                             | Hook                                                                                                                     |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `kds-incoming-screen.tsx`                                      | `useKdsList({ station: "kitchen", view: "incoming" })` + `useAcceptKdsOrder`, `useCancelKdsOrder`                        |
+| `kds-queue-screen.tsx`                                         | `useKdsList({ station: "kitchen", view: "queue" })` + `useUpdateKdsOrderStatus("preparing")`                             |
+| `kds-active-screen.tsx`                                        | `useKdsList({ station: "kitchen", view: "active" })` + `useUpdateKdsOrderItemStatus`, `useUpdateKdsOrderStatus("ready")` |
+| `kds-pre-orders-screen.tsx`                                    | `useKdsList({ station: "kitchen", view: "preorders" })`                                                                  |
+| `kds-completed-screen.tsx` / `kds-completed-detail-screen.tsx` | `useKdsList({ station: "kitchen", view: "completed" })`, `useKdsOrder`                                                   |
+| `kds-counter-screen.tsx` — Ready now                           | `useKdsList({ station: "counter", view: "ready" })`                                                                      |
+| `kds-counter-screen.tsx` — Pre-orders today                    | `useKdsList({ station: "counter", view: "preorders" })`                                                                  |
+| `kds-counter-screen.tsx` — In progress                         | `useKdsList({ station: "counter", view: "in-progress" })`                                                                |
+| `kds-counter-screen.tsx` — History                             | `useKdsList({ station: "counter", view: "history" })`                                                                    |
+| `kds-collect-balance-dialog.tsx`                               | `useCollectKdsOrderBalance`                                                                                              |
+| Counter `Hand over` / `Mark collected` buttons                 | `useHandoverKdsOrder`                                                                                                    |
+| `kds-order-detail-screen.tsx`                                  | `useKdsOrder` + relevant mutation hooks                                                                                  |
+| Delivery dispatch UI (after ready)                             | `useSetKdsDeliveryAssignment`, `useUpdateKdsDeliveryStatus`                                                              |
 
 The existing `KdsWorkspaceProvider` in
 [`kds-workspace-context.tsx`](../apps/web/components/kds/kds-workspace-context.tsx)
