@@ -2,6 +2,8 @@
 
 import { Loader2 } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type {
   AdminGiftCardDetailDto,
   AdminGiftCardLedgerDto,
@@ -72,9 +74,7 @@ export function GiftCardDetailSheet({
 
         <div className="space-y-6 px-4 pb-6">
           {detailQuery.isPending ? (
-            <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Loading…
-            </div>
+            <AdminLoadingSkeleton />
           ) : detailQuery.isError ? (
             <p className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
               {detailQuery.error instanceof Error

@@ -79,6 +79,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { cn } from "@/lib/utils";
 
@@ -328,8 +329,8 @@ export function OutletsManager({ market }: OutletsManagerProps) {
 
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="px-6 py-12 text-sm text-muted-foreground">
-              Loading outlets...
+            <div className="px-6 py-4">
+              <AdminLoadingSkeleton />
             </div>
           ) : outletsQuery.isError || usersQuery.isError ? (
             <div className="p-6">

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type {
   AdminPreOrderSlotDto,
   AdminPreOrderSlotItemDto,
@@ -215,7 +217,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
   }
 
   if (kitchensQuery.isPending) {
-    return <LoadingState label="Loading preorder configuration…" />;
+    return <AdminLoadingSkeleton />;
   }
 
   if (kitchensQuery.isError) {
@@ -317,7 +319,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
             </CardHeader>
             <CardContent>
               {slotsQuery.isPending ? (
-                <LoadingState label="Loading slots…" />
+                <AdminLoadingSkeleton />
               ) : slots.length === 0 ? (
                 <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                   No pre-order slots match the current filters.
@@ -781,14 +783,6 @@ function ModeSelect({
         <SelectItem value="both">Both</SelectItem>
       </SelectContent>
     </Select>
-  );
-}
-
-function LoadingState({ label }: { label: string }) {
-  return (
-    <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" /> {label}
-    </div>
   );
 }
 

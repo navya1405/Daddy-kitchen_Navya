@@ -1,10 +1,7 @@
-import { CatalogSearchClient } from "@/components/public/catalog-search-client";
-import { parsePublicQuickMode } from "@/lib/public-quick-mode";
-import {
-  fetchActiveOutlets,
-  resolvePublicCatalogOptions,
-} from "@/lib/public-api";
-import { getRequestRuntimeConfig } from "@/lib/runtime";
+import { Suspense } from "react";
+
+import { SearchPageContent } from "@/components/public/search-page-content";
+import { SearchPageSkeleton } from "@/components/public/search-page-skeleton";
 
 type SearchPageProps = {
   searchParams: Promise<{
@@ -15,22 +12,10 @@ type SearchPageProps = {
   }>;
 };
 
-export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const { q = "", quick, mode, date } = await searchParams;
-  const runtime = await getRequestRuntimeConfig();
-  const quickMode = parsePublicQuickMode(mode ?? quick);
-  const catalogOptions = resolvePublicCatalogOptions(
-    { mode, quick, date },
-    runtime.market.timezone,
-  );
-  const outlets = await fetchActiveOutlets(runtime);
-
+export default function SearchPage({ searchParams }: SearchPageProps) {
   return (
-    <CatalogSearchClient
-      initialQuery={q}
-      quickMode={quickMode}
-      catalogOptions={catalogOptions}
-      initialOutlets={outlets}
-    />
+    <Suspense fallback={<SearchPageSkeleton />}>
+      <SearchPageContent searchParams={searchParams} />
+    </Suspense>
   );
 }

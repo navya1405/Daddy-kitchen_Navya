@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import type { KdsOrderCardDto, KdsPreorderPlanningDto } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
+import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 
 function formatOrderRef(ref: string) {
@@ -94,7 +95,7 @@ export function KdsPreOrdersScreen() {
 
       <div className="space-y-6 px-4 py-6 md:px-8 md:py-8">
         {query.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading pre-orders…</p>
+          <CardListSkeleton count={3} height="h-32" className="mt-4" />
         ) : null}
 
         {!query.isLoading && grouped.length === 0 ? (

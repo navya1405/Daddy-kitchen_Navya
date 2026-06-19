@@ -5,6 +5,7 @@ import { CheckIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { KdsBackReadyLink } from "@/components/kds/kds-back-ready-link";
+import { KdsOrderDetailSkeleton } from "@/components/kds/kds-order-detail-skeleton";
 import { useKdsOrder } from "@/hooks/kds/use-kds-order";
 import { formatMoney } from "@/lib/money";
 
@@ -39,11 +40,11 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
 
   if (query.isLoading) {
     return (
-      <div className="px-4 py-12 md:px-8">
-        <KdsBackReadyLink />
-        <p className="mx-auto mt-10 max-w-lg text-center text-sm text-muted-foreground">
-          Loading order...
-        </p>
+      <div>
+        <div className="px-4 pt-4 md:px-8">
+          <KdsBackReadyLink />
+        </div>
+        <KdsOrderDetailSkeleton />
       </div>
     );
   }

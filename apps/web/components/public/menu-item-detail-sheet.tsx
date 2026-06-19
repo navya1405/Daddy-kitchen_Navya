@@ -1,6 +1,8 @@
 "use client";
 
-import { Flame, Leaf, Loader2, Minus, Plus, Sparkles } from "lucide-react";
+import { Flame, Leaf, Minus, Plus, Sparkles } from "lucide-react";
+
+import { MenuItemDetailSkeleton } from "@/components/public/menu-item-detail-skeleton";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { usePublicMenuItem } from "@/hooks/use-public-catalog";
@@ -161,12 +163,7 @@ export function MenuItemDetailSheet({
             </SheetHeader>
 
             <div className="grid gap-5 px-5 py-5 sm:px-6">
-              {detailQuery.isPending ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" />
-                  Loading item details...
-                </div>
-              ) : null}
+              {detailQuery.isPending ? <MenuItemDetailSkeleton /> : null}
 
               {detailQuery.isError ? (
                 <p className="text-sm text-muted-foreground">

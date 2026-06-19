@@ -9,6 +9,8 @@ import type {
 } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/shared/skeletons/table-skeleton";
 import {
   Dialog,
   DialogContent,
@@ -194,6 +196,11 @@ export function KdsReadyScreen() {
           ))}
         </div>
 
+        {query.isLoading ? (
+          <div className="mt-8">
+            <TableSkeleton rows={6} columns={5} />
+          </div>
+        ) : (
         <div className="mt-8 overflow-x-auto rounded-2xl border border-[#E5DAC8]">
           <table className="min-w-[900px] w-full border-collapse text-left text-sm">
             <thead>
@@ -290,6 +297,7 @@ export function KdsReadyScreen() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       <Dialog
@@ -382,8 +390,9 @@ export function KdsReadyScreen() {
                     </div>
                   ) : null}
                   {deliveryStaffQuery.isLoading ? (
-                    <div className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
-                      Loading delivery staff...
+                    <div className="space-y-2 px-3 py-2">
+                      <Skeleton className="h-12 w-full rounded-xl" />
+                      <Skeleton className="h-12 w-full rounded-xl" />
                     </div>
                   ) : null}
                 </div>

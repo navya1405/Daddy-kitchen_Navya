@@ -9,6 +9,7 @@ import {
 } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -137,8 +138,10 @@ export function PreorderScheduleDialog({
           <div className="space-y-2">
             <p className="text-sm font-semibold text-foreground">Slot</p>
             {slotsQuery.isFetching ? (
-              <div className="rounded-xl border border-dashed border-border bg-background px-3 py-3 text-sm font-medium text-muted-foreground">
-                Loading preorder slots...
+              <div className="space-y-2">
+                <Skeleton className="h-12 w-full rounded-xl" />
+                <Skeleton className="h-12 w-full rounded-xl" />
+                <Skeleton className="h-12 w-full rounded-xl" />
               </div>
             ) : slots.length > 0 ? (
               <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">

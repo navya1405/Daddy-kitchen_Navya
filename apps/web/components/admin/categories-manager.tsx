@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type { CategoryDto, KitchenDto, Market } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
@@ -108,9 +110,7 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
         </div>
 
         {categoriesQuery.isPending ? (
-          <div className="flex items-center gap-2 rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Loading categories…
-          </div>
+          <AdminLoadingSkeleton />
         ) : categoriesQuery.isError ? (
           <PageStatusPanel
             className="px-4 py-6"

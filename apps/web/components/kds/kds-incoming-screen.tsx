@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import type { KdsOrderCardDto } from "@repo/shared";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+import { KdsOrderCardsSkeleton } from "@/components/kds/kds-order-cards-skeleton";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 import {
@@ -224,23 +225,7 @@ export function KdsIncomingScreen() {
         ) : null}
 
         <div className="mt-4 flex gap-4 overflow-x-auto pb-4">
-          {query.isLoading
-            ? Array.from({ length: 3 }).map((_, idx) => (
-                <div
-                  key={`skeleton-${idx}`}
-                  className="min-w-[260px] max-w-[300px] flex-1 animate-pulse rounded-2xl border-2 border-sky-600/20 bg-white p-4"
-                >
-                  <div className="h-5 w-24 rounded bg-muted" />
-                  <div className="mt-3 h-4 w-16 rounded-full bg-muted" />
-                  <div className="mt-5 space-y-2">
-                    <div className="h-3 w-3/4 rounded bg-muted" />
-                    <div className="h-3 w-2/3 rounded bg-muted" />
-                    <div className="h-3 w-1/2 rounded bg-muted" />
-                  </div>
-                  <div className="mt-6 h-10 rounded-xl bg-muted" />
-                </div>
-              ))
-            : null}
+          {query.isLoading ? <KdsOrderCardsSkeleton count={3} /> : null}
 
           {!query.isLoading
             ? orders.map((order) => (

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type {
   AdminGiftCardDto,
   AdminListGiftCardsQuery,
@@ -188,9 +190,7 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
       </div>
 
       {giftCardsQuery.isPending ? (
-        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading gift cards…
-        </div>
+        <AdminLoadingSkeleton />
       ) : giftCardsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load gift cards"

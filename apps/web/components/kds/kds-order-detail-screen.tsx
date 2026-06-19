@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+import { KdsOrderDetailSkeleton } from "@/components/kds/kds-order-detail-skeleton";
 import {
   formatDuration,
   useLiveSeconds,
@@ -54,9 +55,9 @@ export function KdsOrderDetailScreen({ slug }: Props) {
 
   if (query.isLoading || !order) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 bg-zinc-800 px-4 text-white">
+      <div className="bg-zinc-800">
         {query.isError ? (
-          <>
+          <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-white">
             <p className="text-center text-sm text-zinc-200">
               {query.error instanceof Error
                 ? query.error.message
@@ -65,9 +66,9 @@ export function KdsOrderDetailScreen({ slug }: Props) {
             <Button asChild variant="secondary">
               <Link href="/kds/active">Back to Active</Link>
             </Button>
-          </>
+          </div>
         ) : (
-          <p className="text-sm text-zinc-200">Loading order…</p>
+          <KdsOrderDetailSkeleton />
         )}
       </div>
     );

@@ -6,7 +6,7 @@ import { Inbox } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { useDeliveryHistory } from "@/hooks/delivery/use-delivery-history";
 import { useCurrentOutletCode } from "@/lib/kds/kds-outlet";
 
@@ -80,11 +80,7 @@ export function DeliveryHistoryScreen() {
       </Card>
 
       {query.isLoading ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-40 w-full rounded-xl" />
-          ))}
-        </div>
+        <CardListSkeleton count={3} height="h-40" />
       ) : query.isError ? (
         <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm font-medium text-destructive">
           Couldn&apos;t load history.

@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/money";
 import type { KdsOrderCardDto } from "@repo/shared";
 
 import { KdsCollectBalanceDialog } from "@/components/kds/kds-collect-balance-dialog";
+import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 import { useHandoverKdsOrder } from "@/hooks/kds/use-kds-counter-actions";
 
@@ -189,7 +190,7 @@ function ReadyList({
   handoverPendingId?: string;
 }) {
   if (loading) {
-    return <p className="mt-6 text-sm text-muted-foreground">Loading…</p>;
+    return <CardListSkeleton count={3} height="h-36" className="mt-6" />;
   }
   if (orders.length === 0) {
     return (
@@ -295,7 +296,7 @@ function PreOrdersList({
   handoverPendingId?: string;
 }) {
   if (loading) {
-    return <p className="mt-6 text-sm text-muted-foreground">Loading…</p>;
+    return <CardListSkeleton count={3} height="h-36" className="mt-6" />;
   }
   const currency = orders[0]?.currencyCode ?? "GBP";
 
@@ -405,7 +406,7 @@ function GenericList({
   loading: boolean;
 }) {
   if (loading) {
-    return <p className="mt-6 text-sm text-muted-foreground">Loading…</p>;
+    return <CardListSkeleton count={3} height="h-36" className="mt-6" />;
   }
   if (orders.length === 0) {
     return (

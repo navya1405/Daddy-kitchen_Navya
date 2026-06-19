@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, PowerOff } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type {
   AdminListGiftCardsQuery,
   AdminPromoCodeDto,
@@ -14,6 +16,7 @@ import type {
 } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ComplimentaryGiftCardForm,
   type ComplimentaryGiftCardPayload,
@@ -383,7 +386,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
           </div>
 
           {promosQuery.isPending ? (
-            <LoadingRow label="Loading promo codes…" />
+            <AdminLoadingSkeleton />
           ) : promosQuery.isError ? (
             <PageStatusPanel
               title="Couldn't load promo codes"
@@ -541,7 +544,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
           </div>
 
           {giftsQuery.isPending ? (
-            <LoadingRow label="Loading gift cards…" />
+            <AdminLoadingSkeleton />
           ) : giftsQuery.isError ? (
             <PageStatusPanel
               title="Couldn't load gift cards"
@@ -631,7 +634,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
 
         <TabsContent value="denominations" className="space-y-4">
           {denominationsQuery.isPending ? (
-            <LoadingRow label="Loading denominations…" />
+            <AdminLoadingSkeleton />
           ) : denominationsQuery.isError ? (
             <PageStatusPanel
               title="Couldn't load denominations"
@@ -783,8 +786,10 @@ function ReportCard({
     <section className="rounded-md border border-border bg-card p-5">
       <h2 className="text-sm font-semibold">{title}</h2>
       {loading ? (
-        <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading…
+        <div className="mt-4 space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
         </div>
       ) : error ? (
         <p className="mt-4 text-sm text-destructive">{error}</p>
@@ -802,14 +807,6 @@ function ReportCard({
         </dl>
       )}
     </section>
-  );
-}
-
-function LoadingRow({ label }: { label: string }) {
-  return (
-    <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" /> {label}
-    </div>
   );
 }
 
