@@ -4,6 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type { AdminBannerDto, Market } from "@repo/shared";
 
 import {
@@ -253,9 +255,7 @@ export function BannerManager({ market }: BannerManagerProps) {
       </header>
 
       {bannersQuery.isPending ? (
-        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading banners…
-        </div>
+        <AdminLoadingSkeleton />
       ) : bannersQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load banners"

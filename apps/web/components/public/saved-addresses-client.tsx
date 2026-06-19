@@ -10,6 +10,7 @@ import type {
 import { ArrowLeft, Check, Home, MapPin, Pencil, Trash2 } from "lucide-react";
 
 import { DeliveryAddressFormFields } from "@/components/shared/delivery-address-form-fields";
+import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -331,9 +332,7 @@ export function SavedAddressesClient() {
   if (authPending) {
     return (
       <AddressPageShell>
-        <div className="rounded-2xl border border-primary-100 bg-primary/5 px-4 py-12 text-center text-sm text-muted-foreground">
-          Loading account addresses...
-        </div>
+        <CardListSkeleton count={3} height="h-24" className="mt-8" />
       </AddressPageShell>
     );
   }
@@ -436,9 +435,7 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
     <AddressPageShell>
       <section className="mt-8 space-y-3">
         {addressesQuery.isLoading ? (
-          <div className="rounded-2xl border border-primary-100 bg-primary/5 px-4 py-12 text-center text-sm text-muted-foreground">
-            Loading your saved addresses...
-          </div>
+          <CardListSkeleton count={3} height="h-24" />
         ) : addressesQuery.isError ? (
           <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-6 text-sm text-destructive">
             {addressesQuery.error.message ||

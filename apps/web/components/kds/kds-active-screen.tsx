@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { KdsOrderCardDto, KdsOrderItemDto } from "@repo/shared";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+import { KdsOrderCardsSkeleton } from "@/components/kds/kds-order-cards-skeleton";
 import {
   formatDuration,
   useLiveSeconds,
@@ -234,20 +235,24 @@ export function KdsActiveScreen() {
               {itemError}
             </p>
           ) : null}
-          {orders.map((order) => (
-            <ActiveOrderCard
-              key={order.id}
-              order={order}
-              busy={
-                orderStatus.isPending &&
-                orderStatus.variables?.orderId === order.id
-              }
-              bulkBusy={bulkPendingId === order.id}
-              onAdvanceItem={(item) => advanceItem(order, item)}
-              onAllReady={() => markAllReady(order)}
-              onMarkReady={() => markReady(order)}
-            />
-          ))}
+          {query.isLoading ? (
+            <KdsOrderCardsSkeleton count={3} variant="active" />
+          ) : (
+            orders.map((order) => (
+              <ActiveOrderCard
+                key={order.id}
+                order={order}
+                busy={
+                  orderStatus.isPending &&
+                  orderStatus.variables?.orderId === order.id
+                }
+                bulkBusy={bulkPendingId === order.id}
+                onAdvanceItem={(item) => advanceItem(order, item)}
+                onAllReady={() => markAllReady(order)}
+                onMarkReady={() => markReady(order)}
+              />
+            ))
+          )}
           {!query.isLoading && orders.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Nothing in active preparation.

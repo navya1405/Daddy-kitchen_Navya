@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { KdsOrderCardDto } from "@repo/shared";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
+import { KdsOrderCardsSkeleton } from "@/components/kds/kds-order-cards-skeleton";
 import { formatDuration } from "@/components/kds/kds-live-clock";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
@@ -172,7 +173,10 @@ export function KdsQueueScreen() {
 
       <div className="px-4 py-6 md:px-8 md:py-8">
         <div className="flex gap-4 overflow-x-auto pb-4">
-          {orders.map((order, idx) => {
+          {query.isLoading ? (
+            <KdsOrderCardsSkeleton count={3} variant="active" />
+          ) : (
+            orders.map((order, idx) => {
             const waitSeconds = waitingSecondsSince(
               order.confirmedAt ?? order.placedAt,
             );
@@ -224,7 +228,8 @@ export function KdsQueueScreen() {
                 </Button>
               </article>
             );
-          })}
+          })
+          )}
           {!query.isLoading && orders.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No orders waiting in queue.

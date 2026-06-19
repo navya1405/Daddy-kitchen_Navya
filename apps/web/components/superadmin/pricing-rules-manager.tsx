@@ -12,6 +12,7 @@ import type {
 } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
+import { TableSkeleton } from "@/components/shared/skeletons/table-skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -380,7 +381,7 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
         </CardHeader>
         <CardContent className="px-6">
           {rules.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading rules...</p>
+            <TableSkeleton rows={5} columns={4} />
           ) : rules.isError ? (
             <p className="text-sm text-destructive">{rules.error.message}</p>
           ) : (rules.data ?? []).length === 0 ? (

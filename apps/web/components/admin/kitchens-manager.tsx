@@ -1,6 +1,8 @@
 "use client";
 
-import { ChefHat, Loader2 } from "lucide-react";
+import { ChefHat } from "lucide-react";
+
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
 import type { KitchenDto, KitchenStatus, Market } from "@repo/shared";
 
@@ -105,9 +107,7 @@ export function KitchensManager({ market }: KitchensManagerProps) {
         </CardHeader>
         <CardContent className="p-0">
           {kitchensQuery.isPending ? (
-            <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Loading kitchens…
-            </div>
+            <AdminLoadingSkeleton variant="grid" />
           ) : kitchensQuery.isError ? (
             <div className="p-6">
               <PageStatusPanel

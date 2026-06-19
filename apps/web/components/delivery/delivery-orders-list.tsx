@@ -7,7 +7,7 @@ import type {
   DeliveryOrderCardDto,
 } from "@repo/shared";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { useDeliveryOrders } from "@/hooks/delivery/use-delivery-orders";
 import { useCurrentOutletCode } from "@/lib/kds/kds-outlet";
 
@@ -26,13 +26,7 @@ export function DeliveryOrdersList({
   const query = useDeliveryOrders(bucket, { outletCode });
 
   if (query.isLoading) {
-    return (
-      <div className="space-y-3">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-40 w-full rounded-xl" />
-        ))}
-      </div>
-    );
+    return <CardListSkeleton count={3} height="h-40" />;
   }
 
   if (query.isError) {

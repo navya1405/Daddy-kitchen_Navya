@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type {
   KitchenDto,
   Market,
@@ -274,9 +276,7 @@ export function MenuManager({ market }: MenuManagerProps) {
       </header>
 
       {kitchensQuery.isPending ? (
-        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading kitchens…
-        </div>
+        <AdminLoadingSkeleton />
       ) : kitchensQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load menu setup"
@@ -352,9 +352,7 @@ export function MenuManager({ market }: MenuManagerProps) {
                   </div>
 
                   {menuItemsQuery.isPending ? (
-                    <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-                      <Loader2 className="size-4 animate-spin" /> Loading menu…
-                    </div>
+                    <AdminLoadingSkeleton />
                   ) : menuItemsQuery.isError ? (
                     <div className="p-6">
                       <PageStatusPanel

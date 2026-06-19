@@ -1,7 +1,9 @@
 "use client";
 
-import { Loader2, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import type { PublicOutletMetadataDto } from "@repo/shared";
+
+import { OutletListSkeleton } from "@/components/public/outlet-list-skeleton";
 
 import {
   Dialog,
@@ -55,10 +57,7 @@ export function OutletSelectorDialog({
 
         <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
           {outletsQuery.isLoading ? (
-            <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Loading outlets…
-            </div>
+            <OutletListSkeleton />
           ) : outletsQuery.isError ? (
             <div className="space-y-3 py-2">
               <p className="text-sm text-destructive">

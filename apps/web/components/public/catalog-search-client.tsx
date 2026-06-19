@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useOutlets } from "@/hooks/use-outlets";
 import { usePublicCatalogSearch } from "@/hooks/use-public-catalog";
+import { SearchResultsSkeleton } from "@/components/public/search-results-skeleton";
 import { formatMoney } from "@/lib/money";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
@@ -202,7 +203,7 @@ export function CatalogSearchClient({
             description="Enter at least 2 characters to see results."
           />
         ) : isSearching ? (
-          <SkeletonGrid />
+          <SearchResultsSkeleton />
         ) : results.length === 0 ? (
           <EmptyState
             title={`No results for “${trimmedQuery}”`}
@@ -317,28 +318,5 @@ function EmptyState(props: {
         {props.action ? <div className="mt-2">{props.action}</div> : null}
       </CardContent>
     </Card>
-  );
-}
-
-function SkeletonGrid() {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
-      {Array.from({ length: 6 }).map((_, idx) => (
-        <Card key={idx} className="overflow-hidden rounded-2xl">
-          <CardContent className="flex gap-3 p-3">
-            <div className="size-24 shrink-0 animate-pulse rounded-xl bg-muted" />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
-              <div className="h-3 w-full animate-pulse rounded bg-muted" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
-              <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
-                <div className="h-4 w-16 animate-pulse rounded bg-muted" />
-                <div className="h-7 w-14 animate-pulse rounded-full bg-muted" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, PowerOff } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type {
   AdminPromoCodeDto,
   Market,
@@ -229,9 +231,7 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
       </div>
 
       {promoQuery.isPending ? (
-        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading promo codes…
-        </div>
+        <AdminLoadingSkeleton />
       ) : promoQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load promo codes"

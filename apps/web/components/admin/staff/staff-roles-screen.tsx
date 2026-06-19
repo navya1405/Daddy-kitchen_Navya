@@ -18,6 +18,7 @@ import type {
   AdminStaffUserDto,
 } from "@repo/shared";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -145,10 +146,7 @@ export function StaffRolesScreen() {
 
       <div className="rounded-xl border border-border bg-card shadow-sm">
         {assignmentsQuery.isLoading ? (
-          <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-            <Loader2 className="mr-2 size-4 animate-spin" /> Loading
-            assignments…
-          </div>
+          <AdminLoadingSkeleton />
         ) : assignmentsQuery.isError ? (
           <div className="px-6 py-12 text-center text-sm text-destructive">
             Couldn&apos;t load staff assignments. Please try again.

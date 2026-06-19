@@ -36,6 +36,7 @@ import {
   useCartSubtotalMinor,
 } from "@/stores/cart";
 import { Button } from "@/components/ui/button";
+import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -919,9 +920,7 @@ export function CheckoutForm({
             {isAuthenticated ? (
               <div className="mt-4 space-y-3">
                 {authPending || savedAddressesQuery.isLoading ? (
-                  <div className="rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
-                    Loading your saved addresses...
-                  </div>
+                  <CardListSkeleton count={2} height="h-16" />
                 ) : savedAddresses.length ? (
                   <div className="space-y-2">
                     {savedAddresses.map((address) => {

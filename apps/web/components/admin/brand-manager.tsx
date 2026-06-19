@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, Save } from "lucide-react";
 
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+
 import type { BrandDto, Market } from "@repo/shared";
 
 import { ImageUpload } from "@/components/admin/image-upload";
@@ -46,9 +48,7 @@ export function BrandManager({ market }: BrandManagerProps) {
       </header>
 
       {brandsQuery.isPending ? (
-        <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading brands...
-        </div>
+        <AdminLoadingSkeleton />
       ) : brandsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load brands"
