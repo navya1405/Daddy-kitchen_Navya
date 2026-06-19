@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ChefHat, Utensils, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -151,10 +152,12 @@ export function KitchenCard({
         {/* Image */}
         <div className="relative size-20 shrink-0 overflow-hidden rounded-lg">
           {imageUrl ? (
-            <img
+            <Image
               src={imageUrl}
               alt={name}
-              className="size-full object-cover transition-transform group-hover:scale-105"
+              fill
+              sizes="80px"
+              className="object-cover transition-transform group-hover:scale-105"
             />
           ) : (
             <FallbackImage size="sm" />
@@ -207,10 +210,12 @@ export function KitchenCard({
         <div className="relative overflow-hidden">
           <AspectRatio ratio={4 / 3}>
             {imageUrl ? (
-              <img
+              <Image
                 src={imageUrl}
                 alt={name}
-                className="size-full object-cover transition-transform group-hover:scale-105"
+                fill
+                sizes="(max-width: 640px) 50vw, 240px"
+                className="object-cover transition-transform group-hover:scale-105"
               />
             ) : (
               <FallbackImage size="md" />
@@ -250,10 +255,12 @@ export function KitchenCard({
       <div className="relative overflow-hidden">
         <AspectRatio ratio={16 / 10}>
           {imageUrl ? (
-            <img
+            <Image
               src={imageUrl}
               alt={name}
-              className="size-full object-cover transition-transform group-hover:scale-105"
+              fill
+              sizes="(max-width: 768px) 90vw, 360px"
+              className="object-cover transition-transform group-hover:scale-105"
             />
           ) : (
             <FallbackImage size="lg" />

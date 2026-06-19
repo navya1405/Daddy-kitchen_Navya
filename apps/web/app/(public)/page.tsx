@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -317,11 +318,13 @@ export default async function PublicHomePage({
           className="mt-8 pb-2 sm:mt-10"
           aria-label="Test banner section"
         >
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <img
+          <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm sm:h-56 md:h-64">
+            <Image
               src={catalogHome.banner.imageUrl}
               alt="Outlet banner"
-              className="h-44 w-full object-cover sm:h-56 md:h-64"
+              fill
+              sizes="100vw"
+              className="object-cover"
             />
           </div>
         </section>

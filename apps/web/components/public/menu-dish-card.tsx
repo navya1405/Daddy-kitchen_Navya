@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
+import Image from "next/image";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { MenuItemDetailSheet } from "@/components/public/menu-item-detail-sheet";
@@ -212,13 +213,13 @@ export function MenuDishCard({
                 onClick={() => setDetailOpen(true)}
                 className="aspect-[5/4] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.06] sm:aspect-[4/3]"
               >
-                <img
+                <Image
                   src={item.imageUrl}
                   alt=""
                   width={336}
                   height={252}
                   loading="lazy"
-                  decoding="async"
+                  sizes="(max-width: 640px) 148px, 168px"
                   className="size-full object-cover"
                 />
               </button>

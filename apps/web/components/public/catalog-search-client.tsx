@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, MapPin, Loader2 } from "lucide-react";
@@ -231,14 +232,13 @@ export function CatalogSearchClient({
                 >
                   <CardContent className="flex gap-3 p-3">
                     <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.04]">
-                      <img
+                      <Image
                         src={item.imageUrl ?? "/images/signature-bowl.jpg"}
                         alt=""
-                        width={128}
-                        height={128}
+                        fill
+                        sizes="96px"
                         loading="lazy"
-                        decoding="async"
-                        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <span
                         className={`absolute left-1.5 top-1.5 flex size-4 items-center justify-center rounded-sm border bg-white ${

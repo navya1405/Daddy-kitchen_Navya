@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { ArrowUpRight, Clock3 } from "lucide-react";
@@ -25,10 +26,12 @@ export function KitchenShowcaseCard({
         className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card outline-none transition-colors hover:border-primary-300 focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
       >
         <div className="relative aspect-[1.05/1] overflow-hidden bg-muted">
-          <img
+          <Image
             src={kitchen.imageUrl}
             alt={kitchen.name}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            fill
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 240px"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
           {kitchen.rating && kitchen.timeRange ? (
             <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3">

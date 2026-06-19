@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Leaf, Drumstick } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -133,10 +134,12 @@ export function MenuItemCard({
               className="relative size-24 overflow-hidden rounded-lg"
               disabled={!onItemClick}
             >
-              <img
+              <Image
                 src={imageUrl}
                 alt={name}
-                className="size-full object-cover transition-transform group-hover:scale-105"
+                fill
+                sizes="96px"
+                className="object-cover transition-transform group-hover:scale-105"
               />
               {hasDiscount && (
                 <div className="absolute left-1 top-1">
@@ -218,10 +221,12 @@ export function MenuItemCard({
           disabled={!onItemClick}
         >
           <AspectRatio ratio={4 / 3}>
-            <img
+            <Image
               src={imageUrl}
               alt={name}
-              className="size-full object-cover transition-transform group-hover:scale-105"
+              fill
+              sizes="(max-width: 640px) 50vw, 300px"
+              className="object-cover transition-transform group-hover:scale-105"
             />
           </AspectRatio>
 

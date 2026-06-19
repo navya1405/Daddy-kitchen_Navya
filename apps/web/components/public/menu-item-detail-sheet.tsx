@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Flame, Leaf, Loader2, Minus, Plus, Sparkles } from "lucide-react";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
@@ -104,10 +105,12 @@ export function MenuItemDetailSheet({
           <>
             <div className="relative aspect-[16/7] overflow-hidden bg-muted">
               {displayImage ? (
-                <img
+                <Image
                   src={displayImage}
                   alt={displayName}
-                  className="size-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 768px"
+                  className="object-cover"
                 />
               ) : null}
               <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />

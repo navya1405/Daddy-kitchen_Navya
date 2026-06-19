@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Flame,
@@ -189,10 +190,12 @@ export function CategoryCard({
     >
       {imageUrl ? (
         <div className="relative size-14 overflow-hidden rounded-xl">
-          <img
+          <Image
             src={imageUrl}
             alt={name}
-            className="size-full object-cover transition-transform group-hover:scale-105"
+            fill
+            sizes="56px"
+            className="object-cover transition-transform group-hover:scale-105"
           />
         </div>
       ) : (

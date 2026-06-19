@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { MenuDishCard } from "@/components/public/menu-dish-card";
@@ -42,9 +43,11 @@ export function KitchenMenuSection({
       {!hideHeader ? (
         <div className="mb-3 flex gap-3 border-l-4 border-[var(--primary)] pl-3 sm:mb-4">
           {kitchen.brandLogoUrl ? (
-            <img
+            <Image
               src={kitchen.brandLogoUrl}
               alt=""
+              width={44}
+              height={44}
               className="size-11 shrink-0 rounded-xl border border-neutral-200 bg-white object-contain p-1.5"
               loading="lazy"
             />

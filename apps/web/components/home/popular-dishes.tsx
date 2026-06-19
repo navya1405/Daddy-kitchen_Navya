@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Clock, ChefHat, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -153,10 +154,12 @@ function DishCard({ dish, onAddToCart, className }: DishCardProps) {
       <Link href={`/outlets/${dish.outletCode}`} className="block relative">
         <AspectRatio ratio={16 / 9}>
           {dish.imageUrl ? (
-            <img
+            <Image
               src={dish.imageUrl}
               alt={dish.name}
-              className="size-full object-cover transition-transform group-hover:scale-105"
+              fill
+              sizes="(max-width: 768px) 288px, (max-width: 1280px) 50vw, 360px"
+              className="object-cover transition-transform group-hover:scale-105"
             />
           ) : (
             <div className="relative size-full overflow-hidden">
@@ -274,10 +277,12 @@ export function DishCardHorizontal({
         className="relative size-20 shrink-0 overflow-hidden rounded-lg"
       >
         {dish.imageUrl ? (
-          <img
+          <Image
             src={dish.imageUrl}
             alt={dish.name}
-            className="size-full object-cover transition-transform group-hover:scale-105"
+            fill
+            sizes="80px"
+            className="object-cover transition-transform group-hover:scale-105"
           />
         ) : (
           <div

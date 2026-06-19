@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 
 import type { AdminBannerDto, Market } from "@repo/shared";
@@ -441,12 +442,13 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 
 function BannerPreview({ banner }: { banner: AdminBannerDto }) {
   return (
-    <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-warm">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+    <div className="relative h-14 w-24 overflow-hidden rounded-md border border-border bg-surface-warm">
+      <Image
         src={banner.imageUrl}
         alt="Banner preview"
-        className="h-full w-full object-cover"
+        fill
+        sizes="96px"
+        className="object-cover"
       />
     </div>
   );

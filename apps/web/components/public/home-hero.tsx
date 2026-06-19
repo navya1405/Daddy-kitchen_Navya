@@ -1,6 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 
-import { Anton, Fraunces, Unbounded } from "next/font/google";
+import { Unbounded } from "next/font/google";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
@@ -10,22 +11,13 @@ import type {
 } from "@/lib/home-fulfillment-content";
 import { HOME_FULFILLMENT } from "@/lib/home-fulfillment-content";
 
-const heroKitchenFont = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["normal", "italic"],
-  adjustFontFallback: true,
-});
-
+// Single display font for the hero headline (the LCP element). Preloaded and
+// `swap`ped so the largest text paints without waiting on the font fetch.
 const heroBannerFont = Unbounded({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
-  adjustFontFallback: true,
-});
-
-const heroChipFont = Anton({
-  subsets: ["latin"],
-  weight: "400",
+  display: "swap",
+  preload: true,
   adjustFontFallback: true,
 });
 
@@ -87,7 +79,13 @@ function PromoTileCard({
     >
       {imageUrl && (
         <div className="absolute inset-0">
-          <img src={imageUrl} alt="" className="size-full object-cover" />
+          <Image
+            src={imageUrl}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 50vw, 33vw"
+            className="object-cover"
+          />
           <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/40 to-white/80" />
         </div>
       )}
@@ -126,12 +124,7 @@ function HeroHeader({
 }: Pick<HomeFulfillmentChrome, "eyebrow" | "headline" | "chip">) {
   return (
     <header className="space-y-3 sm:space-y-3.5">
-      <p
-        className={cn(
-          heroKitchenFont.className,
-          "text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] text-primary-foreground sm:text-[0.9375rem]",
-        )}
-      >
+      <p className="text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] text-primary-foreground sm:text-[0.9375rem]">
         {eyebrow}
       </p>
       <div className="flex flex-wrap items-end gap-3 sm:gap-4">
@@ -143,12 +136,7 @@ function HeroHeader({
         >
           {headline}
         </h1>
-        <span
-          className={cn(
-            heroChipFont.className,
-            "inline-flex items-center rounded-full border border-white/40 bg-white/15 px-3 py-1.5 text-[0.6875rem] uppercase leading-none tracking-[0.18em] text-primary-foreground sm:px-3.5 sm:py-2 sm:text-[0.75rem]",
-          )}
-        >
+        <span className="inline-flex items-center rounded-full border border-white/40 bg-white/15 px-3 py-1.5 text-[0.6875rem] font-bold uppercase leading-none tracking-[0.18em] text-primary-foreground sm:px-3.5 sm:py-2 sm:text-[0.75rem]">
           {chip}
         </span>
       </div>
@@ -184,12 +172,14 @@ function PreorderBody({
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-4 sm:flex-row sm:items-end md:flex-col md:items-end">
-          <div className="h-32 w-full overflow-hidden rounded-2xl ring-1 ring-primary-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48">
+          <div className="relative h-32 w-full overflow-hidden rounded-2xl ring-1 ring-primary-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48">
             {content.featured.imageUrl ? (
-              <img
+              <Image
                 src={content.featured.imageUrl}
                 alt={content.featured.title}
-                className="size-full object-cover"
+                fill
+                sizes="(max-width: 768px) 100vw, 192px"
+                className="object-cover"
               />
             ) : (
               <div className="size-full bg-gradient-to-br from-stone-200 via-primary-100 to-primary/35" />
@@ -232,12 +222,14 @@ function TakeAwayBody({
       </div>
 
       <article className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-center md:gap-8">
-        <div className="h-36 w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-primary-200/80 md:h-44 md:max-w-[42%]">
+        <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-primary-200/80 md:h-44 md:max-w-[42%]">
           {content.featured.imageUrl ? (
-            <img
+            <Image
               src={content.featured.imageUrl}
               alt={content.featured.title}
-              className="size-full object-cover"
+              fill
+              sizes="(max-width: 768px) 100vw, 42vw"
+              className="object-cover"
             />
           ) : (
             <div className="size-full bg-gradient-to-br from-sky-100 via-primary-200 to-primary/45" />
