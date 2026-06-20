@@ -44,6 +44,7 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
     payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -69,6 +70,7 @@ type GuestTrackedOrderRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     _count: { select: { items: true } };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -299,6 +301,32 @@ function toIso(value: Date): string {
   return value.toISOString();
 }
 
+function toDateOnly(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}
+
+function toPreOrderSummary(
+  preOrder:
+    | (Pick<
+        Prisma.PreOrderGetPayload<object>,
+        "mode" | "fulfillmentDate"
+      > & {
+        slot: { slotTime: string | null } | null;
+      })
+    | null,
+  order: Pick<PublicOrderRow, "paidMinor" | "balanceDueMinor">,
+): PublicOrderDetailDto["preOrder"] {
+  if (!preOrder) return null;
+
+  return {
+    fulfillmentDate: toDateOnly(preOrder.fulfillmentDate),
+    slotTime: preOrder.slot?.slotTime ?? null,
+    mode: preOrder.mode === "advance" ? "advance" : "pay_later",
+    depositPaidMinor: order.paidMinor,
+    balanceDueMinor: order.balanceDueMinor,
+  };
+}
+
 function toPaymentSummary(
   row: PublicOrderRow["payments"][number] | null | undefined,
   order: Pick<PublicOrderRow, "totalMinor" | "paidMinor" | "balanceDueMinor">,
@@ -371,6 +399,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       kitchen: null,
     })),
     placedAt: toIso(row.placedAt),
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -403,6 +432,7 @@ function toGuestTrackedOrderSummary(
     balanceDueMinor: row.balanceDueMinor,
     placedAt: toIso(row.placedAt),
     trackingUrl: `/orders/${row.publicId}`,
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -1086,6 +1116,7 @@ export async function getPublicOrderDetail(input: {
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });
 
@@ -1125,6 +1156,7 @@ export async function listGuestTrackedOrders(input: {
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       _count: { select: { items: true } },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
     orderBy: { placedAt: "desc" },
     take: maxGuestTrackedOrders,

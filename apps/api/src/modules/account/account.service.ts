@@ -20,6 +20,7 @@ type AccountOrderListRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     _count: { select: { items: true } };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -29,6 +30,7 @@ type AccountOrderDetailRow = Prisma.OrderGetPayload<{
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
     payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -40,6 +42,28 @@ type SavedAddressRow = Prisma.SavedAddressGetPayload<object>;
 
 function toIso(value: Date): string {
   return value.toISOString();
+}
+
+function toPreOrderSummary(
+  preOrder:
+    | (Pick<
+        Prisma.PreOrderGetPayload<object>,
+        "mode" | "fulfillmentDate"
+      > & {
+        slot: { slotTime: string | null } | null;
+      })
+    | null,
+  order: { paidMinor: number; balanceDueMinor: number },
+): AccountOrderDetailDto["preOrder"] {
+  if (!preOrder) return null;
+
+  return {
+    fulfillmentDate: preOrder.fulfillmentDate.toISOString().slice(0, 10),
+    slotTime: preOrder.slot?.slotTime ?? null,
+    mode: preOrder.mode === "advance" ? "advance" : "pay_later",
+    depositPaidMinor: order.paidMinor,
+    balanceDueMinor: order.balanceDueMinor,
+  };
 }
 
 function decimalToNumber(
@@ -63,6 +87,7 @@ function toAccountOrderSummary(
     paidMinor: row.paidMinor,
     balanceDueMinor: row.balanceDueMinor,
     placedAt: toIso(row.placedAt),
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -137,6 +162,7 @@ function toAccountOrderDetail(
       kitchen: null,
     })),
     placedAt: toIso(row.placedAt),
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -279,6 +305,7 @@ export async function listAccountOrders(
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       _count: { select: { items: true } },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
     orderBy: { placedAt: "desc" },
   });
@@ -303,6 +330,7 @@ export async function getAccountOrder(
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });
 

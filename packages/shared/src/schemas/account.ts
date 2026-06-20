@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   PublicOrderDetailDtoSchema,
+  PublicOrderPreOrderSummaryDtoSchema,
   publicCustomerOrderStatusSchema,
 } from "./checkout";
 import { publicFulfillmentTypeSchema } from "./catalog";
@@ -31,6 +32,7 @@ export const AccountOrderSummaryDtoSchema = z.object({
   paidMinor: z.number().int().nonnegative(),
   balanceDueMinor: z.number().int().nonnegative(),
   placedAt: z.string().datetime(),
+  preOrder: PublicOrderPreOrderSummaryDtoSchema.nullable(),
 });
 
 export const AccountOrderListDtoSchema = z.object({

@@ -222,6 +222,14 @@ export const PublicCheckoutPreOrderDtoSchema = z.object({
   cancellationLabel: z.string().nullable(),
 });
 
+export const PublicOrderPreOrderSummaryDtoSchema = z.object({
+  fulfillmentDate: z.string(),
+  slotTime: z.string().nullable(),
+  mode: publicPreOrderModeSchema,
+  depositPaidMinor: z.number().int().nonnegative(),
+  balanceDueMinor: z.number().int().nonnegative(),
+});
+
 export const PublicCheckoutQuoteDtoSchema = z.object({
   outlet: PublicCartValidationDtoSchema.shape.outlet,
   currencyCode: z.string(),
@@ -366,6 +374,7 @@ export const PublicGuestTrackedOrderSummaryDtoSchema = z.object({
   balanceDueMinor: z.number().int().nonnegative(),
   placedAt: z.string().datetime(),
   trackingUrl: z.string(),
+  preOrder: PublicOrderPreOrderSummaryDtoSchema.nullable(),
 });
 
 export const PublicGuestTrackedOrderListDtoSchema = z.object({
@@ -439,6 +448,7 @@ export const PublicOrderDetailDtoSchema = z.object({
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
   items: z.array(PublicOrderDetailItemDtoSchema),
   placedAt: z.string().datetime(),
+  preOrder: PublicOrderPreOrderSummaryDtoSchema.nullable(),
 });
 
 export const PublicOrderTimelineDtoSchema = z.object({
@@ -473,6 +483,9 @@ export type PublicCheckoutDonationOptionDto = z.infer<
 >;
 export type PublicCheckoutPreOrderDto = z.infer<
   typeof PublicCheckoutPreOrderDtoSchema
+>;
+export type PublicOrderPreOrderSummaryDto = z.infer<
+  typeof PublicOrderPreOrderSummaryDtoSchema
 >;
 export type PublicCheckoutQuoteDto = z.infer<
   typeof PublicCheckoutQuoteDtoSchema

@@ -1233,6 +1233,49 @@ describe("public guest order creation route", () => {
     expect(response.body.data.items[0]).toEqual(
       expect.objectContaining({ itemName: "Paneer 65 Skewers" }),
     );
+    expect(response.body.data.preOrder).toBeNull();
+  });
+
+  it("exposes a pre-order summary on order details for pre-order bookings", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const app = createApp();
+    const createResponse = await request(app)
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-preorder-detail")
+      .send(orderBody());
+
+    dbMocks.orderFindFirst.mockResolvedValue(
+      persistedOrder({
+        paidMinor: 200,
+        balanceDueMinor: 3880,
+        preOrder: {
+          mode: "advance",
+          fulfillmentDate: new Date("2026-06-20T00:00:00.000Z"),
+          slot: { slotTime: "19:00" },
+        },
+      }),
+    );
+
+    const response = await request(app)
+      .get("/api/v1/orders/ord_public_123")
+      .set("x-dk-market", "IN")
+      .set("Cookie", asCookieHeader(createResponse.headers["set-cookie"]));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.preOrder).toEqual({
+      fulfillmentDate: "2026-06-20",
+      slotTime: "19:00",
+      mode: "advance",
+      depositPaidMinor: 200,
+      balanceDueMinor: 3880,
+    });
   });
 
   it("rejects guest order details without a tracking cookie", async () => {
@@ -1299,6 +1342,7 @@ describe("public guest order creation route", () => {
             balanceDueMinor: 4080,
             placedAt: "2026-05-14T12:00:00.000Z",
             trackingUrl: "/orders/ord_public_123",
+            preOrder: null,
           },
         ],
       },

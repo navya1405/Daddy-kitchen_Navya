@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  CalendarClock,
   Check,
   ChefHat,
   ChevronDown,
@@ -162,6 +163,17 @@ export default async function OrderConfirmationPage({
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(order.createdAt));
+  const preOrder = order.preOrder;
+  const preOrderSchedule = preOrder
+    ? (() => {
+        const date = new Intl.DateTimeFormat(locale, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        }).format(new Date(`${preOrder.fulfillmentDate}T00:00:00`));
+        return preOrder.slotTime ? `${date}, ${preOrder.slotTime}` : date;
+      })()
+    : null;
 
   return (
     <div className="mx-auto -mb-24 w-full max-w-3xl px-4 pt-2 sm:px-6 sm:pt-4">
@@ -183,6 +195,12 @@ export default async function OrderConfirmationPage({
         <div className="absolute -right-12 -top-12 size-40 rounded-full bg-primary-100/60 blur-2xl" />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
+            {preOrder ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800">
+                <CalendarClock className="size-3.5" />
+                Pre-order
+              </span>
+            ) : null}
             {order.status === "placed" ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                 <PartyPopper className="size-3.5" />
@@ -213,6 +231,12 @@ export default async function OrderConfirmationPage({
               <p className="text-xs text-muted-foreground">
                 {outlet.city} · Placed {placedDate}
               </p>
+              {preOrderSchedule ? (
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-teal-700">
+                  <CalendarClock className="size-3.5 shrink-0" />
+                  Scheduled for {preOrderSchedule}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
@@ -230,6 +254,17 @@ export default async function OrderConfirmationPage({
             {statusConfig.label}
           </span>
         </div>
+
+        {preOrderSchedule ? (
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5">
+            <CalendarClock className="mt-0.5 size-4 shrink-0 text-teal-700" />
+            <p className="text-xs leading-5 text-teal-800">
+              This is a pre-order scheduled for{" "}
+              <span className="font-semibold">{preOrderSchedule}</span>.
+              Preparation begins closer to your fulfilment date.
+            </p>
+          </div>
+        ) : null}
 
         <ol className="mt-5 flex items-start">
           {statusSteps.map((step, index) => {
