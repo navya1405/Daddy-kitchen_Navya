@@ -25,6 +25,44 @@ function giftCardValidationIssue(message: string): ValidationError {
   ]);
 }
 
+/**
+ * Resolves the account a gift card is being issued to. Gift cards are
+ * account-bound stored value, so issuance requires a registered recipient
+ * account; a bare email with no account is rejected.
+ */
+export async function resolveGiftCardRecipient(
+  client: Pick<Prisma.TransactionClient, "user">,
+  email: string | null | undefined,
+): Promise<{ id: string; name: string; email: string }> {
+  const normalized = email?.trim();
+
+  if (!normalized) {
+    throw new ValidationError("Gift card recipient is required.", [
+      {
+        path: "recipientEmail",
+        message: "Provide the recipient's account email.",
+      },
+    ]);
+  }
+
+  const user = await client.user.findUnique({
+    where: { email: normalized },
+    select: { id: true, name: true, email: true },
+  });
+
+  if (!user) {
+    throw new ValidationError("Gift card recipient must have an account.", [
+      {
+        path: "recipientEmail",
+        message:
+          "No account matches this email. Gift cards can only be issued to a registered account.",
+      },
+    ]);
+  }
+
+  return user;
+}
+
 async function loadRedeemableGiftCard(input: {
   client: Pick<Prisma.TransactionClient, "giftCard">;
   code: string;
@@ -42,10 +80,25 @@ async function validateGiftCard(input: {
   code: string;
   market: Market;
   currencyCode: string;
+  redeemerUserId: string | null;
 }) {
   const giftCard = await loadRedeemableGiftCard(input);
 
   if (!giftCard) throw giftCardValidationIssue("Gift card was not found.");
+
+  // Gift cards hold real money and are registered to a single account; they are
+  // not bearer codes. Only the recipient account may redeem, never a guest.
+  if (!input.redeemerUserId) {
+    throw giftCardValidationIssue(
+      "Sign in with the account this gift card was issued to.",
+    );
+  }
+  if (giftCard.recipientUserId !== input.redeemerUserId) {
+    throw giftCardValidationIssue(
+      "This gift card is registered to a different account.",
+    );
+  }
+
   if (giftCard.status !== "active")
     throw giftCardValidationIssue("Gift card is not active.");
   if (giftCard.market !== input.market) {
@@ -73,6 +126,7 @@ export async function quoteGiftCardRedemption(input: {
   currencyCode: string;
   totalMinor: number;
   giftCardCode?: string;
+  redeemerUserId: string | null;
 }): Promise<GiftCardRedemption | null> {
   const code = normalizeGiftCardCode(input.giftCardCode);
   if (!code) return null;
@@ -82,6 +136,7 @@ export async function quoteGiftCardRedemption(input: {
     code,
     market: input.market,
     currencyCode: input.currencyCode,
+    redeemerUserId: input.redeemerUserId,
   });
   const amountMinor = Math.min(giftCard.currentBalanceMinor, input.totalMinor);
 
@@ -110,6 +165,7 @@ export async function redeemGiftCardForOrder(input: {
     code,
     market: input.market,
     currencyCode: input.currencyCode,
+    redeemerUserId: input.actorUserId ?? null,
   });
   const amountMinor = Math.min(giftCard.currentBalanceMinor, input.totalMinor);
   const balanceAfterMinor = giftCard.currentBalanceMinor - amountMinor;

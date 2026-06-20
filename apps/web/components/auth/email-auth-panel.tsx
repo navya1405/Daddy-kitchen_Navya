@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, LogOut, UserPlus } from "lucide-react";
+import { ArrowRight, KeyRound, LogOut, MailCheck, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
   useState,
   type FormEvent,
   type InputHTMLAttributes,
+  type ReactNode,
 } from "react";
 
 import { authClient } from "@/lib/auth-client";
@@ -23,6 +24,11 @@ import {
 } from "@/components/ui/card";
 
 type AuthMode = "sign-in" | "sign-up";
+
+// `credentials` shows the email/password form for the active mode. The OTP and
+// password-reset surfaces are sub-steps the user is routed into and back out of
+// without leaving the panel.
+type AuthStep = "credentials" | "verify-otp" | "forgot-request" | "forgot-reset";
 
 type EmailAuthPanelProps = {
   areaLabel: string;
@@ -62,6 +68,12 @@ export function EmailAuthPanel({
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [step, setStep] = useState<AuthStep>("credentials");
+  // Email carried into the OTP / reset sub-steps once we know which account
+  // they apply to.
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [otp, setOtp] = useState("");
   const [signInForm, setSignInForm] = useState({
     email: "",
     password: "",
@@ -71,6 +83,8 @@ export function EmailAuthPanel({
     email: "",
     password: "",
   });
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
 
   function refreshPage() {
     startTransition(() => {
@@ -85,10 +99,15 @@ export function EmailAuthPanel({
     });
   }
 
+  function resetMessages() {
+    setError(null);
+    setNotice(null);
+  }
+
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsBusy(true);
-    setError(null);
+    resetMessages();
 
     const { error: signInError } = await authClient.signIn.email({
       email: signInForm.email,
@@ -97,6 +116,14 @@ export function EmailAuthPanel({
     });
 
     if (signInError) {
+      // The mandatory verification gate rejects unverified sign-ins. Route the
+      // user to the OTP step and (re)send a verification code.
+      if (signInError.code === "EMAIL_NOT_VERIFIED") {
+        await beginEmailVerification(signInForm.email);
+        setIsBusy(false);
+        return;
+      }
+
       setError(signInError.message ?? "Unable to sign in.");
       setIsBusy(false);
       return;
@@ -109,8 +136,10 @@ export function EmailAuthPanel({
   async function handleSignUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsBusy(true);
-    setError(null);
+    resetMessages();
 
+    // With the verification gate enabled the user is NOT auto-signed-in here;
+    // Better Auth sends a verification OTP on sign-up and we collect it next.
     const { error: signUpError } = await authClient.signUp.email({
       name: signUpForm.name,
       email: signUpForm.email,
@@ -124,24 +153,123 @@ export function EmailAuthPanel({
       return;
     }
 
-    redirectAfterAuth();
+    setPendingEmail(signUpForm.email);
+    setStep("verify-otp");
+    setNotice("We sent a verification code to your email.");
     setIsBusy(false);
   }
 
-  async function handleLogout() {
+  // Sends an `email-verification` OTP and switches to the OTP entry step. Used
+  // both after an unverified sign-in and from the resend button.
+  async function beginEmailVerification(email: string) {
+    setPendingEmail(email);
+    setStep("verify-otp");
+
+    const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
+      email,
+      type: "email-verification",
+    });
+
+    if (sendError) {
+      setError(sendError.message ?? "Unable to send a verification code.");
+      return;
+    }
+
+    setNotice("We sent a verification code to your email.");
+  }
+
+  async function handleVerifyOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setIsBusy(true);
-    setError(null);
+    resetMessages();
 
-    const { error: signOutError } = await authClient.signOut();
+    const { error: verifyError } = await authClient.emailOtp.verifyEmail({
+      email: pendingEmail,
+      otp,
+    });
 
-    if (signOutError) {
-      setError(signOutError.message ?? "Unable to sign out.");
+    if (verifyError) {
+      setError(verifyError.message ?? "That code is invalid or has expired.");
       setIsBusy(false);
       return;
     }
 
-    refreshPage();
+    // verifyEmail creates the session on success.
+    redirectAfterAuth();
     setIsBusy(false);
+  }
+
+  async function handleResendOtp() {
+    setIsBusy(true);
+    resetMessages();
+
+    // Relies on the plugin's built-in rate limit.
+    const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
+      email: pendingEmail,
+      type: "email-verification",
+    });
+
+    if (sendError) {
+      setError(sendError.message ?? "Unable to resend the code.");
+      setIsBusy(false);
+      return;
+    }
+
+    setNotice("We sent a new verification code to your email.");
+    setIsBusy(false);
+  }
+
+  async function handleForgotRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsBusy(true);
+    resetMessages();
+
+    const { error: requestError } = await authClient.forgetPassword.emailOtp({
+      email: forgotEmail,
+    });
+
+    if (requestError) {
+      setError(requestError.message ?? "Unable to send a reset code.");
+      setIsBusy(false);
+      return;
+    }
+
+    setPendingEmail(forgotEmail);
+    setStep("forgot-reset");
+    setNotice("We sent a password reset code to your email.");
+    setIsBusy(false);
+  }
+
+  async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsBusy(true);
+    resetMessages();
+
+    const { error: resetError } = await authClient.emailOtp.resetPassword({
+      email: pendingEmail,
+      otp,
+      password: resetPassword,
+    });
+
+    if (resetError) {
+      setError(resetError.message ?? "That code is invalid or has expired.");
+      setIsBusy(false);
+      return;
+    }
+
+    // Reset does not create a session; send the user back to sign in.
+    setStep("credentials");
+    setOtp("");
+    setResetPassword("");
+    setSignInForm((current) => ({ ...current, email: pendingEmail }));
+    setNotice("Your password has been reset. Please sign in.");
+    setIsBusy(false);
+  }
+
+  function goToCredentials() {
+    resetMessages();
+    setStep("credentials");
+    setOtp("");
   }
 
   return (
@@ -173,6 +301,132 @@ export function EmailAuthPanel({
               {isBusy ? "Signing out" : "Sign out"}
             </Button>
           </div>
+        ) : step === "verify-otp" ? (
+          <form className="grid gap-5" onSubmit={handleVerifyOtp}>
+            <p className="text-sm text-muted-foreground">
+              Enter the 6-digit code we sent to{" "}
+              <span className="font-medium text-foreground">{pendingEmail}</span>
+              .
+            </p>
+
+            <label className="grid gap-2 text-sm">
+              <span className="editorial-label">Verification code</span>
+              <TextInput
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                value={otp}
+                onChange={(event) => setOtp(event.target.value)}
+              />
+            </label>
+
+            {notice ? <Notice>{notice}</Notice> : null}
+            {error ? <ErrorBox>{error}</ErrorBox> : null}
+
+            <Button disabled={isBusy} type="submit">
+              <MailCheck className="size-4" />
+              {isBusy ? "Verifying" : "Verify email"}
+            </Button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <button
+                className="text-muted-foreground underline-offset-4 hover:underline"
+                disabled={isBusy}
+                onClick={handleResendOtp}
+                type="button"
+              >
+                Resend code
+              </button>
+              <button
+                className="text-muted-foreground underline-offset-4 hover:underline"
+                onClick={goToCredentials}
+                type="button"
+              >
+                Back
+              </button>
+            </div>
+          </form>
+        ) : step === "forgot-request" ? (
+          <form className="grid gap-5" onSubmit={handleForgotRequest}>
+            <p className="text-sm text-muted-foreground">
+              Enter your email and we&apos;ll send a code to reset your password.
+            </p>
+
+            <label className="grid gap-2 text-sm">
+              <span className="editorial-label">Email</span>
+              <TextInput
+                autoComplete="email"
+                placeholder="name@example.com"
+                type="email"
+                value={forgotEmail}
+                onChange={(event) => setForgotEmail(event.target.value)}
+              />
+            </label>
+
+            {notice ? <Notice>{notice}</Notice> : null}
+            {error ? <ErrorBox>{error}</ErrorBox> : null}
+
+            <Button disabled={isBusy} type="submit">
+              <KeyRound className="size-4" />
+              {isBusy ? "Sending code" : "Send reset code"}
+            </Button>
+
+            <button
+              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+              onClick={goToCredentials}
+              type="button"
+            >
+              Back to sign in
+            </button>
+          </form>
+        ) : step === "forgot-reset" ? (
+          <form className="grid gap-5" onSubmit={handleResetPassword}>
+            <p className="text-sm text-muted-foreground">
+              Enter the code we sent to{" "}
+              <span className="font-medium text-foreground">{pendingEmail}</span>{" "}
+              and choose a new password.
+            </p>
+
+            <label className="grid gap-2 text-sm">
+              <span className="editorial-label">Reset code</span>
+              <TextInput
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                value={otp}
+                onChange={(event) => setOtp(event.target.value)}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm">
+              <span className="editorial-label">New password</span>
+              <TextInput
+                autoComplete="new-password"
+                placeholder="Create a strong password"
+                type="password"
+                value={resetPassword}
+                onChange={(event) => setResetPassword(event.target.value)}
+              />
+            </label>
+
+            {notice ? <Notice>{notice}</Notice> : null}
+            {error ? <ErrorBox>{error}</ErrorBox> : null}
+
+            <Button disabled={isBusy} type="submit">
+              <KeyRound className="size-4" />
+              {isBusy ? "Resetting" : "Reset password"}
+            </Button>
+
+            <button
+              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+              onClick={goToCredentials}
+              type="button"
+            >
+              Back to sign in
+            </button>
+          </form>
         ) : (
           <>
             <div className="flex flex-wrap gap-3">
@@ -234,16 +488,25 @@ export function EmailAuthPanel({
                   />
                 </label>
 
-                {error ? (
-                  <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                    {error}
-                  </div>
-                ) : null}
+                {notice ? <Notice>{notice}</Notice> : null}
+                {error ? <ErrorBox>{error}</ErrorBox> : null}
 
                 <Button disabled={isBusy} type="submit">
                   {isBusy ? "Signing in" : "Continue"}
                   <ArrowRight className="size-4" />
                 </Button>
+
+                <button
+                  className="justify-self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
+                  onClick={() => {
+                    resetMessages();
+                    setForgotEmail(signInForm.email);
+                    setStep("forgot-request");
+                  }}
+                  type="button"
+                >
+                  Forgot your password?
+                </button>
               </form>
             ) : (
               <form className="grid gap-5" onSubmit={handleSignUp}>
@@ -294,11 +557,8 @@ export function EmailAuthPanel({
                   />
                 </label>
 
-                {error ? (
-                  <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                    {error}
-                  </div>
-                ) : null}
+                {notice ? <Notice>{notice}</Notice> : null}
+                {error ? <ErrorBox>{error}</ErrorBox> : null}
 
                 <Button disabled={isBusy} type="submit">
                   {isBusy ? "Creating account" : "Create account"}
@@ -310,5 +570,37 @@ export function EmailAuthPanel({
         )}
       </CardContent>
     </Card>
+  );
+
+  async function handleLogout() {
+    setIsBusy(true);
+    resetMessages();
+
+    const { error: signOutError } = await authClient.signOut();
+
+    if (signOutError) {
+      setError(signOutError.message ?? "Unable to sign out.");
+      setIsBusy(false);
+      return;
+    }
+
+    refreshPage();
+    setIsBusy(false);
+  }
+}
+
+function ErrorBox({ children }: { children: ReactNode }) {
+  return (
+    <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+      {children}
+    </div>
+  );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <div className="border border-outline-strong/40 bg-muted px-4 py-3 text-sm text-muted-foreground">
+      {children}
+    </div>
   );
 }

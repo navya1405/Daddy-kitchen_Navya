@@ -19,6 +19,7 @@ import type {
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import { notifyAdminAccessGranted } from "@/modules/notifications/notification-events.js";
 
 function toOutletDto(outlet: {
   id: string;
@@ -358,6 +359,11 @@ export async function grantOutletAdminAccess(
       outletId,
       isActive: true,
     },
+  });
+
+  void notifyAdminAccessGranted({
+    market,
+    membershipId: membership.id,
   });
 
   return toOutletMembershipDto(membership);

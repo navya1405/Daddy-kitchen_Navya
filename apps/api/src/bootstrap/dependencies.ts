@@ -118,6 +118,12 @@ export function logOperationalConfig() {
           env.CF_KEY_PAIR_ID && env.CF_PRIVATE_KEY,
         ),
       },
+      notifications: {
+        smtpConfigured: Boolean(env.SMTP_HOST && env.SMTP_FROM),
+        smtpHost: env.SMTP_HOST ?? null,
+        smtpPort: env.SMTP_PORT,
+        smtpSecure: env.SMTP_SECURE,
+      },
     },
     "config.loaded",
   );

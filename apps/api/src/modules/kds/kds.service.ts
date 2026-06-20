@@ -27,6 +27,10 @@ import type {
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
+import {
+  notifyDeliveryStatusChanged,
+  notifyOrderStatusChanged,
+} from "@/modules/notifications/notification-events.js";
 
 import type { KdsListQuery } from "./kds.schemas.js";
 
@@ -572,7 +576,7 @@ async function transitionOrder(input: {
 }): Promise<KdsOrderDetailDto> {
   const outlet = await resolveOutlet(input.market, input.outletCode);
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: input.orderId, market: input.market, outletId: outlet.id },
       include: kdsOrderInclude,
@@ -584,7 +588,7 @@ async function transitionOrder(input: {
 
     assertTransition(order.status, input.status, order.fulfillmentType);
 
-    return tx.order.update({
+    const updated = await tx.order.update({
       where: { id: order.id },
       data: {
         status: input.status,
@@ -604,9 +608,18 @@ async function transitionOrder(input: {
       },
       include: kdsOrderDetailInclude,
     });
+
+    return { updated, previousStatus: order.status };
   });
 
-  return toOrderDetailDto(updated);
+  void notifyOrderStatusChanged({
+    market: input.market,
+    orderId: result.updated.id,
+    previousStatus: result.previousStatus,
+    nextStatus: result.updated.status,
+  });
+
+  return toOrderDetailDto(result.updated);
 }
 
 export async function listKdsOrders(
@@ -888,7 +901,7 @@ export async function setKdsDeliveryAssignment(input: {
 }): Promise<KdsOrderDetailDto> {
   const outlet = await resolveOutlet(input.market, input.outletCode);
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: input.orderId, market: input.market, outletId: outlet.id },
       include: kdsOrderInclude,
@@ -907,7 +920,7 @@ export async function setKdsDeliveryAssignment(input: {
     const now = new Date();
     const status =
       input.body.status ?? (input.body.partnerUserId ? "assigned" : "pending");
-    await tx.deliveryAssignment.upsert({
+    const assignment = await tx.deliveryAssignment.upsert({
       where: { orderId: order.id },
       create: {
         order: { connect: { id: order.id } },
@@ -932,17 +945,25 @@ export async function setKdsDeliveryAssignment(input: {
       },
     });
 
-    return tx.order.findFirst({
+    const updated = await tx.order.findFirst({
       where: { id: input.orderId, market: input.market, outletId: outlet.id },
       include: kdsOrderDetailInclude,
     });
+
+    return { updated, assignmentStatus: assignment.status };
   });
 
-  if (!updated) {
+  if (!result.updated) {
     throw new NotFoundError("Order not found.");
   }
 
-  return toOrderDetailDto(updated);
+  void notifyDeliveryStatusChanged({
+    market: input.market,
+    orderId: result.updated.id,
+    status: result.assignmentStatus,
+  });
+
+  return toOrderDetailDto(result.updated);
 }
 
 function orderStatusForDeliveryStatus(
@@ -963,7 +984,7 @@ export async function updateKdsDeliveryStatus(input: {
 }): Promise<KdsOrderDetailDto> {
   const outlet = await resolveOutlet(input.market, input.outletCode);
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: input.orderId, market: input.market, outletId: outlet.id },
       include: kdsOrderInclude,
@@ -981,7 +1002,7 @@ export async function updateKdsDeliveryStatus(input: {
     const assignmentStatus: DeliveryStatus =
       input.body.status === "completed" ? "delivered" : input.body.status;
 
-    await tx.deliveryAssignment.upsert({
+    const assignment = await tx.deliveryAssignment.upsert({
       where: { orderId: order.id },
       create: {
         order: { connect: { id: order.id } },
@@ -1001,7 +1022,7 @@ export async function updateKdsDeliveryStatus(input: {
     if (targetStatus && targetStatus !== order.status) {
       assertTransition(order.status, targetStatus, order.fulfillmentType);
 
-      return tx.order.update({
+      const updated = await tx.order.update({
         where: { id: order.id },
         data: {
           status: targetStatus,
@@ -1021,17 +1042,27 @@ export async function updateKdsDeliveryStatus(input: {
         },
         include: kdsOrderDetailInclude,
       });
+
+      return { updated, assignmentStatus: assignment.status };
     }
 
-    return tx.order.findFirst({
+    const updated = await tx.order.findFirst({
       where: { id: input.orderId, market: input.market, outletId: outlet.id },
       include: kdsOrderDetailInclude,
     });
+
+    return { updated, assignmentStatus: assignment.status };
   });
 
-  if (!updated) {
+  if (!result.updated) {
     throw new NotFoundError("Order not found.");
   }
 
-  return toOrderDetailDto(updated);
+  void notifyDeliveryStatusChanged({
+    market: input.market,
+    orderId: result.updated.id,
+    status: result.assignmentStatus,
+  });
+
+  return toOrderDetailDto(result.updated);
 }

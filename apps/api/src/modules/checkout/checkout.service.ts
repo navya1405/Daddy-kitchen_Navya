@@ -393,6 +393,7 @@ export async function quoteCheckoutForOrder(
     currencyCode: cart.currencyCode,
     totalMinor: pricing.totals.totalMinor,
     giftCardCode: giftCardApplies ? body.giftCardCode : undefined,
+    redeemerUserId: options.userId ?? null,
   });
   const giftCardMinor = giftCard?.amountMinor ?? 0;
   const preOrder =

@@ -18,6 +18,8 @@ import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import { resolveAdminOutletId } from "@/modules/admin/catalog/helpers.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import { notifyGiftCardIssued } from "@/modules/notifications/notification-events.js";
+import { resolveGiftCardRecipient } from "@/modules/gift-cards/gift-cards.service.js";
 
 type PromoCodeRow = Prisma.PromoCodeGetPayload<{
   include: {
@@ -638,14 +640,19 @@ export async function issueComplimentaryGiftCard(input: {
 
   const giftCardId = await prisma.$transaction(async (tx) => {
     const now = new Date();
+    const recipient = await resolveGiftCardRecipient(
+      tx,
+      input.input.recipientEmail,
+    );
     const code = await generateUniqueGiftCardCode(tx, input.market);
     const giftCard = await tx.giftCard.create({
       data: {
         code,
         purchaserUserId: null,
+        recipientUserId: recipient.id,
         issuedAtOutletId: outletId,
-        recipientName: input.input.recipientName ?? null,
-        recipientEmail: input.input.recipientEmail ?? null,
+        recipientName: input.input.recipientName ?? recipient.name,
+        recipientEmail: recipient.email,
         initialBalanceMinor: input.input.amountMinor,
         currentBalanceMinor: input.input.amountMinor,
         currencyCode: input.input.currencyCode,
@@ -689,9 +696,13 @@ export async function issueComplimentaryGiftCard(input: {
     return giftCard.id;
   });
 
-  return getAdminGiftCardDetail({
+  const detail = await getAdminGiftCardDetail({
     authorization: input.authorization,
     market: input.market,
     id: giftCardId,
   });
+
+  void notifyGiftCardIssued({ market: input.market, giftCardId });
+
+  return detail;
 }

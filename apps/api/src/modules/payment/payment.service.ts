@@ -11,6 +11,12 @@ import type {
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
+import {
+  notifyPaymentFailed,
+  notifyPaymentSucceeded,
+  notifyRefundCreated,
+  notifyRefundStatusChanged,
+} from "@/modules/notifications/notification-events.js";
 
 import { resolvePaymentGateway } from "./gateways/resolve-gateway.js";
 import type { PaymentGateway } from "./gateways/gateway.types.js";
@@ -42,7 +48,9 @@ export function getActivePaymentGateway(
   return resolvePaymentGateway(market);
 }
 
-function metadataRecord(value: Prisma.JsonValue | null): Record<string, unknown> {
+function metadataRecord(
+  value: Prisma.JsonValue | null,
+): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return {};
   }
@@ -83,13 +91,20 @@ function nonFailedRefundedMinor(
   refunds: Array<{ status: string; amountMinor: number }>,
 ) {
   return refunds.reduce(
-    (total, refund) => total + (refund.status === "failed" ? 0 : refund.amountMinor),
+    (total, refund) =>
+      total + (refund.status === "failed" ? 0 : refund.amountMinor),
     0,
   );
 }
 
-function refundableMinor(payment: { amountMinor: number; refunds: RefundPayment["refunds"] }) {
-  return Math.max(0, payment.amountMinor - nonFailedRefundedMinor(payment.refunds));
+function refundableMinor(payment: {
+  amountMinor: number;
+  refunds: RefundPayment["refunds"];
+}) {
+  return Math.max(
+    0,
+    payment.amountMinor - nonFailedRefundedMinor(payment.refunds),
+  );
 }
 
 function getGiftCardId(
@@ -212,12 +227,15 @@ export async function handlePaymentWebhook(input: {
   const gateway = getActivePaymentGateway(input.market);
 
   if (input.provider !== gateway.provider) {
-    throw new ValidationError("Webhook provider does not match active market.", [
-      {
-        path: "provider",
-        message: "Provider must match the active market payment provider.",
-      },
-    ]);
+    throw new ValidationError(
+      "Webhook provider does not match active market.",
+      [
+        {
+          path: "provider",
+          message: "Provider must match the active market payment provider.",
+        },
+      ],
+    );
   }
 
   const event = gateway.verifyWebhook(input.rawBody, input.signature);
@@ -246,13 +264,22 @@ async function markPaymentSucceeded(
   payment: WebhookPayment,
   event: NormalizedWebhookEvent,
 ) {
-  if (payment.status === "completed" || payment.externalReference === event.id) {
+  if (
+    payment.status === "completed" ||
+    payment.externalReference === event.id
+  ) {
     return;
   }
 
-  const paidAmount = Math.min(event.amountMinor ?? payment.amountMinor, payment.amountMinor);
+  const paidAmount = Math.min(
+    event.amountMinor ?? payment.amountMinor,
+    payment.amountMinor,
+  );
   const newPaidMinor = payment.order.paidMinor + paidAmount;
-  const newBalanceDueMinor = Math.max(0, payment.order.balanceDueMinor - paidAmount);
+  const newBalanceDueMinor = Math.max(
+    0,
+    payment.order.balanceDueMinor - paidAmount,
+  );
 
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({
@@ -287,13 +314,24 @@ async function markPaymentSucceeded(
       },
     });
   });
+
+  void notifyPaymentSucceeded({
+    market: payment.order.market,
+    paymentId: payment.id,
+    amountMinor: paidAmount,
+    remainingBalanceMinor: newBalanceDueMinor,
+    eventId: event.id,
+  });
 }
 
 async function markPaymentFailed(
   payment: WebhookPayment,
   event: NormalizedWebhookEvent,
 ) {
-  if (payment.status === "completed" || payment.externalReference === event.id) {
+  if (
+    payment.status === "completed" ||
+    payment.externalReference === event.id
+  ) {
     return;
   }
 
@@ -323,6 +361,14 @@ async function markPaymentFailed(
         },
       },
     });
+  });
+
+  void notifyPaymentFailed({
+    market: payment.order.market,
+    paymentId: payment.id,
+    amountMinor: event.amountMinor ?? payment.amountMinor,
+    eventId: event.id,
+    failureMessage: event.failureMessage ?? null,
   });
 }
 
@@ -363,6 +409,23 @@ async function markPaymentRefunded(
       },
     });
   });
+
+  const refund = await prisma.refund.findFirst({
+    where: {
+      paymentId: payment.id,
+      gatewayReference: event.providerRef,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (refund) {
+    void notifyRefundStatusChanged({
+      market: payment.order.market,
+      refundId: refund.id,
+      status: "completed",
+      eventId: event.providerRef,
+    });
+  }
 }
 
 export async function refundPayment(input: {
@@ -409,17 +472,29 @@ export async function refundPayment(input: {
   const totalRefundableMinor = gatewayRefundableMinor + giftCardRefundableMinor;
 
   if (input.body.amountMinor > totalRefundableMinor) {
-    throw new ValidationError("Refund amount exceeds the refundable paid amount.", [
-      {
-        path: "amountMinor",
-        message: "Refund amount must not exceed the remaining refundable amount.",
-      },
-    ]);
+    throw new ValidationError(
+      "Refund amount exceeds the refundable paid amount.",
+      [
+        {
+          path: "amountMinor",
+          message:
+            "Refund amount must not exceed the remaining refundable amount.",
+        },
+      ],
+    );
   }
 
-  const gatewayAmountMinor = Math.min(input.body.amountMinor, gatewayRefundableMinor);
+  const gatewayAmountMinor = Math.min(
+    input.body.amountMinor,
+    gatewayRefundableMinor,
+  );
   const giftCardAmountMinor = input.body.amountMinor - gatewayAmountMinor;
   let result: PaymentRefundDto | null = null;
+  const refundNotifications: Array<{
+    refundId: string;
+    status: PaymentRefundDto["status"];
+    eventId: string;
+  }> = [];
 
   if (gatewayAmountMinor > 0) {
     const refund = await prisma.refund.create({
@@ -431,6 +506,12 @@ export async function refundPayment(input: {
         amountMinor: gatewayAmountMinor,
         reason: input.body.reason ?? null,
       },
+    });
+
+    void notifyRefundCreated({
+      market: input.market.market as Market,
+      refundId: refund.id,
+      eventId: input.idempotencyKey,
     });
 
     result = await gateway.refund({
@@ -451,14 +532,38 @@ export async function refundPayment(input: {
         processedAt: result.status === "completed" ? new Date() : null,
       },
     });
+
+    refundNotifications.push({
+      refundId: refund.id,
+      status: result.status,
+      eventId: result.providerRef,
+    });
   }
 
   if (giftCardAmountMinor > 0) {
-    await refundGiftCardPortion({
+    const giftCardRefunds = await refundGiftCardPortion({
       payment,
       amountMinor: giftCardAmountMinor,
       reason: input.body.reason,
       actorUserId: input.actorUserId,
+    });
+
+    for (const refund of giftCardRefunds) {
+      void notifyRefundCreated({
+        market: input.market.market as Market,
+        refundId: refund.refundId,
+        eventId: input.idempotencyKey,
+      });
+      refundNotifications.push(refund);
+    }
+  }
+
+  for (const notification of refundNotifications) {
+    void notifyRefundStatusChanged({
+      market: input.market.market as Market,
+      refundId: notification.refundId,
+      status: notification.status,
+      eventId: notification.eventId,
     });
   }
 
@@ -475,19 +580,31 @@ async function refundGiftCardPortion(input: {
   amountMinor: number;
   reason?: string;
   actorUserId?: string | null;
-}) {
+}): Promise<
+  Array<{ refundId: string; status: "completed"; eventId: string }>
+> {
   let remainingMinor = input.amountMinor;
+  const refunds: Array<{
+    refundId: string;
+    status: "completed";
+    eventId: string;
+  }> = [];
 
   await prisma.$transaction(async (tx) => {
     for (const giftCardPayment of input.payment.order.payments) {
       if (remainingMinor <= 0) break;
 
-      const amountMinor = Math.min(remainingMinor, refundableMinor(giftCardPayment));
+      const amountMinor = Math.min(
+        remainingMinor,
+        refundableMinor(giftCardPayment),
+      );
       if (amountMinor <= 0) continue;
 
       const giftCardId = getGiftCardId(giftCardPayment);
       if (!giftCardId) {
-        throw new ConflictError("Gift card payment is missing refund metadata.");
+        throw new ConflictError(
+          "Gift card payment is missing refund metadata.",
+        );
       }
 
       const giftCard = await tx.giftCard.findFirst({
@@ -539,6 +656,12 @@ async function refundGiftCardPortion(input: {
         },
       });
 
+      refunds.push({
+        refundId: refund.id,
+        status: "completed",
+        eventId: `gift-card:${giftCard.id}`,
+      });
+
       remainingMinor -= amountMinor;
     }
   });
@@ -546,4 +669,6 @@ async function refundGiftCardPortion(input: {
   if (remainingMinor > 0) {
     throw new ConflictError("Gift card refund could not be fully allocated.");
   }
+
+  return refunds;
 }

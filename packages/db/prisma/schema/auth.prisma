@@ -33,6 +33,7 @@ model User {
   orderAmendments                OrderAmendment[]         @relation("OrderAmendmentActor")
   refundsCreated                 Refund[]                 @relation("RefundCreatedBy")
   giftCardsPurchased             GiftCard[]               @relation("GiftCardPurchaser")
+  giftCardsReceived              GiftCard[]               @relation("GiftCardRecipient")
   giftCardsDeleted               GiftCard[]               @relation("GiftCardDeletedBy")
   giftCardLedgerEntries          GiftCardLedger[]         @relation("GiftCardLedgerActor")
   promoUsages                    PromoUsage[]

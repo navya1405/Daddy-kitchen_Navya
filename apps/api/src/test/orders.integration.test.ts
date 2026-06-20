@@ -353,6 +353,7 @@ function giftCardRow(overrides: Record<string, unknown> = {}) {
     status: "active",
     currentBalanceMinor: 1000,
     expiresAt: null,
+    recipientUserId: userId,
     ...overrides,
   };
 }
@@ -621,7 +622,12 @@ describe("public guest order creation route", () => {
     );
   });
 
-  it("redeems a gift card as partial payment when creating an order", async () => {
+  it("redeems a gift card as partial payment when the recipient account checks out", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.savedAddressFindFirst.mockResolvedValue(null);
+    dbMocks.savedAddressCreate.mockResolvedValue({ id: savedAddressId });
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
     dbMocks.menuItemFindMany
@@ -633,7 +639,7 @@ describe("public guest order creation route", () => {
     const response = await request(createApp())
       .post("/api/v1/orders")
       .set("x-dk-market", "IN")
-      .set("Idempotency-Key", "guest-order-gift-card")
+      .set("Idempotency-Key", "account-order-gift-card")
       .send(orderBody({ giftCardCode: "GIFT1000" }));
 
     expect(response.status).toBe(201);
@@ -700,6 +706,51 @@ describe("public guest order creation route", () => {
         balanceAfterMinor: 0,
       }),
     });
+  });
+
+  it("rejects gift card redemption for a guest checkout", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+    dbMocks.giftCardFindFirst.mockResolvedValue(giftCardRow());
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-order-gift-card")
+      .send(orderBody({ giftCardCode: "GIFT1000" }));
+
+    expect(response.status).toBe(422);
+    expect(dbMocks.giftCardUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a gift card registered to a different account", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.savedAddressFindFirst.mockResolvedValue(null);
+    dbMocks.savedAddressCreate.mockResolvedValue({ id: savedAddressId });
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+    dbMocks.giftCardFindFirst.mockResolvedValue(
+      giftCardRow({ recipientUserId: "99999999-9999-4999-8999-999999999999" }),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "account-order-foreign-gift-card")
+      .send(orderBody({ giftCardCode: "GIFT1000" }));
+
+    expect(response.status).toBe(422);
+    expect(dbMocks.giftCardUpdateMany).not.toHaveBeenCalled();
   });
 
   it("creates a signed-in delivery order without a guest tracking cookie", async () => {

@@ -53,6 +53,9 @@ model GiftCard {
   code                String           @unique
   purchaserUserId     String?          @map("purchaser_user_id") @db.Uuid
   issuedAtOutletId    String?          @map("issued_at_outlet_id") @db.Uuid
+  // The account a gift card is registered to. Gift cards hold real money, so
+  // redemption is restricted to this account; they are not bearer codes.
+  recipientUserId     String?          @map("recipient_user_id") @db.Uuid
   recipientName       String?          @map("recipient_name")
   recipientEmail      String?          @map("recipient_email")
   initialBalanceMinor Int              @map("initial_balance_minor")
@@ -69,11 +72,13 @@ model GiftCard {
   deletedAt           DateTime?        @map("deleted_at") @db.Timestamptz(6)
   deletedBy           String?          @map("deleted_by") @db.Uuid
   purchaserUser       User?            @relation("GiftCardPurchaser", fields: [purchaserUserId], references: [id], onDelete: SetNull)
+  recipientUser       User?            @relation("GiftCardRecipient", fields: [recipientUserId], references: [id], onDelete: SetNull)
   issuedAtOutlet      Outlet?          @relation("GiftCardIssuedAtOutlet", fields: [issuedAtOutletId], references: [id], onDelete: SetNull)
   deletedByUser       User?            @relation("GiftCardDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   ledgerEntries       GiftCardLedger[]
 
   @@index([purchaserUserId])
+  @@index([recipientUserId])
   @@index([issuedAtOutletId])
   @@index([market, status])
   @@index([deletedAt])
