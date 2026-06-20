@@ -7,6 +7,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import {
   ArrowLeft,
   Gift,
+  LockKeyhole,
   RefreshCw,
   Sparkles,
   TicketPercent,
@@ -224,6 +225,15 @@ export function CheckoutForm({
   }, [user]);
 
   useEffect(() => {
+    if (authPending || isAuthenticated) return;
+
+    setAppliedCouponCode(null);
+    setCouponCodeInput("");
+    setAppliedGiftCardCode(null);
+    setGiftCardCodeInput("");
+  }, [authPending, isAuthenticated]);
+
+  useEffect(() => {
     if (hasAppliedDefaultAddress || fulfillmentType !== "delivery") {
       return;
     }
@@ -330,8 +340,12 @@ export function CheckoutForm({
           : undefined,
       items: requestItems,
       donationMinor: donationMinor > 0 ? donationMinor : undefined,
-      couponCode: appliedCouponCode ?? undefined,
-      giftCardCode: appliedGiftCardCode ?? undefined,
+      couponCode: isAuthenticated
+        ? (appliedCouponCode ?? undefined)
+        : undefined,
+      giftCardCode: isAuthenticated
+        ? (appliedGiftCardCode ?? undefined)
+        : undefined,
     }),
     [
       addressLine1,
@@ -346,6 +360,7 @@ export function CheckoutForm({
       deliveryInstructions,
       donationMinor,
       fulfillmentType,
+      isAuthenticated,
       outletCode,
       postalCode,
       preOrderSlotId,
@@ -600,15 +615,67 @@ export function CheckoutForm({
     availableGiftCards.length - collapsedSavedOfferCount,
     0,
   );
+  const guestOffersDisabled = !authPending && !isAuthenticated;
+  const loginHref = `/login?callbackURL=${encodeURIComponent(
+    `/outlets/${outletCode}/checkout`,
+  )}`;
 
   const promotionsCard = (
-    <section className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-card via-card to-primary-50/70 p-5 shadow-xs">
-      <div className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-primary/10 blur-2xl" />
-      <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+    <section
+      className={`relative overflow-hidden rounded-3xl border p-5 shadow-xs ${
+        guestOffersDisabled
+          ? "border-border bg-gradient-to-br from-muted/70 via-card to-muted/40 text-muted-foreground"
+          : "border-primary-100 bg-gradient-to-br from-card via-card to-primary-50/70"
+      }`}
+    >
+      <div
+        className={`pointer-events-none absolute -right-10 -top-12 size-32 rounded-full blur-2xl ${
+          guestOffersDisabled ? "bg-muted-foreground/10" : "bg-primary/10"
+        }`}
+      />
+      <p
+        className={`relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] ${
+          guestOffersDisabled ? "text-muted-foreground" : "text-primary"
+        }`}
+      >
         <Sparkles className="size-3.5" aria-hidden="true" />
         Offers & payment credit
       </p>
-      <h2 className="relative mt-1 text-xl font-extrabold">Promo / gift card</h2>
+      <h2 className="relative mt-1 text-xl font-extrabold text-foreground">
+        Promo / gift card
+      </h2>
+
+      {guestOffersDisabled ? (
+        <div className="relative mt-4 rounded-3xl border border-dashed border-border bg-background/60 p-4 shadow-xs">
+          <div className="flex gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+              <LockKeyhole className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground">
+                Member offers are locked
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Sign in or create an account to use saved coupons, promo codes,
+                and gift card credit at checkout.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button asChild size="sm" className="rounded-full">
+                  <Link href={loginHref}>Sign in</Link>
+                </Button>
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                >
+                  <Link href="/signup">Create account</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="relative mt-4 space-y-2">
         <Label htmlFor="couponCode">Promo or corporate code</Label>
@@ -651,11 +718,19 @@ export function CheckoutForm({
               placeholder="Enter code"
               autoComplete="off"
               spellCheck={false}
+              disabled={guestOffersDisabled}
+              className={
+                guestOffersDisabled
+                  ? "bg-muted text-muted-foreground"
+                  : undefined
+              }
             />
             <Button
               type="button"
               variant="outline"
-              disabled={couponCodeInput.trim().length < 2}
+              disabled={
+                guestOffersDisabled || couponCodeInput.trim().length < 2
+              }
               onClick={() => setAppliedCouponCode(couponCodeInput.trim())}
               className="rounded-2xl"
             >
@@ -666,7 +741,10 @@ export function CheckoutForm({
         {isAuthenticated && !couponAccepted && availableCoupons.length ? (
           <div className="space-y-2 rounded-3xl border border-primary-100/80 bg-background/70 p-3 shadow-xs backdrop-blur-sm">
             <p className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              <TicketPercent className="size-4 text-primary" aria-hidden="true" />
+              <TicketPercent
+                className="size-4 text-primary"
+                aria-hidden="true"
+              />
               Your coupons
             </p>
             {visibleCoupons.map((promo) => (
@@ -785,11 +863,19 @@ export function CheckoutForm({
               placeholder="Enter gift card code"
               autoComplete="off"
               spellCheck={false}
+              disabled={guestOffersDisabled}
+              className={
+                guestOffersDisabled
+                  ? "bg-muted text-muted-foreground"
+                  : undefined
+              }
             />
             <Button
               type="button"
               variant="outline"
-              disabled={giftCardCodeInput.trim().length < 2}
+              disabled={
+                guestOffersDisabled || giftCardCodeInput.trim().length < 2
+              }
               onClick={() => setAppliedGiftCardCode(giftCardCodeInput.trim())}
               className="rounded-2xl"
             >
@@ -980,8 +1066,12 @@ export function CheckoutForm({
           : undefined,
       items: requestItems,
       donationMinor: donationMinor > 0 ? donationMinor : undefined,
-      couponCode: appliedCouponCode ?? undefined,
-      giftCardCode: appliedGiftCardCode ?? undefined,
+      couponCode: isAuthenticated
+        ? (appliedCouponCode ?? undefined)
+        : undefined,
+      giftCardCode: isAuthenticated
+        ? (appliedGiftCardCode ?? undefined)
+        : undefined,
       paymentMethod,
       customerNote: null,
     };
