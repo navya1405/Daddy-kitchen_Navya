@@ -65,6 +65,16 @@ describe("startup smoke tests", () => {
           tokenTtlMinutes: 480,
           kdsTokenTtlMinutes: 240,
         },
+        notifications: {
+          email: {
+            configured: false,
+            host: null,
+            port: 587,
+            secure: false,
+            from: null,
+            replyTo: null,
+          },
+        },
         env: {
           NODE_ENV: "test",
           LOG_LEVEL: "silent",
@@ -89,6 +99,8 @@ describe("startup smoke tests", () => {
           AUTH_TOKEN_TTL_MINUTES: 480,
           KDS_TOKEN_TTL_MINUTES: 240,
           AWS_S3_REGION: "eu-west-2",
+          SMTP_PORT: 587,
+          SMTP_SECURE: false,
           UK_SOFT_DELETE_PURGE_DAYS: 90,
           IN_SOFT_DELETE_PURGE_DAYS: 90,
           UK_USER_ANONYMIZE_DAYS: 30,
@@ -165,6 +177,16 @@ describe("startup smoke tests", () => {
             tokenTtlMinutes: 480,
             kdsTokenTtlMinutes: 240,
           },
+          notifications: {
+            email: {
+              configured: false,
+              host: null,
+              port: 587,
+              secure: false,
+              from: null,
+              replyTo: null,
+            },
+          },
           env: {
             NODE_ENV: "test",
             LOG_LEVEL: "silent",
@@ -189,6 +211,8 @@ describe("startup smoke tests", () => {
             AUTH_TOKEN_TTL_MINUTES: 480,
             KDS_TOKEN_TTL_MINUTES: 240,
             AWS_S3_REGION: "eu-west-2",
+            SMTP_PORT: 587,
+            SMTP_SECURE: false,
             UK_SOFT_DELETE_PURGE_DAYS: 90,
             IN_SOFT_DELETE_PURGE_DAYS: 90,
             UK_USER_ANONYMIZE_DAYS: 30,

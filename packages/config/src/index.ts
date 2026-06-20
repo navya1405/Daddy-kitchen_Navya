@@ -8,6 +8,26 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 
+const envBoolean = z.preprocess((value) => {
+  if (typeof value === "boolean") {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+
+    if (normalized === "true" || normalized === "1") {
+      return true;
+    }
+
+    if (normalized === "false" || normalized === "0") {
+      return false;
+    }
+  }
+
+  return value;
+}, z.boolean());
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -51,6 +71,13 @@ const envSchema = z.object({
   CDN_BASE_URL: z.string().url().optional(),
   CF_KEY_PAIR_ID: z.string().min(1).optional(),
   CF_PRIVATE_KEY: z.string().min(1).optional(),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: envBoolean.default(false),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASS: z.string().min(1).optional(),
+  SMTP_FROM: z.string().min(1).optional(),
+  SMTP_REPLY_TO: z.string().min(1).optional(),
   UK_SOFT_DELETE_PURGE_DAYS: z.coerce.number().int().positive().default(90),
   IN_SOFT_DELETE_PURGE_DAYS: z.coerce.number().int().positive().default(90),
   UK_USER_ANONYMIZE_DAYS: z.coerce.number().int().positive().default(30),
@@ -84,6 +111,16 @@ export type AppRuntimeConfig = {
   auth: {
     tokenTtlMinutes: number;
     kdsTokenTtlMinutes: number;
+  };
+  notifications: {
+    email: {
+      configured: boolean;
+      host: string | null;
+      port: number;
+      secure: boolean;
+      from: string | null;
+      replyTo: string | null;
+    };
   };
   env: ParsedEnv;
 };
@@ -211,6 +248,16 @@ export function getAppRuntimeConfig(options?: {
     auth: {
       tokenTtlMinutes: env.AUTH_TOKEN_TTL_MINUTES,
       kdsTokenTtlMinutes: env.KDS_TOKEN_TTL_MINUTES,
+    },
+    notifications: {
+      email: {
+        configured: Boolean(env.SMTP_HOST && env.SMTP_FROM),
+        host: env.SMTP_HOST ?? null,
+        port: env.SMTP_PORT,
+        secure: env.SMTP_SECURE,
+        from: env.SMTP_FROM ?? null,
+        replyTo: env.SMTP_REPLY_TO ?? null,
+      },
     },
     env,
   };
