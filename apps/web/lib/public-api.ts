@@ -15,6 +15,7 @@ import {
   type PublicCategoryDto,
   type PublicCatalogHomeDto,
   type PublicCustomerOrderStatus,
+  type PublicOrderDetailDto,
   type PublicFulfillmentType,
   type PublicHomepageBootstrapDto,
   type PublicGuestTrackedOrderListDto,
@@ -136,6 +137,7 @@ type OrderDetails = {
     paymentMethod: "cod" | "pay_at_pickup" | "online" | null;
     paymentStatus: "pending" | null;
     createdAt: string;
+    preOrder: PublicOrderDetailDto["preOrder"];
   };
   adjustments: Array<{
     kind: "tax" | "fee" | "donation" | "discount";
@@ -736,6 +738,7 @@ export async function fetchOrderDetails(
       paymentMethod: order.payment?.method ?? null,
       paymentStatus: order.payment?.status ?? null,
       createdAt: order.placedAt,
+      preOrder: order.preOrder,
     },
     adjustments: order.adjustments,
     outlet: {

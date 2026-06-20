@@ -319,6 +319,7 @@ describe("account routes", () => {
             paidMinor: 0,
             balanceDueMinor: 1299,
             placedAt: placedAt.toISOString(),
+            preOrder: null,
           },
         ],
       },

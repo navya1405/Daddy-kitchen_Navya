@@ -8,6 +8,8 @@ import type {
   AccountSavedAddressDto,
   AccountSavedAddressListDto,
   AccountSavedAddressUpdateRequest,
+  CustomerGiftCardListDto,
+  CustomerPromoCodeListDto,
   ProtectedAccountData,
   PublicCustomerOrderStatus,
 } from "@repo/shared";
@@ -20,6 +22,7 @@ type AccountOrderListRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     _count: { select: { items: true } };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -29,6 +32,7 @@ type AccountOrderDetailRow = Prisma.OrderGetPayload<{
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
     payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -40,6 +44,25 @@ type SavedAddressRow = Prisma.SavedAddressGetPayload<object>;
 
 function toIso(value: Date): string {
   return value.toISOString();
+}
+
+function toPreOrderSummary(
+  preOrder:
+    | (Pick<Prisma.PreOrderGetPayload<object>, "mode" | "fulfillmentDate"> & {
+        slot: { slotTime: string | null } | null;
+      })
+    | null,
+  order: { paidMinor: number; balanceDueMinor: number },
+): AccountOrderDetailDto["preOrder"] {
+  if (!preOrder) return null;
+
+  return {
+    fulfillmentDate: preOrder.fulfillmentDate.toISOString().slice(0, 10),
+    slotTime: preOrder.slot?.slotTime ?? null,
+    mode: preOrder.mode === "advance" ? "advance" : "pay_later",
+    depositPaidMinor: order.paidMinor,
+    balanceDueMinor: order.balanceDueMinor,
+  };
 }
 
 function decimalToNumber(
@@ -63,6 +86,7 @@ function toAccountOrderSummary(
     paidMinor: row.paidMinor,
     balanceDueMinor: row.balanceDueMinor,
     placedAt: toIso(row.placedAt),
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -137,6 +161,7 @@ function toAccountOrderDetail(
       kitchen: null,
     })),
     placedAt: toIso(row.placedAt),
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -279,11 +304,147 @@ export async function listAccountOrders(
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       _count: { select: { items: true } },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
     orderBy: { placedAt: "desc" },
   });
 
   return { orders: rows.map(toAccountOrderSummary) };
+}
+
+/**
+ * Lists promo codes the signed-in customer can currently use: active, in their
+ * validity window, scoped to this market (or market-agnostic), and not of the
+ * partner-private `corporate` type. Codes whose global or per-user redemption
+ * limit is already reached are filtered out so the list only shows offers that
+ * will actually apply. Eligibility tied to a specific cart (minimum order,
+ * brand, outlet) is still enforced at quote time when the code is applied.
+ */
+export async function listAccountPromoCodes(
+  authorization: AuthorizationContext,
+  market: Market,
+): Promise<CustomerPromoCodeListDto> {
+  const now = new Date();
+  const rows = await prisma.promoCode.findMany({
+    where: {
+      deletedAt: null,
+      isActive: true,
+      type: "promo",
+      AND: [
+        { OR: [{ market: null }, { market }] },
+        { OR: [{ validTo: null }, { validTo: { gt: now } }] },
+      ],
+      validFrom: { lte: now },
+    },
+    orderBy: { validFrom: "desc" },
+  });
+
+  // Drop codes whose global or per-user redemption limit is already reached so
+  // the customer never sees an offer that would be rejected on apply.
+  const limited = rows.filter(
+    (row) => row.usageLimit != null || row.perUserLimit != null,
+  );
+  const limitedIds = limited.map((row) => row.id);
+
+  const [globalUsage, userUsage] = limitedIds.length
+    ? await Promise.all([
+        prisma.promoUsage.groupBy({
+          by: ["promoCodeId"],
+          where: { promoCodeId: { in: limitedIds } },
+          _count: { _all: true },
+        }),
+        prisma.promoUsage.groupBy({
+          by: ["promoCodeId"],
+          where: {
+            promoCodeId: { in: limitedIds },
+            userId: authorization.user.id,
+          },
+          _count: { _all: true },
+        }),
+      ])
+    : [[], []];
+
+  const globalCountById = new Map(
+    globalUsage.map((entry) => [entry.promoCodeId, entry._count._all]),
+  );
+  const userCountById = new Map(
+    userUsage.map((entry) => [entry.promoCodeId, entry._count._all]),
+  );
+
+  const usable = rows.filter((row) => {
+    if (
+      row.usageLimit != null &&
+      (globalCountById.get(row.id) ?? 0) >= row.usageLimit
+    ) {
+      return false;
+    }
+    if (
+      row.perUserLimit != null &&
+      (userCountById.get(row.id) ?? 0) >= row.perUserLimit
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  return {
+    promoCodes: usable.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      description: row.description,
+      discountType: row.discountType,
+      amountMinor: row.amountMinor,
+      percentageBasisPoints: row.percentageBasisPoints,
+      maxDiscountMinor: row.maxDiscountMinor,
+      minimumOrderMinor: row.minimumOrderMinor,
+      validTo: row.validTo ? toIso(row.validTo) : null,
+    })),
+  };
+}
+
+/**
+ * Lists gift cards the signed-in customer owns — either purchased themselves or
+ * received at their account email — that still have a redeemable balance in
+ * this market. Only cards that would pass checkout redemption are returned.
+ */
+export async function listAccountGiftCards(
+  authorization: AuthorizationContext,
+  market: Market,
+): Promise<CustomerGiftCardListDto> {
+  const email = authorization.user.email?.trim();
+  const rows = await prisma.giftCard.findMany({
+    where: {
+      deletedAt: null,
+      status: "active",
+      market,
+      currentBalanceMinor: { gt: 0 },
+      expiresAt: null,
+      OR: [
+        { purchaserUserId: authorization.user.id },
+        ...(email
+          ? [
+              {
+                recipientEmail: { equals: email, mode: "insensitive" as const },
+              },
+            ]
+          : []),
+      ],
+    },
+    orderBy: { purchasedAt: "desc" },
+  });
+
+  return {
+    giftCards: rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      currentBalanceMinor: row.currentBalanceMinor,
+      initialBalanceMinor: row.initialBalanceMinor,
+      currencyCode: row.currencyCode,
+      status: row.status,
+      expiresAt: row.expiresAt ? toIso(row.expiresAt) : null,
+    })),
+  };
 }
 
 export async function getAccountOrder(
@@ -303,6 +464,7 @@ export async function getAccountOrder(
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });
 

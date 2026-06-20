@@ -57,6 +57,7 @@ model Outlet {
   memberships             UserMembership[]
   orders                  Order[]
   preOrderSlots           PreOrderSlot[]
+  preOrderTemplates       PreOrderTemplate[]
   promoCodes              PromoCode[]
   customerFeedback        CustomerFeedback[]
   deliveryAssignments     DeliveryAssignment[]
@@ -137,6 +138,7 @@ model Kitchen {
   categories          Category[]
   menuItems           MenuItem[]
   preOrderSlots       PreOrderSlot[]
+  preOrderTemplates   PreOrderTemplate[]
   orderItems          OrderItem[]
 
   @@unique([outletId, brandId])

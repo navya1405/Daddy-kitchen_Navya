@@ -186,9 +186,17 @@ function promoAccessWhere(
   market: Market,
   outletIds: string[],
 ): Prisma.PromoCodeWhereInput {
+  // An admin can manage promo codes that apply to their market (or are
+  // market-agnostic) AND are either market-wide (no outlet) or scoped to one of
+  // their accessible outlets. The outlet clause must allow `outletId: null` so
+  // market-wide codes (e.g. seeded welcome offers) stay visible and editable —
+  // otherwise they vanish from the list while still tripping the global
+  // uniqueness check on create.
   return {
-    outletId: { in: outletIds },
-    OR: [{ market }, { market: null }],
+    AND: [
+      { OR: [{ market }, { market: null }] },
+      { OR: [{ outletId: null }, { outletId: { in: outletIds } }] },
+    ],
   };
 }
 

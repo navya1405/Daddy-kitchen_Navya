@@ -68,6 +68,7 @@ model MenuItem {
   category            Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   deletedByUser       User?                  @relation("MenuItemDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   preOrderSlotItems   PreOrderSlotItem[]
+  preOrderTemplateItems PreOrderTemplateItem[]
   orderItems          OrderItem[]
   feedbackItems       CustomerFeedbackItem[]
 

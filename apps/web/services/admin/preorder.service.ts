@@ -2,6 +2,8 @@ import type {
   AdminCreatePreOrderSlotInput,
   AdminCreatePreOrderSlotItemInput,
   AdminListPreOrderSlotsQuery,
+  AdminPreOrderDashboardDto,
+  AdminPreOrderDashboardQuery,
   AdminPreOrderSlotDto,
   AdminUpdatePreOrderSlotInput,
   AdminUpdatePreOrderSlotItemInput,
@@ -11,6 +13,21 @@ import type {
 import { apiClient } from "@/lib/api/client";
 
 const PREORDER_SLOTS_PATH = "/admin/preorder/slots";
+const PREORDER_DASHBOARD_PATH = "/admin/preorder/dashboard";
+
+export async function getAdminPreOrderDashboard(
+  query: AdminPreOrderDashboardQuery = {},
+): Promise<AdminPreOrderDashboardDto> {
+  const params: Record<string, string> = {};
+  if (query.kitchenId) params.kitchenId = query.kitchenId;
+  if (query.limit != null) params.limit = query.limit.toString();
+
+  const response = await apiClient.get<ApiSuccess<AdminPreOrderDashboardDto>>(
+    PREORDER_DASHBOARD_PATH,
+    { params },
+  );
+  return response.data.data;
+}
 
 export async function getAdminPreOrderSlots(
   query: AdminListPreOrderSlotsQuery = { includeInactive: false },

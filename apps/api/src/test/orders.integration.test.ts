@@ -1050,7 +1050,7 @@ describe("public guest order creation route", () => {
     );
   });
 
-  it("creates an advance preorder with scheduled order, preorder row, and advance payment", async () => {
+  it("rejects a pre-order placed by an anonymous guest", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
     dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
@@ -1062,7 +1062,44 @@ describe("public guest order creation route", () => {
     const response = await request(createApp())
       .post("/api/v1/orders")
       .set("x-dk-market", "IN")
-      .set("Idempotency-Key", "guest-preorder-advance")
+      .set("Idempotency-Key", "guest-preorder-blocked")
+      .send(
+        orderBody({
+          orderTiming: "pre_order",
+          fulfillmentType: "pickup",
+          paymentMethod: "pay_at_pickup",
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          preOrderSlotId,
+          preOrderSlotItemId,
+          preOrderMode: "advance",
+          fulfillmentDate: "2026-06-20",
+          items: [{ menuItemId: itemId, preOrderSlotItemId, quantity: 2 }],
+        }),
+      );
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHENTICATED");
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
+  });
+
+  it("creates an advance preorder with scheduled order, preorder row, and advance payment", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
+    dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([preOrderMenuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "preorder-advance")
       .send(
         orderBody({
           orderTiming: "pre_order",
@@ -1144,6 +1181,9 @@ describe("public guest order creation route", () => {
   });
 
   it("rechecks preorder capacity inside the order transaction", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
     dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
@@ -1156,7 +1196,7 @@ describe("public guest order creation route", () => {
     const response = await request(createApp())
       .post("/api/v1/orders")
       .set("x-dk-market", "IN")
-      .set("Idempotency-Key", "guest-preorder-capacity")
+      .set("Idempotency-Key", "preorder-capacity")
       .send(
         orderBody({
           orderTiming: "pre_order",
@@ -1284,6 +1324,49 @@ describe("public guest order creation route", () => {
     expect(response.body.data.items[0]).toEqual(
       expect.objectContaining({ itemName: "Paneer 65 Skewers" }),
     );
+    expect(response.body.data.preOrder).toBeNull();
+  });
+
+  it("exposes a pre-order summary on order details for pre-order bookings", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const app = createApp();
+    const createResponse = await request(app)
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-preorder-detail")
+      .send(orderBody());
+
+    dbMocks.orderFindFirst.mockResolvedValue(
+      persistedOrder({
+        paidMinor: 200,
+        balanceDueMinor: 3880,
+        preOrder: {
+          mode: "advance",
+          fulfillmentDate: new Date("2026-06-20T00:00:00.000Z"),
+          slot: { slotTime: "19:00" },
+        },
+      }),
+    );
+
+    const response = await request(app)
+      .get("/api/v1/orders/ord_public_123")
+      .set("x-dk-market", "IN")
+      .set("Cookie", asCookieHeader(createResponse.headers["set-cookie"]));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.preOrder).toEqual({
+      fulfillmentDate: "2026-06-20",
+      slotTime: "19:00",
+      mode: "advance",
+      depositPaidMinor: 200,
+      balanceDueMinor: 3880,
+    });
   });
 
   it("rejects guest order details without a tracking cookie", async () => {
@@ -1350,6 +1433,7 @@ describe("public guest order creation route", () => {
             balanceDueMinor: 4080,
             placedAt: "2026-05-14T12:00:00.000Z",
             trackingUrl: "/orders/ord_public_123",
+            preOrder: null,
           },
         ],
       },

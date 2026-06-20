@@ -1,16 +1,44 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { AdminListPreOrderSlotsQuery, Market } from "@repo/shared";
+import type {
+  AdminListPreOrderSlotsQuery,
+  AdminPreOrderDashboardQuery,
+  Market,
+} from "@repo/shared";
 
 import {
   createAdminPreOrderSlot,
   createAdminPreOrderSlotItem,
   deactivateAdminPreOrderSlot,
   deactivateAdminPreOrderSlotItem,
+  getAdminPreOrderDashboard,
   getAdminPreOrderSlots,
   updateAdminPreOrderSlot,
   updateAdminPreOrderSlotItem,
 } from "@/services/admin/preorder.service";
+
+export function adminPreOrderDashboardKey(
+  market: Market,
+  query: AdminPreOrderDashboardQuery = {},
+) {
+  return [
+    "admin",
+    "preorder-dashboard",
+    market,
+    query.kitchenId ?? "all",
+    query.limit ?? "default",
+  ] as const;
+}
+
+export function useAdminPreOrderDashboard(
+  market: Market,
+  query: AdminPreOrderDashboardQuery = {},
+) {
+  return useQuery({
+    queryKey: adminPreOrderDashboardKey(market, query),
+    queryFn: () => getAdminPreOrderDashboard(query),
+  });
+}
 
 export function adminPreOrderSlotsKey(
   market: Market,
@@ -73,7 +101,14 @@ export function useCreateAdminPreOrderSlotItem(market: Market) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createAdminPreOrderSlotItem,
-    onSuccess: () => invalidatePreOrderSlots(queryClient, market),
+    onSuccess: () => {
+      invalidatePreOrderSlots(queryClient, market);
+      // Adding an item can flip its catalog flags (preorder/preorder-only),
+      // so refresh the menu-item lists the pickers read from.
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "menu-items", market],
+      });
+    },
   });
 }
 

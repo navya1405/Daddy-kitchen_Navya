@@ -1,6 +1,8 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createAuthorizationContext } from "@/test/fixtures.js";
+
 const authorizationMocks = vi.hoisted(() => ({
   readAuthorizationContext: vi.fn(),
 }));
@@ -10,6 +12,8 @@ const dbMocks = vi.hoisted(() => ({
   outletFindMany: vi.fn(),
   menuItemFindMany: vi.fn(),
   pricingRuleFindMany: vi.fn(),
+  promoCodeFindFirst: vi.fn(),
+  promoUsageCount: vi.fn(),
   giftCardFindFirst: vi.fn(),
 }));
 
@@ -34,6 +38,12 @@ vi.mock("@repo/db", () => ({
     },
     pricingRule: {
       findMany: dbMocks.pricingRuleFindMany,
+    },
+    promoCode: {
+      findFirst: dbMocks.promoCodeFindFirst,
+    },
+    promoUsage: {
+      count: dbMocks.promoUsageCount,
     },
     giftCard: {
       findFirst: dbMocks.giftCardFindFirst,
@@ -179,8 +189,12 @@ describe("public checkout quote route", () => {
     dbMocks.outletFindMany.mockReset();
     dbMocks.menuItemFindMany.mockReset();
     dbMocks.pricingRuleFindMany.mockReset();
+    dbMocks.promoCodeFindFirst.mockReset();
+    dbMocks.promoUsageCount.mockReset();
     dbMocks.giftCardFindFirst.mockReset();
     dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.promoCodeFindFirst.mockResolvedValue(null);
+    dbMocks.promoUsageCount.mockResolvedValue(0);
     dbMocks.giftCardFindFirst.mockResolvedValue(null);
   });
 
@@ -380,6 +394,56 @@ describe("public checkout quote route", () => {
     });
     expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
     expect(response.body.data.canPlaceOrder).toBe(true);
+  });
+
+  it("uses signed-in context for account-limited coupons", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      createAuthorizationContext({
+        user: {
+          id: "11111111-1111-4111-8111-111111111111",
+          name: "Signed In User",
+          email: "signedin@example.com",
+        },
+      }),
+    );
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+    dbMocks.promoCodeFindFirst.mockResolvedValue({
+      id: "99999999-9999-4999-8999-999999999999",
+      code: "SAVE75",
+      name: "Save 75",
+      market: "IN",
+      outletId: null,
+      brandId: null,
+      discountType: "fixed_amount",
+      amountMinor: 75,
+      percentageBasisPoints: null,
+      maxDiscountMinor: null,
+      minimumOrderMinor: 100,
+      usageLimit: null,
+      perUserLimit: 1,
+      validFrom: new Date("2026-01-01T00:00:00.000Z"),
+      validTo: null,
+      isActive: true,
+      deletedAt: null,
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody({ couponCode: "SAVE75" }));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals.discountMinor).toBe(75);
+    expect(response.body.data.totals.totalMinor).toBe(4005);
+    expect(dbMocks.promoUsageCount).toHaveBeenCalledWith({
+      where: {
+        promoCodeId: "99999999-9999-4999-8999-999999999999",
+        userId: "11111111-1111-4111-8111-111111111111",
+      },
+    });
   });
 
   it("itemizes active CGST and SGST rules", async () => {

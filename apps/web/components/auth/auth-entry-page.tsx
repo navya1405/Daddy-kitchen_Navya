@@ -3,9 +3,14 @@ import { EmailAuthPanel } from "@/components/auth/email-auth-panel";
 type AuthEntryPageProps = {
   market: string;
   mode: "sign-in" | "sign-up";
+  callbackURL?: string;
 };
 
-export function AuthEntryPage({ market, mode }: AuthEntryPageProps) {
+export function AuthEntryPage({
+  market,
+  mode,
+  callbackURL = "/auth/redirect",
+}: AuthEntryPageProps) {
   const isSignIn = mode === "sign-in";
 
   return (
@@ -16,7 +21,7 @@ export function AuthEntryPage({ market, mode }: AuthEntryPageProps) {
           marketLabel={market}
           signedIn={false}
           mode={mode}
-          callbackURL="/auth/redirect"
+          callbackURL={callbackURL}
           title={isSignIn ? "Welcome back" : "Create your account"}
           description={
             isSignIn

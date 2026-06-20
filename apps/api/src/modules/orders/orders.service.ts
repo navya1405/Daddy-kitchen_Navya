@@ -14,6 +14,7 @@ import type {
 } from "@repo/shared";
 import type { CookieOptions } from "express";
 
+import { AuthenticationError } from "@/errors/auth-error.js";
 import { ConflictError } from "@/errors/conflict-error.js";
 import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
@@ -49,6 +50,7 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
     payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -74,6 +76,7 @@ type GuestTrackedOrderRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     _count: { select: { items: true } };
+    preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
 
@@ -304,6 +307,32 @@ function toIso(value: Date): string {
   return value.toISOString();
 }
 
+function toDateOnly(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}
+
+function toPreOrderSummary(
+  preOrder:
+    | (Pick<
+        Prisma.PreOrderGetPayload<object>,
+        "mode" | "fulfillmentDate"
+      > & {
+        slot: { slotTime: string | null } | null;
+      })
+    | null,
+  order: Pick<PublicOrderRow, "paidMinor" | "balanceDueMinor">,
+): PublicOrderDetailDto["preOrder"] {
+  if (!preOrder) return null;
+
+  return {
+    fulfillmentDate: toDateOnly(preOrder.fulfillmentDate),
+    slotTime: preOrder.slot?.slotTime ?? null,
+    mode: preOrder.mode === "advance" ? "advance" : "pay_later",
+    depositPaidMinor: order.paidMinor,
+    balanceDueMinor: order.balanceDueMinor,
+  };
+}
+
 function toPaymentSummary(
   row: PublicOrderRow["payments"][number] | null | undefined,
   order: Pick<PublicOrderRow, "totalMinor" | "paidMinor" | "balanceDueMinor">,
@@ -376,6 +405,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       kitchen: null,
     })),
     placedAt: toIso(row.placedAt),
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -408,6 +438,7 @@ function toGuestTrackedOrderSummary(
     balanceDueMinor: row.balanceDueMinor,
     placedAt: toIso(row.placedAt),
     trackingUrl: `/orders/${row.publicId}`,
+    preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
 
@@ -818,6 +849,10 @@ export async function createCustomerOrder(input: {
 }): Promise<PublicOrderCreateDto> {
   const { market, body, idempotencyKey, authorization } = input;
 
+  if (body.orderTiming === "pre_order" && !authorization) {
+    throw new AuthenticationError("Sign in to place a pre-order.");
+  }
+
   const requestHash = hashOrderRequest(market, body);
   const existingKey = await prisma.orderIdempotencyKey.findUnique({
     where: { market_key: { market, key: idempotencyKey } },
@@ -1103,6 +1138,7 @@ export async function getPublicOrderDetail(input: {
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });
 
@@ -1142,6 +1178,7 @@ export async function listGuestTrackedOrders(input: {
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       _count: { select: { items: true } },
+      preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
     orderBy: { placedAt: "desc" },
     take: maxGuestTrackedOrders,

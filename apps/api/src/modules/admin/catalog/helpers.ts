@@ -1,8 +1,29 @@
 import { prisma } from "@repo/db";
+import type { PreOrderCatalogAvailability, PreOrderMode } from "@repo/shared";
 
 import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+
+/**
+ * Translate a picker's catalog-availability choice into the MenuItem flag patch
+ * applied when an item is onboarded to pre-order from a template/slot. Returns
+ * null when no choice was made, so the caller leaves the item untouched.
+ *
+ * The chosen availability is authoritative: "preorder_and_delivery" keeps the
+ * item in the normal catalog (isPreOrderOnly = false), "preorder_only" hides it
+ * (isPreOrderOnly = true). Both advertise the resolved pre-order mode.
+ */
+export function catalogAvailabilityUpdate(
+  availability: PreOrderCatalogAvailability | undefined,
+  resolvedMode: PreOrderMode,
+): { isPreOrderOnly: boolean; preOrderMode: PreOrderMode } | null {
+  if (!availability) return null;
+  return {
+    isPreOrderOnly: availability === "preorder_only",
+    preOrderMode: resolvedMode,
+  };
+}
 
 export function resolveAdminOutletId(
   authorization: AuthorizationContext,

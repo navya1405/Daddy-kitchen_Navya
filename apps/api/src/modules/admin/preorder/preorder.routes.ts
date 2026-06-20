@@ -6,6 +6,7 @@ import {
   createAdminPreOrderSlotItemController,
   deactivateAdminPreOrderSlotController,
   deactivateAdminPreOrderSlotItemController,
+  getAdminPreOrderDashboardController,
   listAdminPreOrderSlotsController,
   updateAdminPreOrderSlotController,
   updateAdminPreOrderSlotItemController,
@@ -14,6 +15,7 @@ import {
   AdminCreatePreOrderSlotItemSchema,
   AdminCreatePreOrderSlotSchema,
   AdminListPreOrderSlotsQuerySchema,
+  AdminPreOrderDashboardQuerySchema,
   AdminUpdatePreOrderSlotItemSchema,
   AdminUpdatePreOrderSlotSchema,
   adminPreOrderSlotIdParamsSchema,
@@ -21,6 +23,12 @@ import {
 } from "@/modules/admin/preorder/preorder.schemas.js";
 
 export const adminPreorderRouter: ExpressRouter = Router();
+
+adminPreorderRouter.get(
+  "/dashboard",
+  validate({ query: AdminPreOrderDashboardQuerySchema }),
+  getAdminPreOrderDashboardController,
+);
 
 adminPreorderRouter.get(
   "/slots",

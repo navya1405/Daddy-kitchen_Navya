@@ -1,5 +1,42 @@
 import axios from "axios";
 
+type ApiErrorDetail = {
+  path?: unknown;
+  message?: unknown;
+};
+
+/**
+ * Turn a validation `details` array (per-field Zod issues) into a short,
+ * human-readable suffix like "code is required, name is required" so the admin
+ * sees exactly which fields failed instead of a bare "Request validation failed".
+ */
+function formatFieldIssues(details: unknown): string | null {
+  if (!Array.isArray(details)) return null;
+
+  const parts = details
+    .map((detail) => {
+      const { path, message } = detail as ApiErrorDetail;
+      // Only Zod field issues carry a `message`; Prisma/constraint details
+      // (e.g. `{ code: "P2002" }`) don't and would otherwise read as noise.
+      if (typeof message !== "string") return null;
+      const field = typeof path === "string" ? path : "";
+      let text = message.trim();
+      // Zod v4 emits "Invalid input: expected string, received undefined" for
+      // missing fields — collapse that to a plain "is required".
+      if (
+        !text ||
+        /received (undefined|null|nan)/i.test(text) ||
+        /^required$/i.test(text)
+      ) {
+        text = "is required";
+      }
+      return field ? `${field}: ${text}` : text;
+    })
+    .filter((part): part is string => Boolean(part));
+
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
 function getApiErrorMessage(error: unknown) {
   if (!axios.isAxiosError(error)) {
     return "Something went wrong while loading dashboard data.";
@@ -10,12 +47,17 @@ function getApiErrorMessage(error: unknown) {
   }
 
   const payload = error.response.data as
-    | { error?: { message?: string } }
+    | { error?: { message?: string; details?: unknown } }
     | undefined;
   const apiMessage = payload?.error?.message?.trim();
+  const fieldIssues = formatFieldIssues(payload?.error?.details);
 
   if (apiMessage) {
-    return apiMessage;
+    return fieldIssues ? `${apiMessage} (${fieldIssues})` : apiMessage;
+  }
+
+  if (fieldIssues) {
+    return `Please check these fields: ${fieldIssues}.`;
   }
 
   if (error.response.status >= 500) {

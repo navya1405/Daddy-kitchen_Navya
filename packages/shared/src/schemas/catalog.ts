@@ -24,6 +24,18 @@ export type PublicPreOrderMode = z.infer<typeof publicPreOrderModeSchema>;
 export const preOrderDepositTypeSchema = z.enum(["fixed_amount", "percentage"]);
 export type PreOrderDepositType = z.infer<typeof preOrderDepositTypeSchema>;
 
+// Catalog placement chosen when adding a menu item to a template/slot. Drives
+// the item's global MenuItem flags: "preorder_and_delivery" keeps the item in
+// the normal catalog (isPreOrderOnly = false); "preorder_only" hides it from
+// instant ordering (isPreOrderOnly = true). Both set preOrderMode.
+export const preOrderCatalogAvailabilitySchema = z.enum([
+  "preorder_and_delivery",
+  "preorder_only",
+]);
+export type PreOrderCatalogAvailability = z.infer<
+  typeof preOrderCatalogAvailabilitySchema
+>;
+
 export const publicOrderTimingSchema = z.enum(["instant", "pre_order"]);
 export type PublicOrderTiming = z.infer<typeof publicOrderTimingSchema>;
 
@@ -636,6 +648,12 @@ export const AdminPreOrderSlotItemDtoSchema = z.object({
   updatedAt: z.string(),
 });
 
+// 24-hour clock, "HH:mm". On a slot this is the fulfillment time of day in the
+// outlet timezone; on a template publish it is also resolved against that zone.
+export const slotTimeOfDay = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "slotTime must be in HH:mm format");
+
 export const AdminPreOrderSlotDtoSchema = z.object({
   id: z.string().uuid(),
   outletId: z.string().uuid(),
@@ -643,12 +661,20 @@ export const AdminPreOrderSlotDtoSchema = z.object({
   kitchenName: z.string().nullable(),
   code: z.string(),
   name: z.string(),
+  templateId: z.string().uuid().nullable(),
   fulfillmentDate: z.string(),
+  slotTime: z.string().nullable(),
   orderCutoffAt: z.string().nullable(),
   amendmentCutoffAt: z.string().nullable(),
   cancellationWindowHours: z.number().int().nonnegative().nullable(),
   advanceCapacity: z.number().int().nonnegative().nullable(),
   payLaterCapacity: z.number().int().nonnegative().nullable(),
+  // Live booking breakdown from non-cancelled PreOrder rows on this slot.
+  // remaining* is null when the matching capacity is uncapped (null).
+  advanceBooked: z.number().int().nonnegative(),
+  payLaterBooked: z.number().int().nonnegative(),
+  remainingAdvanceSlots: z.number().int().nonnegative().nullable(),
+  remainingPayLaterSlots: z.number().int().nonnegative().nullable(),
   isActive: z.boolean(),
   itemCount: z.number().int().nonnegative(),
   items: z.array(AdminPreOrderSlotItemDtoSchema),
@@ -676,6 +702,7 @@ export const AdminCreatePreOrderSlotSchema = z.object({
   code: z.string().trim().min(2).max(60),
   name: trimmedName(2, 120),
   fulfillmentDate: publicCatalogDate,
+  slotTime: slotTimeOfDay.nullable().optional(),
   orderCutoffAt: optionalDateTime,
   amendmentCutoffAt: optionalDateTime,
   cancellationWindowHours: z.number().int().nonnegative().nullable().optional(),
@@ -689,6 +716,7 @@ export const AdminUpdatePreOrderSlotSchema = z.object({
   code: z.string().trim().min(2).max(60).optional(),
   name: trimmedName(2, 120).optional(),
   fulfillmentDate: publicCatalogDate.optional(),
+  slotTime: slotTimeOfDay.nullable().optional(),
   orderCutoffAt: optionalDateTime,
   amendmentCutoffAt: optionalDateTime,
   cancellationWindowHours: z.number().int().nonnegative().nullable().optional(),
@@ -704,6 +732,9 @@ export const AdminCreatePreOrderSlotItemSchema = z.object({
   depositValueMinor: z.number().int().nonnegative().nullable().optional(),
   depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
   isActive: z.boolean().optional(),
+  // When set, also updates the underlying MenuItem's catalog flags so the item
+  // is onboarded to pre-order directly from the picker. Omitted = no flag change.
+  catalogAvailability: preOrderCatalogAvailabilitySchema.optional(),
 });
 
 export const AdminUpdatePreOrderSlotItemSchema = z.object({
@@ -720,6 +751,231 @@ export const adminPreOrderSlotIdParamsSchema = z.object({
 
 export const adminPreOrderSlotItemIdParamsSchema = z.object({
   slotId: z.string().uuid(),
+  itemId: z.string().uuid(),
+});
+
+// ---------------------------------------------------------------------------
+// Pre-order dashboard
+//
+// Capacity-visibility widget for the admin overview: upcoming published slots
+// with their live fill rate and the revenue committed via advance deposits.
+// `advanceRevenueMinor` sums PreOrder.advanceDueMinor for non-cancelled
+// bookings; fill rate is null when a slot has no capacity cap to measure
+// against.
+// ---------------------------------------------------------------------------
+
+export const AdminPreOrderDashboardQuerySchema = z.object({
+  kitchenId: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+});
+
+export const AdminPreOrderDashboardSlotDtoSchema = z.object({
+  id: z.string().uuid(),
+  code: z.string(),
+  name: z.string(),
+  kitchenName: z.string().nullable(),
+  fulfillmentDate: z.string(),
+  slotTime: z.string().nullable(),
+  advanceCapacity: z.number().int().nonnegative().nullable(),
+  payLaterCapacity: z.number().int().nonnegative().nullable(),
+  advanceBooked: z.number().int().nonnegative(),
+  payLaterBooked: z.number().int().nonnegative(),
+  totalCapacity: z.number().int().nonnegative().nullable(),
+  totalBooked: z.number().int().nonnegative(),
+  fillPercent: z.number().int().min(0).max(100).nullable(),
+  advanceRevenueMinor: z.number().int().nonnegative(),
+});
+
+export const AdminPreOrderDashboardDtoSchema = z.object({
+  currencyCode: z.string(),
+  totalAdvanceRevenueMinor: z.number().int().nonnegative(),
+  upcomingSlotCount: z.number().int().nonnegative(),
+  slots: z.array(AdminPreOrderDashboardSlotDtoSchema),
+});
+
+// ---------------------------------------------------------------------------
+// Pre-order templates
+//
+// A template is a dateless, reusable pre-order definition. Cutoffs are stored as
+// RELATIVE offsets (hours before fulfillment); publish resolves them against each
+// date and the outlet timezone. `mode`/deposit on the template are the GLOBAL
+// DEFAULT; a template item may override them, and null on an item means "inherit".
+// ---------------------------------------------------------------------------
+
+export const AdminPreOrderTemplateItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  templateId: z.string().uuid(),
+  menuItemId: z.string().uuid(),
+  menuItemName: z.string(),
+  mode: preOrderModeSchema.nullable(),
+  depositType: preOrderDepositTypeSchema.nullable(),
+  depositValueMinor: z.number().int().nonnegative().nullable(),
+  depositBasisPoints: z.number().int().nonnegative().nullable(),
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const AdminPreOrderTemplateDtoSchema = z.object({
+  id: z.string().uuid(),
+  outletId: z.string().uuid(),
+  kitchenId: z.string().uuid().nullable(),
+  kitchenName: z.string().nullable(),
+  code: z.string(),
+  name: z.string(),
+  mode: preOrderModeSchema,
+  depositType: preOrderDepositTypeSchema.nullable(),
+  depositValueMinor: z.number().int().nonnegative().nullable(),
+  depositBasisPoints: z.number().int().nonnegative().nullable(),
+  advanceCapacity: z.number().int().nonnegative().nullable(),
+  payLaterCapacity: z.number().int().nonnegative().nullable(),
+  bookingCutoffHoursBefore: z.number().int().nonnegative().nullable(),
+  amendmentCutoffHoursBefore: z.number().int().nonnegative().nullable(),
+  cancellationWindowHours: z.number().int().nonnegative().nullable(),
+  isActive: z.boolean(),
+  itemCount: z.number().int().nonnegative(),
+  lastPublishedAt: z.string().nullable(),
+  items: z.array(AdminPreOrderTemplateItemDtoSchema),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const AdminListPreOrderTemplatesQuerySchema = z.object({
+  kitchenId: z.string().uuid().optional(),
+  includeInactive: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+});
+
+export const AdminCreatePreOrderTemplateSchema = z.object({
+  kitchenId: z.string().uuid().nullable().optional(),
+  code: z.string().trim().min(2).max(60),
+  name: trimmedName(2, 120),
+  mode: preOrderModeSchema,
+  depositType: preOrderDepositTypeSchema.nullable().optional(),
+  depositValueMinor: z.number().int().nonnegative().nullable().optional(),
+  depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
+  advanceCapacity: z.number().int().nonnegative().nullable().optional(),
+  payLaterCapacity: z.number().int().nonnegative().nullable().optional(),
+  bookingCutoffHoursBefore: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional(),
+  amendmentCutoffHoursBefore: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional(),
+  cancellationWindowHours: z.number().int().nonnegative().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const AdminUpdatePreOrderTemplateSchema = z.object({
+  kitchenId: z.string().uuid().nullable().optional(),
+  code: z.string().trim().min(2).max(60).optional(),
+  name: trimmedName(2, 120).optional(),
+  mode: preOrderModeSchema.optional(),
+  depositType: preOrderDepositTypeSchema.nullable().optional(),
+  depositValueMinor: z.number().int().nonnegative().nullable().optional(),
+  depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
+  advanceCapacity: z.number().int().nonnegative().nullable().optional(),
+  payLaterCapacity: z.number().int().nonnegative().nullable().optional(),
+  bookingCutoffHoursBefore: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional(),
+  amendmentCutoffHoursBefore: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional(),
+  cancellationWindowHours: z.number().int().nonnegative().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const AdminCreatePreOrderTemplateItemSchema = z.object({
+  menuItemId: z.string().uuid(),
+  mode: preOrderModeSchema.nullable().optional(),
+  depositType: preOrderDepositTypeSchema.nullable().optional(),
+  depositValueMinor: z.number().int().nonnegative().nullable().optional(),
+  depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
+  isActive: z.boolean().optional(),
+  // When set, also updates the underlying MenuItem's catalog flags so the item
+  // is onboarded to pre-order directly from the picker. Omitted = no flag change.
+  catalogAvailability: preOrderCatalogAvailabilitySchema.optional(),
+});
+
+export const AdminUpdatePreOrderTemplateItemSchema = z.object({
+  mode: preOrderModeSchema.nullable().optional(),
+  depositType: preOrderDepositTypeSchema.nullable().optional(),
+  depositValueMinor: z.number().int().nonnegative().nullable().optional(),
+  depositBasisPoints: z.number().int().min(0).max(10_000).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const AdminPublishPreOrderTemplateDateSchema = z.object({
+  fulfillmentDate: publicCatalogDate,
+  slotTime: slotTimeOfDay,
+  overrides: z
+    .object({
+      advanceCapacity: z.number().int().nonnegative().nullable().optional(),
+      payLaterCapacity: z.number().int().nonnegative().nullable().optional(),
+      bookingCutoffHoursBefore: z
+        .number()
+        .int()
+        .nonnegative()
+        .nullable()
+        .optional(),
+      amendmentCutoffHoursBefore: z
+        .number()
+        .int()
+        .nonnegative()
+        .nullable()
+        .optional(),
+      cancellationWindowHours: z
+        .number()
+        .int()
+        .nonnegative()
+        .nullable()
+        .optional(),
+    })
+    .optional(),
+});
+
+export const AdminPublishPreOrderTemplateSchema = z.object({
+  dates: z.array(AdminPublishPreOrderTemplateDateSchema).min(1).max(120),
+});
+
+export const AdminPublishPreOrderTemplateResultEntryDtoSchema = z.object({
+  fulfillmentDate: z.string(),
+  slotTime: z.string(),
+  status: z.enum(["created", "skipped", "failed"]),
+  slotId: z.string().uuid().nullable(),
+  code: z.string().nullable(),
+  reason: z.string().nullable(),
+});
+
+export const AdminPublishPreOrderTemplateResultDtoSchema = z.object({
+  templateId: z.string().uuid(),
+  createdCount: z.number().int().nonnegative(),
+  skippedCount: z.number().int().nonnegative(),
+  failedCount: z.number().int().nonnegative(),
+  results: z.array(AdminPublishPreOrderTemplateResultEntryDtoSchema),
+});
+
+export const adminPreOrderTemplateIdParamsSchema = z.object({
+  templateId: z.string().uuid(),
+});
+
+export const adminPreOrderTemplateItemIdParamsSchema = z.object({
+  templateId: z.string().uuid(),
   itemId: z.string().uuid(),
 });
 
@@ -776,6 +1032,54 @@ export type AdminPreOrderSlotIdParams = z.infer<
 >;
 export type AdminPreOrderSlotItemIdParams = z.infer<
   typeof adminPreOrderSlotItemIdParamsSchema
+>;
+export type AdminPreOrderDashboardQuery = z.infer<
+  typeof AdminPreOrderDashboardQuerySchema
+>;
+export type AdminPreOrderDashboardSlotDto = z.infer<
+  typeof AdminPreOrderDashboardSlotDtoSchema
+>;
+export type AdminPreOrderDashboardDto = z.infer<
+  typeof AdminPreOrderDashboardDtoSchema
+>;
+export type AdminPreOrderTemplateItemDto = z.infer<
+  typeof AdminPreOrderTemplateItemDtoSchema
+>;
+export type AdminPreOrderTemplateDto = z.infer<
+  typeof AdminPreOrderTemplateDtoSchema
+>;
+export type AdminListPreOrderTemplatesQuery = z.infer<
+  typeof AdminListPreOrderTemplatesQuerySchema
+>;
+export type AdminCreatePreOrderTemplateInput = z.infer<
+  typeof AdminCreatePreOrderTemplateSchema
+>;
+export type AdminUpdatePreOrderTemplateInput = z.infer<
+  typeof AdminUpdatePreOrderTemplateSchema
+>;
+export type AdminCreatePreOrderTemplateItemInput = z.infer<
+  typeof AdminCreatePreOrderTemplateItemSchema
+>;
+export type AdminUpdatePreOrderTemplateItemInput = z.infer<
+  typeof AdminUpdatePreOrderTemplateItemSchema
+>;
+export type AdminPublishPreOrderTemplateDate = z.infer<
+  typeof AdminPublishPreOrderTemplateDateSchema
+>;
+export type AdminPublishPreOrderTemplateInput = z.infer<
+  typeof AdminPublishPreOrderTemplateSchema
+>;
+export type AdminPublishPreOrderTemplateResultEntryDto = z.infer<
+  typeof AdminPublishPreOrderTemplateResultEntryDtoSchema
+>;
+export type AdminPublishPreOrderTemplateResultDto = z.infer<
+  typeof AdminPublishPreOrderTemplateResultDtoSchema
+>;
+export type AdminPreOrderTemplateIdParams = z.infer<
+  typeof adminPreOrderTemplateIdParamsSchema
+>;
+export type AdminPreOrderTemplateItemIdParams = z.infer<
+  typeof adminPreOrderTemplateItemIdParamsSchema
 >;
 export type PublicMenuItemDto = z.infer<typeof PublicMenuItemDtoSchema>;
 export type PublicListMenuItemsQuery = z.infer<
