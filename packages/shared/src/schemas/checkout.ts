@@ -345,6 +345,11 @@ export const PublicOrderPaymentSummaryDtoSchema = z.object({
   amountMinor: z.number().int().nonnegative(),
   paidMinor: z.number().int().nonnegative(),
   balanceDueMinor: z.number().int().nonnegative(),
+  // Raw instrument the gateway reported (e.g. "card", "upi"). Null for cash
+  // methods or before an online payment settles. Surfaced verbatim.
+  instrument: z.string().nullable(),
+  // Portion of the order settled with a gift card, if any.
+  giftCardMinor: z.number().int().nonnegative(),
 });
 
 export const PublicOrderCreateDtoSchema = z.object({

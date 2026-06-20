@@ -298,6 +298,8 @@ function responseForOrder(input: {
       amountMinor: input.paymentAmountMinor ?? input.totals.balanceDueMinor,
       paidMinor: input.paidMinor ?? input.totals.giftCardMinor,
       balanceDueMinor: input.totals.balanceDueMinor,
+      instrument: null,
+      giftCardMinor: input.totals.giftCardMinor,
     },
     trackingUrl: `/orders/${input.publicId}`,
   };
@@ -333,18 +335,37 @@ function toPreOrderSummary(
   };
 }
 
-function toPaymentSummary(
+function paymentInstrument(metadata: Prisma.JsonValue | null): string | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return null;
+  }
+
+  const instrument = (metadata as Record<string, unknown>).instrument;
+  return typeof instrument === "string" ? instrument : null;
+}
+
+export function toPaymentSummary(
   row: PublicOrderRow["payments"][number] | null | undefined,
-  order: Pick<PublicOrderRow, "totalMinor" | "paidMinor" | "balanceDueMinor">,
+  order: Pick<
+    PublicOrderRow,
+    "totalMinor" | "paidMinor" | "balanceDueMinor" | "giftCardMinor"
+  >,
 ): PublicOrderDetailDto["payment"] {
   if (!row) return null;
 
   return {
-    method: row.gateway === "pay_at_pickup" ? "pay_at_pickup" : "cod",
+    method:
+      row.gateway === "pay_at_pickup"
+        ? "pay_at_pickup"
+        : row.gateway === "cod"
+          ? "cod"
+          : "online",
     status: "pending",
     amountMinor: row.amountMinor,
     paidMinor: order.paidMinor,
     balanceDueMinor: order.balanceDueMinor,
+    instrument: paymentInstrument(row.metadata),
+    giftCardMinor: order.giftCardMinor,
   };
 }
 

@@ -155,10 +155,33 @@ export default async function OrderConfirmationPage({
     (line) => line.kind === "donation",
   );
   const shortId = shortOrderNumber(order.orderNumber);
+  const isOnlinePayment = order.paymentMethod === "online";
+  const hasGiftCard = order.giftCardMinor > 0;
+  const giftCardCoversAll =
+    hasGiftCard && order.giftCardMinor >= order.totalMinor;
+  // The instrument string is whatever the gateway reported (e.g. "card",
+  // "upi") — surfaced verbatim, only capitalised for display.
+  const instrumentLabel = order.paymentInstrument
+    ? order.paymentInstrument.charAt(0).toUpperCase() +
+      order.paymentInstrument.slice(1)
+    : null;
+  const baseLabel = giftCardCoversAll
+    ? "Gift card"
+    : isOnlinePayment
+      ? (instrumentLabel ?? "Paid online")
+      : order.paymentMethod === "pay_at_pickup"
+        ? "Pay at pickup"
+        : "Cash on delivery";
   const paymentLabel =
-    order.paymentMethod === "pay_at_pickup"
-      ? "Pay at pickup"
-      : "Cash on delivery";
+    hasGiftCard && !giftCardCoversAll ? `${baseLabel} + gift card` : baseLabel;
+  const paymentSubLabel =
+    order.balanceDueMinor <= 0
+      ? giftCardCoversAll
+        ? "Paid with gift card"
+        : "Paid"
+      : isOnlinePayment
+        ? "Payment pending"
+        : "Due at handoff";
   const placedDate = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -184,9 +207,9 @@ export default async function OrderConfirmationPage({
         asChild
         className="-ml-2 mb-2 rounded-full text-muted-foreground"
       >
-        <Link href={`/outlets/${outlet.code}`}>
+        <Link href="/orders">
           <ArrowLeft className="mr-1 size-4" />
-          Back to menu
+          Back to orders
         </Link>
       </Button>
 
@@ -386,9 +409,7 @@ export default async function OrderConfirmationPage({
                 {paymentLabel}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {order.paymentStatus === "pending"
-                  ? "Due at handoff"
-                  : "Settled"}
+                {paymentSubLabel}
               </p>
             </div>
           </div>

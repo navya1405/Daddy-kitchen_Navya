@@ -25,6 +25,7 @@ export const normalizedWebhookEventKindSchema = z.enum([
   "succeeded",
   "failed",
   "refunded",
+  "ignored",
 ]);
 
 export const PublicPaymentIntentRequestSchema = z.object({
@@ -71,6 +72,9 @@ export const NormalizedWebhookEventSchema = z.object({
   market: paymentMarketSchema.optional(),
   failureCode: z.string().optional(),
   failureMessage: z.string().optional(),
+  // Raw instrument type the provider reports (e.g. "card", "upi"). Passed
+  // through verbatim — no mapping — so the UI can show exactly what was used.
+  instrument: z.string().optional(),
   occurredAt: z.string().datetime().optional(),
 });
 

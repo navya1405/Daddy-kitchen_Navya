@@ -63,12 +63,34 @@ function eventDate(event: Stripe.Event): string {
   return new Date(event.created * 1000).toISOString();
 }
 
-function unsupportedStripeEvent(event: Stripe.Event): never {
-  throw new AppError(
-    `Unsupported Stripe webhook event: ${event.type}`,
-    "PAYMENT_WEBHOOK_EVENT_UNSUPPORTED",
-    400,
+// Verbatim instrument type as Stripe reports it (e.g. "card", "klarna").
+// Prefer the type Stripe attached to the settled charge; fall back to the
+// intent's enabled method types. No mapping — we surface Stripe's own string.
+function stripeInstrument(
+  paymentIntent: Stripe.PaymentIntent,
+): string | undefined {
+  const charge =
+    typeof paymentIntent.latest_charge === "object"
+      ? paymentIntent.latest_charge
+      : null;
+
+  return (
+    charge?.payment_method_details?.type ??
+    paymentIntent.payment_method_types?.[0]
   );
+}
+
+function ignoredStripeEvent(event: Stripe.Event): NormalizedWebhookEvent {
+  // We only act on a subset of Stripe events. Every other event the endpoint
+  // is subscribed to (payment_intent.created, charge.succeeded, …) must still
+  // be acknowledged with a 2xx so Stripe does not retry it indefinitely.
+  return {
+    id: event.id,
+    provider: "stripe",
+    kind: "ignored",
+    providerRef: event.id,
+    occurredAt: eventDate(event),
+  };
 }
 
 export class StripeAdapter implements PaymentGateway {
@@ -179,6 +201,7 @@ export class StripeAdapter implements PaymentGateway {
           amountMinor: paymentIntent.amount_received,
           currencyCode: paymentIntent.currency.toUpperCase(),
           market: normalizeMarket(paymentIntent.metadata.market),
+          instrument: stripeInstrument(paymentIntent),
           occurredAt: eventDate(event),
         };
       }
@@ -226,7 +249,7 @@ export class StripeAdapter implements PaymentGateway {
         const paymentIntentId = getObjectId(charge.payment_intent);
 
         if (!paymentIntentId) {
-          return unsupportedStripeEvent(event);
+          return ignoredStripeEvent(event);
         }
 
         return {
@@ -241,7 +264,7 @@ export class StripeAdapter implements PaymentGateway {
       }
 
       default:
-        return unsupportedStripeEvent(event);
+        return ignoredStripeEvent(event);
     }
   }
 

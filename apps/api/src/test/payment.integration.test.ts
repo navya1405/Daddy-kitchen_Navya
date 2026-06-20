@@ -325,6 +325,26 @@ describe("payment integration", () => {
     expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
   });
 
+  it("acknowledges unhandled Stripe events without touching the order", async () => {
+    stripeMocks.constructEvent.mockReturnValue({
+      id: "evt_charge_succeeded",
+      type: "charge.succeeded",
+      created: 1_700_000_000,
+      data: { object: { id: "ch_test_1" } },
+    });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/webhook/stripe")
+      .set("stripe-signature", "sig")
+      .set("content-type", "application/json")
+      .send(Buffer.from("{}"));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.kind).toBe("ignored");
+    expect(dbMocks.paymentFindUnique).not.toHaveBeenCalled();
+    expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
   it("splits refunds between Stripe and gift-card credit", async () => {
     authorizationMocks.readAuthorizationContext.mockResolvedValue(
       createAuthorizationContext(),

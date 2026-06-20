@@ -1,12 +1,19 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   PublicCheckoutQuoteDtoSchema,
   PublicPaymentIntentDtoSchema,
   PublicOrderCreateDtoSchema,
+  PublicOrderDetailDtoSchema,
   PublicCartValidationDtoSchema,
   PublicMenuItemDtoSchema,
+  type PublicOrderDetailDto,
   type PublicCheckoutQuoteDto,
   type PublicCheckoutQuoteRequest,
   type PublicPaymentIntentDto,
@@ -172,6 +179,7 @@ export function usePublicCheckoutQuote(params: {
 
   return useQuery<PublicCheckoutQuoteDto>({
     enabled,
+    placeholderData: keepPreviousData,
     queryKey: [
       "public",
       "checkout-quote",
@@ -213,6 +221,41 @@ export function usePublicCheckoutQuote(params: {
         body: params.body,
         signal,
       }),
+  });
+}
+
+export function isOrderFullyPaid(order: PublicOrderDetailDto | undefined): boolean {
+  if (!order) {
+    return false;
+  }
+
+  return order.totals.balanceDueMinor === 0 && order.totals.paidMinor > 0;
+}
+
+/**
+ * Polls a customer-facing order until the online payment is confirmed by the
+ * gateway webhook (reflected as `balanceDueMinor === 0`). Polling stops once the
+ * order is fully paid so the confirmation screen can advance the customer.
+ */
+export function usePublicOrderStatus(params: {
+  orderPublicId: string | null;
+  enabled?: boolean;
+}) {
+  const runtime = useRuntime();
+  const enabled = (params.enabled ?? true) && Boolean(params.orderPublicId);
+
+  return useQuery<PublicOrderDetailDto>({
+    enabled,
+    queryKey: ["public", "order-status", runtime.market, params.orderPublicId],
+    queryFn: ({ signal }) =>
+      requestPublicApi({
+        runtime,
+        path: `/orders/${encodeURIComponent(params.orderPublicId!)}`,
+        schema: PublicOrderDetailDtoSchema,
+        signal,
+      }),
+    refetchInterval: (query) =>
+      isOrderFullyPaid(query.state.data) ? false : 2500,
   });
 }
 

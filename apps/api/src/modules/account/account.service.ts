@@ -15,6 +15,7 @@ import type {
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
+import { toPaymentSummary } from "@/modules/orders/orders.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { eraseUserPersonalData } from "@/modules/retention/soft-delete-retention.js";
 
@@ -128,18 +129,7 @@ function toAccountOrderDetail(
       paidMinor: row.paidMinor,
       balanceDueMinor: row.balanceDueMinor,
     },
-    payment: row.payments[0]
-      ? {
-          method:
-            row.payments[0].gateway === "pay_at_pickup"
-              ? "pay_at_pickup"
-              : "cod",
-          status: "pending",
-          amountMinor: row.payments[0].amountMinor,
-          paidMinor: row.paidMinor,
-          balanceDueMinor: row.balanceDueMinor,
-        }
-      : null,
+    payment: toPaymentSummary(row.payments[0], row),
     adjustments: row.adjustments.map((adjustment) => ({
       kind: adjustment.kind,
       code: adjustment.code,

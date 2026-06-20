@@ -136,6 +136,8 @@ type OrderDetails = {
     balanceDueMinor: number;
     paymentMethod: "cod" | "pay_at_pickup" | "online" | null;
     paymentStatus: "pending" | null;
+    paymentInstrument: string | null;
+    giftCardMinor: number;
     createdAt: string;
     preOrder: PublicOrderDetailDto["preOrder"];
   };
@@ -737,6 +739,8 @@ export async function fetchOrderDetails(
       balanceDueMinor: order.totals.balanceDueMinor,
       paymentMethod: order.payment?.method ?? null,
       paymentStatus: order.payment?.status ?? null,
+      paymentInstrument: order.payment?.instrument ?? null,
+      giftCardMinor: order.payment?.giftCardMinor ?? order.totals.giftCardMinor,
       createdAt: order.placedAt,
       preOrder: order.preOrder,
     },

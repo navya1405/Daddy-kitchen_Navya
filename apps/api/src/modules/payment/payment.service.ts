@@ -239,6 +239,11 @@ export async function handlePaymentWebhook(input: {
   }
 
   const event = gateway.verifyWebhook(input.rawBody, input.signature);
+
+  if (event.kind === "ignored") {
+    return event;
+  }
+
   const payment = await findPaymentForWebhook(event);
 
   if (!payment) {
@@ -290,6 +295,14 @@ async function markPaymentSucceeded(
         failureMessage: null,
         externalReference: event.id,
         paidAt: new Date(),
+        ...(event.instrument
+          ? {
+              metadata: {
+                ...metadataRecord(payment.metadata),
+                instrument: event.instrument,
+              },
+            }
+          : {}),
       },
     });
 

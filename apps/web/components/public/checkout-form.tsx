@@ -8,11 +8,12 @@ import {
   ArrowLeft,
   Gift,
   LockKeyhole,
+  Plus,
   RefreshCw,
   Sparkles,
   TicketPercent,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   AccountSavedAddressDto,
   CustomerPromoCodeDto,
@@ -159,6 +160,7 @@ export function CheckoutForm({
   const [hasAppliedDefaultAddress, setHasAppliedDefaultAddress] =
     useState(false);
   const [donationMinor, setDonationMinor] = useState(0);
+  const [isNavigatingToOrder, setIsNavigatingToOrder] = useState(false);
   const [couponCodeInput, setCouponCodeInput] = useState("");
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(
     null,
@@ -180,6 +182,8 @@ export function CheckoutForm({
     currencyCode: string;
   } | null>(null);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const onlinePaymentPanelRef = useRef<HTMLDivElement | null>(null);
+  const revealedPaymentIntentRef = useRef<string | null>(null);
   const savedAddressesQuery = useAccountSavedAddresses({
     market,
     enabled: isAuthenticated,
@@ -399,18 +403,47 @@ export function CheckoutForm({
     }
   }, [quoteDonationOption, donationMinor]);
 
+  useEffect(() => {
+    const clientSecret = onlinePayment?.intent.clientSecret;
+
+    if (!clientSecret || revealedPaymentIntentRef.current === clientSecret) {
+      return;
+    }
+
+    revealedPaymentIntentRef.current = clientSecret;
+
+    const frame = window.requestAnimationFrame(() => {
+      onlinePaymentPanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      onlinePaymentPanelRef.current?.focus({ preventScroll: true });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [onlinePayment?.intent.clientSecret]);
+
   const isCreatingOnlinePayment =
     createOrder.isPending || createPaymentIntent.isPending;
 
-  if (isCreatingOnlinePayment) {
+  if (isCreatingOnlinePayment || isNavigatingToOrder) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-        <RefreshCw className="size-6 animate-spin text-primary" />
-        <p className="text-lg text-muted-foreground">
-          {createPaymentIntent.isPending
-            ? "Preparing secure payment…"
-            : "Placing your order…"}
-        </p>
+      <div className="mx-auto w-full max-w-md py-16">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <RefreshCw className="size-6 animate-spin text-primary" />
+          <p className="text-lg text-muted-foreground">
+            {createPaymentIntent.isPending
+              ? "Preparing secure payment…"
+              : isNavigatingToOrder
+                ? "Taking you to your order…"
+                : "Placing your order…"}
+          </p>
+        </div>
+        <div className="mt-8 space-y-4">
+          <div className="h-28 animate-pulse rounded-3xl bg-primary/5" />
+          <div className="h-20 animate-pulse rounded-3xl bg-primary/5" />
+          <div className="h-12 w-2/3 animate-pulse rounded-full bg-primary/5" />
+        </div>
       </div>
     );
   }
@@ -511,12 +544,8 @@ export function CheckoutForm({
           : !deliveryComplete
             ? "Choose a saved address or enter a delivery address to place this order."
             : null;
-  const paymentMethod: PublicOrderCreateRequest["paymentMethod"] =
-    selectedPaymentChoice === "online"
-      ? "online"
-      : fulfillmentType === "delivery"
-        ? "cod"
-        : "pay_at_pickup";
+  const handoffPaymentMethod: PublicOrderCreateRequest["paymentMethod"] =
+    fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
   const displayedSubtotalMinor =
     quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
   const displayedDeliveryFeeMinor = quote.data?.totals.deliveryFeeMinor ?? 0;
@@ -538,6 +567,16 @@ export function CheckoutForm({
         displayedFeeMinor +
         displayedDonationMinor,
     );
+  // When gift card credit (or a fully-discounted total) leaves nothing to pay
+  // now, there is no payment to collect — skip the payment-method choice and
+  // settle the order as a handoff so no online intent is created.
+  const noPaymentDue =
+    quoteReady && displayedBalanceDueMinor <= 0 && displayedPayNowMinor <= 0;
+  const paymentMethod: PublicOrderCreateRequest["paymentMethod"] = noPaymentDue
+    ? handoffPaymentMethod
+    : selectedPaymentChoice === "online"
+      ? "online"
+      : handoffPaymentMethod;
   const discountAdjustments =
     quote.data?.adjustments.filter((line) => line.kind === "discount") ?? [];
   const feeAdjustments =
@@ -1104,6 +1143,7 @@ export function CheckoutForm({
         return;
       }
 
+      setIsNavigatingToOrder(true);
       router.push(order.trackingUrl);
       clearCart();
     } catch {
@@ -1308,22 +1348,16 @@ export function CheckoutForm({
                       );
                     })}
 
-                    <label
-                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
-                        selectedSavedAddressId === null
-                          ? "border-primary bg-primary/5"
-                          : "border-primary-100 bg-background hover:border-primary/50"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="deliveryAddressMode"
-                        checked={selectedSavedAddressId === null}
-                        onChange={() => setSelectedSavedAddressId(null)}
-                        className="size-4 border-primary-100 accent-primary"
-                      />
-                      <span className="font-semibold">Enter a new address</span>
-                    </label>
+                    {selectedSavedAddressId === null ? null : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSavedAddressId(null)}
+                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-primary-100 bg-background px-4 py-3 text-sm font-semibold text-primary transition hover:border-primary/50 hover:bg-primary/5"
+                      >
+                        <Plus className="size-4" />
+                        Add a new address
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
@@ -1335,11 +1369,12 @@ export function CheckoutForm({
 
             {selectedSavedAddress ? (
               <div className="mt-4 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
-                Using {selectedSavedAddress.label} for this delivery. Choose
-                Enter a new address to type a different address.
+                Using {selectedSavedAddress.label} for this delivery. Tap “Add a
+                new address” to type a different address.
               </div>
             ) : null}
 
+            {selectedSavedAddressId === null ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="addressLine1">Address line 1</Label>
@@ -1401,6 +1436,7 @@ export function CheckoutForm({
                 />
               </div>
             </div>
+            ) : null}
           </section>
         ) : null}
 
@@ -1666,6 +1702,16 @@ export function CheckoutForm({
             </div>
           ) : null}
 
+          {noPaymentDue ? (
+            <div className="mt-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
+              <p className="font-semibold">No payment needed</p>
+              <p className="mt-1 text-emerald-800">
+                {displayedGiftCardMinor > 0
+                  ? "Your gift card covers the full amount — nothing is due now. Just place your order."
+                  : "Nothing is due for this order. Just place your order."}
+              </p>
+            </div>
+          ) : (
           <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
             <p className="font-semibold">Payment method</p>
             <div className="mt-3 grid gap-2">
@@ -1724,28 +1770,38 @@ export function CheckoutForm({
               </label>
             </div>
           </div>
+          )}
 
           {onlinePayment?.intent.clientSecret && stripePromise ? (
-            <Elements
-              stripe={stripePromise}
-              options={stripeElementsOptions(onlinePayment.intent.clientSecret)}
+            <div
+              ref={onlinePaymentPanelRef}
+              tabIndex={-1}
+              className="scroll-mt-28 outline-none"
+              aria-label="Secure online payment options"
             >
-              <StripePaymentPanel
-                amountMinor={onlinePayment.amountMinor}
-                currencyCode={onlinePayment.currencyCode}
-                locale={locale}
-                returnUrl={paymentReturnUrl}
-                onProcessing={() => {
-                  setPaymentProcessing(true);
-                  clearCart();
-                  router.push(
-                    `/pay?order=${encodeURIComponent(
-                      onlinePayment.orderPublicId,
-                    )}&status=processing`,
-                  );
-                }}
-              />
-            </Elements>
+              <Elements
+                stripe={stripePromise}
+                options={stripeElementsOptions(
+                  onlinePayment.intent.clientSecret,
+                )}
+              >
+                <StripePaymentPanel
+                  amountMinor={onlinePayment.amountMinor}
+                  currencyCode={onlinePayment.currencyCode}
+                  locale={locale}
+                  returnUrl={paymentReturnUrl}
+                  onProcessing={() => {
+                    setPaymentProcessing(true);
+                    clearCart();
+                    router.push(
+                      `/pay?order=${encodeURIComponent(
+                        onlinePayment.orderPublicId,
+                      )}&status=processing`,
+                    );
+                  }}
+                />
+              </Elements>
+            </div>
           ) : null}
 
           {paymentProcessing ? (
@@ -1799,7 +1855,7 @@ export function CheckoutForm({
                 : "Place preorder"
               : createOrder.isPending || createPaymentIntent.isPending
                 ? "Placing order..."
-                : selectedPaymentChoice === "online"
+                : !noPaymentDue && selectedPaymentChoice === "online"
                   ? "Place order and pay"
                   : "Place order"}
           </Button>

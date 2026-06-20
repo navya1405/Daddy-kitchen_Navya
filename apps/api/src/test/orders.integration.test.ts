@@ -583,6 +583,8 @@ describe("public guest order creation route", () => {
         amountMinor: 4080,
         paidMinor: 0,
         balanceDueMinor: 4080,
+        instrument: null,
+        giftCardMinor: 0,
       },
       trackingUrl: "/orders/ord_public_123",
     });
