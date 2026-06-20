@@ -393,6 +393,7 @@ export async function quoteCheckoutForOrder(
     currencyCode: cart.currencyCode,
     totalMinor: pricing.totals.totalMinor,
     giftCardCode: giftCardApplies ? body.giftCardCode : undefined,
+    redeemerUserId: options.userId ?? null,
   });
   const giftCardMinor = giftCard?.amountMinor ?? 0;
   const preOrder =
@@ -458,12 +459,13 @@ export async function quoteCheckoutForOrder(
 export async function quoteCheckout(
   market: Market,
   body: PublicCheckoutQuoteRequest,
+  options: { userId?: string | null } = {},
 ): Promise<PublicCheckoutQuoteDto> {
   const {
     orderAdjustmentSnapshots: _orderAdjustmentSnapshots,
     appliedCoupon: _appliedCoupon,
     ...quote
-  } = await quoteCheckoutForOrder(market, body);
+  } = await quoteCheckoutForOrder(market, body, options);
 
   return quote;
 }

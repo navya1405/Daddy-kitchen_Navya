@@ -18,6 +18,8 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 }));
 
 vi.mock("@repo/db", () => ({
+  runWithPrismaContext: (_context: unknown, callback: () => unknown) =>
+    callback(),
   runWithPrismaUser: (
     _userId: string | null | undefined,
     callback: () => unknown,
@@ -253,6 +255,15 @@ describe("public checkout quote route", () => {
   });
 
   it("quotes gift card redemption after the total is calculated", async () => {
+    const redeemerUserId = "55555555-5555-4555-8555-555555555555";
+    authorizationMocks.readAuthorizationContext.mockResolvedValue({
+      user: { id: redeemerUserId, name: "Buyer", email: "buyer@example.com" },
+      memberships: [],
+      accessibleOutlets: [],
+      hasAdminAccess: false,
+      hasSuperAdminAccess: false,
+      isGlobalSuperAdmin: false,
+    });
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
     dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
@@ -264,6 +275,7 @@ describe("public checkout quote route", () => {
       status: "active",
       currentBalanceMinor: 1000,
       expiresAt: null,
+      recipientUserId: redeemerUserId,
     });
 
     const { createApp } = await import("@/app.js");

@@ -20,6 +20,11 @@ import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import { quoteCheckoutForOrder } from "@/modules/checkout/checkout.service.js";
 import { redeemGiftCardForOrder } from "@/modules/gift-cards/gift-cards.service.js";
+import {
+  notifyGiftCardRedeemed,
+  notifyOrderPlaced,
+  notifyPreorderCancelled,
+} from "@/modules/notifications/notification-events.js";
 import { assertCouponUsageAvailableForOrder } from "@/modules/pricing/pricing.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
@@ -879,7 +884,7 @@ export async function createCustomerOrder(input: {
     );
   }
 
-  const response = await prisma.$transaction(
+  const result = await prisma.$transaction(
     async (tx) => {
       await tx.orderIdempotencyKey.create({
         data: {
@@ -1036,7 +1041,7 @@ export async function createCustomerOrder(input: {
         select: { id: true, publicId: true },
       });
 
-      await redeemGiftCardForOrder({
+      const giftCardRedemption = await redeemGiftCardForOrder({
         tx,
         market,
         currencyCode: quote.currencyCode,
@@ -1065,12 +1070,24 @@ export async function createCustomerOrder(input: {
         },
       });
 
-      return dto;
+      return { dto, giftCardRedemption, orderId: order.id };
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 
-  return response;
+  void notifyOrderPlaced({ market, publicId: result.dto.publicId });
+
+  if (result.giftCardRedemption) {
+    void notifyGiftCardRedeemed({
+      market,
+      giftCardId: result.giftCardRedemption.giftCardId,
+      orderId: result.orderId,
+      amountMinor: result.giftCardRedemption.amountMinor,
+      balanceAfterMinor: result.giftCardRedemption.balanceAfterMinor,
+    });
+  }
+
+  return result.dto;
 }
 
 export async function getPublicOrderDetail(input: {
@@ -1276,6 +1293,13 @@ export async function cancelPublicPreOrder(input: {
         ),
       );
     }
+  });
+
+  void notifyPreorderCancelled({
+    market: input.market,
+    orderId: order.id,
+    reason: input.body.reason ?? null,
+    refundStatus,
   });
 
   return {

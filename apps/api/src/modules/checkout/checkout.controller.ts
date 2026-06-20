@@ -14,6 +14,8 @@ export async function quoteCheckoutController(req: Request, res: Response) {
 
   return sendSuccess<PublicCheckoutQuoteDto>(
     res,
-    await quoteCheckout(readRequestMarket(req), body),
+    await quoteCheckout(readRequestMarket(req), body, {
+      userId: req.authorization?.user.id ?? null,
+    }),
   );
 }

@@ -11,6 +11,11 @@ import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import {
+  notifyStaffRoleAssigned,
+  notifyStaffRoleChanged,
+  notifyStaffRoleDeactivated,
+} from "@/modules/notifications/notification-events.js";
 
 const staffRoles: AdminStaffRole[] = [
   "kitchen_staff",
@@ -128,6 +133,11 @@ export async function createAdminStaffRoleAssignment(input: {
     include: staffAssignmentInclude,
   });
 
+  void notifyStaffRoleAssigned({
+    market: input.market,
+    membershipId: membership.id,
+  });
+
   return toStaffRoleAssignmentDto(membership);
 }
 
@@ -150,6 +160,13 @@ export async function updateAdminStaffRoleAssignment(input: {
       data: { isActive: input.body.isActive ?? existing.isActive },
       include: staffAssignmentInclude,
     });
+
+    if (existing.isActive && updated.isActive === false) {
+      void notifyStaffRoleDeactivated({
+        market: input.market,
+        membershipId: updated.id,
+      });
+    }
 
     return toStaffRoleAssignmentDto(updated);
   }
@@ -178,6 +195,11 @@ export async function updateAdminStaffRoleAssignment(input: {
       }),
     ]);
 
+    void notifyStaffRoleChanged({
+      market: input.market,
+      membershipId: updated.id,
+    });
+
     return toStaffRoleAssignmentDto(updated);
   }
 
@@ -188,6 +210,11 @@ export async function updateAdminStaffRoleAssignment(input: {
       isActive: input.body.isActive ?? existing.isActive,
     },
     include: staffAssignmentInclude,
+  });
+
+  void notifyStaffRoleChanged({
+    market: input.market,
+    membershipId: updated.id,
   });
 
   return toStaffRoleAssignmentDto(updated);
@@ -208,6 +235,11 @@ export async function deactivateAdminStaffRoleAssignment(input: {
   await prisma.userMembership.update({
     where: { id: existing.id },
     data: { isActive: false },
+  });
+
+  void notifyStaffRoleDeactivated({
+    market: input.market,
+    membershipId: existing.id,
   });
 
   return { success: true };

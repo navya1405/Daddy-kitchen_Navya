@@ -11,6 +11,12 @@ import type {
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
+import {
+  notifyPaymentFailed,
+  notifyPaymentSucceeded,
+  notifyRefundCreated,
+  notifyRefundStatusChanged,
+} from "@/modules/notifications/notification-events.js";
 
 import { resolvePaymentGateway } from "./gateways/resolve-gateway.js";
 import type { PaymentGateway } from "./gateways/gateway.types.js";
@@ -248,6 +254,14 @@ async function markPaymentSucceeded(
       },
     });
   });
+
+  void notifyPaymentSucceeded({
+    market: payment.order.market,
+    paymentId: payment.id,
+    amountMinor: paidAmount,
+    remainingBalanceMinor: newBalanceDueMinor,
+    eventId: event.id,
+  });
 }
 
 async function markPaymentFailed(
@@ -284,6 +298,14 @@ async function markPaymentFailed(
         },
       },
     });
+  });
+
+  void notifyPaymentFailed({
+    market: payment.order.market,
+    paymentId: payment.id,
+    amountMinor: event.amountMinor ?? payment.amountMinor,
+    eventId: event.id,
+    failureMessage: event.failureMessage ?? null,
   });
 }
 
@@ -324,6 +346,23 @@ async function markPaymentRefunded(
       },
     });
   });
+
+  const refund = await prisma.refund.findFirst({
+    where: {
+      paymentId: payment.id,
+      gatewayReference: event.providerRef,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (refund) {
+    void notifyRefundStatusChanged({
+      market: payment.order.market,
+      refundId: refund.id,
+      status: "completed",
+      eventId: event.providerRef,
+    });
+  }
 }
 
 export async function refundPayment(input: {
@@ -370,6 +409,12 @@ export async function refundPayment(input: {
     },
   });
 
+  void notifyRefundCreated({
+    market: input.market.market as Market,
+    refundId: refund.id,
+    eventId: input.idempotencyKey,
+  });
+
   const result = await gateway.refund({
     paymentId: payment.id,
     providerRef: payment.gatewayReference,
@@ -387,6 +432,13 @@ export async function refundPayment(input: {
       gatewayReference: result.providerRef,
       processedAt: result.status === "completed" ? new Date() : null,
     },
+  });
+
+  void notifyRefundStatusChanged({
+    market: input.market.market as Market,
+    refundId: refund.id,
+    status: result.status,
+    eventId: result.providerRef,
   });
 
   return result;
