@@ -1,0 +1,407 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createAuthorizationContext } from "@/test/fixtures.js";
+
+process.env.STRIPE_SECRET_KEY ??= "sk_test_payment";
+process.env.STRIPE_WEBHOOK_SECRET ??= "whsec_payment";
+
+const authorizationMocks = vi.hoisted(() => ({
+  readAuthorizationContext: vi.fn(),
+}));
+
+const stripeMocks = vi.hoisted(() => ({
+  paymentIntentCreate: vi.fn(),
+  refundCreate: vi.fn(),
+  constructEvent: vi.fn(),
+}));
+
+const dbMocks = vi.hoisted(() => ({
+  orderFindFirst: vi.fn(),
+  orderUpdate: vi.fn(),
+  paymentFindFirst: vi.fn(),
+  paymentFindUnique: vi.fn(),
+  paymentCreate: vi.fn(),
+  paymentUpdate: vi.fn(),
+  refundCreate: vi.fn(),
+  refundUpdate: vi.fn(),
+  orderStatusLogCreate: vi.fn(),
+  giftCardFindFirst: vi.fn(),
+  giftCardUpdate: vi.fn(),
+  giftCardLedgerCreate: vi.fn(),
+  transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
+    callback(mockPrisma),
+  ),
+}));
+
+const mockPrisma = vi.hoisted(() => ({
+  order: {
+    findFirst: dbMocks.orderFindFirst,
+    update: dbMocks.orderUpdate,
+  },
+  payment: {
+    findFirst: dbMocks.paymentFindFirst,
+    findUnique: dbMocks.paymentFindUnique,
+    create: dbMocks.paymentCreate,
+    update: dbMocks.paymentUpdate,
+  },
+  refund: {
+    create: dbMocks.refundCreate,
+    update: dbMocks.refundUpdate,
+  },
+  orderStatusLog: {
+    create: dbMocks.orderStatusLogCreate,
+  },
+  giftCard: {
+    findFirst: dbMocks.giftCardFindFirst,
+    update: dbMocks.giftCardUpdate,
+  },
+  giftCardLedger: {
+    create: dbMocks.giftCardLedgerCreate,
+  },
+  $transaction: dbMocks.transaction,
+}));
+
+vi.mock("@/modules/auth/authorization.service.js", () => ({
+  readAuthorizationContext: authorizationMocks.readAuthorizationContext,
+}));
+
+vi.mock("@repo/db", () => ({
+  runWithPrismaContext: (_context: unknown, callback: () => unknown) =>
+    callback(),
+  runWithPrismaUser: (
+    _userId: string | null | undefined,
+    callback: () => unknown,
+  ) => callback(),
+  prisma: mockPrisma,
+  Prisma: {
+    DbNull: Symbol("DbNull"),
+    QueryMode: { insensitive: "insensitive" },
+  },
+}));
+
+vi.mock("stripe", () => ({
+  default: vi.fn(function Stripe() {
+    return {
+    paymentIntents: { create: stripeMocks.paymentIntentCreate },
+    refunds: { create: stripeMocks.refundCreate },
+    webhooks: { constructEvent: stripeMocks.constructEvent },
+    };
+  }),
+}));
+
+const orderId = "99999999-9999-4999-8999-999999999999";
+const orderPublicId = "DK-ORDER-1";
+const paymentId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const giftCardPaymentId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const giftCardId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+function pendingOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    id: orderId,
+    publicId: orderPublicId,
+    market: "UK",
+    paidMinor: 0,
+    balanceDueMinor: 2000,
+    status: "placed",
+    payments: [],
+    ...overrides,
+  };
+}
+
+function completedGatewayPayment(overrides: Record<string, unknown> = {}) {
+  return {
+    id: paymentId,
+    orderId,
+    type: "full",
+    status: "completed",
+    gateway: "stripe",
+    amountMinor: 2000,
+    currencyCode: "GBP",
+    gatewayReference: "pi_test_1",
+    externalReference: null,
+    metadata: null,
+    refunds: [],
+    order: pendingOrder({
+      market: "UK",
+      payments: [],
+    }),
+    ...overrides,
+  };
+}
+
+async function appRequest() {
+  const { createApp } = await import("@/app.js");
+  return request(createApp());
+}
+
+describe("payment integration", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
+    stripeMocks.paymentIntentCreate.mockResolvedValue({
+      id: "pi_test_1",
+      client_secret: "pi_secret_1",
+    });
+    stripeMocks.refundCreate.mockResolvedValue({
+      id: "re_test_1",
+      status: "succeeded",
+    });
+    dbMocks.refundCreate.mockResolvedValue({ id: "refund-1" });
+    dbMocks.transaction.mockImplementation(async (callback) => callback(mockPrisma));
+  });
+
+  it("returns the active provider for the request market", async () => {
+    const api = await appRequest();
+
+    const ukResponse = await api.get("/api/v1/payment/provider");
+    const inResponse = await api
+      .get("/api/v1/payment/provider")
+      .set("x-dk-market", "IN");
+
+    expect(ukResponse.status).toBe(200);
+    expect(ukResponse.body).toEqual({ data: { provider: "stripe" } });
+    expect(inResponse.status).toBe(200);
+    expect(inResponse.body).toEqual({ data: { provider: "razorpay" } });
+  });
+
+  it("creates a Stripe payment intent for an existing order", async () => {
+    dbMocks.orderFindFirst.mockResolvedValue(pendingOrder());
+    dbMocks.paymentCreate.mockResolvedValue({
+      id: paymentId,
+      type: "full",
+      status: "pending",
+      amountMinor: 1500,
+      currencyCode: "GBP",
+      gateway: "stripe",
+      metadata: null,
+    });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/intent")
+      .set("Idempotency-Key", "idem-1")
+      .send({
+        orderPublicId,
+        paymentType: "full",
+        amountMinor: 1500,
+        currencyCode: "GBP",
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      data: {
+        paymentId,
+        provider: "stripe",
+        providerRef: "pi_test_1",
+        clientSecret: "pi_secret_1",
+      },
+    });
+    expect(stripeMocks.paymentIntentCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 1500,
+        currency: "gbp",
+        metadata: expect.objectContaining({ paymentId, market: "UK" }),
+      }),
+      { idempotencyKey: "idem-1" },
+    );
+    expect(dbMocks.paymentUpdate).toHaveBeenCalledWith({
+      where: { id: paymentId },
+      data: { gatewayReference: "pi_test_1" },
+    });
+  });
+
+  it("keeps Razorpay as a typed not-implemented stub", async () => {
+    dbMocks.orderFindFirst.mockResolvedValue(pendingOrder({ market: "IN" }));
+    dbMocks.paymentCreate.mockResolvedValue({
+      id: paymentId,
+      type: "full",
+      status: "pending",
+      amountMinor: 1500,
+      currencyCode: "INR",
+      gateway: "razorpay",
+      metadata: null,
+    });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/intent")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "idem-razorpay")
+      .send({
+        orderPublicId,
+        paymentType: "full",
+        amountMinor: 1500,
+        currencyCode: "INR",
+      });
+
+    expect(response.status).toBe(500);
+    expect(response.body.error.message).toBe("Unexpected server error.");
+  });
+
+  it("rejects webhooks without the provider signature", async () => {
+    const response = await (await appRequest())
+      .post("/api/v1/payment/webhook/stripe")
+      .set("content-type", "application/json")
+      .send(Buffer.from("{}"));
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(stripeMocks.constructEvent).not.toHaveBeenCalled();
+  });
+
+  it("updates order balances once from a successful Stripe webhook", async () => {
+    stripeMocks.constructEvent.mockReturnValue({
+      id: "evt_success_1",
+      type: "payment_intent.succeeded",
+      created: 1_700_000_000,
+      data: {
+        object: {
+          id: "pi_test_1",
+          amount_received: 1000,
+          currency: "gbp",
+          metadata: { paymentId, orderId, market: "UK" },
+        },
+      },
+    });
+    dbMocks.paymentFindUnique.mockResolvedValue({
+      id: paymentId,
+      orderId,
+      status: "pending",
+      amountMinor: 1000,
+      externalReference: null,
+      order: pendingOrder({ paidMinor: 0, balanceDueMinor: 1000 }),
+    });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/webhook/stripe")
+      .set("stripe-signature", "sig")
+      .set("content-type", "application/json")
+      .send(Buffer.from("{}"));
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.paymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: paymentId },
+        data: expect.objectContaining({ status: "completed" }),
+      }),
+    );
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: orderId },
+        data: expect.objectContaining({ paidMinor: 1000, balanceDueMinor: 0 }),
+      }),
+    );
+  });
+
+  it("ignores duplicate successful webhooks for completed payments", async () => {
+    stripeMocks.constructEvent.mockReturnValue({
+      id: "evt_success_duplicate",
+      type: "payment_intent.succeeded",
+      created: 1_700_000_000,
+      data: {
+        object: {
+          id: "pi_test_1",
+          amount_received: 1000,
+          currency: "gbp",
+          metadata: { paymentId, orderId, market: "UK" },
+        },
+      },
+    });
+    dbMocks.paymentFindUnique.mockResolvedValue({
+      id: paymentId,
+      orderId,
+      status: "completed",
+      amountMinor: 1000,
+      externalReference: "evt_success_original",
+      order: pendingOrder({ paidMinor: 1000, balanceDueMinor: 0 }),
+    });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/webhook/stripe")
+      .set("stripe-signature", "sig")
+      .set("content-type", "application/json")
+      .send(Buffer.from("{}"));
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
+  it("splits refunds between Stripe and gift-card credit", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      createAuthorizationContext(),
+    );
+    dbMocks.paymentFindUnique.mockResolvedValue(
+      completedGatewayPayment({
+        order: pendingOrder({
+          market: "UK",
+          payments: [
+            {
+              id: giftCardPaymentId,
+              type: "gift_card",
+              status: "completed",
+              amountMinor: 1000,
+              metadata: { giftCardId },
+              refunds: [],
+              giftCardEntries: [],
+            },
+          ],
+        }),
+      }),
+    );
+    dbMocks.giftCardFindFirst.mockResolvedValue({
+      id: giftCardId,
+      code: "GC100",
+      currentBalanceMinor: 100,
+    });
+    dbMocks.refundCreate
+      .mockResolvedValueOnce({ id: "refund-stripe" })
+      .mockResolvedValueOnce({ id: "refund-gift" });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/refund")
+      .set("Idempotency-Key", "refund-split")
+      .send({ paymentId, amountMinor: 2500, reason: "Customer request" });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      data: { providerRef: "re_test_1", status: "completed" },
+    });
+    expect(stripeMocks.refundCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ payment_intent: "pi_test_1", amount: 2000 }),
+      { idempotencyKey: "refund-split" },
+    );
+    expect(dbMocks.giftCardUpdate).toHaveBeenCalledWith({
+      where: { id: giftCardId },
+      data: { currentBalanceMinor: { increment: 500 }, status: "active" },
+    });
+    expect(dbMocks.giftCardLedgerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          giftCardId,
+          paymentId: giftCardPaymentId,
+          entryType: "refund",
+          amountMinor: 500,
+          balanceAfterMinor: 600,
+        }),
+      }),
+    );
+  });
+
+  it("supports partial gateway-only refunds", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      createAuthorizationContext(),
+    );
+    dbMocks.paymentFindUnique.mockResolvedValue(completedGatewayPayment());
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/refund")
+      .set("Idempotency-Key", "refund-partial")
+      .send({ paymentId, amountMinor: 500 });
+
+    expect(response.status).toBe(201);
+    expect(stripeMocks.refundCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 500 }),
+      { idempotencyKey: "refund-partial" },
+    );
+    expect(dbMocks.giftCardLedgerCreate).not.toHaveBeenCalled();
+  });
+});

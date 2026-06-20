@@ -23,6 +23,19 @@ type WebhookPayment = Prisma.PaymentGetPayload<{
   include: { order: true };
 }>;
 
+type RefundPayment = Prisma.PaymentGetPayload<{
+  include: {
+    refunds: true;
+    order: {
+      include: {
+        payments: {
+          include: { refunds: true; giftCardEntries: true };
+        };
+      };
+    };
+  };
+}>;
+
 export function getActivePaymentGateway(
   market: MarketRuntimeConfig,
 ): PaymentGateway {
@@ -64,6 +77,32 @@ function findReusablePayment(input: {
       payment.amountMinor === input.body.amountMinor &&
       payment.currencyCode === input.body.currencyCode,
   );
+}
+
+function nonFailedRefundedMinor(
+  refunds: Array<{ status: string; amountMinor: number }>,
+) {
+  return refunds.reduce(
+    (total, refund) => total + (refund.status === "failed" ? 0 : refund.amountMinor),
+    0,
+  );
+}
+
+function refundableMinor(payment: { amountMinor: number; refunds: RefundPayment["refunds"] }) {
+  return Math.max(0, payment.amountMinor - nonFailedRefundedMinor(payment.refunds));
+}
+
+function getGiftCardId(
+  payment: RefundPayment["order"]["payments"][number],
+): string | null {
+  const metadata = metadataRecord(payment.metadata);
+  const metadataGiftCardId = metadata.giftCardId;
+
+  if (typeof metadataGiftCardId === "string") {
+    return metadataGiftCardId;
+  }
+
+  return payment.giftCardEntries[0]?.giftCardId ?? null;
 }
 
 async function findPaymentForWebhook(
@@ -335,7 +374,18 @@ export async function refundPayment(input: {
   const gateway = getActivePaymentGateway(input.market);
   const payment = await prisma.payment.findUnique({
     where: { id: input.body.paymentId },
-    include: { order: true },
+    include: {
+      refunds: true,
+      order: {
+        include: {
+          payments: {
+            where: { type: "gift_card", status: "completed" },
+            include: { refunds: true, giftCardEntries: true },
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      },
+    },
   });
 
   if (!payment) {
@@ -350,44 +400,150 @@ export async function refundPayment(input: {
     throw new ConflictError("Only completed gateway payments can be refunded.");
   }
 
-  if (input.body.amountMinor > payment.amountMinor) {
-    throw new ValidationError("Refund amount exceeds the payment amount.", [
+  const gatewayRefundableMinor = refundableMinor(payment);
+  const giftCardPayments = payment.order.payments;
+  const giftCardRefundableMinor = giftCardPayments.reduce(
+    (total, giftCardPayment) => total + refundableMinor(giftCardPayment),
+    0,
+  );
+  const totalRefundableMinor = gatewayRefundableMinor + giftCardRefundableMinor;
+
+  if (input.body.amountMinor > totalRefundableMinor) {
+    throw new ValidationError("Refund amount exceeds the refundable paid amount.", [
       {
         path: "amountMinor",
-        message: "Refund amount must not exceed the payment amount.",
+        message: "Refund amount must not exceed the remaining refundable amount.",
       },
     ]);
   }
 
-  const refund = await prisma.refund.create({
-    data: {
+  const gatewayAmountMinor = Math.min(input.body.amountMinor, gatewayRefundableMinor);
+  const giftCardAmountMinor = input.body.amountMinor - gatewayAmountMinor;
+  let result: PaymentRefundDto | null = null;
+
+  if (gatewayAmountMinor > 0) {
+    const refund = await prisma.refund.create({
+      data: {
+        paymentId: payment.id,
+        orderId: payment.orderId,
+        createdByUserId: input.actorUserId ?? null,
+        status: "pending",
+        amountMinor: gatewayAmountMinor,
+        reason: input.body.reason ?? null,
+      },
+    });
+
+    result = await gateway.refund({
       paymentId: payment.id,
-      orderId: payment.orderId,
-      createdByUserId: input.actorUserId ?? null,
-      status: "pending",
-      amountMinor: input.body.amountMinor,
-      reason: input.body.reason ?? null,
-    },
+      providerRef: payment.gatewayReference,
+      amountMinor: gatewayAmountMinor,
+      currencyCode: payment.currencyCode,
+      reason: input.body.reason,
+      idempotencyKey: input.idempotencyKey,
+      metadata: { refundId: refund.id, orderId: payment.orderId },
+    });
+
+    await prisma.refund.update({
+      where: { id: refund.id },
+      data: {
+        status: result.status,
+        gatewayReference: result.providerRef,
+        processedAt: result.status === "completed" ? new Date() : null,
+      },
+    });
+  }
+
+  if (giftCardAmountMinor > 0) {
+    await refundGiftCardPortion({
+      payment,
+      amountMinor: giftCardAmountMinor,
+      reason: input.body.reason,
+      actorUserId: input.actorUserId,
+    });
+  }
+
+  return (
+    result ?? {
+      providerRef: `gift-card:${payment.orderId}`,
+      status: "completed",
+    }
+  );
+}
+
+async function refundGiftCardPortion(input: {
+  payment: RefundPayment;
+  amountMinor: number;
+  reason?: string;
+  actorUserId?: string | null;
+}) {
+  let remainingMinor = input.amountMinor;
+
+  await prisma.$transaction(async (tx) => {
+    for (const giftCardPayment of input.payment.order.payments) {
+      if (remainingMinor <= 0) break;
+
+      const amountMinor = Math.min(remainingMinor, refundableMinor(giftCardPayment));
+      if (amountMinor <= 0) continue;
+
+      const giftCardId = getGiftCardId(giftCardPayment);
+      if (!giftCardId) {
+        throw new ConflictError("Gift card payment is missing refund metadata.");
+      }
+
+      const giftCard = await tx.giftCard.findFirst({
+        where: { id: giftCardId },
+        select: { id: true, code: true, currentBalanceMinor: true },
+      });
+
+      if (!giftCard) {
+        throw new ConflictError("Gift card for refund was not found.");
+      }
+
+      const balanceAfterMinor = giftCard.currentBalanceMinor + amountMinor;
+      const refund = await tx.refund.create({
+        data: {
+          paymentId: giftCardPayment.id,
+          orderId: input.payment.orderId,
+          createdByUserId: input.actorUserId ?? null,
+          status: "completed",
+          amountMinor,
+          reason: input.reason ?? null,
+          gatewayReference: `gift-card:${giftCard.id}`,
+          processedAt: new Date(),
+        },
+      });
+
+      await tx.giftCard.update({
+        where: { id: giftCard.id },
+        data: {
+          currentBalanceMinor: { increment: amountMinor },
+          status: "active",
+        },
+      });
+
+      await tx.giftCardLedger.create({
+        data: {
+          giftCardId: giftCard.id,
+          orderId: input.payment.orderId,
+          paymentId: giftCardPayment.id,
+          actorUserId: input.actorUserId ?? null,
+          entryType: "refund",
+          amountMinor,
+          balanceAfterMinor,
+          note: "Refund credited to gift card.",
+          metadata: {
+            code: giftCard.code,
+            refundId: refund.id,
+            sourcePaymentId: input.payment.id,
+          },
+        },
+      });
+
+      remainingMinor -= amountMinor;
+    }
   });
 
-  const result = await gateway.refund({
-    paymentId: payment.id,
-    providerRef: payment.gatewayReference,
-    amountMinor: input.body.amountMinor,
-    currencyCode: payment.currencyCode,
-    reason: input.body.reason,
-    idempotencyKey: input.idempotencyKey,
-    metadata: { refundId: refund.id, orderId: payment.orderId },
-  });
-
-  await prisma.refund.update({
-    where: { id: refund.id },
-    data: {
-      status: result.status,
-      gatewayReference: result.providerRef,
-      processedAt: result.status === "completed" ? new Date() : null,
-    },
-  });
-
-  return result;
+  if (remainingMinor > 0) {
+    throw new ConflictError("Gift card refund could not be fully allocated.");
+  }
 }
