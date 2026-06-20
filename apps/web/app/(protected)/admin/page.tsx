@@ -1,4 +1,9 @@
-export default function AdminOverviewPage() {
+import { PreOrderDashboardWidget } from "@/components/admin/preorder/preorder-dashboard-widget";
+import { getRequestRuntimeConfig } from "@/lib/runtime";
+
+export default async function AdminOverviewPage() {
+  const runtime = await getRequestRuntimeConfig();
+
   return (
     <section className="space-y-6">
       <header className="space-y-1">
@@ -14,9 +19,7 @@ export default function AdminOverviewPage() {
         </p>
       </header>
 
-      <div className="rounded-lg border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
-        Overview widgets are coming soon.
-      </div>
+      <PreOrderDashboardWidget market={runtime.market.market} />
     </section>
   );
 }

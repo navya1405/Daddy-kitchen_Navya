@@ -216,9 +216,17 @@ model PreOrderSlot {
   id                      String             @id @default(uuid()) @db.Uuid
   outletId                String             @map("outlet_id") @db.Uuid
   kitchenId               String?            @map("kitchen_id") @db.Uuid
+  // Traceability only: which template published this slot. No cascading behaviour;
+  // a published slot is fully independent and editing/deleting the template never
+  // touches it. Null for slots created before templates or created ad hoc.
+  templateId              String?            @map("template_id") @db.Uuid
   code                    String
   name                    String
   fulfillmentDate         DateTime           @map("fulfillment_date") @db.Date
+  // Wall-clock time of day for fulfillment, "HH:mm" in the outlet timezone.
+  // fulfillmentDate is date-only; this carries the service time so a date can
+  // host several slots (lunch/dinner). Nullable for slots predating this column.
+  slotTime                String?            @map("slot_time")
   orderCutoffAt           DateTime?          @map("order_cutoff_at")
   amendmentCutoffAt       DateTime?          @map("amendment_cutoff_at")
   cancellationWindowHours Int?               @map("cancellation_window_hours")
@@ -229,6 +237,7 @@ model PreOrderSlot {
   updatedAt               DateTime           @updatedAt @map("updated_at")
   outlet                  Outlet             @relation(fields: [outletId], references: [id], onDelete: Restrict)
   kitchen                 Kitchen?           @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  template                PreOrderTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
   items                   PreOrderSlotItem[]
   preOrders               PreOrder[]
 
@@ -236,6 +245,7 @@ model PreOrderSlot {
   @@index([outletId, fulfillmentDate])
   @@index([outletId, isActive, fulfillmentDate], map: "pre_order_slots_public_outlet_date_idx")
   @@index([kitchenId, fulfillmentDate])
+  @@index([templateId])
   @@map("pre_order_slots")
 }
 
@@ -258,6 +268,68 @@ model PreOrderSlotItem {
   @@index([menuItemId, isActive], map: "pre_order_slot_items_public_menu_item_idx")
   @@index([slotId, isActive], map: "pre_order_slot_items_public_slot_idx")
   @@map("pre_order_slot_items")
+}
+
+// Reusable definition of a pre-order offering with no fixed date/time. An admin
+// configures items, deposit defaults, capacity, and cutoffs once, then publishes
+// the template to one or many dates. Each publish creates fully independent
+// PreOrderSlot + PreOrderSlotItem rows (see PreOrderSlot.templateId).
+//
+// Lifecycle follows the Tier A sibling models (PreOrderSlot/PreOrderSlotItem):
+// no soft-delete; deactivation is `isActive = false`.
+//
+// Cutoffs are stored as RELATIVE offsets (hours before fulfillment), not absolute
+// datetimes — publish resolves them against each date and the outlet timezone.
+// `mode`/`depositType`/deposit values are the GLOBAL DEFAULT; a template item may
+// override them, and null on an item means "inherit the template default".
+model PreOrderTemplate {
+  id                        String                 @id @default(uuid()) @db.Uuid
+  outletId                  String                 @map("outlet_id") @db.Uuid
+  kitchenId                 String?                @map("kitchen_id") @db.Uuid
+  code                      String
+  name                      String
+  mode                      PreOrderMode
+  depositType               PreOrderDepositType?   @map("deposit_type")
+  depositValueMinor         Int?                   @map("deposit_value_minor")
+  depositBasisPoints        Int?                   @map("deposit_basis_points")
+  advanceCapacity           Int?                   @map("advance_capacity")
+  payLaterCapacity          Int?                   @map("pay_later_capacity")
+  bookingCutoffHoursBefore  Int?                   @map("booking_cutoff_hours_before")
+  amendmentCutoffHoursBefore Int?                  @map("amendment_cutoff_hours_before")
+  cancellationWindowHours   Int?                   @map("cancellation_window_hours")
+  isActive                  Boolean                @default(true) @map("is_active")
+  createdAt                 DateTime               @default(now()) @map("created_at")
+  updatedAt                 DateTime               @updatedAt @map("updated_at")
+  outlet                    Outlet                 @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  kitchen                   Kitchen?               @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  items                     PreOrderTemplateItem[]
+  publishedSlots            PreOrderSlot[]
+
+  @@unique([outletId, code])
+  @@index([outletId, isActive])
+  @@index([kitchenId])
+  @@map("pre_order_templates")
+}
+
+model PreOrderTemplateItem {
+  id                 String               @id @default(uuid()) @db.Uuid
+  templateId         String               @map("template_id") @db.Uuid
+  menuItemId         String               @map("menu_item_id") @db.Uuid
+  // Null = inherit the template's global default for this field.
+  mode               PreOrderMode?
+  depositType        PreOrderDepositType? @map("deposit_type")
+  depositValueMinor  Int?                 @map("deposit_value_minor")
+  depositBasisPoints Int?                 @map("deposit_basis_points")
+  isActive           Boolean              @default(true) @map("is_active")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+  template           PreOrderTemplate     @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  menuItem           MenuItem             @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+
+  @@unique([templateId, menuItemId])
+  @@index([menuItemId])
+  @@index([templateId, isActive])
+  @@map("pre_order_template_items")
 }
 
 model OrderAmendment {

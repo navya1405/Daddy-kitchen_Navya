@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -11,10 +11,17 @@ import type {
   KitchenDto,
   Market,
   MenuItemDto,
-  PreOrderDepositType,
+  PreOrderCatalogAvailability,
   PreOrderMode,
 } from "@repo/shared";
 
+import {
+  CatalogAvailabilityField,
+  DepositFields,
+  MenuItemSearchSelect,
+  PreOrderModeSelect,
+  TextField,
+} from "@/components/admin/preorder/form-fields";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +44,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  buildDepositPayload,
+  capacityLabel,
+  depositLabel,
+  emptyDeposit,
+  modeLabel,
+  slotBookingStatus,
+  slotDateTimeLabel,
+  toIsoOrNull,
+  toOptionalInt,
+  type DepositFormState,
+  type SlotBookingStatus,
+} from "@/lib/preorder";
 import { useAdminKitchens } from "@/hooks/admin/catalog/use-kitchens";
 import { useAdminMenuItems } from "@/hooks/admin/catalog/use-menu-items";
 import {
@@ -58,6 +78,7 @@ type SlotFormState = {
   code: string;
   name: string;
   fulfillmentDate: string;
+  slotTime: string;
   orderCutoffAt: string;
   amendmentCutoffAt: string;
   cancellationWindowHours: string;
@@ -69,9 +90,8 @@ type SlotFormState = {
 type SlotItemFormState = {
   menuItemId: string;
   mode: PreOrderMode;
-  depositType: PreOrderDepositType | "none";
-  depositValueMajor: string;
-  depositPercent: string;
+  deposit: DepositFormState;
+  catalogAvailability: PreOrderCatalogAvailability;
   isActive: boolean;
 };
 
@@ -79,6 +99,7 @@ const emptySlotForm: SlotFormState = {
   code: "",
   name: "",
   fulfillmentDate: "",
+  slotTime: "",
   orderCutoffAt: "",
   amendmentCutoffAt: "",
   cancellationWindowHours: "",
@@ -87,12 +108,37 @@ const emptySlotForm: SlotFormState = {
   isActive: true,
 };
 
+/** Datetime-local input wants "YYYY-MM-DDTHH:mm"; trim the ISO seconds/zone. */
+function isoToLocalInput(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function slotFormFromDto(slot: AdminPreOrderSlotDto): SlotFormState {
+  const toText = (value: number | null) =>
+    value == null ? "" : value.toString();
+  return {
+    code: slot.code,
+    name: slot.name,
+    fulfillmentDate: slot.fulfillmentDate,
+    slotTime: slot.slotTime ?? "",
+    orderCutoffAt: isoToLocalInput(slot.orderCutoffAt),
+    amendmentCutoffAt: isoToLocalInput(slot.amendmentCutoffAt),
+    cancellationWindowHours: toText(slot.cancellationWindowHours),
+    advanceCapacity: toText(slot.advanceCapacity),
+    payLaterCapacity: toText(slot.payLaterCapacity),
+    isActive: slot.isActive,
+  };
+}
+
 const emptySlotItemForm: SlotItemFormState = {
   menuItemId: "",
   mode: "both",
-  depositType: "none",
-  depositValueMajor: "",
-  depositPercent: "",
+  deposit: emptyDeposit,
+  catalogAvailability: "preorder_and_delivery",
   isActive: true,
 };
 
@@ -101,6 +147,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
   const [dateFilter, setDateFilter] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
   const [slotForm, setSlotForm] = useState<SlotFormState>(emptySlotForm);
   const [slotItemForm, setSlotItemForm] =
     useState<SlotItemFormState>(emptySlotItemForm);
@@ -129,35 +176,45 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
   const updateSlotItem = useUpdateAdminPreOrderSlotItem(market);
   const deactivateSlotItem = useDeactivateAdminPreOrderSlotItem(market);
 
-  const bookableMenuItems = useMemo(
-    () =>
-      menuItems.filter(
-        (item) => item.isPreOrderOnly || item.preOrderMode !== null,
-      ),
-    [menuItems],
-  );
+  function resetSlotForm() {
+    setEditingSlotId(null);
+    setSlotForm(emptySlotForm);
+  }
 
-  async function handleCreateSlot(event: React.FormEvent<HTMLFormElement>) {
+  function startEditingSlot(slot: AdminPreOrderSlotDto) {
+    setEditingSlotId(slot.id);
+    setSlotForm(slotFormFromDto(slot));
+  }
+
+  async function handleSubmitSlot(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
+    // Slot fields shared by create and update. slotTime is null when blank.
+    const fields = {
+      code: slotForm.code,
+      name: slotForm.name,
+      fulfillmentDate: slotForm.fulfillmentDate,
+      slotTime: slotForm.slotTime || null,
+      orderCutoffAt: toIsoOrNull(slotForm.orderCutoffAt),
+      amendmentCutoffAt: toIsoOrNull(slotForm.amendmentCutoffAt),
+      cancellationWindowHours: toOptionalInt(slotForm.cancellationWindowHours),
+      advanceCapacity: toOptionalInt(slotForm.advanceCapacity),
+      payLaterCapacity: toOptionalInt(slotForm.payLaterCapacity),
+      isActive: slotForm.isActive,
+    };
+
     try {
-      const slot = await createSlot.mutateAsync({
-        kitchenId: selectedKitchenId === "all" ? null : selectedKitchenId,
-        code: slotForm.code,
-        name: slotForm.name,
-        fulfillmentDate: slotForm.fulfillmentDate,
-        orderCutoffAt: toIsoOrNull(slotForm.orderCutoffAt),
-        amendmentCutoffAt: toIsoOrNull(slotForm.amendmentCutoffAt),
-        cancellationWindowHours: toOptionalInt(
-          slotForm.cancellationWindowHours,
-        ),
-        advanceCapacity: toOptionalInt(slotForm.advanceCapacity),
-        payLaterCapacity: toOptionalInt(slotForm.payLaterCapacity),
-        isActive: slotForm.isActive,
-      });
-      setSlotForm(emptySlotForm);
-      setSelectedSlotId(slot.id);
+      if (editingSlotId) {
+        await updateSlot.mutateAsync({ slotId: editingSlotId, data: fields });
+      } else {
+        const slot = await createSlot.mutateAsync({
+          ...fields,
+          kitchenId: selectedKitchenId === "all" ? null : selectedKitchenId,
+        });
+        setSelectedSlotId(slot.id);
+      }
+      resetSlotForm();
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Couldn't save slot.",
@@ -187,7 +244,13 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
     try {
       await createSlotItem.mutateAsync({
         slotId: selectedSlot.id,
-        data: buildSlotItemPayload(slotItemForm),
+        data: {
+          menuItemId: slotItemForm.menuItemId,
+          mode: slotItemForm.mode,
+          ...buildDepositPayload(slotItemForm.deposit),
+          catalogAvailability: slotItemForm.catalogAvailability,
+          isActive: slotItemForm.isActive,
+        },
       });
       setSlotItemForm(emptySlotItemForm);
     } catch (caught) {
@@ -239,19 +302,6 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
 
   return (
     <section className="space-y-6">
-      <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-          Admin Console
-        </p>
-        <h1 className="text-2xl font-semibold text-foreground">
-          Pre-Order Configuration
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Configure fulfilment slots, booking capacities, cutoffs, and eligible
-          menu items.
-        </p>
-      </header>
-
       {error ? (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
@@ -336,6 +386,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
                         updateSlot.isPending || deactivateSlot.isPending
                       }
                       onSelect={() => setSelectedSlotId(slot.id)}
+                      onEdit={() => startEditingSlot(slot)}
                       onToggleActive={() => void handleUpdateSlot(slot)}
                       onDeactivate={() =>
                         void deactivateSlot
@@ -358,7 +409,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
           {selectedSlot ? (
             <SlotItemsCard
               slot={selectedSlot}
-              menuItems={bookableMenuItems}
+              menuItems={menuItems}
               form={slotItemForm}
               setForm={setSlotItemForm}
               isMenuLoading={menuItemsQuery.isPending}
@@ -388,15 +439,23 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Create Slot</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle className="text-base">
+              {editingSlotId ? "Edit slot" : "Create slot"}
+            </CardTitle>
+            {editingSlotId ? (
+              <Button variant="ghost" size="sm" onClick={resetSlotForm}>
+                Cancel
+              </Button>
+            ) : null}
           </CardHeader>
           <CardContent>
             <SlotForm
               form={slotForm}
               setForm={setSlotForm}
-              isSubmitting={createSlot.isPending}
-              onSubmit={handleCreateSlot}
+              isSubmitting={createSlot.isPending || updateSlot.isPending}
+              isEditing={Boolean(editingSlotId)}
+              onSubmit={handleSubmitSlot}
             />
           </CardContent>
         </Card>
@@ -409,11 +468,13 @@ function SlotForm({
   form,
   setForm,
   isSubmitting,
+  isEditing,
   onSubmit,
 }: {
   form: SlotFormState;
   setForm: (next: SlotFormState) => void;
   isSubmitting: boolean;
+  isEditing: boolean;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
   return (
@@ -437,6 +498,12 @@ function SlotForm({
           value={form.fulfillmentDate}
           onChange={(fulfillmentDate) => setForm({ ...form, fulfillmentDate })}
           required
+        />
+        <TextField
+          label="Fulfilment time"
+          type="time"
+          value={form.slotTime}
+          onChange={(slotTime) => setForm({ ...form, slotTime })}
         />
         <TextField
           label="Order cutoff"
@@ -483,9 +550,57 @@ function SlotForm({
         Active slot
       </label>
       <Button type="submit" disabled={isSubmitting} className="w-full gap-1">
-        <Plus className="size-4" /> Create slot
+        <Plus className="size-4" /> {isEditing ? "Save slot" : "Create slot"}
       </Button>
     </form>
+  );
+}
+
+const STATUS_BADGE: Record<SlotBookingStatus, { label: string; className: string }> =
+  {
+    open: { label: "Open", className: "text-emerald-700" },
+    closed: { label: "Closed (cutoff passed)", className: "text-amber-700" },
+    paused: { label: "Paused", className: "text-rose-700" },
+  };
+
+function SlotStatusBadge({ status }: { status: SlotBookingStatus }) {
+  const { label, className } = STATUS_BADGE[status];
+  return (
+    <Badge variant="outline" className={className}>
+      {label}
+    </Badge>
+  );
+}
+
+/** Per-mode booking breakdown tile for the slot detail card. */
+function BookingBreakdown({
+  label,
+  booked,
+  capacity,
+  remaining,
+}: {
+  label: string;
+  booked: number;
+  capacity: number | null;
+  remaining: number | null;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-surface-warm/40 p-3">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-semibold text-foreground">
+        {booked}
+        <span className="text-sm font-normal text-muted-foreground">
+          {capacity == null ? " booked" : ` / ${capacity}`}
+        </span>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {capacity == null
+          ? "Unlimited capacity"
+          : `${remaining ?? 0} remaining`}
+      </p>
+    </div>
   );
 }
 
@@ -495,6 +610,7 @@ function SlotCard({
   selected,
   isMutating,
   onSelect,
+  onEdit,
   onToggleActive,
   onDeactivate,
 }: {
@@ -503,12 +619,14 @@ function SlotCard({
   selected: boolean;
   isMutating: boolean;
   onSelect: () => void;
+  onEdit: () => void;
   onToggleActive: () => void;
   onDeactivate: () => void;
 }) {
   const kitchenName =
     slot.kitchenName ??
     kitchens.find((kitchen) => kitchen.id === slot.kitchenId)?.name;
+  const status = slotBookingStatus(slot);
 
   return (
     <div
@@ -522,20 +640,31 @@ function SlotCard({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-foreground">{slot.name}</h3>
             <Badge variant="outline">{slot.code}</Badge>
-            <Badge
-              variant="outline"
-              className={slot.isActive ? "text-emerald-700" : "text-rose-700"}
-            >
-              {slot.isActive ? "Active" : "Inactive"}
-            </Badge>
+            <SlotStatusBadge status={status} />
+            {slot.templateId ? (
+              <Badge variant="outline" className="text-muted-foreground">
+                Templated
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {slot.fulfillmentDate}{" "}
+            {slotDateTimeLabel(slot)}{" "}
             {kitchenName ? `• ${kitchenName}` : "• All kitchens"}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Advance cap: {slot.advanceCapacity ?? "Unlimited"} · Pay-later cap:{" "}
-            {slot.payLaterCapacity ?? "Unlimited"} · Items: {slot.itemCount}
+            Advance:{" "}
+            {capacityLabel(
+              slot.advanceBooked,
+              slot.advanceCapacity,
+              slot.remainingAdvanceSlots,
+            )}{" "}
+            · Pay-later:{" "}
+            {capacityLabel(
+              slot.payLaterBooked,
+              slot.payLaterCapacity,
+              slot.remainingPayLaterSlots,
+            )}{" "}
+            · Items: {slot.itemCount}
           </p>
         </button>
         <div className="flex gap-2">
@@ -545,7 +674,10 @@ function SlotCard({
             onClick={onToggleActive}
             disabled={isMutating}
           >
-            {slot.isActive ? "Disable" : "Enable"}
+            {slot.isActive ? "Pause" : "Resume"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={onEdit}>
+            <Pencil className="size-3.5" />
           </Button>
           <Button
             variant="outline"
@@ -585,88 +717,75 @@ function SlotItemsCard({
   onToggleItem: (item: AdminPreOrderSlotItemDto) => void;
   onDeactivateItem: (item: AdminPreOrderSlotItemDto) => void;
 }) {
+  // Exclude items already configured on the slot from the picker.
+  const configuredIds = new Set(slot.items.map((item) => item.menuItemId));
+  const availableItems = menuItems.filter(
+    (item) => !configuredIds.has(item.id),
+  );
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Slot Items — {slot.name}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <BookingBreakdown
+            label="Advance"
+            booked={slot.advanceBooked}
+            capacity={slot.advanceCapacity}
+            remaining={slot.remainingAdvanceSlots}
+          />
+          <BookingBreakdown
+            label="Pay later"
+            booked={slot.payLaterBooked}
+            capacity={slot.payLaterCapacity}
+            remaining={slot.remainingPayLaterSlots}
+          />
+        </div>
+
         <form
           onSubmit={onSubmit}
-          className="grid gap-3 rounded-2xl border border-border bg-surface-warm/50 p-4 md:grid-cols-6"
+          className="space-y-3 rounded-2xl border border-border bg-surface-warm/50 p-4"
         >
-          <div className="space-y-1.5 md:col-span-2">
-            <Label>Menu item</Label>
-            <Select
-              value={form.menuItemId}
-              onValueChange={(menuItemId) => setForm({ ...form, menuItemId })}
-              disabled={isMenuLoading || menuItems.length === 0}
-            >
-              <SelectTrigger>
-                <SelectValue
-                  placeholder={isMenuLoading ? "Loading items…" : "Select item"}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {menuItems.map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
           <div className="space-y-1.5">
-            <Label>Mode</Label>
-            <ModeSelect
-              value={form.mode}
-              onChange={(mode) => setForm({ ...form, mode })}
+            <Label>Menu item</Label>
+            <MenuItemSearchSelect
+              items={availableItems}
+              value={form.menuItemId}
+              onChange={(menuItemId) => setForm({ ...form, menuItemId })}
+              disabled={isMenuLoading}
+              emptyHint={
+                isMenuLoading ? "Loading items…" : "No items available to add."
+              }
             />
           </div>
-          <div className="space-y-1.5">
-            <Label>Deposit</Label>
-            <Select
-              value={form.depositType}
-              onValueChange={(depositType) =>
-                setForm({
-                  ...form,
-                  depositType: depositType as SlotItemFormState["depositType"],
-                })
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label>Mode</Label>
+              <PreOrderModeSelect
+                value={form.mode}
+                onChange={(mode) => setForm({ ...form, mode })}
+              />
+            </div>
+            <DepositFields
+              value={form.deposit}
+              onChange={(deposit) => setForm({ ...form, deposit })}
+            />
+            <CatalogAvailabilityField
+              value={form.catalogAvailability}
+              onChange={(catalogAvailability) =>
+                setForm({ ...form, catalogAvailability })
               }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">None</SelectItem>
-                <SelectItem value="fixed_amount">Fixed</SelectItem>
-                <SelectItem value="percentage">Percent</SelectItem>
-              </SelectContent>
-            </Select>
+            />
           </div>
-          <TextField
-            label="Amount"
-            type="number"
-            value={form.depositValueMajor}
-            onChange={(depositValueMajor) =>
-              setForm({ ...form, depositValueMajor })
-            }
-          />
-          <TextField
-            label="Percent"
-            type="number"
-            value={form.depositPercent}
-            onChange={(depositPercent) => setForm({ ...form, depositPercent })}
-          />
-          <div className="flex items-end md:col-span-6">
-            <Button
-              type="submit"
-              disabled={isSubmitting || !form.menuItemId}
-              className="gap-1"
-            >
-              <Plus className="size-4" /> Add item
-            </Button>
-          </div>
+          <Button
+            type="submit"
+            disabled={isSubmitting || !form.menuItemId}
+            className="gap-1"
+          >
+            <Plus className="size-4" /> Add item
+          </Button>
         </form>
 
         {slot.items.length === 0 ? (
@@ -735,99 +854,3 @@ function SlotItemsCard({
   );
 }
 
-function TextField({
-  label,
-  value,
-  onChange,
-  type = "text",
-  required = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Input
-        type={type}
-        value={value}
-        required={required}
-        min={type === "number" ? 0 : undefined}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
-  );
-}
-
-function ModeSelect({
-  value,
-  onChange,
-}: {
-  value: PreOrderMode;
-  onChange: (value: PreOrderMode) => void;
-}) {
-  return (
-    <Select
-      value={value}
-      onValueChange={(mode) => onChange(mode as PreOrderMode)}
-    >
-      <SelectTrigger>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="advance">Advance</SelectItem>
-        <SelectItem value="pay_later">Pay later</SelectItem>
-        <SelectItem value="both">Both</SelectItem>
-      </SelectContent>
-    </Select>
-  );
-}
-
-function toIsoOrNull(value: string): string | null {
-  return value ? new Date(value).toISOString() : null;
-}
-
-function toOptionalInt(value: string): number | null {
-  return value.trim() ? Number.parseInt(value, 10) : null;
-}
-
-function buildSlotItemPayload(form: SlotItemFormState) {
-  const depositType = form.depositType === "none" ? null : form.depositType;
-  return {
-    menuItemId: form.menuItemId,
-    mode: form.mode,
-    depositType,
-    depositValueMinor:
-      depositType === "fixed_amount" && form.depositValueMajor.trim()
-        ? Math.round(Number.parseFloat(form.depositValueMajor) * 100)
-        : null,
-    depositBasisPoints:
-      depositType === "percentage" && form.depositPercent.trim()
-        ? Math.round(Number.parseFloat(form.depositPercent) * 100)
-        : null,
-    isActive: form.isActive,
-  };
-}
-
-function modeLabel(mode: PreOrderMode): string {
-  if (mode === "both") return "Advance + pay later";
-  if (mode === "advance") return "Advance";
-  return "Pay later";
-}
-
-function depositLabel(item: AdminPreOrderSlotItemDto): string {
-  if (item.depositType === "fixed_amount") {
-    return item.depositValueMinor == null
-      ? "Fixed"
-      : `${(item.depositValueMinor / 100).toFixed(2)}`;
-  }
-  if (item.depositType === "percentage") {
-    return item.depositBasisPoints == null
-      ? "Percentage"
-      : `${(item.depositBasisPoints / 100).toFixed(2)}%`;
-  }
-  return "None";
-}

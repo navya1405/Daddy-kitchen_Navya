@@ -2,6 +2,7 @@ import type {
   AdminCreatePreOrderSlotInput,
   AdminCreatePreOrderSlotItemInput,
   AdminListPreOrderSlotsQuery,
+  AdminPreOrderDashboardQuery,
   AdminPreOrderSlotIdParams,
   AdminPreOrderSlotItemIdParams,
   AdminUpdatePreOrderSlotInput,
@@ -10,6 +11,7 @@ import type {
 import type { Request, Response } from "express";
 
 import {
+  readRequestMarket,
   requireAuthorization,
   requireValidatedBody,
   requireValidatedParams,
@@ -21,6 +23,7 @@ import {
   createAdminPreOrderSlotItem,
   deactivateAdminPreOrderSlot,
   deactivateAdminPreOrderSlotItem,
+  getAdminPreOrderDashboard,
   listAdminPreOrderSlots,
   updateAdminPreOrderSlot,
   updateAdminPreOrderSlotItem,
@@ -34,6 +37,21 @@ export async function listAdminPreOrderSlotsController(
   return sendSuccess(
     res,
     await listAdminPreOrderSlots(requireAuthorization(req), query),
+  );
+}
+
+export async function getAdminPreOrderDashboardController(
+  req: Request,
+  res: Response,
+) {
+  const query = requireValidatedQuery<AdminPreOrderDashboardQuery>(req);
+  return sendSuccess(
+    res,
+    await getAdminPreOrderDashboard(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      query,
+    ),
   );
 }
 

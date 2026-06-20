@@ -1,0 +1,110 @@
+"use client";
+
+import { Plus } from "lucide-react";
+
+import {
+  DepositFields,
+  PreOrderModeSelect,
+  TextField,
+} from "@/components/admin/preorder/form-fields";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import type { TemplateFormState } from "@/lib/preorder";
+
+/**
+ * Create / edit form for a pre-order template. Cutoffs are entered as relative
+ * offsets (hours before fulfillment); publish resolves them per date.
+ */
+export function TemplateForm({
+  form,
+  setForm,
+  isSubmitting,
+  isEditing,
+  onSubmit,
+}: {
+  form: TemplateFormState;
+  setForm: (next: TemplateFormState) => void;
+  isSubmitting: boolean;
+  isEditing: boolean;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <TextField
+          label="Code"
+          value={form.code}
+          onChange={(code) => setForm({ ...form, code })}
+          required
+        />
+        <TextField
+          label="Name"
+          value={form.name}
+          onChange={(name) => setForm({ ...form, name })}
+          required
+        />
+        <div className="space-y-1.5">
+          <Label>Mode</Label>
+          <PreOrderModeSelect
+            value={form.mode}
+            onChange={(mode) => setForm({ ...form, mode })}
+          />
+        </div>
+        <DepositFields
+          value={form.deposit}
+          onChange={(deposit) => setForm({ ...form, deposit })}
+        />
+        <TextField
+          label="Advance capacity"
+          type="number"
+          value={form.advanceCapacity}
+          onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
+        />
+        <TextField
+          label="Pay-later capacity"
+          type="number"
+          value={form.payLaterCapacity}
+          onChange={(payLaterCapacity) =>
+            setForm({ ...form, payLaterCapacity })
+          }
+        />
+        <TextField
+          label="Booking cutoff (hours before)"
+          type="number"
+          value={form.bookingCutoffHoursBefore}
+          onChange={(bookingCutoffHoursBefore) =>
+            setForm({ ...form, bookingCutoffHoursBefore })
+          }
+        />
+        <TextField
+          label="Amendment cutoff (hours before)"
+          type="number"
+          value={form.amendmentCutoffHoursBefore}
+          onChange={(amendmentCutoffHoursBefore) =>
+            setForm({ ...form, amendmentCutoffHoursBefore })
+          }
+        />
+        <TextField
+          label="Cancellation window (hours)"
+          type="number"
+          value={form.cancellationWindowHours}
+          onChange={(cancellationWindowHours) =>
+            setForm({ ...form, cancellationWindowHours })
+          }
+        />
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <Switch
+          checked={form.isActive}
+          onCheckedChange={(isActive) => setForm({ ...form, isActive })}
+        />
+        Active template
+      </label>
+      <Button type="submit" disabled={isSubmitting} className="w-full gap-1">
+        <Plus className="size-4" />
+        {isEditing ? "Save template" : "Create template"}
+      </Button>
+    </form>
+  );
+}
