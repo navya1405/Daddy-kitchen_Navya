@@ -2,7 +2,10 @@ import { readEnv } from "@repo/config";
 import { prisma } from "@repo/db";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+
+import { sendAuthOtpEmail } from "@/lib/auth-otp-email";
 
 function collectTrustedOrigins() {
   const env = readEnv();
@@ -38,6 +41,24 @@ export const auth = betterAuth({
   trustedOrigins: collectTrustedOrigins(),
   emailAndPassword: {
     enabled: true,
+    requireEmailVerification: true,
   },
-  plugins: [nextCookies()],
+  emailVerification: {
+    sendOnSignUp: false,
+  },
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 300,
+      allowedAttempts: 3,
+      sendVerificationOnSignUp: true,
+      overrideDefaultEmailVerification: true,
+      storeOTP: "hashed",
+      rateLimit: { window: 60, max: 3 },
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendAuthOtpEmail({ email, otp, type });
+      },
+    }),
+    nextCookies(),
+  ],
 });

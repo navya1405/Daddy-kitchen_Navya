@@ -153,9 +153,7 @@ export function EmailAuthPanel({
       return;
     }
 
-    setPendingEmail(signUpForm.email);
-    setStep("verify-otp");
-    setNotice("We sent a verification code to your email.");
+    await beginEmailVerification(signUpForm.email);
     setIsBusy(false);
   }
 
