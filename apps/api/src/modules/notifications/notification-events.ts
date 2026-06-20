@@ -38,6 +38,10 @@ import {
   type StaffEmailPayload,
 } from "@/modules/notifications/templates/staff-email.js";
 import { renderDeliveryStatusEmail } from "@/modules/notifications/templates/delivery-email.js";
+import {
+  renderEmailVerificationOtpEmail,
+  renderPasswordResetOtpEmail,
+} from "@/modules/notifications/templates/auth-email.js";
 
 type NotifyOrderInput = {
   market: Market;
@@ -94,6 +98,38 @@ type NotifyGiftCardRedeemedInput = {
 type NotifyStaffRoleInput = {
   market: Market;
   membershipId: string;
+};
+
+type AuthOtpType =
+  | "sign-in"
+  | "email-verification"
+  | "forget-password"
+  | "change-email";
+
+type NotifyAuthOtpInput = {
+  email: string;
+  otp: string;
+  type: AuthOtpType;
+};
+
+// Must match `expiresIn` (seconds) configured on the emailOTP plugin in
+// apps/api/src/lib/auth.ts.
+const AUTH_OTP_EXPIRES_IN_MINUTES = 5;
+
+const authOtpTemplate: Partial<
+  Record<
+    AuthOtpType,
+    { templateKey: string; render: typeof renderEmailVerificationOtpEmail }
+  >
+> = {
+  "email-verification": {
+    templateKey: "auth.verification_otp",
+    render: renderEmailVerificationOtpEmail,
+  },
+  "forget-password": {
+    templateKey: "auth.password_reset_otp",
+    render: renderPasswordResetOtpEmail,
+  },
 };
 
 const customerFacingTemplateByStatus: Partial<Record<OrderStatus, string>> = {
@@ -281,6 +317,48 @@ export async function notifyAdminAccessGranted(input: NotifyStaffRoleInput) {
   await sendStaffNotification(input, "admin.access_granted", async (payload) =>
     renderAdminAccessGrantedEmail(payload),
   );
+}
+
+// Auth OTP sends are intentionally NOT idempotency-deduped: each resend is a
+// distinct send and Better Auth owns OTP generation/expiry/rate limiting. We
+// only record a Notification row per send. Better Auth's contract is
+// fire-and-forget, so failures are logged but never surfaced to the route.
+export async function notifyAuthOtp(input: NotifyAuthOtpInput) {
+  const template = authOtpTemplate[input.type];
+
+  if (!template) {
+    return;
+  }
+
+  try {
+    const rendered = template.render({
+      templateKey: template.templateKey,
+      otp: input.otp,
+      expiresInMinutes: AUTH_OTP_EXPIRES_IN_MINUTES,
+    });
+
+    const user = await prisma.user.findFirst({
+      where: { email: input.email },
+      select: { id: true },
+    });
+
+    await sendEmailNotification({
+      to: input.email,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      templateKey: template.templateKey,
+      userId: user?.id ?? null,
+    });
+  } catch (error) {
+    logNotificationWorkflowFailed(
+      {
+        templateKey: template.templateKey,
+        idempotencyKey: null,
+      },
+      error,
+    );
+  }
 }
 
 async function sendOrderNotification(

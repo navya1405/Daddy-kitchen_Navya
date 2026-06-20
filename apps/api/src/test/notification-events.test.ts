@@ -6,6 +6,7 @@ const dbMocks = vi.hoisted(() => ({
   refundFindFirst: vi.fn(),
   giftCardFindFirst: vi.fn(),
   userMembershipFindFirst: vi.fn(),
+  userFindFirst: vi.fn(),
 }));
 
 const configMocks = vi.hoisted(() => ({
@@ -36,6 +37,9 @@ vi.mock("@repo/db", () => ({
     userMembership: {
       findFirst: dbMocks.userMembershipFindFirst,
     },
+    user: {
+      findFirst: dbMocks.userFindFirst,
+    },
   },
 }));
 
@@ -61,6 +65,7 @@ describe("notification events", () => {
     dbMocks.refundFindFirst.mockReset();
     dbMocks.giftCardFindFirst.mockReset();
     dbMocks.userMembershipFindFirst.mockReset();
+    dbMocks.userFindFirst.mockReset();
     configMocks.readEnv.mockReset();
     configMocks.resolveMarketRuntimeConfig.mockReset();
     notificationMocks.sendEmailNotification.mockReset();
@@ -543,6 +548,129 @@ describe("notification events", () => {
     await notifyStaffRoleAssigned({ market: "UK", membershipId: "membership-1" });
 
     expect(notificationMocks.sendEmailNotification).not.toHaveBeenCalled();
+  });
+
+  it("routes email verification OTP to the verification template", async () => {
+    dbMocks.userFindFirst.mockResolvedValue({ id: "user-9" });
+
+    const { notifyAuthOtp } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyAuthOtp({
+      email: "verify@example.com",
+      otp: "123456",
+      type: "email-verification",
+    });
+
+    expect(dbMocks.userFindFirst).toHaveBeenCalledWith({
+      where: { email: "verify@example.com" },
+      select: { id: true },
+    });
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledTimes(1);
+
+    const call = notificationMocks.sendEmailNotification.mock.calls[0]![0];
+    expect(call).toMatchObject({
+      to: "verify@example.com",
+      templateKey: "auth.verification_otp",
+      subject: "Verify your email address",
+      userId: "user-9",
+    });
+    expect(call.idempotencyKey).toBeUndefined();
+    expect(call.text).toContain("Code: 123456");
+    expect(call.text).toContain("expires in 5 minutes");
+    expect(call.html).toContain("Code: 123456");
+  });
+
+  it("routes password reset OTP to the reset template", async () => {
+    dbMocks.userFindFirst.mockResolvedValue(null);
+
+    const { notifyAuthOtp } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyAuthOtp({
+      email: "reset@example.com",
+      otp: "654321",
+      type: "forget-password",
+    });
+
+    const call = notificationMocks.sendEmailNotification.mock.calls[0]![0];
+    expect(call).toMatchObject({
+      to: "reset@example.com",
+      templateKey: "auth.password_reset_otp",
+      subject: "Reset your password",
+      userId: null,
+    });
+    expect(call.idempotencyKey).toBeUndefined();
+    expect(call.text).toContain("Code: 654321");
+  });
+
+  it("does not dedupe auth OTP sends", async () => {
+    dbMocks.userFindFirst.mockResolvedValue(null);
+
+    const { notifyAuthOtp } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyAuthOtp({
+      email: "verify@example.com",
+      otp: "111111",
+      type: "email-verification",
+    });
+    await notifyAuthOtp({
+      email: "verify@example.com",
+      otp: "222222",
+      type: "email-verification",
+    });
+
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledTimes(2);
+    expect(
+      notificationMocks.sendEmailNotification.mock.calls.every(
+        ([input]) => input.idempotencyKey === undefined,
+      ),
+    ).toBe(true);
+  });
+
+  it("ignores auth OTP types that are not wired", async () => {
+    const { notifyAuthOtp } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyAuthOtp({
+      email: "user@example.com",
+      otp: "999999",
+      type: "sign-in",
+    });
+
+    expect(dbMocks.userFindFirst).not.toHaveBeenCalled();
+    expect(notificationMocks.sendEmailNotification).not.toHaveBeenCalled();
+  });
+
+  it("does not throw when an auth OTP send fails", async () => {
+    dbMocks.userFindFirst.mockResolvedValue(null);
+    notificationMocks.sendEmailNotification.mockRejectedValue(
+      new Error("SMTP down"),
+    );
+
+    const { notifyAuthOtp } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await expect(
+      notifyAuthOtp({
+        email: "verify@example.com",
+        otp: "123456",
+        type: "email-verification",
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(
+      notificationMocks.logNotificationWorkflowFailed,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ templateKey: "auth.verification_otp" }),
+      expect.any(Error),
+    );
   });
 });
 
