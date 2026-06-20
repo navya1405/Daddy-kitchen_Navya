@@ -999,7 +999,7 @@ describe("public guest order creation route", () => {
     );
   });
 
-  it("creates an advance preorder with scheduled order, preorder row, and advance payment", async () => {
+  it("rejects a pre-order placed by an anonymous guest", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
     dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
@@ -1011,7 +1011,44 @@ describe("public guest order creation route", () => {
     const response = await request(createApp())
       .post("/api/v1/orders")
       .set("x-dk-market", "IN")
-      .set("Idempotency-Key", "guest-preorder-advance")
+      .set("Idempotency-Key", "guest-preorder-blocked")
+      .send(
+        orderBody({
+          orderTiming: "pre_order",
+          fulfillmentType: "pickup",
+          paymentMethod: "pay_at_pickup",
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          preOrderSlotId,
+          preOrderSlotItemId,
+          preOrderMode: "advance",
+          fulfillmentDate: "2026-06-20",
+          items: [{ menuItemId: itemId, preOrderSlotItemId, quantity: 2 }],
+        }),
+      );
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHENTICATED");
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
+  });
+
+  it("creates an advance preorder with scheduled order, preorder row, and advance payment", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
+    dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([preOrderMenuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "preorder-advance")
       .send(
         orderBody({
           orderTiming: "pre_order",
@@ -1093,6 +1130,9 @@ describe("public guest order creation route", () => {
   });
 
   it("rechecks preorder capacity inside the order transaction", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.preOrderSlotFindFirst.mockResolvedValue(preOrderSlot());
     dbMocks.preOrderSlotItemFindMany.mockResolvedValue([preOrderSlotItem()]);
@@ -1105,7 +1145,7 @@ describe("public guest order creation route", () => {
     const response = await request(createApp())
       .post("/api/v1/orders")
       .set("x-dk-market", "IN")
-      .set("Idempotency-Key", "guest-preorder-capacity")
+      .set("Idempotency-Key", "preorder-capacity")
       .send(
         orderBody({
           orderTiming: "pre_order",

@@ -14,6 +14,7 @@ import type {
 } from "@repo/shared";
 import type { CookieOptions } from "express";
 
+import { AuthenticationError } from "@/errors/auth-error.js";
 import { ConflictError } from "@/errors/conflict-error.js";
 import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
@@ -842,6 +843,10 @@ export async function createCustomerOrder(input: {
   authorization?: AuthorizationContext | null;
 }): Promise<PublicOrderCreateDto> {
   const { market, body, idempotencyKey, authorization } = input;
+
+  if (body.orderTiming === "pre_order" && !authorization) {
+    throw new AuthenticationError("Sign in to place a pre-order.");
+  }
 
   const requestHash = hashOrderRequest(market, body);
   const existingKey = await prisma.orderIdempotencyKey.findUnique({

@@ -372,8 +372,57 @@ export function CheckoutForm({
     );
   }
 
-  const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
   const isPreorderCart = cartMode.orderTiming === "pre_order";
+
+  if (isPreorderCart && !isAuthenticated) {
+    if (authPending) {
+      return (
+        <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
+          <RefreshCw className="size-6 animate-spin text-primary" />
+          <p className="text-lg text-muted-foreground">Loading checkout…</p>
+        </div>
+      );
+    }
+
+    const loginHref = `/login?callbackURL=${encodeURIComponent(
+      `/outlets/${outletCode}/checkout`,
+    )}`;
+
+    return (
+      <div className="mx-auto max-w-xl py-12">
+        <section className="rounded-3xl border border-violet-200 bg-violet-50 p-8 text-center text-violet-950">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">
+            Pre-order
+          </p>
+          <h1 className="mt-2 text-2xl font-extrabold">
+            Sign in to place a pre-order
+          </h1>
+          <p className="mt-3 text-sm text-violet-900">
+            Pre-orders need an account so you can track your booking and manage
+            it later. Your cart is saved — sign in and you’ll come right back to
+            checkout. Delivery and take away are still available as a guest.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button asChild className="h-11 rounded-2xl">
+              <Link href={loginHref}>Sign in to continue</Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 rounded-2xl border-violet-300"
+            >
+              <Link href={`/outlets/${outletCode}/cart`}>
+                <ArrowLeft className="mr-1.5 size-4" />
+                Back to cart
+              </Link>
+            </Button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
   const onlinePaymentAvailable = market === "UK" && Boolean(stripePromise);
