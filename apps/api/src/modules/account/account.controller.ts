@@ -21,7 +21,9 @@ import {
   getAccountOrder,
   getAccountProfile,
   getCurrentAccount,
+  listAccountGiftCards,
   listAccountOrders,
+  listAccountPromoCodes,
   listSavedAddresses,
   updateAccountProfile,
   updateSavedAddress,
@@ -57,6 +59,32 @@ export async function getAccountOrderController(req: Request, res: Response) {
       requireAuthorization(req),
       readRequestMarket(req),
       publicId,
+    ),
+  );
+}
+
+export async function listAccountPromoCodesController(
+  req: Request,
+  res: Response,
+) {
+  return sendSuccess(
+    res,
+    await listAccountPromoCodes(
+      requireAuthorization(req),
+      readRequestMarket(req),
+    ),
+  );
+}
+
+export async function listAccountGiftCardsController(
+  req: Request,
+  res: Response,
+) {
+  return sendSuccess(
+    res,
+    await listAccountGiftCards(
+      requireAuthorization(req),
+      readRequestMarket(req),
     ),
   );
 }

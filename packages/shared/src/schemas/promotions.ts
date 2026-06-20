@@ -206,6 +206,46 @@ export const AdminIssueComplimentaryGiftCardSchema = z.object({
   note: nullableTrimmed(500),
 });
 
+/**
+ * Customer-facing promo code shown in the signed-in checkout "your coupons"
+ * list. Intentionally omits admin-only fields (usage stats, raw limits) and
+ * only surfaces what a customer needs to understand and apply the offer.
+ */
+export const CustomerPromoCodeDtoSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  discountType: promoDiscountTypeSchema,
+  amountMinor: z.number().int().nonnegative().nullable(),
+  percentageBasisPoints: z.number().int().nonnegative().nullable(),
+  maxDiscountMinor: z.number().int().nonnegative().nullable(),
+  minimumOrderMinor: z.number().int().nonnegative().nullable(),
+  validTo: z.string().datetime().nullable(),
+});
+
+export const CustomerPromoCodeListDtoSchema = z.object({
+  promoCodes: z.array(CustomerPromoCodeDtoSchema),
+});
+
+/**
+ * Customer-facing gift card the signed-in user owns (purchased themselves or
+ * received at their account email) with a redeemable balance.
+ */
+export const CustomerGiftCardDtoSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  currentBalanceMinor: z.number().int().nonnegative(),
+  initialBalanceMinor: z.number().int().nonnegative(),
+  currencyCode: z.string(),
+  status: giftCardStatusSchema,
+  expiresAt: z.string().datetime().nullable(),
+});
+
+export const CustomerGiftCardListDtoSchema = z.object({
+  giftCards: z.array(CustomerGiftCardDtoSchema),
+});
+
 export const SuperAdminPromotionsQuerySchema = z.object({}).strict();
 
 export const SuperAdminGiftCardsQuerySchema =
@@ -269,6 +309,14 @@ export const SuperAdminPromotionsOverviewDtoSchema = z.object({
   denominationConfig: SuperAdminGiftCardDenominationConfigDtoSchema.nullable(),
 });
 
+export type CustomerPromoCodeDto = z.infer<typeof CustomerPromoCodeDtoSchema>;
+export type CustomerPromoCodeListDto = z.infer<
+  typeof CustomerPromoCodeListDtoSchema
+>;
+export type CustomerGiftCardDto = z.infer<typeof CustomerGiftCardDtoSchema>;
+export type CustomerGiftCardListDto = z.infer<
+  typeof CustomerGiftCardListDtoSchema
+>;
 export type PromoCodeType = z.infer<typeof promoCodeTypeSchema>;
 export type PromoDiscountType = z.infer<typeof promoDiscountTypeSchema>;
 export type GiftCardStatus = z.infer<typeof giftCardStatusSchema>;

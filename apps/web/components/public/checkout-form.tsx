@@ -4,16 +4,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  Gift,
+  RefreshCw,
+  Sparkles,
+  TicketPercent,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type {
   AccountSavedAddressDto,
+  CustomerPromoCodeDto,
   Market,
   PublicCheckoutQuoteRequest,
   PublicPaymentIntentDto,
   PublicOrderCreateRequest,
 } from "@repo/shared";
 
+import {
+  useAccountGiftCards,
+  useAccountPromoCodes,
+} from "@/hooks/account/use-account-promotions";
 import { useAccountSavedAddresses } from "@/hooks/account/use-saved-addresses";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -50,6 +61,7 @@ const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey
   ? loadStripe(stripePublishableKey)
   : null;
+const collapsedSavedOfferCount = 2;
 
 type CheckoutFormProps = {
   outletCode: string;
@@ -69,6 +81,26 @@ function formatSavedAddress(address: AccountSavedAddressDto) {
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+function describePromoBenefit(
+  promo: CustomerPromoCodeDto,
+  currency: string,
+  locale: string,
+) {
+  if (promo.discountType === "free_delivery") {
+    return "Free delivery";
+  }
+
+  if (promo.discountType === "percentage") {
+    const percent = (promo.percentageBasisPoints ?? 0) / 100;
+    const base = `${percent % 1 === 0 ? percent : percent.toFixed(2)}% off`;
+    return promo.maxDiscountMinor
+      ? `${base} up to ${formatMoney(promo.maxDiscountMinor, currency, locale)}`
+      : base;
+  }
+
+  return `${formatMoney(promo.amountMinor ?? 0, currency, locale)} off`;
 }
 
 function getPublicApiFieldError(
@@ -130,10 +162,12 @@ export function CheckoutForm({
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(
     null,
   );
+  const [couponsExpanded, setCouponsExpanded] = useState(false);
   const [giftCardCodeInput, setGiftCardCodeInput] = useState("");
   const [appliedGiftCardCode, setAppliedGiftCardCode] = useState<string | null>(
     null,
   );
+  const [giftCardsExpanded, setGiftCardsExpanded] = useState(false);
   const [paymentChoice, setPaymentChoice] = useState<"online" | "handoff">(
     "online",
   );
@@ -146,6 +180,14 @@ export function CheckoutForm({
   } | null>(null);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const savedAddressesQuery = useAccountSavedAddresses({
+    market,
+    enabled: isAuthenticated,
+  });
+  const promoCodesQuery = useAccountPromoCodes({
+    market,
+    enabled: isAuthenticated,
+  });
+  const giftCardsQuery = useAccountGiftCards({
     market,
     enabled: isAuthenticated,
   });
@@ -443,8 +485,8 @@ export function CheckoutForm({
     ? quoteBlockedByAppliedCode
       ? "Remove or correct the invalid promo or gift card code before placing the order."
       : quote.isFetching
-      ? "Refreshing your checkout total before placement."
-      : "Wait for your checkout total to update before placing the order."
+        ? "Refreshing your checkout total before placement."
+        : "Wait for your checkout total to update before placing the order."
     : !customerNameComplete
       ? "Enter your name to place this order."
       : !customerPhoneComplete
@@ -536,24 +578,54 @@ export function CheckoutForm({
       )}&status=processing`
     : "";
 
+  const normalizedAppliedCouponCode = appliedCouponCode?.toUpperCase() ?? "";
+  const availableCoupons = (promoCodesQuery.data?.promoCodes ?? []).filter(
+    (promo) => promo.code.toUpperCase() !== normalizedAppliedCouponCode,
+  );
+  const availableGiftCards = (giftCardsQuery.data?.giftCards ?? []).filter(
+    (card) =>
+      card.code.toUpperCase() !== (appliedGiftCardCode ?? "").toUpperCase(),
+  );
+  const visibleCoupons = couponsExpanded
+    ? availableCoupons
+    : availableCoupons.slice(0, collapsedSavedOfferCount);
+  const hiddenCouponCount = Math.max(
+    availableCoupons.length - collapsedSavedOfferCount,
+    0,
+  );
+  const visibleGiftCards = giftCardsExpanded
+    ? availableGiftCards
+    : availableGiftCards.slice(0, collapsedSavedOfferCount);
+  const hiddenGiftCardCount = Math.max(
+    availableGiftCards.length - collapsedSavedOfferCount,
+    0,
+  );
+
   const promotionsCard = (
-    <section className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+    <section className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-card via-card to-primary-50/70 p-5 shadow-xs">
+      <div className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-primary/10 blur-2xl" />
+      <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+        <Sparkles className="size-3.5" aria-hidden="true" />
         Offers & payment credit
       </p>
-      <h2 className="mt-1 text-xl font-extrabold">Promo / gift card</h2>
+      <h2 className="relative mt-1 text-xl font-extrabold">Promo / gift card</h2>
 
-      <div className="mt-4 space-y-2">
+      <div className="relative mt-4 space-y-2">
         <Label htmlFor="couponCode">Promo or corporate code</Label>
         {couponAccepted ? (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm">
-            <div>
-              <p className="font-semibold text-emerald-900">
-                {appliedCouponCode} applied
-              </p>
-              <p className="text-xs text-emerald-800">
-                -{formatMoney(displayedDiscountMinor, currency, locale)} off
-              </p>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm shadow-xs">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800">
+                <TicketPercent className="size-5" aria-hidden="true" />
+              </span>
+              <span>
+                <p className="font-semibold text-emerald-900">
+                  {appliedCouponCode} applied
+                </p>
+                <p className="text-xs text-emerald-800">
+                  -{formatMoney(displayedDiscountMinor, currency, locale)} off
+                </p>
+              </span>
             </div>
             <Button
               type="button"
@@ -591,6 +663,66 @@ export function CheckoutForm({
             </Button>
           </div>
         )}
+        {isAuthenticated && !couponAccepted && availableCoupons.length ? (
+          <div className="space-y-2 rounded-3xl border border-primary-100/80 bg-background/70 p-3 shadow-xs backdrop-blur-sm">
+            <p className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <TicketPercent className="size-4 text-primary" aria-hidden="true" />
+              Your coupons
+            </p>
+            {visibleCoupons.map((promo) => (
+              <button
+                key={promo.id}
+                type="button"
+                onClick={() => {
+                  setCouponCodeInput(promo.code);
+                  setAppliedCouponCode(promo.code);
+                }}
+                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-card px-4 py-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-sm"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+                    <TicketPercent className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-foreground">
+                      {promo.name}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {describePromoBenefit(promo, currency, locale)}
+                      {promo.minimumOrderMinor
+                        ? ` · Min ${formatMoney(
+                            promo.minimumOrderMinor,
+                            currency,
+                            locale,
+                          )}`
+                        : ""}
+                    </span>
+                  </span>
+                </span>
+                <Badge
+                  variant="outline"
+                  className="shrink-0 rounded-full border-dashed bg-primary/5 px-2.5 py-1 font-mono text-[0.7rem] uppercase tracking-[0.08em] text-primary"
+                >
+                  {promo.code}
+                </Badge>
+              </button>
+            ))}
+            {hiddenCouponCount > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setCouponsExpanded((current) => !current)}
+                className="h-auto rounded-full border border-primary-100 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                aria-expanded={couponsExpanded}
+              >
+                {couponsExpanded
+                  ? "Show less"
+                  : `View all (+${hiddenCouponCount} more)`}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         {couponErrorMessage ? (
           <p
             aria-live="polite"
@@ -611,18 +743,23 @@ export function CheckoutForm({
         ) : null}
       </div>
 
-      <div className="mt-5 space-y-2">
+      <div className="relative mt-5 space-y-2">
         <Label htmlFor="giftCardCode">Gift card code</Label>
         {giftCardAccepted ? (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm">
-            <div>
-              <p className="font-semibold text-emerald-900">
-                Gift card {maskCode(appliedGiftCardCode ?? "")}
-              </p>
-              <p className="text-xs text-emerald-800">
-                -{formatMoney(displayedGiftCardMinor, currency, locale)}{" "}
-                redeemed
-              </p>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm shadow-xs">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800">
+                <Gift className="size-5" aria-hidden="true" />
+              </span>
+              <span>
+                <p className="font-semibold text-emerald-900">
+                  Gift card {maskCode(appliedGiftCardCode ?? "")}
+                </p>
+                <p className="text-xs text-emerald-800">
+                  -{formatMoney(displayedGiftCardMinor, currency, locale)}{" "}
+                  redeemed
+                </p>
+              </span>
             </div>
             <Button
               type="button"
@@ -660,6 +797,64 @@ export function CheckoutForm({
             </Button>
           </div>
         )}
+        {isAuthenticated && !giftCardAccepted && availableGiftCards.length ? (
+          <div className="space-y-2 rounded-3xl border border-primary-100/80 bg-background/70 p-3 shadow-xs backdrop-blur-sm">
+            <p className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <Gift className="size-4 text-primary" aria-hidden="true" />
+              Your gift cards
+            </p>
+            {visibleGiftCards.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => {
+                  setGiftCardCodeInput(card.code);
+                  setAppliedGiftCardCode(card.code);
+                }}
+                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-card px-4 py-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-sm"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Gift className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-foreground">
+                      {formatMoney(
+                        card.currentBalanceMinor,
+                        card.currencyCode,
+                        locale,
+                      )}{" "}
+                      balance
+                    </span>
+                    <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
+                      {maskCode(card.code)}
+                    </span>
+                  </span>
+                </span>
+                <Badge
+                  variant="outline"
+                  className="shrink-0 rounded-full bg-primary/5 px-2.5 py-1 text-[0.7rem] uppercase tracking-[0.08em] text-primary"
+                >
+                  Use
+                </Badge>
+              </button>
+            ))}
+            {hiddenGiftCardCount > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setGiftCardsExpanded((current) => !current)}
+                className="h-auto rounded-full border border-primary-100 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                aria-expanded={giftCardsExpanded}
+              >
+                {giftCardsExpanded
+                  ? "Show less"
+                  : `View all (+${hiddenGiftCardCount} more)`}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         {giftCardErrorMessage ? (
           <p
             aria-live="polite"
@@ -1170,9 +1365,7 @@ export function CheckoutForm({
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 Your items
               </p>
-              <h2 className="mt-1 text-xl font-extrabold">
-                Checkout items
-              </h2>
+              <h2 className="mt-1 text-xl font-extrabold">Checkout items</h2>
             </div>
             {quote.isFetching ? (
               <RefreshCw className="size-4 animate-spin text-muted-foreground" />
@@ -1404,8 +1597,9 @@ export function CheckoutForm({
                   <span>
                     <span className="block font-semibold">Pay online now</span>
                     <span className="mt-1 block text-muted-foreground">
-                      Secure card and wallet payment with Stripe. Your order will
-                      stay pending until payment is confirmed by the backend.
+                      Secure card and wallet payment with Stripe. Your order
+                      will stay pending until payment is confirmed by the
+                      backend.
                     </span>
                   </span>
                 </label>
@@ -1466,8 +1660,8 @@ export function CheckoutForm({
 
           {paymentProcessing ? (
             <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
-              Payment confirmation is processing. The order page will update once
-              Stripe sends the backend confirmation.
+              Payment confirmation is processing. The order page will update
+              once Stripe sends the backend confirmation.
             </div>
           ) : null}
 

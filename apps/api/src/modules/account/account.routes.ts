@@ -11,7 +11,9 @@ import {
   getAccountOrderController,
   getAccountProfileController,
   getCurrentAccountController,
+  listAccountGiftCardsController,
   listAccountOrdersController,
+  listAccountPromoCodesController,
   listSavedAddressesController,
   updateAccountProfileController,
   updateSavedAddressController,
@@ -145,6 +147,34 @@ accountRouter.delete(
   validate({ params: accountSavedAddressIdParamsSchema }),
   deleteSavedAddressController,
 );
+
+/**
+ * @openapi
+ * /account/promo-codes:
+ *   get:
+ *     tags: [Account]
+ *     summary: List promo codes usable by the signed-in customer
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Usable promo codes.
+ */
+accountRouter.get("/promo-codes", listAccountPromoCodesController);
+
+/**
+ * @openapi
+ * /account/gift-cards:
+ *   get:
+ *     tags: [Account]
+ *     summary: List gift cards owned by the signed-in customer
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Owned gift cards with remaining balance.
+ */
+accountRouter.get("/gift-cards", listAccountGiftCardsController);
 
 /**
  * @openapi

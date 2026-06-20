@@ -458,12 +458,13 @@ export async function quoteCheckoutForOrder(
 export async function quoteCheckout(
   market: Market,
   body: PublicCheckoutQuoteRequest,
+  options: { userId?: string | null } = {},
 ): Promise<PublicCheckoutQuoteDto> {
   const {
     orderAdjustmentSnapshots: _orderAdjustmentSnapshots,
     appliedCoupon: _appliedCoupon,
     ...quote
-  } = await quoteCheckoutForOrder(market, body);
+  } = await quoteCheckoutForOrder(market, body, options);
 
   return quote;
 }
