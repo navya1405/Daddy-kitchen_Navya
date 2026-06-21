@@ -35,12 +35,13 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Menu Management", href: "/admin/menu", enabled: true },
   { label: "Banner Management", href: "/admin/banners", enabled: true },
   { label: "Media Sample", href: "/admin/media-sample", enabled: true },
-  { label: "Orders", href: "/admin/orders", enabled: false },
+  { label: "Orders", href: "/admin/orders", enabled: true },
   { label: "Pre-Order Config", href: "/admin/pre-order", enabled: true },
   { label: "Promotions", href: "/admin/promotions", enabled: true },
   { label: "Gift Cards", href: "/admin/gift-cards", enabled: true },
+  { label: "Feedback", href: "/admin/feedback", enabled: true },
   { label: "Staff & Roles", href: "/admin/staff", enabled: true },
-  { label: "Reports", href: "/admin/reports", enabled: false },
+  { label: "Reports", href: "/admin/reports", enabled: true },
   { label: "Settings", href: "/admin/settings", enabled: false },
 ];
 
@@ -51,10 +52,13 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/menu": "Menu Management",
   "/admin/banners": "Banner Management",
   "/admin/media-sample": "Private Media Sample",
+  "/admin/orders": "Orders",
+  "/admin/feedback": "Customer Feedback",
   "/admin/pre-order": "Pre-Order Configuration",
   "/admin/staff": "Staff & Roles",
   "/admin/promotions": "Promotions",
   "/admin/gift-cards": "Gift Cards",
+  "/admin/reports": "Sales Report",
 };
 
 export function AdminShell({ authState, children }: AdminShellProps) {
