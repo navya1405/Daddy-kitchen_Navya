@@ -12,6 +12,7 @@ import { paymentRouter } from "@/modules/payment/payment.routes.js";
 import { preorderRouter } from "@/modules/preorder/preorder.routes.js";
 import { superAdminRouter } from "@/modules/superadmin/superadmin.routes.js";
 import { exampleRouter } from "@/modules/example/example.routes.js";
+import { feedbackRouter } from "@/modules/feedback/feedback.routes.js";
 import { serviceabilityRouter } from "@/modules/serviceability/serviceability.routes.js";
 import { metadataRouter } from "./modules/metadata/metadata.routes";
 
@@ -26,6 +27,7 @@ apiRouter.use("/delivery", deliveryRouter);
 apiRouter.use("/kds", kdsRouter);
 apiRouter.use("/superadmin", superAdminRouter);
 apiRouter.use("/example", exampleRouter);
+apiRouter.use("/feedback", feedbackRouter);
 apiRouter.use("/metadata", metadataRouter);
 apiRouter.use("/orders", ordersRouter);
 apiRouter.use("/payment", paymentRouter);

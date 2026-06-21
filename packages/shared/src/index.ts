@@ -755,6 +755,24 @@ export {
 } from "./schemas/admin-orders";
 
 export {
+  customerFeedbackRatingSchema,
+  CustomerFeedbackItemSubmitSchema,
+  CustomerFeedbackSubmitRequestSchema,
+  customerFeedbackStatusSchema,
+  CustomerFeedbackItemDtoSchema,
+  CustomerFeedbackDtoSchema,
+  CustomerFeedbackBrandEligibilityDtoSchema,
+  CustomerFeedbackEligibilityDtoSchema,
+  type CustomerFeedbackItemSubmit,
+  type CustomerFeedbackSubmitRequest,
+  type CustomerFeedbackStatus,
+  type CustomerFeedbackItemDto,
+  type CustomerFeedbackDto,
+  type CustomerFeedbackBrandEligibilityDto,
+  type CustomerFeedbackEligibilityDto,
+} from "./schemas/feedback";
+
+export {
   adminFeedbackStatusSchema,
   adminFeedbackStatusFilterSchema,
   AdminFeedbackListQuerySchema,

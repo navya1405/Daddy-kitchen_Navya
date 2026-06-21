@@ -385,6 +385,7 @@ export const PublicOrderDetailItemDtoSchema = z.object({
   id: z.string(),
   menuItemId: z.string().nullable(),
   itemName: z.string(),
+  brandId: z.string(),
   brandName: z.string(),
   categoryName: z.string().nullable(),
   quantity: z.number().int().positive(),

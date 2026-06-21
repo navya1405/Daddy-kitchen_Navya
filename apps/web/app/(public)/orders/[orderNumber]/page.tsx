@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { OrderFeedbackSection } from "@/components/public/order-feedback-section";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { fetchOrderDetails } from "@/lib/public-api";
@@ -370,6 +371,18 @@ export default async function OrderConfirmationPage({
           ))}
         </ul>
       </section>
+
+      {/* ── Rate your order ── */}
+      <OrderFeedbackSection
+        market={runtime.market.market}
+        orderId={order.id}
+        items={items.map((item) => ({
+          id: item.id,
+          menuItemName: item.menuItemName,
+          brandId: item.brandId,
+          brandName: item.brandName,
+        }))}
+      />
 
       {/* ── Payment + Bill side by side ── */}
       <section className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
