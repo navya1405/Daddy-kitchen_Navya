@@ -1,10 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ShoppingBag } from "lucide-react";
 
 import { Unbounded } from "next/font/google";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PublicHomeBannerDto } from "@/lib/public-api";
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
@@ -25,8 +23,6 @@ const heroBannerFont = Unbounded({
 const SLIDE_INTERVAL_MS = 5000;
 
 type HomeHeroProps = {
-  orderHref: string;
-  onOrderRequest?: () => void;
   quickMode: PublicQuickMode;
   variant?: "standalone" | "merged";
   banners?: PublicHomeBannerDto[];
@@ -123,8 +119,6 @@ function HeroImageSlider({
 }
 
 export function HomeHero({
-  orderHref,
-  onOrderRequest,
   quickMode,
   variant = "standalone",
   banners = [],
@@ -188,38 +182,6 @@ export function HomeHero({
           headline={activeHeadline}
           chip={content.chip}
         />
-
-        {quickMode === "take-away" ? (
-          <div className="mt-6 flex flex-col gap-4 sm:mt-7">
-            <p className="max-w-md text-[0.8125rem] font-medium leading-relaxed text-primary-foreground/85 sm:text-sm">
-              {content.featured.sub}
-            </p>
-            {onOrderRequest ? (
-              <Button
-                type="button"
-                onClick={onOrderRequest}
-                className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
-              >
-                <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden />
-                {content.ctaLabel}
-              </Button>
-            ) : (
-              <Button
-                asChild
-                className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
-              >
-                <Link href={orderHref}>
-                  <ShoppingBag
-                    className="size-4"
-                    strokeWidth={2.5}
-                    aria-hidden
-                  />
-                  {content.ctaLabel}
-                </Link>
-              </Button>
-            )}
-          </div>
-        ) : null}
 
         <HeroImageSlider slides={slides} activeIndex={safeActive} />
 
