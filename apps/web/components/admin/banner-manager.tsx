@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -52,6 +52,8 @@ type EditState =
   | { mode: "create" }
   | { mode: "edit"; banner: AdminBannerDto }
   | null;
+
+const DRAFT_BANNER_IMAGE_URL = "https://placeholder.invalid/banner-draft";
 
 export function BannerManager({ market }: BannerManagerProps) {
   const [editState, setEditState] = useState<EditState>(null);
@@ -441,17 +443,30 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 }
 
 function BannerPreview({ banner }: { banner: AdminBannerDto }) {
+  const hasPreviewImage = !isDraftBannerImageUrl(banner.imageUrl);
+
   return (
     <div className="relative h-14 w-24 overflow-hidden rounded-md border border-border bg-surface-warm">
-      <Image
-        src={banner.imageUrl}
-        alt="Banner preview"
-        fill
-        sizes="96px"
-        className="object-cover"
-      />
+      {hasPreviewImage ? (
+        <Image
+          src={banner.imageUrl}
+          alt="Banner preview"
+          fill
+          sizes="96px"
+          className="object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground">
+          <ImagePlus className="size-4" />
+          Draft
+        </div>
+      )}
     </div>
   );
+}
+
+function isDraftBannerImageUrl(imageUrl: string) {
+  return imageUrl === DRAFT_BANNER_IMAGE_URL;
 }
 
 function formatUpdated(updatedAt: string) {

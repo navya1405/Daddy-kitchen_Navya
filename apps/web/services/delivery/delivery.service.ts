@@ -55,6 +55,16 @@ export async function getDeliveryOrder(
   return response.data.data;
 }
 
+async function patchOrderAction<
+  Body extends Record<string, unknown> | undefined,
+>(path: string, body?: Body): Promise<DeliveryOrderDetailDto> {
+  const response = await apiClient.patch<ApiSuccess<DeliveryOrderDetailDto>>(
+    path,
+    body ?? {},
+  );
+  return response.data.data;
+}
+
 async function postOrderAction<
   Body extends Record<string, unknown> | undefined,
 >(path: string, body?: Body): Promise<DeliveryOrderDetailDto> {
@@ -88,7 +98,7 @@ export function updateDeliveryEta(
   orderId: string,
   body: DeliveryEtaRequest,
 ): Promise<DeliveryOrderDetailDto> {
-  return postOrderAction(`${base}/me/orders/${orderId}/eta`, body);
+  return patchOrderAction(`${base}/me/orders/${orderId}/eta`, body);
 }
 
 export async function listDeliveryHistory(
