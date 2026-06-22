@@ -32,6 +32,7 @@ export const AccountOrderSummaryDtoSchema = z.object({
   paidMinor: z.number().int().nonnegative(),
   balanceDueMinor: z.number().int().nonnegative(),
   placedAt: z.string().datetime(),
+  prepEtaMinutes: z.number().int().positive().nullable(),
   preOrder: PublicOrderPreOrderSummaryDtoSchema.nullable(),
 });
 

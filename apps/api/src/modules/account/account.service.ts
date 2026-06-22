@@ -88,6 +88,7 @@ function toAccountOrderSummary(
     paidMinor: row.paidMinor,
     balanceDueMinor: row.balanceDueMinor,
     placedAt: toIso(row.placedAt),
+    prepEtaMinutes: row.prepEtaMinutes,
     preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }
@@ -131,6 +132,7 @@ function toAccountOrderDetail(
       balanceDueMinor: row.balanceDueMinor,
     },
     payment: toPaymentSummary(row.payments[0], row),
+    prepEtaMinutes: row.prepEtaMinutes,
     deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
       kind: adjustment.kind,

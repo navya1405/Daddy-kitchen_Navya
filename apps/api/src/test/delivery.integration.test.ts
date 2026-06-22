@@ -149,12 +149,16 @@ function cardOrderRow(overrides: Record<string, unknown> = {}) {
     market: "IN",
     status: "ready",
     fulfillmentType: "delivery",
+    currencyCode: "INR",
     customerName: "Anita Customer",
     customerPhone: "+91-99999-00001",
     addressLine1: "Flat 4B, Cosmos Tower",
     addressLine2: null,
     city: "Mumbai",
     postalCode: "400001",
+    paidMinor: 0,
+    balanceDueMinor: 4080,
+    totalMinor: 4080,
     placedAt: new Date("2026-05-14T12:00:00.000Z"),
     outlet: { id: outletId, code: outletCode, name: "Mumbai Outlet" },
     items: [
@@ -166,6 +170,7 @@ function cardOrderRow(overrides: Record<string, unknown> = {}) {
         },
       },
     ],
+    payments: [],
     deliveryAssignment: {
       id: assignmentId,
       partnerUserId: riderUserId,
@@ -641,6 +646,7 @@ describe("delivery routes", () => {
 
     dbMocks.orderFindFirst
       .mockResolvedValueOnce({ outlet: { code: outletCode } })
+      .mockResolvedValueOnce(dispatched)
       .mockResolvedValueOnce(dispatched)
       .mockResolvedValueOnce(
         detailOrderRow({

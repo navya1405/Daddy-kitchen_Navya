@@ -177,6 +177,7 @@ function toOrderCardDto(row: KdsOrderRow, now: Date): KdsOrderCardDto {
     scheduledFor: toIso(scheduledFor),
     placedAt: row.placedAt.toISOString(),
     confirmedAt: toIso(row.confirmedAt),
+    prepEtaMinutes: row.prepEtaMinutes,
     readyAt: toIso(row.readyAt),
     completedAt: toIso(row.completedAt),
     paidMinor: row.paidMinor,
@@ -575,6 +576,7 @@ async function transitionOrder(input: {
   note?: string | null;
   station?: KdsStation;
   action: string;
+  prepEtaMinutes?: number;
 }): Promise<KdsOrderDetailDto> {
   const outlet = await resolveOutlet(input.market, input.outletCode);
 
@@ -595,6 +597,9 @@ async function transitionOrder(input: {
       data: {
         status: input.status,
         ...timestampUpdateForStatus(input.status, new Date()),
+        ...(input.prepEtaMinutes !== undefined
+          ? { prepEtaMinutes: input.prepEtaMinutes }
+          : {}),
         statusLogs: {
           create: {
             actorUserId: null,
@@ -684,6 +689,7 @@ export async function acceptKdsOrder(input: {
     note: input.body.note ?? "Order accepted.",
     station: input.body.station ?? "kitchen",
     action: "accept",
+    prepEtaMinutes: input.body.prepEtaMinutes,
   });
 }
 

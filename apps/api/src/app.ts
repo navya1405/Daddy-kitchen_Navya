@@ -9,6 +9,7 @@ import { apiRateLimiter } from "@/middleware/rate-limit.js";
 import { notFoundHandler } from "@/middleware/not-found.js";
 import { requestLoggerMiddleware } from "@/middleware/request-logger.js";
 import { requestContextMiddleware } from "@/middleware/request-context.js";
+import { attachAuthorizationContext } from "@/modules/auth/authz.middleware.js";
 import { paymentWebhookRouter } from "@/modules/payment/payment.routes.js";
 import { apiRouter } from "@/routes.js";
 
@@ -35,7 +36,12 @@ export function createApp(): Express {
     app.use(config.apiBasePath, createSwaggerRouter(config));
   }
 
-  app.use(config.apiBasePath, apiRateLimiter, apiRouter);
+  app.use(
+    config.apiBasePath,
+    attachAuthorizationContext,
+    apiRateLimiter,
+    apiRouter,
+  );
   app.use(notFoundHandler);
   app.use(errorHandler);
 

@@ -44,6 +44,7 @@ model Order {
   balanceDueMinor       Int                 @default(0) @map("balance_due_minor")
   placedAt              DateTime            @default(now()) @map("placed_at")
   confirmedAt           DateTime?           @map("confirmed_at")
+  prepEtaMinutes        Int?                @map("prep_eta_minutes")
   readyAt               DateTime?           @map("ready_at")
   completedAt           DateTime?           @map("completed_at")
   cancelledAt           DateTime?           @map("cancelled_at")

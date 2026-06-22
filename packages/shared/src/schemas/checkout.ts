@@ -379,6 +379,7 @@ export const PublicGuestTrackedOrderSummaryDtoSchema = z.object({
   balanceDueMinor: z.number().int().nonnegative(),
   placedAt: z.string().datetime(),
   trackingUrl: z.string(),
+  prepEtaMinutes: z.number().int().positive().nullable(),
   preOrder: PublicOrderPreOrderSummaryDtoSchema.nullable(),
 });
 
@@ -451,6 +452,7 @@ export const PublicOrderDetailDtoSchema = z.object({
     balanceDueMinor: z.number().int().nonnegative(),
   }),
   payment: PublicOrderPaymentSummaryDtoSchema.nullable(),
+  prepEtaMinutes: z.number().int().positive().nullable(),
   deliveryEtaMinutes: z.number().int().positive().nullable(),
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
   items: z.array(PublicOrderDetailItemDtoSchema),

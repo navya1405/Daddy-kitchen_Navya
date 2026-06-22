@@ -6,11 +6,21 @@ import { ForbiddenError } from "@/errors/forbidden-error.js";
 import { requireAuthorization } from "@/lib/request.js";
 import { readAuthorizationContext } from "@/modules/auth/authorization.service.js";
 
+const skipAuthorizationContextPaths = new Set(["/livez", "/readyz", "/health"]);
+
 export async function attachAuthorizationContext(
   req: Request,
   _res: Response,
   next: NextFunction,
 ) {
+  if (
+    skipAuthorizationContextPaths.has(req.path) ||
+    Object.hasOwn(req, "authorization")
+  ) {
+    next();
+    return;
+  }
+
   req.authorization = await readAuthorizationContext(req);
 
   if (req.authorization) {

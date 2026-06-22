@@ -30,6 +30,7 @@ const KDS_CANT_FULFIL_REASONS = [
   "Kitchen capacity",
   "Technical issue",
 ] as const;
+const PREP_ETA_OPTIONS = [10, 15, 20, 30, 45, 60] as const;
 
 type CantFulfilReason = (typeof KDS_CANT_FULFIL_REASONS)[number];
 
@@ -92,6 +93,11 @@ export function KdsIncomingScreen() {
   const [rejectTarget, setRejectTarget] = useState<KdsOrderCardDto | null>(
     null,
   );
+  const [acceptTarget, setAcceptTarget] = useState<KdsOrderCardDto | null>(
+    null,
+  );
+  const [prepEtaMinutes, setPrepEtaMinutes] = useState<number>(20);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<CantFulfilReason | "">("");
   const [rejectNotes, setRejectNotes] = useState("");
   const [rejectError, setRejectError] = useState<string | null>(null);
@@ -145,6 +151,30 @@ export function KdsIncomingScreen() {
         onError: (err) => {
           setRejectError(
             err instanceof Error ? err.message : "Failed to cancel order.",
+          );
+        },
+      },
+    );
+  }
+
+  function submitAccept() {
+    if (!acceptTarget) {
+      return;
+    }
+    setAcceptError(null);
+    accept.mutate(
+      {
+        orderId: acceptTarget.id,
+        body: { station: "kitchen", prepEtaMinutes },
+      },
+      {
+        onSuccess: () => {
+          setAcceptTarget(null);
+          setPrepEtaMinutes(20);
+        },
+        onError: (err) => {
+          setAcceptError(
+            err instanceof Error ? err.message : "Failed to accept order.",
           );
         },
       },
@@ -235,12 +265,11 @@ export function KdsIncomingScreen() {
                   isAccepting={
                     accept.isPending && accept.variables?.orderId === order.id
                   }
-                  onAccept={() =>
-                    accept.mutate({
-                      orderId: order.id,
-                      body: { station: "kitchen" },
-                    })
-                  }
+                  onAccept={() => {
+                    setAcceptError(null);
+                    setAcceptTarget(order);
+                    setPrepEtaMinutes(order.prepEtaMinutes ?? 20);
+                  }}
                   onCantFulfil={() => {
                     setRejectError(null);
                     setRejectTarget(order);
@@ -274,6 +303,84 @@ export function KdsIncomingScreen() {
           </Button>
         </section>
       </div>
+
+      <Dialog
+        open={!!acceptTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAcceptTarget(null);
+            setAcceptError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg border-none p-6 ring-2 ring-primary/20 sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">
+              Confirm Prep ETA
+            </DialogTitle>
+          </DialogHeader>
+          {acceptTarget ? (
+            <div className="grid gap-4">
+              <div className="rounded-xl bg-[#F3EBDC] px-4 py-2 text-sm font-semibold">
+                {formatOrderRef(acceptTarget.displayReference)} · {acceptTarget.customerName}
+              </div>
+              <div className="rounded-xl bg-[#F5EFE3] px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+                {itemSummary(acceptTarget.items)}
+              </div>
+
+              <div className="grid gap-3">
+                <span className="text-sm font-bold">Kitchen prep ETA</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {PREP_ETA_OPTIONS.map((minutes) => (
+                    <button
+                      key={minutes}
+                      type="button"
+                      onClick={() => setPrepEtaMinutes(minutes)}
+                      className={cn(
+                        "rounded-xl border px-3 py-3 text-sm font-bold transition",
+                        prepEtaMinutes === minutes
+                          ? "border-primary bg-primary text-primary-foreground ring-2 ring-primary/30"
+                          : "border-[#DDD3C5] bg-[#FAF6EF] hover:border-primary/40",
+                      )}
+                    >
+                      {minutes} min
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Customers will see this as Prep ETA, separate from delivery ETA.
+                </p>
+              </div>
+
+              {acceptError ? (
+                <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
+                  {acceptError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  className="flex-1 rounded-xl bg-[#EDE4D6] px-4 py-6 text-foreground"
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setAcceptTarget(null)}
+                  disabled={accept.isPending}
+                >
+                  Go Back
+                </Button>
+                <Button
+                  className="flex-[2] rounded-xl px-4 py-6 text-base font-bold"
+                  disabled={accept.isPending}
+                  type="button"
+                  onClick={submitAccept}
+                >
+                  {accept.isPending ? "Accepting…" : "Accept Order"}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={!!rejectTarget}

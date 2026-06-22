@@ -408,6 +408,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       balanceDueMinor: row.balanceDueMinor,
     },
     payment: toPaymentSummary(row.payments[0], row),
+    prepEtaMinutes: row.prepEtaMinutes,
     deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
       kind: adjustment.kind,
@@ -464,6 +465,7 @@ function toGuestTrackedOrderSummary(
     balanceDueMinor: row.balanceDueMinor,
     placedAt: toIso(row.placedAt),
     trackingUrl: `/orders/${row.publicId}`,
+    prepEtaMinutes: row.prepEtaMinutes,
     preOrder: toPreOrderSummary(row.preOrder, row),
   };
 }

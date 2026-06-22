@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { OrderFeedbackSection } from "@/components/public/order-feedback-section";
+import { OrderStatusRefresh } from "@/components/public/order-status-refresh";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { fetchOrderDetails } from "@/lib/public-api";
@@ -119,6 +120,8 @@ const TERMINAL_STATUSES = new Set([
   "refunded",
 ]);
 
+const PREP_ETA_STATUSES = new Set(["confirmed", "amended", "preparing"]);
+
 function shortOrderNumber(publicId: string) {
   return publicId.slice(-6).toUpperCase();
 }
@@ -150,6 +153,7 @@ export default async function OrderConfirmationPage({
   const currentStepIndex = statusSteps.includes(currentStep)
     ? statusSteps.indexOf(currentStep)
     : statusSteps.length - 1;
+  const pageUpdatedAt = new Date().toISOString();
   const fmt = (minor: number) => formatMoney(minor, order.currency, locale);
   const discountAdjustments = orderDetails.adjustments.filter(
     (line) => line.kind === "discount",
@@ -197,6 +201,9 @@ export default async function OrderConfirmationPage({
   }).format(new Date(order.createdAt));
   const showDeliveryEta =
     order.fulfillmentType === "delivery" && !TERMINAL_STATUSES.has(order.status);
+  const showPrepEta =
+    order.prepEtaMinutes !== null && PREP_ETA_STATUSES.has(order.status);
+  const prepEta = order.prepEtaMinutes ? `${order.prepEtaMinutes} min` : null;
   const deliveryEta = order.deliveryEtaMinutes
     ? `${order.deliveryEtaMinutes} min`
     : null;
@@ -274,6 +281,12 @@ export default async function OrderConfirmationPage({
                   Scheduled for {preOrderSchedule}
                 </p>
               ) : null}
+              {showPrepEta && prepEta ? (
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+                  <ChefHat className="size-3.5 shrink-0" />
+                  Prep ETA {prepEta}
+                </p>
+              ) : null}
               {showDeliveryEta && deliveryEta ? (
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-green-700">
                   <Truck className="size-3.5 shrink-0" />
@@ -287,7 +300,9 @@ export default async function OrderConfirmationPage({
 
       {/* ── Live status ── */}
       <section className="mt-3 rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
-        <div className="flex items-center justify-between">
+        <OrderStatusRefresh initialUpdatedAt={pageUpdatedAt} locale={locale} />
+
+        <div className="mt-4 flex items-center justify-between">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             Live status
           </p>
@@ -305,6 +320,17 @@ export default async function OrderConfirmationPage({
               This is a pre-order scheduled for{" "}
               <span className="font-semibold">{preOrderSchedule}</span>.
               Preparation begins closer to your fulfilment date.
+            </p>
+          </div>
+        ) : null}
+
+        {showPrepEta && prepEta ? (
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
+            <ChefHat className="mt-0.5 size-4 shrink-0 text-amber-700" />
+            <p className="text-xs leading-5 text-amber-800">
+              <span className="font-semibold">Prep ETA:</span> the kitchen
+              expects your order to be ready in about {prepEta}. Delivery timing,
+              if applicable, is shown separately.
             </p>
           </div>
         ) : null}

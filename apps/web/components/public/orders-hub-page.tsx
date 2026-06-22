@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   CalendarClock,
+  ChefHat,
   Clock,
   LogIn,
   PackageCheck,
@@ -80,6 +81,9 @@ function OrderSummaryCard({
 }) {
   const isActive = ACTIVE_STATUSES.has(order.status);
   const isPreOrder = Boolean(order.preOrder);
+  const showPrepEta =
+    order.prepEtaMinutes !== null &&
+    ["confirmed", "amended", "preparing"].includes(order.status);
   const trackingHref =
     "trackingUrl" in order ? order.trackingUrl : `/orders/${order.publicId}`;
 
@@ -157,6 +161,12 @@ function OrderSummaryCard({
               {isPreOrder ? "Deposit paid · " : "Balance due "}
               {formatMoney(order.balanceDueMinor, order.currencyCode, locale)}
               {isPreOrder ? " due on collection" : ""}
+            </span>
+          ) : null}
+          {showPrepEta ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-wide text-amber-800">
+              <ChefHat className="size-3" />
+              Prep ETA {order.prepEtaMinutes} min
             </span>
           ) : null}
         </div>

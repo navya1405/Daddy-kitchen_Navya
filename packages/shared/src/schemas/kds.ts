@@ -125,6 +125,7 @@ export const KdsOrderCardDtoSchema = z.object({
   scheduledFor: z.string().datetime().nullable(),
   placedAt: z.string().datetime(),
   confirmedAt: z.string().datetime().nullable(),
+  prepEtaMinutes: z.number().int().positive().nullable(),
   readyAt: z.string().datetime().nullable(),
   completedAt: z.string().datetime().nullable(),
   paidMinor: z.number().int().nonnegative(),
@@ -244,6 +245,7 @@ export const KdsOrderCancelRequestSchema = z.object({
 
 export const KdsOrderAcceptRequestSchema = z.object({
   note: z.string().trim().max(500).optional(),
+  prepEtaMinutes: z.number().int().positive().max(24 * 60).optional(),
   station: kdsStationSchema.optional(),
 });
 

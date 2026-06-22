@@ -14,7 +14,7 @@ declare global {
       id?: string;
       context: RequestContext;
       requestLogger: AppLogger;
-      authorization: AuthorizationContext | null;
+      authorization?: AuthorizationContext | null;
       validated: ValidatedRequestData;
     }
   }
