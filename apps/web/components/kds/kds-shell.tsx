@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { CircleDot } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
+import { useKdsTabCounts } from "@/hooks/kds/use-kds-tab-counts";
 import {
   useCurrentOutletCode,
   useOpenOutletPicker,
@@ -17,17 +19,18 @@ type KdsShellProps = {
 };
 
 const NAV_ITEMS = [
-  { href: "/kds/incoming", label: "Incoming" },
-  { href: "/kds/queue", label: "Queue" },
-  { href: "/kds/active", label: "Active" },
-  { href: "/kds/pre-orders", label: "Pre-Orders" },
-  { href: "/kds/ready", label: "Ready" },
+  { href: "/kds/incoming", label: "Incoming", view: "incoming" },
+  { href: "/kds/queue", label: "Queue", view: "queue" },
+  { href: "/kds/active", label: "Active", view: "active" },
+  { href: "/kds/pre-orders", label: "Pre-Orders", view: "preorders" },
+  { href: "/kds/ready", label: "Ready", view: "ready" },
 ] as const;
 
 export function KdsShell({ children }: KdsShellProps) {
   const pathname = usePathname() ?? "/kds";
   const outletCode = useCurrentOutletCode();
   const openOutletPicker = useOpenOutletPicker();
+  const counts = useKdsTabCounts();
   const isOrderDetail = pathname.startsWith("/kds/order/");
   const isReadyDetail = pathname.startsWith("/kds/ready/");
   const compactTabs = isOrderDetail || isReadyDetail;
@@ -60,7 +63,12 @@ export function KdsShell({ children }: KdsShellProps) {
           ) : (
             <nav className="hidden flex-wrap items-center justify-center gap-4 lg:flex xl:gap-8">
               {NAV_ITEMS.map((item) => (
-                <KdsNavLink key={item.href} item={item} pathname={pathname} />
+                <KdsNavLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  count={counts[item.view]}
+                />
               ))}
             </nav>
           )}
@@ -87,6 +95,7 @@ export function KdsShell({ children }: KdsShellProps) {
                   key={item.href}
                   item={item}
                   pathname={pathname}
+                  count={counts[item.view]}
                 />
               ))}
             </nav>
@@ -103,23 +112,26 @@ export function KdsShell({ children }: KdsShellProps) {
 function KdsNavLink({
   item,
   pathname,
+  count,
 }: {
   item: (typeof NAV_ITEMS)[number];
   pathname: string;
+  count: number | null;
 }) {
   const active = pathname === item.href;
 
   return (
     <Link
       className={cn(
-        "relative pb-1 text-sm font-semibold transition-colors",
+        "relative inline-flex items-center gap-1.5 pb-1 text-sm font-semibold transition-colors",
         active
           ? "text-primary after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:bg-primary"
           : "text-muted-foreground hover:text-foreground",
       )}
       href={item.href}
     >
-      {item.label}
+      <span>{item.label}</span>
+      <KdsCountBadge count={count} active={active} />
     </Link>
   );
 }
@@ -127,23 +139,52 @@ function KdsNavLink({
 function KdsMobileNavLink({
   item,
   pathname,
+  count,
 }: {
   item: (typeof NAV_ITEMS)[number];
   pathname: string;
+  count: number | null;
 }) {
   const active = pathname === item.href;
 
   return (
     <Link
       className={cn(
-        "rounded-full px-3 py-1 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
         active
           ? "bg-primary text-primary-foreground"
           : "border border-input bg-background",
       )}
       href={item.href}
     >
-      {item.label}
+      <span>{item.label}</span>
+      <KdsCountBadge count={count} active={active} compact />
     </Link>
+  );
+}
+
+function KdsCountBadge({
+  count,
+  active,
+  compact = false,
+}: {
+  count: number | null;
+  active: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums leading-none",
+        compact ? "min-w-7" : "min-w-8",
+        active
+          ? "bg-primary-foreground/20 text-current"
+          : "bg-muted text-muted-foreground",
+      )}
+      aria-label={`${count ?? 0} orders`}
+    >
+      <CircleDot className="size-2.5" aria-hidden />
+      {count ?? "-"}
+    </span>
   );
 }

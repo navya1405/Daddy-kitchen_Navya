@@ -87,6 +87,12 @@ export function markDeliveryDelivered(
   return postOrderAction(`${base}/me/orders/${orderId}/delivered`);
 }
 
+export function collectDeliveryPayment(
+  orderId: string,
+): Promise<DeliveryOrderDetailDto> {
+  return postOrderAction(`${base}/me/orders/${orderId}/collect-payment`);
+}
+
 export function markDeliveryFailed(
   orderId: string,
   body: DeliveryFailedRequest,
