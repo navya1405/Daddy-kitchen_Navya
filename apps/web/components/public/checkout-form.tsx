@@ -6,6 +6,7 @@ import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import {
   ArrowLeft,
+  ArrowRight,
   Gift,
   LockKeyhole,
   Plus,
@@ -1190,27 +1191,32 @@ export function CheckoutForm({
             </span>{" "}
             <span>Switch tabs to start a different cart.</span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {(["delivery", "pickup"] as const).map((option) => {
-              const active = option === fulfillmentType;
-
-              return (
-                <Button
-                  key={option}
-                  type="button"
-                  variant={active ? "default" : "outline"}
-                  disabled={!active}
-                  className="h-11 rounded-2xl capitalize"
-                >
-                  {option}
-                </Button>
-              );
-            })}
-          </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            Fulfillment is set by your {cartModeLabel(cartMode)} cart. Switch
-            tabs to start a different cart.
+            Fulfillment is set when you start your {cartModeLabel(cartMode)}{" "}
+            cart. To order a different way, switch tabs on the menu.
           </p>
+          {cartMode.orderTiming === "instant" &&
+          cartMode.fulfillmentType === "delivery" ? (
+            <button
+              type="button"
+              onClick={() => {
+                router.push("/?mode=takeaway");
+                clearCart();
+              }}
+              className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-card px-4 py-3 text-left text-sm transition-colors hover:border-primary hover:bg-muted/60"
+            >
+              <span>
+                <span className="font-semibold text-primary">
+                  Want in-store pickup instead?
+                </span>{" "}
+                <span className="text-muted-foreground">
+                  Collect your order at the counter — best when you&rsquo;re at
+                  or near the store.
+                </span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-primary" />
+            </button>
+          ) : null}
         </section>
 
         {isPreorderCart ? (
