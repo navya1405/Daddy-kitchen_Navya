@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeliveryOrder } from "@/hooks/delivery/use-delivery-order";
-import { useMarkDeliveryDelivered } from "@/hooks/delivery/use-delivery-actions";
+import {
+  useCollectDeliveryPayment,
+  useMarkDeliveryDelivered,
+} from "@/hooks/delivery/use-delivery-actions";
 import { formatMoney } from "@/lib/money";
 
 type Props = { orderId: string };
@@ -21,6 +24,7 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
   const router = useRouter();
   const query = useDeliveryOrder(orderId);
   const mutation = useMarkDeliveryDelivered();
+  const collectMutation = useCollectDeliveryPayment();
 
   if (query.isLoading || !query.data) {
     return (
@@ -34,15 +38,25 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
   const order = query.data;
   const ref = formatRef(order.displayReference);
   const amountToCollect = order.paymentSummary.balanceDueMinor;
+  const needsCodCollection = order.paymentMethod === "cod" && amountToCollect > 0;
   const dropAddress =
     [order.drop.line1, order.drop.line2, order.drop.city, order.drop.postalCode]
       .filter((p): p is string => Boolean(p && p.trim().length > 0))
       .join(", ") || "Drop location";
 
   async function handleConfirm() {
+    if (needsCodCollection) return;
     try {
       await mutation.mutateAsync({ orderId });
       router.push("/delivery");
+    } catch {
+      // shown below
+    }
+  }
+
+  async function handleCollectPayment() {
+    try {
+      await collectMutation.mutateAsync({ orderId });
     } catch {
       // shown below
     }
@@ -87,14 +101,39 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
           </p>
           {mutation.isError ? (
             <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
-              Couldn&apos;t mark as delivered. Try again.
+              {needsCodCollection
+                ? "Confirm COD collection before marking delivered."
+                : "Couldn't mark as delivered. Try again."}
             </p>
+          ) : null}
+          {collectMutation.isError ? (
+            <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
+              Couldn&apos;t confirm money collected. Try again.
+            </p>
+          ) : null}
+          {needsCodCollection ? (
+            <Button
+              className="w-full"
+              size="lg"
+              variant="secondary"
+              onClick={handleCollectPayment}
+              disabled={collectMutation.isPending || mutation.isPending}
+            >
+              {collectMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="size-4" />
+              )}
+              Confirm Money Collected
+            </Button>
           ) : null}
           <Button
             className="w-full"
             size="lg"
             onClick={handleConfirm}
-            disabled={mutation.isPending}
+            disabled={
+              mutation.isPending || collectMutation.isPending || needsCodCollection
+            }
           >
             {mutation.isPending ? (
               <Loader2 className="size-4 animate-spin" />

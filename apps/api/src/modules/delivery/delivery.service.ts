@@ -11,6 +11,7 @@ import type {
   PublicOrderPaymentMethod,
 } from "@repo/shared";
 
+import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { updateKdsDeliveryStatus } from "@/modules/kds/kds.service.js";
 
@@ -529,6 +530,25 @@ export async function markDeliveryDeliveredForRider(input: {
   orderId: string;
 }): Promise<DeliveryOrderDetailDto> {
   const { outletCode } = await loadRiderOrderContext(input);
+  const order = await prisma.order.findFirst({
+    where: {
+      id: input.orderId,
+      market: input.market,
+      deliveryAssignment: { partnerUserId: input.userId },
+    },
+    include: detailOrderInclude,
+  });
+
+  if (!order) {
+    throw new NotFoundError("Delivery order not found for this rider.");
+  }
+
+  if (
+    paymentMethodFor(order.payments[0]) === "cod" &&
+    order.balanceDueMinor > 0
+  ) {
+    throw new ConflictError("Confirm COD collection before delivery.");
+  }
 
   await updateKdsDeliveryStatus({
     market: input.market,
@@ -538,6 +558,70 @@ export async function markDeliveryDeliveredForRider(input: {
   });
 
   return getDeliveryOrderForRider(input);
+}
+
+export async function collectDeliveryPaymentForRider(input: {
+  userId: string;
+  market: Market;
+  orderId: string;
+}): Promise<DeliveryOrderDetailDto> {
+  const updated = await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: {
+        id: input.orderId,
+        market: input.market,
+        deliveryAssignment: { partnerUserId: input.userId },
+      },
+      include: detailOrderInclude,
+    });
+
+    if (!order) {
+      throw new NotFoundError("Delivery order not found for this rider.");
+    }
+
+    if (paymentMethodFor(order.payments[0]) !== "cod") {
+      throw new ConflictError(
+        "Only COD delivery payments can be collected by rider.",
+      );
+    }
+
+    if (order.status === "cancelled" || order.status === "refunded") {
+      throw new ConflictError("Cannot collect payment on a cancelled order.");
+    }
+
+    if (order.balanceDueMinor <= 0) {
+      throw new ConflictError("Order has no remaining balance.");
+    }
+
+    const now = new Date();
+    await tx.payment.create({
+      data: {
+        orderId: order.id,
+        type: "remaining",
+        status: "completed",
+        gateway: "cod",
+        amountMinor: order.balanceDueMinor,
+        currencyCode: order.currencyCode,
+        paidAt: now,
+        metadata: {
+          source: "delivery",
+          action: "collect_cod",
+          riderUserId: input.userId,
+        },
+      },
+    });
+
+    return tx.order.update({
+      where: { id: order.id },
+      data: {
+        paidMinor: { increment: order.balanceDueMinor },
+        balanceDueMinor: 0,
+      },
+      include: detailOrderInclude,
+    });
+  });
+
+  return toDetailDto(updated);
 }
 
 export async function markDeliveryFailedForRider(input: {

@@ -9,6 +9,7 @@ import type {
 
 import { deliveryKeys } from "@/lib/delivery/delivery-query-keys";
 import {
+  collectDeliveryPayment,
   markDeliveryDelivered,
   markDeliveryFailed,
   markDeliveryPickedUp,
@@ -43,6 +44,20 @@ export function useMarkDeliveryDelivered() {
   return useMutation({
     mutationFn: (vars: { orderId: string }) =>
       markDeliveryDelivered(vars.orderId),
+    onSuccess: (detail: DeliveryOrderDetailDto) => {
+      qc.setQueryData(deliveryKeys.order(detail.id), detail);
+      invalidate();
+    },
+  });
+}
+
+export function useCollectDeliveryPayment() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateDelivery();
+
+  return useMutation({
+    mutationFn: (vars: { orderId: string }) =>
+      collectDeliveryPayment(vars.orderId),
     onSuccess: (detail: DeliveryOrderDetailDto) => {
       qc.setQueryData(deliveryKeys.order(detail.id), detail);
       invalidate();
