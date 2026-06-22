@@ -93,6 +93,7 @@ export const KdsDeliveryAssignmentDtoSchema = z
     assignedAt: z.string().datetime().nullable(),
     acceptedAt: z.string().datetime().nullable(),
     pickedUpAt: z.string().datetime().nullable(),
+    estimatedDeliveryMinutes: z.number().int().positive().nullable(),
     deliveredAt: z.string().datetime().nullable(),
     failedAt: z.string().datetime().nullable(),
   })

@@ -8,6 +8,7 @@ import type {
   DeliveryProfileOutlet,
   DeliveryProfileVehicle,
   DeliveryStaffAvailabilityDto,
+  PublicOrderPaymentMethod,
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
@@ -23,6 +24,11 @@ const cardOrderInclude = {
     },
   },
   deliveryAssignment: true,
+  payments: {
+    orderBy: { createdAt: "asc" as const },
+    take: 1,
+    select: { gateway: true },
+  },
 } satisfies Prisma.OrderInclude;
 
 const detailOrderInclude = {
@@ -42,6 +48,11 @@ const detailOrderInclude = {
     include: { kitchen: { select: { id: true, name: true } } },
   },
   deliveryAssignment: true,
+  payments: {
+    orderBy: { createdAt: "asc" as const },
+    take: 1,
+    select: { gateway: true },
+  },
 } satisfies Prisma.OrderInclude;
 
 type DeliveryCardOrderRow = Prisma.OrderGetPayload<{
@@ -103,6 +114,26 @@ function customerNameShort(name: string): string {
   return `${first} ${second.charAt(0).toUpperCase()}.`;
 }
 
+function deliveryDurationSeconds(
+  pickedUpAt: Date | null | undefined,
+  deliveredAt: Date | null | undefined,
+): number | null {
+  if (!pickedUpAt || !deliveredAt) return null;
+  return Math.max(
+    0,
+    Math.floor((deliveredAt.getTime() - pickedUpAt.getTime()) / 1000),
+  );
+}
+
+function paymentMethodFor(
+  row: { gateway: string } | null | undefined,
+): PublicOrderPaymentMethod | null {
+  if (row?.gateway === "cod") return "cod";
+  if (row?.gateway === "pay_at_pickup") return "pay_at_pickup";
+  if (row?.gateway === "online") return "online";
+  return null;
+}
+
 function toCardDto(row: DeliveryCardOrderRow): DeliveryOrderCardDto {
   const assignment = row.deliveryAssignment;
   const firstKitchenName =
@@ -124,10 +155,23 @@ function toCardDto(row: DeliveryCardOrderRow): DeliveryOrderCardDto {
       row.postalCode,
     ]),
     customerNameShort: customerNameShort(row.customerName),
+    paymentSummary: {
+      paidMinor: row.paidMinor,
+      balanceDueMinor: row.balanceDueMinor,
+      totalMinor: row.totalMinor,
+      paidInFull: row.balanceDueMinor === 0,
+    },
+    paymentMethod: paymentMethodFor(row.payments[0]),
+    currencyCode: row.currencyCode,
     placedAt: row.placedAt.toISOString(),
     assignedAt: toIso(assignment?.assignedAt),
     pickedUpAt: toIso(assignment?.pickedUpAt),
+    estimatedDeliveryMinutes: assignment?.estimatedDeliveryMinutes ?? null,
     deliveredAt: toIso(assignment?.deliveredAt),
+    deliveryDurationSeconds: deliveryDurationSeconds(
+      assignment?.pickedUpAt,
+      assignment?.deliveredAt,
+    ),
   };
 }
 
@@ -187,6 +231,7 @@ function toDetailDto(row: DeliveryDetailOrderRow): DeliveryOrderDetailDto {
       totalMinor: row.totalMinor,
       paidInFull: row.balanceDueMinor === 0,
     },
+    paymentMethod: paymentMethodFor(row.payments[0]),
     assignment: assignment
       ? {
           id: assignment.id,
@@ -196,6 +241,7 @@ function toDetailDto(row: DeliveryDetailOrderRow): DeliveryOrderDetailDto {
           assignedAt: toIso(assignment.assignedAt),
           acceptedAt: toIso(assignment.acceptedAt),
           pickedUpAt: toIso(assignment.pickedUpAt),
+          estimatedDeliveryMinutes: assignment.estimatedDeliveryMinutes,
           deliveredAt: toIso(assignment.deliveredAt),
           failedAt: toIso(assignment.failedAt),
         }
@@ -508,6 +554,28 @@ export async function markDeliveryFailedForRider(input: {
     orderId: input.orderId,
     body: { status: "failed", note: input.reason },
   });
+
+  return getDeliveryOrderForRider(input);
+}
+
+export async function updateDeliveryEtaForRider(input: {
+  userId: string;
+  market: Market;
+  orderId: string;
+  estimatedDeliveryMinutes: number | null;
+}): Promise<DeliveryOrderDetailDto> {
+  const result = await prisma.deliveryAssignment.updateMany({
+    where: {
+      orderId: input.orderId,
+      partnerUserId: input.userId,
+      order: { market: input.market },
+    },
+    data: { estimatedDeliveryMinutes: input.estimatedDeliveryMinutes },
+  });
+
+  if (result.count === 0) {
+    throw new NotFoundError("Delivery order not found for this rider.");
+  }
 
   return getDeliveryOrderForRider(input);
 }

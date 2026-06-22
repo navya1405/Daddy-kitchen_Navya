@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type {
+  DeliveryEtaRequest,
   DeliveryFailedRequest,
   DeliveryOrderDetailDto,
 } from "@repo/shared";
@@ -11,6 +12,7 @@ import {
   markDeliveryDelivered,
   markDeliveryFailed,
   markDeliveryPickedUp,
+  updateDeliveryEta,
 } from "@/services/delivery/delivery.service";
 
 function useInvalidateDelivery() {
@@ -55,6 +57,20 @@ export function useMarkDeliveryFailed() {
   return useMutation({
     mutationFn: (vars: { orderId: string; body: DeliveryFailedRequest }) =>
       markDeliveryFailed(vars.orderId, vars.body),
+    onSuccess: (detail: DeliveryOrderDetailDto) => {
+      qc.setQueryData(deliveryKeys.order(detail.id), detail);
+      invalidate();
+    },
+  });
+}
+
+export function useUpdateDeliveryEta() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateDelivery();
+
+  return useMutation({
+    mutationFn: (vars: { orderId: string; body: DeliveryEtaRequest }) =>
+      updateDeliveryEta(vars.orderId, vars.body),
     onSuccess: (detail: DeliveryOrderDetailDto) => {
       qc.setQueryData(deliveryKeys.order(detail.id), detail);
       invalidate();

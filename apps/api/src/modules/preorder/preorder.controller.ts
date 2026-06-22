@@ -6,6 +6,8 @@ import type {
   PublicPreorderKitchenMenuDto,
   PublicPreorderQuery,
   PublicPreorderSearchQuery,
+  PublicUpcomingPreOrderSlotsDto,
+  PublicUpcomingPreOrderSlotsQuery,
 } from "@repo/shared";
 import type { Request, Response } from "express";
 
@@ -18,6 +20,7 @@ import { sendSuccess, setPublicCacheHeaders } from "@/lib/response.js";
 import {
   getPublicPreorderHome,
   getPublicPreorderKitchenMenu,
+  listPublicUpcomingPreOrderSlots,
   searchPublicPreorderMenuItems,
 } from "@/modules/catalog/catalog.service.js";
 
@@ -65,6 +68,33 @@ export async function getPublicPreorderHomeController(
   );
 
   return sendSuccess<PublicPreorderHomeDto>(res, data);
+}
+
+export async function listPublicUpcomingPreOrderSlotsController(
+  req: Request,
+  res: Response,
+) {
+  const { outletCode } = requireValidatedParams<{ outletCode: string }>(req);
+  const query = requireValidatedQuery<PublicUpcomingPreOrderSlotsQuery>(req);
+  const startedAt = process.hrtime.bigint();
+  const data = await listPublicUpcomingPreOrderSlots(
+    readRequestMarket(req),
+    outletCode,
+    query,
+  );
+  setPreorderCacheHeaders(res, outletCode);
+  req.requestLogger.debug(
+    {
+      event: "preorder.upcoming_slots.total",
+      durationMs: durationMs(startedAt),
+      outletCode,
+      fromDate: query.fromDate ?? null,
+      slotCount: data.slots.length,
+    },
+    "preorder.upcoming_slots.total",
+  );
+
+  return sendSuccess<PublicUpcomingPreOrderSlotsDto>(res, data);
 }
 
 export async function getPublicPreorderKitchenMenuController(

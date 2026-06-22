@@ -451,6 +451,7 @@ export const PublicOrderDetailDtoSchema = z.object({
     balanceDueMinor: z.number().int().nonnegative(),
   }),
   payment: PublicOrderPaymentSummaryDtoSchema.nullable(),
+  deliveryEtaMinutes: z.number().int().positive().nullable(),
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),
   items: z.array(PublicOrderDetailItemDtoSchema),
   placedAt: z.string().datetime(),

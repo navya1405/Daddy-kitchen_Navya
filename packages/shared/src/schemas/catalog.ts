@@ -412,6 +412,10 @@ export const PublicPreorderHomeQuerySchema = z.object({
   slot: z.string().trim().min(1).max(80).optional(),
 });
 
+export const PublicUpcomingPreOrderSlotsQuerySchema = z.object({
+  fromDate: publicCatalogDate.optional(),
+});
+
 export const PublicPreorderSearchQuerySchema = PublicPreorderQuerySchema.and(
   z.object({ q: z.string().trim().min(1).max(80) }),
 );
@@ -486,6 +490,10 @@ export const PublicPreorderHomeDtoSchema = z.object({
   outlet: PublicOutletMetadataDtoSchema,
   kitchens: z.array(PublicKitchenDtoSchema),
   availableSlots: z.array(PublicPreOrderSlotDtoSchema),
+});
+
+export const PublicUpcomingPreOrderSlotsDtoSchema = z.object({
+  slots: z.array(PublicPreOrderSlotDtoSchema),
 });
 
 export const PublicPreorderKitchenMenuDtoSchema = z.object({
@@ -1100,6 +1108,9 @@ export type PublicPreorderQuery = z.infer<typeof PublicPreorderQuerySchema>;
 export type PublicPreorderHomeQuery = z.infer<
   typeof PublicPreorderHomeQuerySchema
 >;
+export type PublicUpcomingPreOrderSlotsQuery = z.infer<
+  typeof PublicUpcomingPreOrderSlotsQuerySchema
+>;
 export type PublicPreorderSearchQuery = z.infer<
   typeof PublicPreorderSearchQuerySchema
 >;
@@ -1109,6 +1120,9 @@ export type PublicHomepageBootstrapQuery = z.infer<
 export type PublicCatalogHomeDto = z.infer<typeof PublicCatalogHomeDtoSchema>;
 export type PublicKitchenMenuDto = z.infer<typeof PublicKitchenMenuDtoSchema>;
 export type PublicPreorderHomeDto = z.infer<typeof PublicPreorderHomeDtoSchema>;
+export type PublicUpcomingPreOrderSlotsDto = z.infer<
+  typeof PublicUpcomingPreOrderSlotsDtoSchema
+>;
 export type PublicPreorderKitchenMenuDto = z.infer<
   typeof PublicPreorderKitchenMenuDtoSchema
 >;

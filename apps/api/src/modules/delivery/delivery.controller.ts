@@ -24,8 +24,10 @@ import {
   markDeliveryDeliveredForRider,
   markDeliveryFailedForRider,
   markDeliveryPickedUpForRider,
+  updateDeliveryEtaForRider,
 } from "./delivery.service.js";
 import type {
+  DeliveryEtaRequestInput,
   DeliveryFailedRequestInput,
   DeliveryHistoryQueryInput,
   DeliveryListQueryInput,
@@ -129,6 +131,20 @@ export async function markDeliveryFailedController(
     market: readRequestMarket(req),
     orderId: params.orderId,
     reason: body.reason,
+  });
+
+  return sendSuccess<DeliveryOrderDetailDto>(res, result);
+}
+
+export async function updateDeliveryEtaController(req: Request, res: Response) {
+  const authorization = requireAuthorization(req);
+  const params = requireValidatedParams<DeliveryOrderParams>(req);
+  const body = requireValidatedBody<DeliveryEtaRequestInput>(req);
+  const result = await updateDeliveryEtaForRider({
+    userId: authorization.user.id,
+    market: readRequestMarket(req),
+    orderId: params.orderId,
+    estimatedDeliveryMinutes: body.estimatedDeliveryMinutes,
   });
 
   return sendSuccess<DeliveryOrderDetailDto>(res, result);

@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api/client";
 import type {
   ApiSuccess,
   DeliveryAssignmentBucket,
+  DeliveryEtaRequest,
   DeliveryFailedRequest,
   DeliveryOrderCardDto,
   DeliveryOrderDetailDto,
@@ -81,6 +82,13 @@ export function markDeliveryFailed(
   body: DeliveryFailedRequest,
 ): Promise<DeliveryOrderDetailDto> {
   return postOrderAction(`${base}/me/orders/${orderId}/failed`, body);
+}
+
+export function updateDeliveryEta(
+  orderId: string,
+  body: DeliveryEtaRequest,
+): Promise<DeliveryOrderDetailDto> {
+  return postOrderAction(`${base}/me/orders/${orderId}/eta`, body);
 }
 
 export async function listDeliveryHistory(

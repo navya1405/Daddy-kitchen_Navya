@@ -1,22 +1,23 @@
 model DeliveryAssignment {
-  id               String         @id @default(uuid()) @db.Uuid
-  orderId          String         @unique @map("order_id") @db.Uuid
-  outletId         String         @map("outlet_id") @db.Uuid
-  partnerUserId    String?        @map("partner_user_id") @db.Uuid
-  assignedByUserId String?        @map("assigned_by_user_id") @db.Uuid
-  status           DeliveryStatus @default(pending)
-  notes            String?
-  assignedAt       DateTime?      @map("assigned_at")
-  acceptedAt       DateTime?      @map("accepted_at")
-  pickedUpAt       DateTime?      @map("picked_up_at")
-  deliveredAt      DateTime?      @map("delivered_at")
-  failedAt         DateTime?      @map("failed_at")
-  createdAt        DateTime       @default(now()) @map("created_at")
-  updatedAt        DateTime       @updatedAt @map("updated_at")
-  order            Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  outlet           Outlet         @relation(fields: [outletId], references: [id])
-  partnerUser      User?          @relation("DeliveryPartnerAssignments", fields: [partnerUserId], references: [id], onDelete: SetNull)
-  assignedByUser   User?          @relation("DeliveryAssignmentAssigner", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+  id                       String         @id @default(uuid()) @db.Uuid
+  orderId                  String         @unique @map("order_id") @db.Uuid
+  outletId                 String         @map("outlet_id") @db.Uuid
+  partnerUserId            String?        @map("partner_user_id") @db.Uuid
+  assignedByUserId         String?        @map("assigned_by_user_id") @db.Uuid
+  status                   DeliveryStatus @default(pending)
+  notes                    String?
+  assignedAt               DateTime?      @map("assigned_at")
+  acceptedAt               DateTime?      @map("accepted_at")
+  pickedUpAt               DateTime?      @map("picked_up_at")
+  estimatedDeliveryMinutes Int?           @map("estimated_delivery_minutes")
+  deliveredAt              DateTime?      @map("delivered_at")
+  failedAt                 DateTime?      @map("failed_at")
+  createdAt                DateTime       @default(now()) @map("created_at")
+  updatedAt                DateTime       @updatedAt @map("updated_at")
+  order                    Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  outlet                   Outlet         @relation(fields: [outletId], references: [id])
+  partnerUser              User?          @relation("DeliveryPartnerAssignments", fields: [partnerUserId], references: [id], onDelete: SetNull)
+  assignedByUser           User?          @relation("DeliveryAssignmentAssigner", fields: [assignedByUserId], references: [id], onDelete: SetNull)
 
   @@index([outletId, status])
   @@index([partnerUserId])

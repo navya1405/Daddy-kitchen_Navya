@@ -1,5 +1,6 @@
 import {
   DeliveryFailedRequestSchema,
+  DeliveryEtaRequestSchema,
   DeliveryHistoryQuerySchema,
   DeliveryListQuerySchema,
 } from "@repo/shared";
@@ -17,6 +18,7 @@ export {
   DeliveryListQuerySchema,
   DeliveryHistoryQuerySchema,
   DeliveryFailedRequestSchema,
+  DeliveryEtaRequestSchema,
 };
 
 export type DeliveryOrderParams = z.infer<typeof deliveryOrderParamsSchema>;
@@ -30,3 +32,4 @@ export type DeliveryHistoryQueryInput = z.infer<
 export type DeliveryFailedRequestInput = z.infer<
   typeof DeliveryFailedRequestSchema
 >;
+export type DeliveryEtaRequestInput = z.infer<typeof DeliveryEtaRequestSchema>;

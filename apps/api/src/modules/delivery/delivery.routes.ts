@@ -15,8 +15,10 @@ import {
   markDeliveryDeliveredController,
   markDeliveryFailedController,
   markDeliveryPickedUpController,
+  updateDeliveryEtaController,
 } from "./delivery.controller.js";
 import {
+  DeliveryEtaRequestSchema,
   DeliveryFailedRequestSchema,
   DeliveryHistoryQuerySchema,
   DeliveryListQuerySchema,
@@ -185,6 +187,27 @@ deliveryRouter.post(
     body: DeliveryFailedRequestSchema,
   }),
   markDeliveryFailedController,
+);
+
+/**
+ * @openapi
+ * /delivery/me/orders/{orderId}/eta:
+ *   patch:
+ *     tags: [Delivery]
+ *     summary: Rider updates the manual delivery ETA
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Updated delivery order detail.
+ */
+deliveryRouter.patch(
+  "/me/orders/:orderId/eta",
+  validate({
+    params: deliveryOrderParamsSchema,
+    body: DeliveryEtaRequestSchema,
+  }),
+  updateDeliveryEtaController,
 );
 
 /**

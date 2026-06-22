@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock } from "lucide-react";
 import {
-  PublicPreorderHomeDtoSchema,
   type PublicPreOrderSlotDto,
+  PublicUpcomingPreOrderSlotsDtoSchema,
 } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,14 @@ function defaultPreOrderMode(slot: PublicPreOrderSlotDto | null) {
   return "pay_later";
 }
 
+function formatSlotDate(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  }).format(new Date(`${value}T00:00:00.000Z`));
+}
+
 export function PreorderScheduleDialog({
   open,
   onOpenChange,
@@ -76,37 +84,90 @@ export function PreorderScheduleDialog({
     setSlot(selectedSlot ?? "");
   }, [minDate, open, selectedDate, selectedSlot]);
 
-  const slotsQuery = useQuery({
-    enabled: open && Boolean(outletCode && date),
-    queryKey: ["public", "preorder-slots", runtime.market, outletCode, date],
+  const upcomingSlotsQuery = useQuery({
+    enabled: open && Boolean(outletCode),
+    queryKey: [
+      "public",
+      "preorder-upcoming-slots",
+      runtime.market,
+      outletCode,
+      minDate,
+    ],
     queryFn: ({ signal }) => {
-      const search = new URLSearchParams({ date });
+      const search = new URLSearchParams({ fromDate: minDate });
       return requestPublicApi({
         runtime,
-        path: `/preorder/outlets/${encodeURIComponent(outletCode!)}/home?${search.toString()}`,
-        schema: PublicPreorderHomeDtoSchema,
+        path: `/preorder/outlets/${encodeURIComponent(outletCode!)}/upcoming-slots?${search.toString()}`,
+        schema: PublicUpcomingPreOrderSlotsDtoSchema,
         signal,
       });
     },
     staleTime: 30_000,
   });
 
-  const slots = useMemo(
+  const upcomingSlots = useMemo(
     () =>
-      slotsQuery.data?.availableSlots ??
+      upcomingSlotsQuery.data?.slots ??
       (selectedDate === date ? initialSlots : []),
-    [date, initialSlots, selectedDate, slotsQuery.data?.availableSlots],
+    [date, initialSlots, selectedDate, upcomingSlotsQuery.data?.slots],
+  );
+  const selectedDateSlots = useMemo(
+    () => upcomingSlots.filter((entry) => entry.fulfillmentDate === date),
+    [date, upcomingSlots],
+  );
+  const otherUpcomingSlots = useMemo(
+    () => upcomingSlots.filter((entry) => entry.fulfillmentDate !== date),
+    [date, upcomingSlots],
   );
   const selectedSlotDto = useMemo(
-    () => slots.find((entry) => entry.code === slot) ?? null,
-    [slot, slots],
+    () =>
+      upcomingSlots.find(
+        (entry) => entry.fulfillmentDate === date && entry.code === slot,
+      ) ?? null,
+    [date, slot, upcomingSlots],
   );
 
   const canConfirm = Boolean(date && slot && selectedSlotDto?.isBookingOpen);
+  const renderSlotButton = (entry: PublicPreOrderSlotDto) => {
+    const active = date === entry.fulfillmentDate && slot === entry.code;
+    return (
+      <button
+        key={entry.id}
+        type="button"
+        disabled={!entry.isBookingOpen}
+        onClick={() => {
+          setDate(entry.fulfillmentDate);
+          setSlot(entry.code);
+        }}
+        className={cn(
+          "rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
+          active
+            ? "border-primary bg-primary text-primary-foreground shadow-sm"
+            : "border-border bg-background hover:border-primary/50 hover:bg-primary/5",
+        )}
+      >
+        <span className="flex items-start justify-between gap-3 text-sm font-extrabold">
+          <span>{entry.name}</span>
+          <span className="shrink-0 text-xs font-bold opacity-75">
+            {formatSlotDate(entry.fulfillmentDate)}
+          </span>
+        </span>
+        <span className="mt-0.5 block text-xs font-semibold opacity-80">
+          {formatRemaining(entry)}
+        </span>
+        <span className="mt-0.5 block text-[0.6875rem] font-medium opacity-75">
+          {entry.bookingClosedReason ?? entry.cutoffLabel ?? "Booking open"}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md">
+      <DialogContent
+        showCloseButton={false}
+        className="max-w-[calc(100%-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md"
+      >
         <DialogHeader className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border px-4 py-4 pr-11 text-left sm:px-5">
           <div className="row-span-2 grid size-10 place-items-center rounded-xl bg-primary/12 text-primary">
             <CalendarClock className="size-5" strokeWidth={2.5} aria-hidden />
@@ -137,47 +198,45 @@ export function PreorderScheduleDialog({
 
           <div className="space-y-2">
             <p className="text-sm font-semibold text-foreground">Slot</p>
-            {slotsQuery.isFetching ? (
+            {upcomingSlotsQuery.isFetching ? (
               <div className="space-y-2">
                 <Skeleton className="h-12 w-full rounded-xl" />
                 <Skeleton className="h-12 w-full rounded-xl" />
                 <Skeleton className="h-12 w-full rounded-xl" />
               </div>
-            ) : slots.length > 0 ? (
-              <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">
-                {slots.map((entry) => {
-                  const active = slot === entry.code;
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      disabled={!entry.isBookingOpen}
-                      onClick={() => setSlot(entry.code)}
-                      className={cn(
-                        "rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                          : "border-border bg-background hover:border-primary/50 hover:bg-primary/5",
-                      )}
-                    >
-                      <span className="block text-sm font-extrabold">
-                        {entry.name}
-                      </span>
-                      <span className="mt-0.5 block text-xs font-semibold opacity-80">
-                        {formatRemaining(entry)}
-                      </span>
-                      <span className="mt-0.5 block text-[0.6875rem] font-medium opacity-75">
-                        {entry.bookingClosedReason ??
-                          entry.cutoffLabel ??
-                          "Booking open"}
-                      </span>
-                    </button>
-                  );
-                })}
+            ) : upcomingSlots.length > 0 ? (
+              <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Selected date · {formatSlotDate(date)}
+                  </p>
+                  {selectedDateSlots.length > 0 ? (
+                    <div className="grid gap-2">
+                      {selectedDateSlots.map(renderSlotButton)}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-border bg-background px-3 py-3 text-sm text-muted-foreground">
+                      No slots left for this date. Pick one below or try another
+                      day.
+                    </div>
+                  )}
+                </div>
+
+                {otherUpcomingSlots.length > 0 ? (
+                  <div className="space-y-2 border-t border-border pt-3">
+                    <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      Other upcoming slots
+                    </p>
+                    <div className="grid gap-2">
+                      {otherUpcomingSlots.map(renderSlotButton)}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-border bg-background px-3 py-3 text-sm text-muted-foreground">
-                No slots left for this date. Try another day.
+                No upcoming preorder slots are available right now. Try again
+                later.
               </div>
             )}
           </div>
@@ -185,14 +244,6 @@ export function PreorderScheduleDialog({
         </div>
 
         <DialogFooter className="-mx-0 -mb-0 flex-row justify-end gap-2 rounded-none border-t border-border bg-background/90 px-4 py-3 sm:px-5">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-9 rounded-xl px-4 text-sm"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
           <Button
             type="button"
             disabled={!canConfirm}

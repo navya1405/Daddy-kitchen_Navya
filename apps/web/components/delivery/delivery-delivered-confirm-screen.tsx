@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeliveryOrder } from "@/hooks/delivery/use-delivery-order";
 import { useMarkDeliveryDelivered } from "@/hooks/delivery/use-delivery-actions";
+import { formatMoney } from "@/lib/money";
 
 type Props = { orderId: string };
 
@@ -32,6 +33,7 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
 
   const order = query.data;
   const ref = formatRef(order.displayReference);
+  const amountToCollect = order.paymentSummary.balanceDueMinor;
   const dropAddress =
     [order.drop.line1, order.drop.line2, order.drop.city, order.drop.postalCode]
       .filter((p): p is string => Boolean(p && p.trim().length > 0))
@@ -67,6 +69,14 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
           <Row label="Order" value={ref} />
           <Row label="Customer" value={order.drop.recipientName} />
           <Row label="Delivering to" value={dropAddress} />
+          <Row
+            label={order.paymentMethod === "cod" ? "Collect COD" : "To collect"}
+            value={
+              amountToCollect > 0
+                ? formatMoney(amountToCollect, order.currencyCode, "en-GB")
+                : "Nothing due"
+            }
+          />
         </CardContent>
       </Card>
 

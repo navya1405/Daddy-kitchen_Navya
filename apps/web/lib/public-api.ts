@@ -138,6 +138,7 @@ type OrderDetails = {
     paymentStatus: "pending" | null;
     paymentInstrument: string | null;
     giftCardMinor: number;
+    deliveryEtaMinutes: number | null;
     createdAt: string;
     preOrder: PublicOrderDetailDto["preOrder"];
   };
@@ -745,6 +746,7 @@ export async function fetchOrderDetails(
       paymentStatus: order.payment?.status ?? null,
       paymentInstrument: order.payment?.instrument ?? null,
       giftCardMinor: order.payment?.giftCardMinor ?? order.totals.giftCardMinor,
+      deliveryEtaMinutes: order.deliveryEtaMinutes,
       createdAt: order.placedAt,
       preOrder: order.preOrder,
     },

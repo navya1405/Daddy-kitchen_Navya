@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { publicCustomerOrderStatusSchema } from "./checkout";
+import {
+  publicCustomerOrderStatusSchema,
+  publicOrderPaymentMethodSchema,
+} from "./checkout";
 import {
   KdsDeliveryAssignmentDtoSchema,
   KdsOrderItemDtoSchema,
@@ -34,10 +37,15 @@ export const DeliveryOrderCardDtoSchema = z.object({
   pickupAddressShort: z.string().nullable(),
   dropAddressShort: z.string().nullable(),
   customerNameShort: z.string(),
+  paymentSummary: KdsPaymentSummaryDtoSchema,
+  paymentMethod: publicOrderPaymentMethodSchema.nullable(),
+  currencyCode: z.string(),
   placedAt: z.string().datetime(),
   assignedAt: z.string().datetime().nullable(),
   pickedUpAt: z.string().datetime().nullable(),
+  estimatedDeliveryMinutes: z.number().int().positive().nullable(),
   deliveredAt: z.string().datetime().nullable(),
+  deliveryDurationSeconds: z.number().int().nonnegative().nullable(),
 });
 
 export const DeliveryPickupDtoSchema = z.object({
@@ -74,6 +82,7 @@ export const DeliveryOrderDetailDtoSchema = z.object({
   drop: DeliveryDropDtoSchema,
   items: z.array(KdsOrderItemDtoSchema),
   paymentSummary: KdsPaymentSummaryDtoSchema,
+  paymentMethod: publicOrderPaymentMethodSchema.nullable(),
   assignment: KdsDeliveryAssignmentDtoSchema,
   currencyCode: z.string(),
 });
@@ -131,6 +140,10 @@ export const DeliveryFailedRequestSchema = z.object({
   reason: z.string().trim().min(1).max(500),
 });
 
+export const DeliveryEtaRequestSchema = z.object({
+  estimatedDeliveryMinutes: z.number().int().positive().max(24 * 60).nullable(),
+});
+
 export const DeliveryListResponseSchema = z.object({
   data: z.array(DeliveryOrderCardDtoSchema),
 });
@@ -168,3 +181,4 @@ export type DeliveryStaffAvailabilityDto = z.infer<
 export type DeliveryHistoryQuery = z.infer<typeof DeliveryHistoryQuerySchema>;
 export type DeliveryListQuery = z.infer<typeof DeliveryListQuerySchema>;
 export type DeliveryFailedRequest = z.infer<typeof DeliveryFailedRequestSchema>;
+export type DeliveryEtaRequest = z.infer<typeof DeliveryEtaRequestSchema>;

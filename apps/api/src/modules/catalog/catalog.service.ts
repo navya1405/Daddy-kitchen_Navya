@@ -26,6 +26,8 @@ import type {
   PublicPreorderKitchenMenuDto,
   PublicPreorderQuery,
   PublicPreorderSearchQuery,
+  PublicUpcomingPreOrderSlotsDto,
+  PublicUpcomingPreOrderSlotsQuery,
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
@@ -1045,6 +1047,53 @@ export async function listPublicPreOrderSlots(
   );
 
   return slots.map((slot) => toPublicPreOrderSlotDto(slot, bookingCounts));
+}
+
+export async function listPublicUpcomingPreOrderSlots(
+  market: Market,
+  outletCode: string,
+  query: PublicUpcomingPreOrderSlotsQuery,
+): Promise<PublicUpcomingPreOrderSlotsDto> {
+  const outlet = await requirePublicOutlet(market, outletCode);
+  const outletId = outlet.id;
+  const fromDate =
+    parseCatalogDate(query.fromDate) ??
+    new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+  const preOrderQuery: PublicCatalogModeQuery = { orderTiming: "pre_order" };
+
+  const slots = await prisma.preOrderSlot.findMany({
+    where: {
+      outletId,
+      fulfillmentDate: { gte: fromDate },
+      isActive: true,
+      outlet: {
+        market,
+        isActive: true,
+      },
+    },
+    include: {
+      items: {
+        where: {
+          isActive: true,
+          menuItem: publicMenuItemWhere({
+            market,
+            outletId,
+            query: preOrderQuery,
+          }),
+        },
+        select: { id: true },
+      },
+    },
+    orderBy: [{ fulfillmentDate: "asc" }, { name: "asc" }],
+  });
+
+  const bookingCounts = await countActivePreOrdersBySlot(
+    slots.map((slot) => slot.id),
+  );
+
+  return {
+    slots: slots.map((slot) => toPublicPreOrderSlotDto(slot, bookingCounts)),
+  };
 }
 
 function toPreorderCatalogQuery(

@@ -8,6 +8,7 @@ import type { DeliveryOrderCardDto } from "@repo/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 import { deliveryStatusLabel, deliveryStatusTone } from "./delivery-status";
@@ -18,6 +19,26 @@ type DeliveryOrderCardProps = {
 
 function formatRef(value: string) {
   return value.startsWith("#") ? value : `#${value}`;
+}
+
+function paymentLabel(order: DeliveryOrderCardDto) {
+  const amount = formatMoney(
+    order.paymentSummary.balanceDueMinor,
+    order.currencyCode,
+    "en-GB",
+  );
+  if (order.paymentSummary.balanceDueMinor > 0) {
+    return order.paymentMethod === "cod" ? `Collect COD ${amount}` : `Collect ${amount}`;
+  }
+  return `Paid ${formatMoney(order.paymentSummary.paidMinor, order.currencyCode, "en-GB")}`;
+}
+
+function durationLabel(seconds: number | null) {
+  if (seconds == null) return null;
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  if (minutes === 0) return `${remainder}s`;
+  return `${minutes}m ${remainder}s`;
 }
 
 export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
@@ -67,6 +88,16 @@ export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
               {order.dropAddressShort ?? "Drop location"}
             </span>
           </p>
+        </div>
+
+        <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs font-semibold text-foreground sm:grid-cols-3">
+          <span>{paymentLabel(order)}</span>
+          <span>
+            ETA {order.estimatedDeliveryMinutes ? `${order.estimatedDeliveryMinutes} min` : "not set"}
+          </span>
+          <span>
+            Time {durationLabel(order.deliveryDurationSeconds) ?? "in progress"}
+          </span>
         </div>
 
         <Button asChild className="w-full" size="sm">

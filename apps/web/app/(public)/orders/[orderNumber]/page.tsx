@@ -187,6 +187,9 @@ export default async function OrderConfirmationPage({
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(order.createdAt));
+  const deliveryEta = order.deliveryEtaMinutes
+    ? `${order.deliveryEtaMinutes} min`
+    : null;
   const preOrder = order.preOrder;
   const preOrderSchedule = preOrder
     ? (() => {
@@ -259,6 +262,12 @@ export default async function OrderConfirmationPage({
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-teal-700">
                   <CalendarClock className="size-3.5 shrink-0" />
                   Scheduled for {preOrderSchedule}
+                </p>
+              ) : null}
+              {order.fulfillmentType === "delivery" && deliveryEta ? (
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-green-700">
+                  <Truck className="size-3.5 shrink-0" />
+                  ETA {deliveryEta}
                 </p>
               ) : null}
             </div>
@@ -358,6 +367,14 @@ export default async function OrderConfirmationPage({
                 {placedDate}
               </dd>
             </div>
+            {order.fulfillmentType === "delivery" && deliveryEta ? (
+              <div className="flex justify-between gap-3 sm:flex-col sm:gap-0.5">
+                <dt className="text-muted-foreground">Delivery ETA</dt>
+                <dd className="text-right text-foreground sm:text-left">
+                  {deliveryEta}
+                </dd>
+              </div>
+            ) : null}
           </dl>
         </details>
       </section>

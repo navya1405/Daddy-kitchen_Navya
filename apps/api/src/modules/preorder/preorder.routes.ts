@@ -5,12 +5,14 @@ import { validate } from "@/middleware/validate.js";
 import {
   getPublicPreorderHomeController,
   getPublicPreorderKitchenMenuController,
+  listPublicUpcomingPreOrderSlotsController,
   searchPublicPreorderMenuItemsController,
 } from "./preorder.controller.js";
 import {
   PublicPreorderHomeQuerySchema,
   PublicPreorderQuerySchema,
   PublicPreorderSearchQuerySchema,
+  PublicUpcomingPreOrderSlotsQuerySchema,
   publicKitchenSlugParamsSchema,
   publicOutletParamsSchema,
 } from "./preorder.schemas.js";
@@ -24,6 +26,15 @@ preorderRouter.get(
     query: PublicPreorderHomeQuerySchema,
   }),
   getPublicPreorderHomeController,
+);
+
+preorderRouter.get(
+  "/outlets/:outletCode/upcoming-slots",
+  validate({
+    params: publicOutletParamsSchema,
+    query: PublicUpcomingPreOrderSlotsQuerySchema,
+  }),
+  listPublicUpcomingPreOrderSlotsController,
 );
 
 preorderRouter.get(

@@ -199,6 +199,8 @@ function toOrderCardDto(row: KdsOrderRow, now: Date): KdsOrderCardDto {
           assignedAt: toIso(row.deliveryAssignment.assignedAt),
           acceptedAt: toIso(row.deliveryAssignment.acceptedAt),
           pickedUpAt: toIso(row.deliveryAssignment.pickedUpAt),
+          estimatedDeliveryMinutes:
+            row.deliveryAssignment.estimatedDeliveryMinutes,
           deliveredAt: toIso(row.deliveryAssignment.deliveredAt),
           failedAt: toIso(row.deliveryAssignment.failedAt),
         }

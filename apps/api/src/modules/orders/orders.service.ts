@@ -50,6 +50,9 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
     payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    deliveryAssignment: {
+      select: { estimatedDeliveryMinutes: true };
+    };
     preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
@@ -405,6 +408,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       balanceDueMinor: row.balanceDueMinor,
     },
     payment: toPaymentSummary(row.payments[0], row),
+    deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
       kind: adjustment.kind,
       code: adjustment.code,
@@ -1160,6 +1164,7 @@ export async function getPublicOrderDetail(input: {
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
       preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });
