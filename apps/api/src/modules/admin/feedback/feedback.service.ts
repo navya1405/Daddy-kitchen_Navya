@@ -12,6 +12,7 @@ import type {
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { resolveAdminOutletId } from "@/modules/admin/catalog/helpers.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import { notifyFeedbackReply } from "@/modules/notifications/notification-events.js";
 
 function displayReference(publicId: string): string {
   return `#${publicId.slice(-6).toUpperCase()}`;
@@ -57,6 +58,13 @@ const listInclude = {
     orderBy: { createdAt: "asc" as const },
     include: { user: { select: { name: true } } },
   },
+  items: {
+    orderBy: { createdAt: "asc" as const },
+    include: {
+      orderItem: { select: { itemName: true } },
+      menuItem: { select: { name: true } },
+    },
+  },
 } satisfies Prisma.CustomerFeedbackInclude;
 
 type FeedbackRow = Prisma.CustomerFeedbackGetPayload<{
@@ -86,6 +94,14 @@ function toListItemDto(row: FeedbackRow): AdminFeedbackListItemDto {
     rating: row.rating,
     reviewText: row.reviewText,
     status: row.status,
+    items: row.items.map((item) => ({
+      id: item.id,
+      orderItemId: item.orderItemId,
+      menuItemId: item.menuItemId,
+      itemName: item.orderItem?.itemName ?? item.menuItem?.name ?? null,
+      rating: item.rating,
+      reviewText: item.reviewText,
+    })),
     replies: row.replies.map(toReplyDto),
     createdAt: row.createdAt.toISOString(),
   };
@@ -148,8 +164,8 @@ export async function replyToAdminFeedback(input: {
     throw new NotFoundError("Feedback not found for this outlet.");
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.feedbackReply.create({
+  const reply = await prisma.$transaction(async (tx) => {
+    const createdReply = await tx.feedbackReply.create({
       data: {
         feedbackId: feedback.id,
         userId: actorUserId,
@@ -176,6 +192,73 @@ export async function replyToAdminFeedback(input: {
         entityId: feedback.id,
         requestId: input.requestId ?? null,
         payload: { messageLength: input.body.message.length },
+      },
+    });
+
+    return createdReply;
+  });
+
+  await notifyFeedbackReply({
+    market: input.market,
+    feedbackId: feedback.id,
+    replyId: reply.id,
+  });
+
+  const refreshed = await prisma.customerFeedback.findFirstOrThrow({
+    where: { id: feedback.id, outletId },
+    include: listInclude,
+  });
+
+  return toListItemDto(refreshed);
+}
+
+export async function setAdminFeedbackHidden(input: {
+  authorization: AuthorizationContext;
+  market: Market;
+  feedbackId: string;
+  hidden: boolean;
+  requestId?: string;
+}): Promise<AdminFeedbackListItemDto> {
+  const outletId = resolveAdminOutletId(input.authorization);
+  const actorUserId = input.authorization.user.id;
+
+  const feedback = await prisma.customerFeedback.findFirst({
+    where: { id: input.feedbackId, outletId },
+    select: {
+      id: true,
+      status: true,
+      replies: { select: { id: true }, take: 1 },
+    },
+  });
+
+  if (!feedback) {
+    throw new NotFoundError("Feedback not found for this outlet.");
+  }
+
+  const nextStatus = input.hidden
+    ? "hidden"
+    : feedback.replies.length > 0
+      ? "responded"
+      : "pending";
+
+  await prisma.$transaction(async (tx) => {
+    await tx.customerFeedback.update({
+      where: { id: feedback.id },
+      data: { status: nextStatus },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorType: "user",
+        outletId,
+        market: input.market,
+        module: "feedback",
+        action: input.hidden ? "HIDE_FEEDBACK" : "UNHIDE_FEEDBACK",
+        entityType: "CustomerFeedback",
+        entityId: feedback.id,
+        requestId: input.requestId ?? null,
+        payload: { previousStatus: feedback.status, nextStatus },
       },
     });
   });
@@ -219,7 +302,7 @@ export async function getAdminFeedbackItemDetail(
   }
 
   const rows = await prisma.customerFeedbackItem.findMany({
-    where: { menuItemId, feedback: { outletId } },
+    where: { menuItemId, feedback: { outletId, status: { not: "hidden" } } },
     include: itemDetailInclude,
     orderBy: { createdAt: "desc" },
   });

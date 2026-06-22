@@ -15,6 +15,14 @@ import { FeedbackReplyDialog } from "@/components/admin/feedback/feedback-reply-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -26,7 +34,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAdminFeedback } from "@/hooks/admin/feedback/use-feedback";
+import {
+  useAdminFeedback,
+  useSetAdminFeedbackHidden,
+} from "@/hooks/admin/feedback/use-feedback";
 import { cn } from "@/lib/utils";
 
 type FeedbackManagerProps = {
@@ -56,7 +67,11 @@ export function FeedbackManager({ market }: FeedbackManagerProps) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [viewTarget, setViewTarget] =
+    useState<AdminFeedbackListItemDto | null>(null);
   const [replyTarget, setReplyTarget] =
+    useState<AdminFeedbackListItemDto | null>(null);
+  const [visibilityTarget, setVisibilityTarget] =
     useState<AdminFeedbackListItemDto | null>(null);
 
   useEffect(() => {
@@ -78,6 +93,7 @@ export function FeedbackManager({ market }: FeedbackManagerProps) {
   );
 
   const feedbackQuery = useAdminFeedback(market, query);
+  const visibilityMutation = useSetAdminFeedbackHidden(market);
   const data = feedbackQuery.data;
   const counts = data?.counts;
 
@@ -207,14 +223,35 @@ export function FeedbackManager({ market }: FeedbackManagerProps) {
                         {STATUS_LABELS[review.status]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setReplyTarget(review)}
-                      >
-                        {review.replies.length > 0 ? "View / reply" : "Reply"}
-                      </Button>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setViewTarget(review)}
+                        >
+                          View
+                        </Button>
+                        {review.status !== "hidden" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setReplyTarget(review)}
+                          >
+                            Reply
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          variant={
+                            review.status === "hidden" ? "outline" : "secondary"
+                          }
+                          disabled={visibilityMutation.isPending}
+                          onClick={() => setVisibilityTarget(review)}
+                        >
+                          {review.status === "hidden" ? "Unhide" : "Hide"}
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -255,12 +292,100 @@ export function FeedbackManager({ market }: FeedbackManagerProps) {
 
       <FeedbackReplyDialog
         market={market}
+        feedback={viewTarget}
+        open={Boolean(viewTarget)}
+        allowReply={false}
+        onOpenChange={(open) => {
+          if (!open) setViewTarget(null);
+        }}
+      />
+
+      <FeedbackReplyDialog
+        market={market}
         feedback={replyTarget}
         open={Boolean(replyTarget)}
         onOpenChange={(open) => {
           if (!open) setReplyTarget(null);
         }}
       />
+
+      <VisibilityConfirmDialog
+        feedback={visibilityTarget}
+        pending={visibilityMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open) setVisibilityTarget(null);
+        }}
+        onConfirm={() => {
+          if (!visibilityTarget) return;
+          visibilityMutation.mutate(
+            {
+              id: visibilityTarget.id,
+              hidden: visibilityTarget.status !== "hidden",
+            },
+            { onSuccess: () => setVisibilityTarget(null) },
+          );
+        }}
+      />
     </section>
+  );
+}
+
+function VisibilityConfirmDialog({
+  feedback,
+  pending,
+  onOpenChange,
+  onConfirm,
+}: {
+  feedback: AdminFeedbackListItemDto | null;
+  pending: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+}) {
+  const willHide = feedback?.status !== "hidden";
+
+  return (
+    <Dialog open={Boolean(feedback)} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {willHide ? "Hide review?" : "Unhide review?"}
+          </DialogTitle>
+          <DialogDescription>
+            {willHide
+              ? "This will remove the review from customer-facing review surfaces and exclude it from public rating calculations."
+              : "This will restore the review to customer-facing review surfaces and rating calculations."}
+          </DialogDescription>
+        </DialogHeader>
+        {feedback ? (
+          <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">
+              {feedback.customerName}
+            </p>
+            <p className="mt-1 line-clamp-3">
+              {feedback.reviewText ?? "No written review."}
+            </p>
+          </div>
+        ) : null}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button type="button" disabled={pending} onClick={onConfirm}>
+            {pending
+              ? willHide
+                ? "Hiding…"
+                : "Unhiding…"
+              : willHide
+                ? "Hide review"
+                : "Unhide review"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

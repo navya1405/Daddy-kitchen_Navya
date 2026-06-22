@@ -46,6 +46,15 @@ export const AdminFeedbackReplyDtoSchema = z.object({
   createdAt: z.string(),
 });
 
+export const AdminFeedbackListItemReviewDtoSchema = z.object({
+  id: z.uuid(),
+  orderItemId: z.uuid().nullable(),
+  menuItemId: z.uuid().nullable(),
+  itemName: z.string().nullable(),
+  rating: z.number().int().min(1).max(5),
+  reviewText: z.string().nullable(),
+});
+
 export const AdminFeedbackListItemDtoSchema = z.object({
   id: z.uuid(),
   orderId: z.uuid(),
@@ -57,6 +66,7 @@ export const AdminFeedbackListItemDtoSchema = z.object({
   rating: z.number().int().min(0).max(5),
   reviewText: z.string().nullable(),
   status: adminFeedbackStatusSchema,
+  items: z.array(AdminFeedbackListItemReviewDtoSchema),
   replies: z.array(AdminFeedbackReplyDtoSchema),
   createdAt: z.string(),
 });
@@ -120,6 +130,9 @@ export type AdminFeedbackReplyRequest = z.infer<
   typeof AdminFeedbackReplyRequestSchema
 >;
 export type AdminFeedbackReplyDto = z.infer<typeof AdminFeedbackReplyDtoSchema>;
+export type AdminFeedbackListItemReviewDto = z.infer<
+  typeof AdminFeedbackListItemReviewDtoSchema
+>;
 export type AdminFeedbackListItemDto = z.infer<
   typeof AdminFeedbackListItemDtoSchema
 >;

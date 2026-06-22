@@ -18,6 +18,7 @@ import {
   getAdminFeedbackItemDetail,
   listAdminFeedback,
   replyToAdminFeedback,
+  setAdminFeedbackHidden,
 } from "@/modules/admin/feedback/feedback.service.js";
 
 export async function listAdminFeedbackController(req: Request, res: Response) {
@@ -64,5 +65,38 @@ export async function getAdminFeedbackItemController(
       readRequestMarket(req),
       menuItemId,
     ),
+  );
+}
+
+export async function hideAdminFeedbackController(req: Request, res: Response) {
+  const { id } = requireValidatedParams<AdminFeedbackIdParams>(req);
+
+  return sendSuccess(
+    res,
+    await setAdminFeedbackHidden({
+      authorization: requireAuthorization(req),
+      market: readRequestMarket(req),
+      feedbackId: id,
+      hidden: true,
+      requestId: req.context.requestId,
+    }),
+  );
+}
+
+export async function unhideAdminFeedbackController(
+  req: Request,
+  res: Response,
+) {
+  const { id } = requireValidatedParams<AdminFeedbackIdParams>(req);
+
+  return sendSuccess(
+    res,
+    await setAdminFeedbackHidden({
+      authorization: requireAuthorization(req),
+      market: readRequestMarket(req),
+      feedbackId: id,
+      hidden: false,
+      requestId: req.context.requestId,
+    }),
   );
 }

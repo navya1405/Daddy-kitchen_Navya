@@ -217,6 +217,7 @@ export async function getSuperAdminAnalyticsKpis(
       by: ["rating"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _count: { _all: true },
@@ -403,6 +404,7 @@ export async function getSuperAdminAnalyticsBrandPerformance(
       by: ["brandId"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _avg: { rating: true },
@@ -495,6 +497,7 @@ export async function getSuperAdminAnalyticsStoreCards(
       by: ["outletId"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _avg: { rating: true },
@@ -669,7 +672,7 @@ export async function getSuperAdminAnalyticsStoreDetail(
       where: {
         menuItemId: { not: null },
         createdAt: { gte: window.start, lt: window.end },
-        feedback: { outletId },
+        feedback: { outletId, status: { not: "hidden" } },
       },
       _avg: { rating: true },
     }),
@@ -678,6 +681,7 @@ export async function getSuperAdminAnalyticsStoreDetail(
       by: ["rating"],
       where: {
         outletId,
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _count: { _all: true },
@@ -687,6 +691,7 @@ export async function getSuperAdminAnalyticsStoreDetail(
       by: ["brandId"],
       where: {
         outletId,
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _avg: { rating: true },
@@ -696,6 +701,7 @@ export async function getSuperAdminAnalyticsStoreDetail(
       by: ["brandId"],
       where: {
         outletId,
+        status: { not: "hidden" },
         createdAt: { gte: window.prevStart, lt: window.prevEnd },
       },
       _avg: { rating: true },

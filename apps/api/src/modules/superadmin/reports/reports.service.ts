@@ -161,6 +161,7 @@ export async function getSuperAdminSalesReportKpis(
       by: ["rating"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _count: { _all: true },
@@ -266,7 +267,7 @@ export async function getSuperAdminSalesReportTopItems(
       where: {
         menuItemId: { not: null },
         createdAt: { gte: window.start, lt: window.end },
-        feedback: { outlet: { market } },
+        feedback: { outlet: { market }, status: { not: "hidden" } },
       },
       _avg: { rating: true },
     }),
@@ -358,6 +359,7 @@ export async function getSuperAdminSalesReportStorePerformance(
       by: ["outletId"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _avg: { rating: true },
@@ -419,6 +421,7 @@ export async function getSuperAdminSalesReportFeedbackByBrand(
       by: ["brandId"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
       },
       _avg: { rating: true },
@@ -428,6 +431,7 @@ export async function getSuperAdminSalesReportFeedbackByBrand(
       by: ["brandId"],
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
         rating: { gte: 4 },
       },
@@ -439,6 +443,7 @@ export async function getSuperAdminSalesReportFeedbackByBrand(
     prisma.customerFeedback.findMany({
       where: {
         outlet: { market },
+        status: { not: "hidden" },
         createdAt: { gte: window.start, lt: window.end },
         rating: { lte: 2 },
         reviewText: { not: null },

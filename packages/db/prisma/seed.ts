@@ -1,7 +1,7 @@
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 
-import { Prisma } from "@prisma/client";
+import { Prisma, type MembershipRole } from "@prisma/client";
 
 import { createPrismaClient } from "../src/client";
 import { BRAND_CATALOGS, BRAND_SEEDS } from "./seeds/catalog";
@@ -56,7 +56,7 @@ async function ensureAuthUser(seedUser: SeedAuthUser) {
   if (existingUser) {
     await prisma.user.update({
       where: { id: existingUser.id },
-      data: { name: seedUser.name },
+      data: { name: seedUser.name, emailVerified: true },
     });
 
     return existingUser;
@@ -70,7 +70,36 @@ async function ensureAuthUser(seedUser: SeedAuthUser) {
     },
   });
 
+  await prisma.user.update({
+    where: { id: result.user.id },
+    data: { emailVerified: true },
+  });
+
   return result.user;
+}
+
+async function ensureOutletMembership(input: {
+  userId: string;
+  outletId: string;
+  role: MembershipRole;
+}) {
+  await prisma.userMembership.upsert({
+    where: {
+      userId_role_outletId: {
+        userId: input.userId,
+        role: input.role,
+        outletId: input.outletId,
+      },
+    },
+    update: {
+      isActive: true,
+    },
+    create: {
+      userId: input.userId,
+      outletId: input.outletId,
+      role: input.role,
+    },
+  });
 }
 
 async function seedBrands() {
@@ -309,17 +338,58 @@ async function ensureMemberships(input: {
   };
 }
 
-async function ensureStaffUsers(market: "UK" | "IN") {
+async function ensureStaffUsers(input: {
+  firstOutletId: string;
+  market: "UK" | "IN";
+}) {
+  const { firstOutletId, market } = input;
   const kitchenStaff = SEEDED_AUTH_USERS.kitchenStaffByMarket[market];
   const counterStaff = SEEDED_AUTH_USERS.counterStaffByMarket[market];
+  const deliveryStaff = SEEDED_AUTH_USERS.deliveryStaffByMarket[market];
 
-  for (const seedUser of [...kitchenStaff, ...counterStaff]) {
-    await ensureAuthUser(seedUser);
+  for (const seedUser of kitchenStaff) {
+    const user = await ensureAuthUser(seedUser);
+    await ensureOutletMembership({
+      userId: user.id,
+      outletId: firstOutletId,
+      role: "kitchen_staff",
+    });
+  }
+
+  for (const seedUser of counterStaff) {
+    const user = await ensureAuthUser(seedUser);
+    await ensureOutletMembership({
+      userId: user.id,
+      outletId: firstOutletId,
+      role: "counter_staff",
+    });
+  }
+
+  for (const seedUser of deliveryStaff) {
+    const user = await ensureAuthUser(seedUser);
+    await ensureOutletMembership({
+      userId: user.id,
+      outletId: firstOutletId,
+      role: "delivery_staff",
+    });
+    await prisma.deliveryPartnerProfile.upsert({
+      where: { userId: user.id },
+      update: {
+        vehicleType: "motorcycle",
+        isAvailable: true,
+      },
+      create: {
+        userId: user.id,
+        vehicleType: "motorcycle",
+        isAvailable: true,
+      },
+    });
   }
 
   return {
     kitchenStaff,
     counterStaff,
+    deliveryStaff,
   };
 }
 
@@ -528,7 +598,7 @@ async function main() {
     firstOutletCode,
     market,
   });
-  const staffUsers = await ensureStaffUsers(market);
+  const staffUsers = await ensureStaffUsers({ firstOutletId, market });
 
   console.log(
     `Seed complete for market ${market} with ${outletSeeds.length} outlets and ${BRAND_SEEDS.length} brand kitchens per outlet.`,
@@ -541,10 +611,13 @@ async function main() {
     `- outlet admin (${memberships.firstOutletCode} only): ${memberships.outletAdminEmail} / ${memberships.outletAdminPassword}`,
   );
   for (const user of staffUsers.kitchenStaff) {
-    console.log(`- kitchen staff: ${user.email} / ${user.password}`);
+    console.log(`- KDS/kitchen staff: ${user.email} / ${user.password}`);
   }
   for (const user of staffUsers.counterStaff) {
     console.log(`- counter staff: ${user.email} / ${user.password}`);
+  }
+  for (const user of staffUsers.deliveryStaff) {
+    console.log(`- delivery partner: ${user.email} / ${user.password}`);
   }
 }
 

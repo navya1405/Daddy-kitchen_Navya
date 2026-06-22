@@ -126,7 +126,7 @@ export async function getSuperAdminDashboardKpis(
         })
         .then((rows) => rows.length),
       prisma.customerFeedback.aggregate({
-        where: { outlet: { market } },
+        where: { outlet: { market }, status: { not: "hidden" } },
         _avg: { rating: true },
         _count: { _all: true },
       }),
@@ -166,7 +166,7 @@ export async function getSuperAdminDashboardTopLocations(
     }),
     prisma.customerFeedback.groupBy({
       by: ["outletId"],
-      where: { outlet: { market } },
+      where: { outlet: { market }, status: { not: "hidden" } },
       _avg: { rating: true },
     }),
   ]);

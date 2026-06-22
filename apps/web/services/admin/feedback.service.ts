@@ -41,6 +41,20 @@ export async function replyToAdminFeedback({
   return response.data.data;
 }
 
+export async function setAdminFeedbackHidden({
+  id,
+  hidden,
+}: {
+  id: string;
+  hidden: boolean;
+}): Promise<AdminFeedbackListItemDto> {
+  const action = hidden ? "hide" : "unhide";
+  const response = await apiClient.post<ApiSuccess<AdminFeedbackListItemDto>>(
+    `${FEEDBACK_PATH}/${id}/${action}`,
+  );
+  return response.data.data;
+}
+
 export async function getAdminFeedbackItemDetail(
   menuItemId: string,
 ): Promise<AdminFeedbackItemDetailDto> {

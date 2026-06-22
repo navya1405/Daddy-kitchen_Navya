@@ -6,6 +6,7 @@ import {
   getAdminFeedbackItemDetail,
   listAdminFeedback,
   replyToAdminFeedback,
+  setAdminFeedbackHidden,
 } from "@/services/admin/feedback.service";
 
 export function adminFeedbackKey(
@@ -36,6 +37,21 @@ export function useReplyToAdminFeedback(market: Market) {
         queryKey: ["admin", "feedback", market],
       });
       // Reply clears a pending review, so refresh the dashboard KPI too.
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "dashboard", "summary", market],
+      });
+    },
+  });
+}
+
+export function useSetAdminFeedbackHidden(market: Market) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setAdminFeedbackHidden,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "feedback", market],
+      });
       queryClient.invalidateQueries({
         queryKey: ["admin", "dashboard", "summary", market],
       });

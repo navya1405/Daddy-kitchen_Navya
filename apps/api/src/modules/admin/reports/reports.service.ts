@@ -139,7 +139,7 @@ async function loadItemRatings(
     where: {
       menuItemId: { not: null },
       createdAt: { gte: window.start, lt: window.end },
-      feedback: { outletId: window.outletId },
+      feedback: { outletId: window.outletId, status: { not: "hidden" } },
     },
     _avg: { rating: true },
     _count: { _all: true },
@@ -390,7 +390,7 @@ export async function getAdminReportItemFeedback(
     where: {
       menuItemId: { not: null },
       createdAt: { gte: window.start, lt: window.end },
-      feedback: { outletId: window.outletId },
+      feedback: { outletId: window.outletId, status: { not: "hidden" } },
     },
     select: {
       menuItemId: true,

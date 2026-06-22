@@ -7,6 +7,7 @@ const dbMocks = vi.hoisted(() => ({
   giftCardFindFirst: vi.fn(),
   userMembershipFindFirst: vi.fn(),
   userFindFirst: vi.fn(),
+  customerFeedbackFindFirst: vi.fn(),
 }));
 
 const configMocks = vi.hoisted(() => ({
@@ -40,6 +41,9 @@ vi.mock("@repo/db", () => ({
     user: {
       findFirst: dbMocks.userFindFirst,
     },
+    customerFeedback: {
+      findFirst: dbMocks.customerFeedbackFindFirst,
+    },
   },
 }));
 
@@ -66,6 +70,7 @@ describe("notification events", () => {
     dbMocks.giftCardFindFirst.mockReset();
     dbMocks.userMembershipFindFirst.mockReset();
     dbMocks.userFindFirst.mockReset();
+    dbMocks.customerFeedbackFindFirst.mockReset();
     configMocks.readEnv.mockReset();
     configMocks.resolveMarketRuntimeConfig.mockReset();
     notificationMocks.sendEmailNotification.mockReset();
@@ -670,6 +675,55 @@ describe("notification events", () => {
     ).toHaveBeenCalledWith(
       expect.objectContaining({ templateKey: "auth.verification_otp" }),
       expect.any(Error),
+    );
+  });
+
+  it("sends a customer email when staff reply to feedback", async () => {
+    dbMocks.customerFeedbackFindFirst.mockResolvedValue({
+      id: "feedback-1",
+      rating: 4,
+      reviewText: "Lovely food",
+      brand: { name: "Grill" },
+      outlet: { name: "Daddy's Kitchen" },
+      order: {
+        id: "order-1",
+        publicId: "clorder123456",
+        userId: "user-1",
+        customerEmail: "customer@example.com",
+        customerName: "Priya",
+      },
+      replies: [{ id: "reply-1", message: "Thanks for your review!" }],
+    });
+
+    const { notifyFeedbackReply } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyFeedbackReply({
+      market: "UK",
+      feedbackId: "feedback-1",
+      replyId: "reply-1",
+    });
+
+    expect(dbMocks.customerFeedbackFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "feedback-1", order: { market: "UK" } },
+      }),
+    );
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledTimes(1);
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "customer@example.com",
+        templateKey: "feedback.reply",
+        idempotencyKey: "feedback.reply:reply-1:email:customer@example.com",
+        userId: "user-1",
+        orderId: "order-1",
+      }),
+    );
+    const call = notificationMocks.sendEmailNotification.mock.calls[0]![0];
+    expect(call.text).toContain("Thanks for your review!");
+    expect(call.text).toContain(
+      "View your order: https://uk.example.com/orders/clorder123456",
     );
   });
 });

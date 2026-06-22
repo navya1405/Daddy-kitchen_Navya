@@ -43,6 +43,13 @@ export const CustomerFeedbackItemDtoSchema = z.object({
   reviewText: z.string().nullable(),
 });
 
+export const CustomerFeedbackReplyDtoSchema = z.object({
+  id: z.uuid(),
+  message: z.string(),
+  authorName: z.string().nullable(),
+  createdAt: z.string(),
+});
+
 export const CustomerFeedbackDtoSchema = z.object({
   id: z.uuid(),
   brandId: z.uuid(),
@@ -50,6 +57,7 @@ export const CustomerFeedbackDtoSchema = z.object({
   reviewText: z.string().nullable(),
   status: customerFeedbackStatusSchema,
   items: z.array(CustomerFeedbackItemDtoSchema),
+  replies: z.array(CustomerFeedbackReplyDtoSchema).default([]),
   createdAt: z.string(),
 });
 
@@ -58,6 +66,7 @@ export const CustomerFeedbackBrandEligibilityDtoSchema = z.object({
   brandName: z.string(),
   alreadySubmitted: z.boolean(),
   eligible: z.boolean(),
+  feedback: CustomerFeedbackDtoSchema.nullable(),
 });
 
 export const CustomerFeedbackEligibilityDtoSchema = z.object({
@@ -78,6 +87,9 @@ export type CustomerFeedbackStatus = z.infer<
 >;
 export type CustomerFeedbackItemDto = z.infer<
   typeof CustomerFeedbackItemDtoSchema
+>;
+export type CustomerFeedbackReplyDto = z.infer<
+  typeof CustomerFeedbackReplyDtoSchema
 >;
 export type CustomerFeedbackDto = z.infer<typeof CustomerFeedbackDtoSchema>;
 export type CustomerFeedbackBrandEligibilityDto = z.infer<

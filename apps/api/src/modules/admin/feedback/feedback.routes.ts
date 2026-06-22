@@ -3,8 +3,10 @@ import { Router, type Router as ExpressRouter } from "express";
 import { validate } from "@/middleware/validate.js";
 import {
   getAdminFeedbackItemController,
+  hideAdminFeedbackController,
   listAdminFeedbackController,
   replyAdminFeedbackController,
+  unhideAdminFeedbackController,
 } from "@/modules/admin/feedback/feedback.controller.js";
 import {
   AdminFeedbackListQuerySchema,
@@ -70,4 +72,40 @@ adminFeedbackRouter.post(
     body: AdminFeedbackReplyRequestSchema,
   }),
   replyAdminFeedbackController,
+);
+
+/**
+ * @openapi
+ * /admin/feedback/{id}/hide:
+ *   post:
+ *     tags: [Admin Feedback]
+ *     summary: Hide a review from customer-facing review surfaces
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Updated feedback row marked hidden.
+ */
+adminFeedbackRouter.post(
+  "/:id/hide",
+  validate({ params: adminFeedbackIdParamsSchema }),
+  hideAdminFeedbackController,
+);
+
+/**
+ * @openapi
+ * /admin/feedback/{id}/unhide:
+ *   post:
+ *     tags: [Admin Feedback]
+ *     summary: Restore a hidden review to pending or responded
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Updated feedback row restored from hidden.
+ */
+adminFeedbackRouter.post(
+  "/:id/unhide",
+  validate({ params: adminFeedbackIdParamsSchema }),
+  unhideAdminFeedbackController,
 );

@@ -29,6 +29,12 @@ type CreatedFeedback = {
     rating: number;
     reviewText: string | null;
   }>;
+  replies?: Array<{
+    id: string;
+    message: string;
+    createdAt: Date;
+    user: { name: string | null } | null;
+  }>;
 };
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -57,6 +63,12 @@ function toCustomerFeedbackDto(
       rating: item.rating,
       reviewText: item.reviewText,
     })),
+    replies: (feedback.replies ?? []).map((reply) => ({
+      id: reply.id,
+      message: reply.message,
+      authorName: reply.user?.name ?? null,
+      createdAt: reply.createdAt.toISOString(),
+    })),
   };
 }
 
@@ -75,7 +87,15 @@ export async function getFeedbackEligibility(input: {
       isGuest: true,
       status: true,
       items: { select: { brandId: true, brandName: true } },
-      customerFeedback: { select: { brandId: true } },
+      customerFeedback: {
+        include: {
+          items: { orderBy: { createdAt: "asc" } },
+          replies: {
+            orderBy: { createdAt: "asc" },
+            include: { user: { select: { name: true } } },
+          },
+        },
+      },
     },
   });
 
@@ -90,8 +110,8 @@ export async function getFeedbackEligibility(input: {
   });
 
   const fulfilled = fulfilledOrderStatuses.includes(order.status);
-  const submittedBrandIds = new Set(
-    order.customerFeedback.map((feedback) => feedback.brandId),
+  const feedbackByBrandId = new Map(
+    order.customerFeedback.map((feedback) => [feedback.brandId, feedback]),
   );
 
   // One row per brand on the order; preserve first-seen brand name.
@@ -104,12 +124,13 @@ export async function getFeedbackEligibility(input: {
 
   const brands = Array.from(brandNames.entries()).map(
     ([brandId, brandName]) => {
-      const alreadySubmitted = submittedBrandIds.has(brandId);
+      const feedback = feedbackByBrandId.get(brandId);
       return {
         brandId,
         brandName,
-        alreadySubmitted,
-        eligible: fulfilled && !alreadySubmitted,
+        alreadySubmitted: Boolean(feedback),
+        eligible: fulfilled && !feedback,
+        feedback: feedback ? toCustomerFeedbackDto(feedback) : null,
       };
     },
   );

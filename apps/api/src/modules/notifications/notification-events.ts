@@ -18,6 +18,10 @@ import {
   type GiftCardEmailPayload,
 } from "@/modules/notifications/templates/gift-card-email.js";
 import {
+  renderFeedbackReplyEmail,
+  type FeedbackReplyEmailPayload,
+} from "@/modules/notifications/templates/feedback-email.js";
+import {
   renderOrderPlacedEmail,
   renderOrderStatusEmail,
   renderPreorderCancelledEmail,
@@ -100,6 +104,12 @@ type NotifyStaffRoleInput = {
   membershipId: string;
 };
 
+type NotifyFeedbackReplyInput = {
+  market: Market;
+  feedbackId: string;
+  replyId: string;
+};
+
 type AuthOtpType =
   | "sign-in"
   | "email-verification"
@@ -173,6 +183,17 @@ type GiftCardNotificationRow = NonNullable<
 type StaffMembershipNotificationRow = NonNullable<
   Awaited<ReturnType<typeof loadStaffMembershipForNotification>>
 >;
+
+type FeedbackReplyNotificationPayload = {
+  feedback: {
+    rating: number;
+    reviewText: string | null;
+    brand: { name: string };
+    outlet: { name: string };
+    order: { publicId: string; customerName: string };
+  };
+  reply: { message: string };
+};
 
 export async function notifyOrderPlaced(input: NotifyOrderInput) {
   await sendOrderNotification(input, "order.placed", async (payload) =>
@@ -317,6 +338,62 @@ export async function notifyAdminAccessGranted(input: NotifyStaffRoleInput) {
   await sendStaffNotification(input, "admin.access_granted", async (payload) =>
     renderAdminAccessGrantedEmail(payload),
   );
+}
+
+export async function notifyFeedbackReply(input: NotifyFeedbackReplyInput) {
+  const templateKey = "feedback.reply";
+
+  try {
+    const feedback = await prisma.customerFeedback.findFirst({
+      where: { id: input.feedbackId, order: { market: input.market } },
+      include: {
+        brand: { select: { name: true } },
+        outlet: { select: { name: true } },
+        order: {
+          select: {
+            id: true,
+            publicId: true,
+            userId: true,
+            customerEmail: true,
+            customerName: true,
+          },
+        },
+        replies: {
+          where: { id: input.replyId },
+          select: { id: true, message: true },
+          take: 1,
+        },
+      },
+    });
+
+    const reply = feedback?.replies[0];
+    if (!feedback?.order.customerEmail || !reply) {
+      return;
+    }
+
+    const payload = toFeedbackReplyEmailPayload(input.market, templateKey, {
+      feedback,
+      reply,
+    });
+    const rendered = renderFeedbackReplyEmail(payload);
+
+    await sendEmailNotification({
+      to: feedback.order.customerEmail,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      templateKey,
+      idempotencyKey: `${templateKey}:${reply.id}:email:${feedback.order.customerEmail}`,
+      userId: feedback.order.userId,
+      orderId: feedback.order.id,
+      payload: payload as unknown as Prisma.InputJsonObject,
+    });
+  } catch (error) {
+    logNotificationWorkflowFailed(
+      { templateKey, idempotencyKey: input.replyId },
+      error,
+    );
+  }
 }
 
 // Auth OTP sends are intentionally NOT idempotency-deduped: each resend is a
@@ -804,6 +881,30 @@ function toStaffEmailPayload(
     role: membership.role as MembershipRole,
     outletName: membership.outlet?.name ?? null,
     market,
+  };
+}
+
+function toFeedbackReplyEmailPayload(
+  market: Market,
+  templateKey: string,
+  input: {
+    feedback: FeedbackReplyNotificationPayload["feedback"];
+    reply: FeedbackReplyNotificationPayload["reply"];
+  },
+): FeedbackReplyEmailPayload {
+  const env = readEnv();
+  const runtime = resolveMarketRuntimeConfig(market, env);
+
+  return {
+    templateKey,
+    orderReference: displayReference(input.feedback.order.publicId),
+    customerName: input.feedback.order.customerName,
+    outletName: input.feedback.outlet.name,
+    brandName: input.feedback.brand.name,
+    rating: input.feedback.rating,
+    reviewText: input.feedback.reviewText,
+    replyMessage: input.reply.message,
+    orderUrl: `${runtime.publicUrl}/orders/${input.feedback.order.publicId}`,
   };
 }
 

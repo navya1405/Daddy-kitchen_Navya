@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, KeyRound, LogOut, MailCheck, UserPlus } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  MailCheck,
+  UserPlus,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
@@ -54,6 +62,28 @@ function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
+function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <div className="relative">
+      <TextInput
+        {...props}
+        className={cn("pr-12", props.className)}
+        type={showPassword ? "text" : "password"}
+      />
+      <button
+        aria-label={showPassword ? "Hide password" : "Show password"}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+        onClick={() => setShowPassword((current) => !current)}
+        type="button"
+      >
+        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
+}
+
 export function EmailAuthPanel({
   areaLabel,
   marketLabel,
@@ -82,6 +112,7 @@ export function EmailAuthPanel({
     name: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
   const [forgotEmail, setForgotEmail] = useState("");
   const [resetPassword, setResetPassword] = useState("");
@@ -135,8 +166,14 @@ export function EmailAuthPanel({
 
   async function handleSignUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setIsBusy(true);
     resetMessages();
+
+    if (signUpForm.password !== signUpForm.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setIsBusy(true);
 
     // With the verification gate enabled the user is NOT auto-signed-in here;
     // Better Auth sends a verification OTP on sign-up and we collect it next.
@@ -400,10 +437,9 @@ export function EmailAuthPanel({
 
             <label className="grid gap-2 text-sm">
               <span className="editorial-label">New password</span>
-              <TextInput
+              <PasswordInput
                 autoComplete="new-password"
                 placeholder="Create a strong password"
-                type="password"
                 value={resetPassword}
                 onChange={(event) => setResetPassword(event.target.value)}
               />
@@ -472,10 +508,9 @@ export function EmailAuthPanel({
 
                 <label className="grid gap-2 text-sm">
                   <span className="editorial-label">Password</span>
-                  <TextInput
+                  <PasswordInput
                     autoComplete="current-password"
                     placeholder="Enter your password"
-                    type="password"
                     value={signInForm.password}
                     onChange={(event) =>
                       setSignInForm((current) => ({
@@ -541,15 +576,29 @@ export function EmailAuthPanel({
 
                 <label className="grid gap-2 text-sm">
                   <span className="editorial-label">Password</span>
-                  <TextInput
+                  <PasswordInput
                     autoComplete="new-password"
                     placeholder="Create a strong password"
-                    type="password"
                     value={signUpForm.password}
                     onChange={(event) =>
                       setSignUpForm((current) => ({
                         ...current,
                         password: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm">
+                  <span className="editorial-label">Confirm password</span>
+                  <PasswordInput
+                    autoComplete="new-password"
+                    placeholder="Re-enter your password"
+                    value={signUpForm.confirmPassword}
+                    onChange={(event) =>
+                      setSignUpForm((current) => ({
+                        ...current,
+                        confirmPassword: event.target.value,
                       }))
                     }
                   />

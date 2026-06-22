@@ -165,6 +165,7 @@ describe("customer feedback submission route", () => {
       reviewText: "Loved it",
       status: "pending",
       createdAt: "2026-06-21T12:00:00.000Z",
+      replies: [],
       items: [
         {
           id: "feedback-item-1",
@@ -375,7 +376,33 @@ describe("customer feedback eligibility route", () => {
         { brandId, brandName: "Daddy's Kitchen" },
         { brandId: otherBrandId, brandName: "Other Brand" },
       ],
-      customerFeedback: [{ brandId: otherBrandId }],
+      customerFeedback: [
+        {
+          id: feedbackId,
+          brandId: otherBrandId,
+          rating: 4,
+          reviewText: "Good",
+          status: "responded",
+          createdAt: new Date("2026-06-21T12:00:00.000Z"),
+          items: [
+            {
+              id: "feedback-item-1",
+              orderItemId,
+              menuItemId,
+              rating: 4,
+              reviewText: null,
+            },
+          ],
+          replies: [
+            {
+              id: "reply-1",
+              message: "Thank you!",
+              createdAt: new Date("2026-06-21T12:05:00.000Z"),
+              user: { name: "Staff" },
+            },
+          ],
+        },
+      ],
     });
 
     const { createApp } = await import("@/app.js");
@@ -394,12 +421,38 @@ describe("customer feedback eligibility route", () => {
           brandName: "Daddy's Kitchen",
           alreadySubmitted: false,
           eligible: true,
+          feedback: null,
         },
         {
           brandId: otherBrandId,
           brandName: "Other Brand",
           alreadySubmitted: true,
           eligible: false,
+          feedback: {
+            id: feedbackId,
+            brandId: otherBrandId,
+            rating: 4,
+            reviewText: "Good",
+            status: "responded",
+            createdAt: "2026-06-21T12:00:00.000Z",
+            items: [
+              {
+                id: "feedback-item-1",
+                orderItemId,
+                menuItemId,
+                rating: 4,
+                reviewText: null,
+              },
+            ],
+            replies: [
+              {
+                id: "reply-1",
+                message: "Thank you!",
+                authorName: "Staff",
+                createdAt: "2026-06-21T12:05:00.000Z",
+              },
+            ],
+          },
         },
       ],
     });

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Star } from "lucide-react";
+import { Check, MessageSquare, Star } from "lucide-react";
 
-import type { Market } from "@repo/shared";
+import type { CustomerFeedbackDto, Market } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,6 +57,122 @@ function StarRating({ value, onChange, size = "md" }: StarRatingProps) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function ReadOnlyStars({
+  value,
+  size = "sm",
+}: {
+  value: number;
+  size?: "sm" | "md";
+}) {
+  return (
+    <div className="flex items-center gap-0.5 text-amber-400">
+      {Array.from({ length: 5 }, (_, i) => {
+        const star = i + 1;
+        const active = star <= value;
+        return (
+          <Star
+            key={star}
+            className={cn(
+              size === "sm" ? "size-4" : "size-5",
+              active && "fill-amber-400",
+            )}
+            strokeWidth={active ? 0 : 1.75}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function SubmittedFeedbackCard({
+  brandName,
+  feedback,
+  items,
+}: {
+  brandName: string;
+  feedback: CustomerFeedbackDto;
+  items: FeedbackItem[];
+}) {
+  const itemNames = new Map(items.map((item) => [item.id, item.menuItemName]));
+  const visibleItems = feedback.items.filter((item) => item.orderItemId);
+
+  return (
+    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+            Your review
+          </p>
+          <p className="mt-1 text-sm font-bold text-foreground">{brandName}</p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wide text-emerald-800">
+          <Check className="size-3.5" />
+          Reviewed
+        </span>
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <ReadOnlyStars value={feedback.rating} size="md" />
+        <span className="text-xs font-medium tabular-nums text-muted-foreground">
+          {feedback.rating}/5
+        </span>
+      </div>
+
+      {feedback.reviewText ? (
+        <p className="mt-3 rounded-xl border border-emerald-200 bg-card/80 px-3 py-2 text-sm text-foreground">
+          {feedback.reviewText}
+        </p>
+      ) : null}
+
+      {visibleItems.length > 0 ? (
+        <div className="mt-4 space-y-2 border-t border-emerald-200 pt-3">
+          <p className="text-[0.7rem] font-bold uppercase tracking-wide text-emerald-800">
+            Dish ratings
+          </p>
+          {visibleItems.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-2 text-sm"
+            >
+              <span className="font-medium text-foreground">
+                {item.orderItemId
+                  ? (itemNames.get(item.orderItemId) ?? "Dish")
+                  : "Dish"}
+              </span>
+              <div className="flex items-center gap-2">
+                <ReadOnlyStars value={item.rating} />
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {item.rating}/5
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {feedback.replies.length > 0 ? (
+        <div className="mt-4 space-y-2 border-t border-emerald-200 pt-3">
+          <p className="flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wide text-emerald-800">
+            <MessageSquare className="size-3.5" />
+            Kitchen response
+          </p>
+          {feedback.replies.map((reply) => (
+            <div
+              key={reply.id}
+              className="rounded-xl border border-emerald-200 bg-card/80 px-3 py-2"
+            >
+              <p className="text-sm text-foreground">{reply.message}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {reply.authorName ?? "Staff"}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -216,19 +332,13 @@ export function OrderFeedbackSection({
 
       <div className="mt-4 space-y-3">
         {eligibility.brands.map((brand) =>
-          brand.alreadySubmitted ? (
-            <div
+          brand.feedback ? (
+            <SubmittedFeedbackCard
               key={brand.brandId}
-              className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4"
-            >
-              <p className="text-sm font-bold text-foreground">
-                {brand.brandName}
-              </p>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wide text-emerald-800">
-                <Check className="size-3.5" />
-                Reviewed
-              </span>
-            </div>
+              brandName={brand.brandName}
+              feedback={brand.feedback}
+              items={itemsByBrand.get(brand.brandId) ?? []}
+            />
           ) : (
             <BrandFeedbackCard
               key={brand.brandId}

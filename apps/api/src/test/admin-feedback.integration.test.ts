@@ -10,6 +10,7 @@ const authorizationMocks = vi.hoisted(() => ({
 const feedbackServiceMocks = vi.hoisted(() => ({
   listAdminFeedback: vi.fn(),
   replyToAdminFeedback: vi.fn(),
+  setAdminFeedbackHidden: vi.fn(),
   getAdminFeedbackItemDetail: vi.fn(),
 }));
 
@@ -20,6 +21,7 @@ vi.mock("@/modules/auth/authorization.service.js", () => ({
 vi.mock("@/modules/admin/feedback/feedback.service.js", () => ({
   listAdminFeedback: feedbackServiceMocks.listAdminFeedback,
   replyToAdminFeedback: feedbackServiceMocks.replyToAdminFeedback,
+  setAdminFeedbackHidden: feedbackServiceMocks.setAdminFeedbackHidden,
   getAdminFeedbackItemDetail: feedbackServiceMocks.getAdminFeedbackItemDetail,
 }));
 
@@ -138,6 +140,48 @@ describe("admin feedback routes", () => {
 
     expect(response.status).toBe(422);
     expect(feedbackServiceMocks.replyToAdminFeedback).not.toHaveBeenCalled();
+  });
+
+  it("hides a review", async () => {
+    feedbackServiceMocks.setAdminFeedbackHidden.mockResolvedValue({
+      id: FEEDBACK_ID,
+      status: "hidden",
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(`/api/v1/admin/feedback/${FEEDBACK_ID}/hide`)
+      .set("x-dk-market", "UK");
+
+    expect(response.status).toBe(200);
+    expect(feedbackServiceMocks.setAdminFeedbackHidden).toHaveBeenCalledWith(
+      expect.objectContaining({
+        market: "UK",
+        feedbackId: FEEDBACK_ID,
+        hidden: true,
+      }),
+    );
+  });
+
+  it("unhides a review", async () => {
+    feedbackServiceMocks.setAdminFeedbackHidden.mockResolvedValue({
+      id: FEEDBACK_ID,
+      status: "pending",
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(`/api/v1/admin/feedback/${FEEDBACK_ID}/unhide`)
+      .set("x-dk-market", "UK");
+
+    expect(response.status).toBe(200);
+    expect(feedbackServiceMocks.setAdminFeedbackHidden).toHaveBeenCalledWith(
+      expect.objectContaining({
+        market: "UK",
+        feedbackId: FEEDBACK_ID,
+        hidden: false,
+      }),
+    );
   });
 
   it("returns item feedback detail", async () => {

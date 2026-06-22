@@ -34,7 +34,6 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Brand Management", href: "/admin/brands", enabled: true },
   { label: "Menu Management", href: "/admin/menu", enabled: true },
   { label: "Banner Management", href: "/admin/banners", enabled: true },
-  { label: "Media Sample", href: "/admin/media-sample", enabled: true },
   { label: "Orders", href: "/admin/orders", enabled: true },
   { label: "Pre-Order Config", href: "/admin/pre-order", enabled: true },
   { label: "Promotions", href: "/admin/promotions", enabled: true },
@@ -42,7 +41,6 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Feedback", href: "/admin/feedback", enabled: true },
   { label: "Staff & Roles", href: "/admin/staff", enabled: true },
   { label: "Reports", href: "/admin/reports", enabled: true },
-  { label: "Settings", href: "/admin/settings", enabled: false },
 ];
 
 const PAGE_TITLES: Record<string, string> = {
@@ -51,7 +49,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/brands": "Brand Management",
   "/admin/menu": "Menu Management",
   "/admin/banners": "Banner Management",
-  "/admin/media-sample": "Private Media Sample",
   "/admin/orders": "Orders",
   "/admin/feedback": "Customer Feedback",
   "/admin/pre-order": "Pre-Order Configuration",
@@ -131,24 +128,14 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           ))}
         </nav>
 
-        <div className="pb-6">
-          <p className="px-6 py-2 text-[9px] font-medium uppercase tracking-widest text-[#555]">
-            System
-          </p>
-          <button
-            type="button"
-            disabled
-            className="block w-full px-6 py-2 text-left text-[13px] text-sidebar-foreground disabled:cursor-not-allowed"
-          >
-            Settings
-          </button>
+        <div className="border-t border-sidebar-border/30 px-5 py-5">
           <button
             type="button"
             disabled={isBusy}
             onClick={handleLogout}
-            className="block w-full px-6 py-2 text-left text-[13px] text-destructive hover:bg-sidebar-accent disabled:opacity-50"
+            className="block w-full rounded-xl border border-destructive/45 bg-destructive/10 px-4 py-3 text-left text-sm font-bold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-50"
           >
-            Logout
+            {isBusy ? "Logging out…" : "Logout"}
           </button>
         </div>
       </aside>
@@ -190,23 +177,13 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                       ))}
                     </nav>
                     <div className="border-t border-sidebar-border/20 px-3 py-4">
-                      <p className="px-3 py-2 text-[9px] font-medium uppercase tracking-widest text-sidebar-foreground/55">
-                        System
-                      </p>
-                      <button
-                        type="button"
-                        disabled
-                        className="block w-full rounded-xl px-3 py-2 text-left text-[13px] text-sidebar-foreground disabled:cursor-not-allowed"
-                      >
-                        Settings
-                      </button>
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={handleLogout}
-                        className="block w-full rounded-xl px-3 py-2 text-left text-[13px] text-destructive disabled:opacity-50"
+                        className="block w-full rounded-xl border border-destructive/45 bg-destructive/10 px-4 py-3 text-left text-sm font-bold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-50"
                       >
-                        Logout
+                        {isBusy ? "Logging out…" : "Logout"}
                       </button>
                     </div>
                   </div>
