@@ -37,11 +37,16 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
     enabled: true,
   },
   { label: "Pricing Rules", href: "/superadmin/pricing", enabled: true },
-  { label: "Admin Users", href: "/superadmin/admin-users", enabled: false },
+  { label: "Admin Users", href: "/superadmin/admin-users", enabled: true },
   {
     label: "Platform Analytics",
     href: "/superadmin/analytics",
-    enabled: false,
+    enabled: true,
+  },
+  {
+    label: "Store-wise Analysis",
+    href: "/superadmin/stores",
+    enabled: true,
   },
   {
     label: "Gift Cards & Promos",
@@ -49,9 +54,14 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
     enabled: true,
   },
   {
-    label: "Permissions & Roles",
-    href: "/superadmin/permissions",
-    enabled: false,
+    label: "Sales Report",
+    href: "/superadmin/reports",
+    enabled: true,
+  },
+  {
+    label: "Global Settings",
+    href: "/superadmin/settings",
+    enabled: true,
   },
 ];
 
@@ -59,7 +69,13 @@ const PAGE_TITLES: Record<string, string> = {
   "/superadmin": "Owner Dashboard — All Outlets",
   "/superadmin/outlets": "Outlet Management",
   "/superadmin/pricing": "Pricing Rules",
+  "/superadmin/admin-users": "Admin User Management",
+  "/superadmin/analytics": "Platform Analytics",
+  "/superadmin/stores": "Store-wise Analysis",
   "/superadmin/promotions": "Gift Cards & Promos",
+  "/superadmin/reports": "Sales Report",
+  "/superadmin/settings": "Global Settings",
+  "/superadmin/audit-log": "Audit Log",
 };
 
 export function SuperadminShell({ authState, children }: SuperadminShellProps) {
@@ -83,9 +99,9 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
   const title = PAGE_TITLES[pathname] ?? "Owner Dashboard";
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[260px_1fr]">
+    <div className="min-h-screen md:grid md:h-screen md:grid-cols-[260px_1fr] md:overflow-hidden">
       {/* SIDEBAR */}
-      <aside className="hidden flex-col bg-sidebar text-sidebar-foreground md:flex">
+      <aside className="hidden flex-col bg-sidebar text-sidebar-foreground md:flex md:h-screen md:overflow-hidden">
         <div className="bg-primary px-5 py-3">
           <p className="text-base font-bold text-white leading-tight">
             Daddy&apos;s Kitchen
@@ -96,7 +112,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
           <p className="text-[11px] text-white/70">Owner Dashboard</p>
         </div>
 
-        <nav className="flex-1 pt-4">
+        <nav className="flex-1 overflow-y-auto pt-4">
           {NAV_ITEMS.map((item) => {
             return (
               <SidebarNavItem
@@ -131,7 +147,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
       </aside>
 
       {/* RIGHT COLUMN */}
-      <div className="flex flex-col">
+      <div className="flex flex-col md:h-screen md:min-h-0 md:overflow-hidden">
         <header className="border-b border-border bg-card px-4 py-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] md:hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -202,7 +218,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 space-y-6 bg-background px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+        <main className="flex-1 space-y-6 bg-background px-5 py-6 sm:px-8 lg:px-10 lg:py-8 md:min-h-0 md:overflow-y-auto">
           {!authState.hasSuperAdminAccess && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3">
               <p className="text-sm text-destructive font-medium">

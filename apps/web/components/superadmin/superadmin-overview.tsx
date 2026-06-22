@@ -1,169 +1,215 @@
-type StatAccent = "primary" | "success";
+"use client";
 
-const SAMPLE_STATS: Array<{
-  label: string;
-  value: string;
-  hint: string;
-  accent?: StatAccent;
-}> = [
-  { label: "Total Revenue", value: "£284,120", hint: "This month" },
-  { label: "Total Orders", value: "18,440", hint: "Across all outlets" },
-  {
-    label: "Active Restaurants",
-    value: "3",
-    hint: "UK: 2  India: 1",
-    accent: "primary",
-  },
-  { label: "Active Users", value: "1,284", hint: "Customers online now" },
-  {
-    label: "Avg Rating",
-    value: "4.6 / 5",
-    hint: "1,240 reviews",
-    accent: "success",
-  },
-];
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
-const SAMPLE_RESTAURANTS = [
-  {
-    name: "Canary Wharf",
-    location: "London, UK",
-    orders: "2,847",
-    revenue: "£48,120",
-    rating: "4.6",
-  },
-  {
-    name: "Wimbledon",
-    location: "London, UK",
-    orders: "1,920",
-    revenue: "£32,400",
-    rating: "4.4",
-  },
-  {
-    name: "Kochi Central",
-    location: "Kerala, India",
-    orders: "3,210",
-    revenue: "₹4,82,000",
-    rating: "4.8",
-  },
-];
+import type {
+  Market,
+  SuperAdminAlertDto,
+  SuperAdminAlertSeverity,
+  SuperAdminRevenueTrendDto,
+} from "@repo/shared";
+import { marketDefaults } from "@repo/shared";
 
-const SAMPLE_REVENUE = [
-  { month: "Oct", value: "£180k", height: 45 },
-  { month: "Nov", value: "£220k", height: 55 },
-  { month: "Dec", value: "£280k", height: 70 },
-  { month: "Jan", value: "£260k", height: 65 },
-  { month: "Feb", value: "£320k", height: 80 },
-  { month: "Mar", value: "£380k", height: 95, active: true },
-];
+import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useSuperAdminDashboardAlerts,
+  useSuperAdminDashboardKpis,
+  useSuperAdminDashboardRevenueTrend,
+  useSuperAdminDashboardTopLocations,
+} from "@/hooks/superadmin/dashboard/use-dashboard";
+import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
-export function SuperadminOverview() {
+type Props = { market: Market };
+
+const COUNTRY_LABEL: Record<Market, string> = {
+  UK: "United Kingdom",
+  IN: "India",
+};
+
+function useMoneyFormatter(market: Market) {
+  const { locale } = marketDefaults[market];
+  return (amountMinor: number, currencyCode: string) =>
+    formatMoney(amountMinor, currencyCode, locale);
+}
+
+function formatTimestamp(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+export function SuperadminOverview({ market }: Props) {
   return (
     <div className="space-y-6">
-      {/* Platform Overview heading + stats */}
       <section>
         <h2 className="text-xl font-bold text-foreground sm:text-2xl">
           Platform Overview
         </h2>
-        <p className="text-[13px] text-muted-foreground mt-1">
-          All restaurants · UK &amp; India · Live data
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          All restaurants · {COUNTRY_LABEL[market]} · Live data
         </p>
-
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {SAMPLE_STATS.map((stat) => {
-            const accentClass =
-              stat.accent === "primary"
-                ? "before:bg-primary"
-                : stat.accent === "success"
-                  ? "before:bg-success"
-                  : "";
-            const valueClass =
-              stat.accent === "primary"
-                ? "text-primary"
-                : stat.accent === "success"
-                  ? "text-success"
-                  : "text-foreground";
-
-            return (
-              <div
-                key={stat.label}
-                className={
-                  stat.accent
-                    ? `relative overflow-hidden rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5 before:absolute before:left-0 before:top-0 before:h-full before:w-1 ${accentClass}`
-                    : "rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5"
-                }
-              >
-                <p className="text-[11px] font-medium text-muted-foreground">
-                  {stat.label}
-                </p>
-                <p
-                  className={`mt-2 text-2xl font-bold leading-none sm:text-[26px] ${valueClass}`}
-                >
-                  {stat.value}
-                </p>
-                <p className="mt-3 text-[11px] text-muted-foreground">
-                  {stat.hint}
-                </p>
-              </div>
-            );
-          })}
-        </div>
       </section>
 
-      {/* Restaurant Performance */}
-      <section className="rounded-lg bg-card shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] overflow-hidden">
-        <div className="px-4 py-4 sm:px-6">
-          <h3 className="text-[15px] font-semibold text-foreground">
-            Restaurant Performance
-          </h3>
-        </div>
-        <div className="grid gap-px bg-border/70 md:hidden">
-          {SAMPLE_RESTAURANTS.map((restaurant, idx) => (
-            <article
-              key={restaurant.name}
-              className={idx % 2 === 0 ? "bg-surface-cool p-4" : "bg-card p-4"}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-bold text-foreground">
-                    {restaurant.name}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {restaurant.location}
-                  </p>
-                </div>
-                <span className="inline-flex rounded-md border border-success bg-success/10 px-2.5 py-0.5 text-[10px] font-semibold text-success">
-                  Live
-                </span>
-              </div>
-              <dl className="mt-4 grid grid-cols-3 gap-3">
-                <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Orders
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold text-foreground">
-                    {restaurant.orders}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Revenue
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold text-foreground">
-                    {restaurant.revenue}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Rating
-                  </dt>
-                  <dd className="mt-1 text-sm font-bold text-warning">
-                    {restaurant.rating}
-                  </dd>
-                </div>
-              </dl>
-            </article>
+      <KpiCards market={market} />
+      <TopLocations market={market} />
+      <AlertsFeed market={market} />
+      <RevenueTrend market={market} />
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  hint,
+  accent,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  accent?: "primary" | "success";
+  children: React.ReactNode;
+}) {
+  const accentClass =
+    accent === "primary"
+      ? "before:bg-primary"
+      : accent === "success"
+        ? "before:bg-success"
+        : "";
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5",
+        accent &&
+          `relative overflow-hidden before:absolute before:left-0 before:top-0 before:h-full before:w-1 ${accentClass}`,
+      )}
+    >
+      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      <div className="mt-2">{children}</div>
+      {hint ? (
+        <p className="mt-3 text-[11px] text-muted-foreground">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function KpiCards({ market }: { market: Market }) {
+  const formatMarketMoney = useMoneyFormatter(market);
+  const { data, isLoading, isError, error } =
+    useSuperAdminDashboardKpis(market);
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <Skeleton key={index} className="h-[116px] rounded-lg" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <PageStatusPanel
+        title="Couldn't load KPIs"
+        description={error?.message ?? "Please try again in a moment."}
+      />
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <StatCard label="Total Revenue" hint="This month">
+        <p className="text-2xl font-bold leading-none text-foreground sm:text-[26px]">
+          {formatMarketMoney(data.revenueMinor, data.currencyCode)}
+        </p>
+      </StatCard>
+
+      <StatCard label="Total Orders" hint="This month, all outlets">
+        <p className="text-2xl font-bold leading-none text-foreground sm:text-[26px]">
+          {data.totalOrders.toLocaleString()}
+        </p>
+      </StatCard>
+
+      <StatCard label="Active Restaurants" accent="primary" hint="Live now">
+        <p className="text-2xl font-bold leading-none text-primary sm:text-[26px]">
+          {data.activeRestaurants}
+        </p>
+      </StatCard>
+
+      <StatCard label="Active Users" hint="Customers active (30 days)">
+        <p className="text-2xl font-bold leading-none text-foreground sm:text-[26px]">
+          {data.activeUsers.toLocaleString()}
+        </p>
+      </StatCard>
+
+      <StatCard
+        label="Avg Rating"
+        accent="success"
+        hint={`${data.reviewCount.toLocaleString()} reviews`}
+      >
+        <p className="text-2xl font-bold leading-none text-success sm:text-[26px]">
+          {data.averageRating == null
+            ? "—"
+            : `${data.averageRating.toFixed(1)} / 5`}
+        </p>
+      </StatCard>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: "live" | "offline" }) {
+  if (status === "live") {
+    return (
+      <span className="inline-flex rounded-md border border-success bg-success/10 px-2.5 py-0.5 text-[10px] font-semibold text-success">
+        Live
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex rounded-md border border-border bg-muted px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+      Offline
+    </span>
+  );
+}
+
+function TopLocations({ market }: { market: Market }) {
+  const formatMarketMoney = useMoneyFormatter(market);
+  const { data, isLoading, isError, error } =
+    useSuperAdminDashboardTopLocations(market);
+
+  return (
+    <section className="overflow-hidden rounded-lg bg-card shadow-[0_2px_8px_0_rgba(31,31,31,0.06)]">
+      <div className="px-4 py-4 sm:px-6">
+        <h3 className="text-[15px] font-semibold text-foreground">
+          Restaurant Performance
+        </h3>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-px px-4 pb-4 sm:px-6">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-14 w-full" />
           ))}
         </div>
+      ) : isError || !data ? (
+        <div className="px-4 pb-6 sm:px-6">
+          <PageStatusPanel
+            title="Couldn't load restaurants"
+            description={error?.message ?? "Please try again in a moment."}
+          />
+        </div>
+      ) : data.locations.length === 0 ? (
+        <p className="px-6 pb-6 text-[13px] text-muted-foreground">
+          No active restaurants yet.
+        </p>
+      ) : (
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-surface-warm">
@@ -174,75 +220,264 @@ export function SuperadminOverview() {
                 <th className="px-6 py-2.5">Revenue</th>
                 <th className="px-6 py-2.5">Rating</th>
                 <th className="px-6 py-2.5">Status</th>
+                <th className="px-6 py-2.5" />
               </tr>
             </thead>
             <tbody>
-              {SAMPLE_RESTAURANTS.map((r, idx) => (
+              {data.locations.map((location, index) => (
                 <tr
-                  key={r.name}
-                  className={idx % 2 === 0 ? "bg-surface-cool" : "bg-card"}
+                  key={location.outletId}
+                  className={index % 2 === 0 ? "bg-surface-cool" : "bg-card"}
                 >
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-4">
                     <p className="text-[13px] font-bold text-foreground">
-                      {r.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {r.location}
+                      {location.name}
                     </p>
                   </td>
-                  <td className="px-6 py-5 text-[13px] text-muted-foreground">
-                    {r.location}
+                  <td className="px-6 py-4 text-[13px] text-muted-foreground">
+                    {location.location ?? "—"}
                   </td>
-                  <td className="px-6 py-5 text-[13px] font-semibold text-foreground">
-                    {r.orders}
+                  <td className="px-6 py-4 text-[13px] font-semibold text-foreground">
+                    {location.orders.toLocaleString()}
                   </td>
-                  <td className="px-6 py-5 text-[13px] font-semibold text-foreground">
-                    {r.revenue}
+                  <td className="px-6 py-4 text-[13px] font-semibold text-foreground">
+                    {formatMarketMoney(
+                      location.revenueMinor,
+                      location.currencyCode,
+                    )}
                   </td>
-                  <td className="px-6 py-5 text-[13px] font-bold text-warning">
-                    {r.rating}
+                  <td className="px-6 py-4 text-[13px] font-bold text-warning">
+                    {location.rating == null
+                      ? "—"
+                      : location.rating.toFixed(1)}
                   </td>
-                  <td className="px-6 py-5">
-                    <span className="inline-flex rounded-md border border-success bg-success/10 px-2.5 py-0.5 text-[10px] font-semibold text-success">
-                      Live
-                    </span>
+                  <td className="px-6 py-4">
+                    <StatusBadge status={location.status} />
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <Link
+                      href={`/superadmin/stores/${location.outletId}`}
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+                    >
+                      View
+                      <ArrowRight className="size-3.5" />
+                    </Link>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
+      )}
 
-      {/* Revenue Trend */}
-      <section className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5">
-        <h3 className="text-sm font-semibold text-foreground">
-          Revenue Trend — Last 6 Months
-        </h3>
-        <div className="mt-6 grid h-64 grid-cols-3 items-end gap-3 sm:grid-cols-6 sm:gap-4">
-          {SAMPLE_REVENUE.map((bar) => (
-            <div
-              key={bar.month}
-              className="flex flex-col items-center justify-end h-full"
+      {/* Mobile cards */}
+      {data && data.locations.length > 0 ? (
+        <div className="grid gap-px bg-border/70 md:hidden">
+          {data.locations.map((location, index) => (
+            <article
+              key={location.outletId}
+              className={index % 2 === 0 ? "bg-surface-cool p-4" : "bg-card p-4"}
             >
-              <span className="mb-1 text-[10px] font-semibold text-foreground sm:text-[11px]">
-                {bar.value}
-              </span>
-              <div
-                className={
-                  bar.active
-                    ? "w-full max-w-10 rounded bg-primary sm:max-w-none"
-                    : "w-full max-w-10 rounded bg-surface-warm sm:max-w-none"
-                }
-                style={{ height: `${bar.height}%` }}
-              />
-              <span className="mt-2 text-[10px] text-muted-foreground sm:text-[11px]">
-                {bar.month}
-              </span>
-            </div>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-foreground">
+                    {location.name}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {location.location ?? "—"}
+                  </p>
+                </div>
+                <StatusBadge status={location.status} />
+              </div>
+              <dl className="mt-4 grid grid-cols-3 gap-3">
+                <div>
+                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Orders
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {location.orders.toLocaleString()}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Revenue
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {formatMarketMoney(
+                      location.revenueMinor,
+                      location.currencyCode,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Rating
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-warning">
+                    {location.rating == null
+                      ? "—"
+                      : location.rating.toFixed(1)}
+                  </dd>
+                </div>
+              </dl>
+              <Link
+                href={`/superadmin/stores/${location.outletId}`}
+                className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+              >
+                View store analysis
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </article>
           ))}
         </div>
-      </section>
-    </div>
+      ) : null}
+    </section>
+  );
+}
+
+const SEVERITY_STYLES: Record<
+  SuperAdminAlertSeverity,
+  { dot: string; border: string }
+> = {
+  red: { dot: "bg-destructive", border: "border-l-destructive" },
+  amber: { dot: "bg-warning", border: "border-l-warning" },
+  blue: { dot: "bg-primary", border: "border-l-primary" },
+  green: { dot: "bg-success", border: "border-l-success" },
+};
+
+function AlertRow({ alert }: { alert: SuperAdminAlertDto }) {
+  const styles = SEVERITY_STYLES[alert.severity];
+  return (
+    <article
+      className={cn(
+        "flex items-start gap-3 border-l-4 bg-surface-cool px-4 py-3",
+        styles.border,
+      )}
+    >
+      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", styles.dot)} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[13px] font-semibold text-foreground">
+            {alert.title}
+          </p>
+          <time className="shrink-0 text-[11px] text-muted-foreground">
+            {formatTimestamp(alert.timestamp)}
+          </time>
+        </div>
+        <p className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground">
+          {alert.description}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+function AlertsFeed({ market }: { market: Market }) {
+  const { data, isLoading, isError, error } =
+    useSuperAdminDashboardAlerts(market);
+
+  return (
+    <section className="overflow-hidden rounded-lg bg-card shadow-[0_2px_8px_0_rgba(31,31,31,0.06)]">
+      <div className="px-4 py-4 sm:px-6">
+        <h3 className="text-[15px] font-semibold text-foreground">
+          Alerts &amp; Actions
+        </h3>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-px px-4 pb-4 sm:px-6">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-16 w-full" />
+          ))}
+        </div>
+      ) : isError || !data ? (
+        <div className="px-4 pb-6 sm:px-6">
+          <PageStatusPanel
+            title="Couldn't load alerts"
+            description={error?.message ?? "Please try again in a moment."}
+          />
+        </div>
+      ) : data.alerts.length === 0 ? (
+        <p className="px-6 pb-6 text-[13px] text-muted-foreground">
+          No active alerts. Complaint and capacity alerts will appear here as
+          they arise.
+        </p>
+      ) : (
+        <div className="grid gap-px bg-border/70">
+          {data.alerts.map((alert) => (
+            <AlertRow key={alert.id} alert={alert} />
+          ))}
+        </div>
+      )}
+
+      {data && data.unavailableTypes.length > 0 ? (
+        <p className="border-t border-border/60 px-6 py-3 text-[11px] text-muted-foreground">
+          Coming in a later phase: {data.unavailableTypes.join(", ")}.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function RevenueTrend({ market }: { market: Market }) {
+  const formatMarketMoney = useMoneyFormatter(market);
+  const { data, isLoading, isError, error } =
+    useSuperAdminDashboardRevenueTrend(market);
+
+  if (isLoading) {
+    return <Skeleton className="h-80 w-full rounded-lg" />;
+  }
+
+  if (isError || !data) {
+    return (
+      <PageStatusPanel
+        title="Couldn't load revenue trend"
+        description={error?.message ?? "Please try again in a moment."}
+      />
+    );
+  }
+
+  return <TrendChart data={data} formatMarketMoney={formatMarketMoney} />;
+}
+
+function TrendChart({
+  data,
+  formatMarketMoney,
+}: {
+  data: SuperAdminRevenueTrendDto;
+  formatMarketMoney: (amountMinor: number, currencyCode: string) => string;
+}) {
+  const max = Math.max(...data.points.map((point) => point.amountMinor), 1);
+
+  return (
+    <section className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5">
+      <h3 className="text-sm font-semibold text-foreground">
+        Revenue Trend — Last 6 Months
+      </h3>
+      <div className="mt-6 grid h-64 grid-cols-3 items-end gap-3 sm:grid-cols-6 sm:gap-4">
+        {data.points.map((point) => (
+          <div
+            key={point.month}
+            className="flex h-full flex-col items-center justify-end"
+          >
+            <span className="mb-1 text-[10px] font-semibold text-foreground sm:text-[11px]">
+              {formatMarketMoney(point.amountMinor, data.currencyCode)}
+            </span>
+            <div
+              className={cn(
+                "w-full max-w-10 rounded sm:max-w-none",
+                point.isCurrent ? "bg-primary" : "bg-surface-warm",
+              )}
+              style={{
+                height: `${Math.max((point.amountMinor / max) * 100, 2)}%`,
+              }}
+            />
+            <span className="mt-2 text-[10px] text-muted-foreground sm:text-[11px]">
+              {point.label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

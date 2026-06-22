@@ -142,6 +142,7 @@ function toAccountOrderDetail(
       id: item.id,
       menuItemId: item.menuItemId,
       itemName: item.itemName,
+      brandId: item.brandId,
       brandName: item.brandName,
       categoryName: item.categoryName,
       quantity: item.quantity,

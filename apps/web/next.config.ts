@@ -1,6 +1,18 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+const configuredCdnHostname = process.env.CDN_BASE_URL
+  ? new URL(process.env.CDN_BASE_URL).hostname
+  : undefined;
+
+const allowedImageHostnames = Array.from(
+  new Set([
+    "images.unsplash.com",
+    "d2k9cbf308fahx.cloudfront.net",
+    configuredCdnHostname,
+  ].filter((hostname): hostname is string => Boolean(hostname))),
+);
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@repo/config", "@repo/db", "@repo/shared"],
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
@@ -9,10 +21,10 @@ const nextConfig: NextConfig = {
     // Serve modern formats and let Next resize per-viewport. Cuts the
     // unoptimised image payload Lighthouse flags on the homepage.
     formats: ["image/avif", "image/webp"],
-    remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "d2k9cbf308fahx.cloudfront.net" },
-    ],
+    remotePatterns: allowedImageHostnames.map((hostname) => ({
+      protocol: "https",
+      hostname,
+    })),
   },
   experimental: {
     // Inline stylesheet <link>s as <style> in the document head so the

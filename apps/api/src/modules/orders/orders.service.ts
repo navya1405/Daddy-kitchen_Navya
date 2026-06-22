@@ -225,7 +225,7 @@ function readGuestTrackingTokens(
   return tokens;
 }
 
-function hasOrderAccess(input: {
+export function hasOrderAccess(input: {
   order: { publicId: string; userId: string | null; isGuest: boolean };
   authorization: AuthorizationContext | null | undefined;
   cookieHeader: string | undefined;
@@ -249,7 +249,7 @@ function hasOrderAccess(input: {
   return verifyGuestTrackingToken(input.order.publicId, token);
 }
 
-function requireOrderAccess(input: Parameters<typeof hasOrderAccess>[0]) {
+export function requireOrderAccess(input: Parameters<typeof hasOrderAccess>[0]) {
   if (!hasOrderAccess(input)) {
     throw new ForbiddenError(
       "Order access requires the owner session or guest tracking token.",
@@ -417,6 +417,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       id: item.id,
       menuItemId: item.menuItemId,
       itemName: item.itemName,
+      brandId: item.brandId,
       brandName: item.brandName,
       categoryName: item.categoryName,
       quantity: item.quantity,

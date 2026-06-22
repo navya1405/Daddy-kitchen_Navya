@@ -67,6 +67,27 @@ export function resolveZonedDateTime(
   return new Date(naiveUtc - offset);
 }
 
+/**
+ * Format an instant as the "YYYY-MM-DD" calendar date it falls on in
+ * `timeZone`. When `timeZone` is null/empty the date is read in UTC.
+ */
+export function formatZonedDateOnly(
+  instant: Date,
+  timeZone: string | null,
+): string {
+  if (!timeZone) {
+    return instant.toISOString().slice(0, 10);
+  }
+
+  // en-CA renders dates as "YYYY-MM-DD", the format resolveZonedDateTime expects.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(instant);
+}
+
 /** Subtract a whole number of hours from an instant. */
 export function subtractHours(instant: Date, hours: number): Date {
   return new Date(instant.getTime() - hours * 60 * 60 * 1000);

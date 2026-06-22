@@ -159,6 +159,8 @@ type OrderDetails = {
   items: Array<{
     id: string;
     menuItemName: string;
+    brandId: string;
+    brandName: string;
     quantity: number;
     unitPriceMinor: number;
     lineTotalMinor: number;
@@ -709,6 +711,8 @@ export async function fetchOrderDetails(
   const items = order.items.map((item) => ({
     id: item.id,
     menuItemName: item.itemName,
+    brandId: item.brandId,
+    brandName: item.brandName,
     quantity: item.quantity,
     unitPriceMinor: item.unitPriceMinor,
     lineTotalMinor: item.lineTotalMinor,
