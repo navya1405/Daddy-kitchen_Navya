@@ -323,6 +323,8 @@ export async function listAccountPromoCodes(
       deletedAt: null,
       isActive: true,
       type: "promo",
+      // Club offers are copied manually from /club, never auto-listed here.
+      clubVisible: false,
       AND: [
         { OR: [{ market: null }, { market }] },
         { OR: [{ validTo: null }, { validTo: { gt: now } }] },

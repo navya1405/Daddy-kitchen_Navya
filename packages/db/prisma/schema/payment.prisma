@@ -146,6 +146,11 @@ model PromoCode {
   validTo               DateTime?         @map("valid_to")
   isActive              Boolean           @default(true) @map("is_active")
   metadata              Json?
+  // Daddy's Club
+  clubVisible           Boolean           @default(false) @map("club_visible")
+  clubTag               String?           @map("club_tag")        // display label e.g. "Members only"
+  clubMinOrders         Int?              @map("club_min_orders")  // inclusive lower bound (null = no min)
+  clubMaxOrders         Int?              @map("club_max_orders")  // inclusive upper bound (null = no max)
   createdAt             DateTime          @default(now()) @map("created_at")
   updatedAt             DateTime          @updatedAt @map("updated_at")
   // Soft-delete (Tier B)
@@ -158,6 +163,7 @@ model PromoCode {
   usages                PromoUsage[]
 
   @@index([market, isActive])
+  @@index([market, clubVisible, isActive])
   @@index([outletId])
   @@index([brandId])
   @@index([deletedAt])

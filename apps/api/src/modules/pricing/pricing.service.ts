@@ -1,10 +1,10 @@
-import { prisma, type Market, type Prisma } from "@repo/db";
+import { prisma, type Market, type OrderStatus, type Prisma } from "@repo/db";
 import type {
   DonationRuleMetadata,
   PublicCheckoutAdjustmentDto,
   PublicCheckoutTotalsDto,
 } from "@repo/shared";
-import { donationRuleMetadataSchema } from "@repo/shared";
+import { CONFIRMED_ORDER_STATUSES, donationRuleMetadataSchema } from "@repo/shared";
 
 import { ValidationError } from "@/errors/validation-error.js";
 
@@ -81,6 +81,55 @@ async function loadPromoCodeByCode(code: string) {
       deletedAt: null,
     },
   });
+}
+
+const confirmedOrderStatuses = [...CONFIRMED_ORDER_STATUSES] as OrderStatus[];
+
+/**
+ * Hard targeting for Daddy's Club codes. A club code carries an order-count
+ * audience window; this rejects a redemption when the customer's confirmed-order
+ * count falls outside it. Guests are rejected outright for any offer that
+ * requires at least one prior order. No-op for non-club codes or club codes
+ * with no window set.
+ */
+async function assertClubAudienceAllowed(input: {
+  promoCode: NonNullable<PromoCodeRow>;
+  market: Market;
+  userId: string | null | undefined;
+}) {
+  const { promoCode } = input;
+  if (!promoCode.clubVisible) return;
+  if (promoCode.clubMinOrders == null && promoCode.clubMaxOrders == null) {
+    return;
+  }
+
+  if (!input.userId) {
+    if ((promoCode.clubMinOrders ?? 0) > 0) {
+      throw couponValidationIssue("Sign in to use this offer.");
+    }
+    return;
+  }
+
+  const orderCount = await prisma.order.count({
+    where: {
+      userId: input.userId,
+      market: input.market,
+      status: { in: confirmedOrderStatuses },
+    },
+  });
+
+  if (
+    promoCode.clubMinOrders != null &&
+    orderCount < promoCode.clubMinOrders
+  ) {
+    throw couponValidationIssue("This offer is not available on your account.");
+  }
+  if (
+    promoCode.clubMaxOrders != null &&
+    orderCount > promoCode.clubMaxOrders
+  ) {
+    throw couponValidationIssue("This offer is not available on your account.");
+  }
 }
 
 async function assertPromoUsageAllowed(input: {
@@ -194,6 +243,12 @@ async function evaluateCoupon(input: {
       "Cart subtotal is below the coupon minimum order.",
     );
   }
+
+  await assertClubAudienceAllowed({
+    promoCode,
+    market: input.market,
+    userId: input.userId,
+  });
 
   const eligibleSubtotalMinor = eligibleSubtotalForPromo({
     promoCode,

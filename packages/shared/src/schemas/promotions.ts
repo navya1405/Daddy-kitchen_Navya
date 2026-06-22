@@ -2,6 +2,23 @@ import { z } from "zod";
 
 const marketSchema = z.enum(["UK", "IN"]);
 
+/**
+ * Order statuses that count toward a customer's "confirmed order" history for
+ * Daddy's Club audience targeting. Excludes `placed` (not yet confirmed),
+ * `cancelled`, and `refunded`. Defined once and reused for both `/club`
+ * visibility and hard targeting at checkout.
+ */
+export const CONFIRMED_ORDER_STATUSES = [
+  "confirmed",
+  "amended",
+  "preparing",
+  "ready",
+  "dispatched",
+  "delivered",
+  "collected",
+  "completed",
+] as const;
+
 export const promoCodeTypeSchema = z.enum(["promo", "corporate"]);
 export const promoDiscountTypeSchema = z.enum([
   "fixed_amount",
@@ -60,6 +77,11 @@ const promoCodeWriteShape = {
   validFrom: z.string().datetime().optional(),
   validTo: z.string().datetime().nullable().optional(),
   isActive: z.boolean().optional(),
+  // Daddy's Club
+  clubVisible: z.boolean().optional(),
+  clubTag: nullableTrimmed(80),
+  clubMinOrders: z.number().int().nonnegative().nullable().optional(),
+  clubMaxOrders: z.number().int().nonnegative().nullable().optional(),
 } as const;
 
 type PromoCodeWrite = z.infer<z.ZodObject<typeof promoCodeWriteShape>>;
@@ -81,6 +103,18 @@ export function validatePromoCodeWrite(
       code: z.ZodIssueCode.custom,
       message: "Percentage promo codes require percentageBasisPoints.",
       path: ["percentageBasisPoints"],
+    });
+  }
+
+  if (
+    input.clubMinOrders != null &&
+    input.clubMaxOrders != null &&
+    input.clubMaxOrders < input.clubMinOrders
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "clubMaxOrders must be greater than or equal to clubMinOrders.",
+      path: ["clubMaxOrders"],
     });
   }
 
@@ -130,6 +164,10 @@ export const AdminPromoCodeDtoSchema = z.object({
   validFrom: z.string().datetime(),
   validTo: z.string().datetime().nullable(),
   isActive: z.boolean(),
+  clubVisible: z.boolean(),
+  clubTag: z.string().nullable(),
+  clubMinOrders: z.number().int().nonnegative().nullable(),
+  clubMaxOrders: z.number().int().nonnegative().nullable(),
   stats: AdminPromoCodeStatsDtoSchema,
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -229,6 +267,30 @@ export const CustomerPromoCodeListDtoSchema = z.object({
 });
 
 /**
+ * Daddy's Club offer surfaced on the public `/club` page. Unlike regular
+ * coupons these are never auto-listed or auto-applied — the customer copies the
+ * `code` manually and pastes it at checkout. Audience targeting (order-count
+ * window) is enforced server-side, so only eligible offers reach the client.
+ */
+export const ClubOfferDtoSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  clubTag: z.string().nullable(),
+  discountType: promoDiscountTypeSchema,
+  amountMinor: z.number().int().nonnegative().nullable(),
+  percentageBasisPoints: z.number().int().nonnegative().nullable(),
+  maxDiscountMinor: z.number().int().nonnegative().nullable(),
+  minimumOrderMinor: z.number().int().nonnegative().nullable(),
+  validTo: z.string().datetime().nullable(),
+});
+
+export const ClubOfferListDtoSchema = z.object({
+  offers: z.array(ClubOfferDtoSchema),
+});
+
+/**
  * Customer-facing gift card the signed-in user owns (purchased themselves or
  * received at their account email) with a redeemable balance.
  */
@@ -313,6 +375,8 @@ export type CustomerPromoCodeDto = z.infer<typeof CustomerPromoCodeDtoSchema>;
 export type CustomerPromoCodeListDto = z.infer<
   typeof CustomerPromoCodeListDtoSchema
 >;
+export type ClubOfferDto = z.infer<typeof ClubOfferDtoSchema>;
+export type ClubOfferListDto = z.infer<typeof ClubOfferListDtoSchema>;
 export type CustomerGiftCardDto = z.infer<typeof CustomerGiftCardDtoSchema>;
 export type CustomerGiftCardListDto = z.infer<
   typeof CustomerGiftCardListDtoSchema

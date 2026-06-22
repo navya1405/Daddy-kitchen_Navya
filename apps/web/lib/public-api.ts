@@ -1,6 +1,7 @@
 import type { AppRuntimeConfig } from "@repo/config";
 import {
   apiErrorSchema,
+  ClubOfferListDtoSchema,
   PublicCatalogHomeDtoSchema,
   PublicHomepageBootstrapDtoSchema,
   PublicKitchenMenuDtoSchema,
@@ -26,6 +27,7 @@ import {
   type PublicOutletMetadataDto,
   type PublicOutletStatusDto,
   type PublicPreOrderSlotDto,
+  type ClubOfferListDto,
 } from "@repo/shared";
 import { z } from "zod";
 
@@ -352,6 +354,19 @@ export async function fetchGuestTrackedOrders(
     runtime,
     path: "/orders/tracked",
     schema: PublicGuestTrackedOrderListDtoSchema,
+    headers: cookie ? { cookie } : undefined,
+    cache: { mode: "no-store" },
+  });
+}
+
+export async function fetchClubOffers(
+  runtime: PublicApiRuntimeConfig,
+  cookie: string | null,
+): Promise<ClubOfferListDto | null> {
+  return fetchPublicApiData({
+    runtime,
+    path: "/club/offers",
+    schema: ClubOfferListDtoSchema,
     headers: cookie ? { cookie } : undefined,
     cache: { mode: "no-store" },
   });

@@ -54,6 +54,11 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
     enabled: true,
   },
   {
+    label: "Daddy's Club",
+    href: "/superadmin/club",
+    enabled: true,
+  },
+  {
     label: "Sales Report",
     href: "/superadmin/reports",
     enabled: true,
@@ -73,6 +78,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/superadmin/analytics": "Platform Analytics",
   "/superadmin/stores": "Store-wise Analysis",
   "/superadmin/promotions": "Gift Cards & Promos",
+  "/superadmin/club": "Daddy's Club",
   "/superadmin/reports": "Sales Report",
   "/superadmin/settings": "Global Settings",
   "/superadmin/audit-log": "Audit Log",

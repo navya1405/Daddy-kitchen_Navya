@@ -4,6 +4,7 @@ const dbMocks = vi.hoisted(() => ({
   pricingRuleFindMany: vi.fn(),
   promoCodeFindFirst: vi.fn(),
   promoUsageCount: vi.fn(),
+  orderCount: vi.fn(),
 }));
 
 vi.mock("@repo/db", () => ({
@@ -16,6 +17,9 @@ vi.mock("@repo/db", () => ({
     },
     promoUsage: {
       count: dbMocks.promoUsageCount,
+    },
+    order: {
+      count: dbMocks.orderCount,
     },
   },
 }));
@@ -66,6 +70,10 @@ type PromoCode = {
   updatedAt: Date;
   deletedAt: Date | null;
   deletedBy: string | null;
+  clubVisible: boolean;
+  clubTag: string | null;
+  clubMinOrders: number | null;
+  clubMaxOrders: number | null;
 };
 
 function buildRule(overrides: Partial<Rule>): Rule {
@@ -118,6 +126,10 @@ function buildPromoCode(overrides: Partial<PromoCode> = {}): PromoCode {
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     deletedAt: null,
     deletedBy: null,
+    clubVisible: false,
+    clubTag: null,
+    clubMinOrders: null,
+    clubMaxOrders: null,
     ...overrides,
   };
 }
@@ -132,8 +144,10 @@ describe("calculatePricingTotals", () => {
     dbMocks.pricingRuleFindMany.mockReset();
     dbMocks.promoCodeFindFirst.mockReset();
     dbMocks.promoUsageCount.mockReset();
+    dbMocks.orderCount.mockReset();
     dbMocks.promoCodeFindFirst.mockResolvedValue(null);
     dbMocks.promoUsageCount.mockResolvedValue(0);
+    dbMocks.orderCount.mockResolvedValue(0);
   });
 
   it("returns zero tax when no rules are configured", async () => {
@@ -461,6 +475,171 @@ describe("calculatePricingTotals", () => {
         couponCode: "SAVE10",
       }),
     ).rejects.toThrow(/coupon code is not valid/i);
+  });
+});
+
+describe("Daddy's Club hard targeting", () => {
+  beforeEach(() => {
+    dbMocks.pricingRuleFindMany.mockReset();
+    dbMocks.promoCodeFindFirst.mockReset();
+    dbMocks.promoUsageCount.mockReset();
+    dbMocks.orderCount.mockReset();
+    dbMocks.pricingRuleFindMany.mockResolvedValue([]);
+    dbMocks.promoUsageCount.mockResolvedValue(0);
+    dbMocks.orderCount.mockResolvedValue(0);
+  });
+
+  const userId = "11111111-1111-1111-1111-111111111111";
+  const outletId = "33333333-3333-4333-8333-333333333333";
+
+  function clubOffer(overrides: Partial<PromoCode> = {}): PromoCode {
+    return buildPromoCode({
+      code: "CLUB5",
+      name: "Members 5+",
+      discountType: "percentage",
+      percentageBasisPoints: 1_000,
+      clubVisible: true,
+      clubMinOrders: 5,
+      clubMaxOrders: null,
+      ...overrides,
+    });
+  }
+
+  it("rejects a club code when the customer is below the audience window", async () => {
+    dbMocks.promoCodeFindFirst.mockResolvedValue(clubOffer());
+    dbMocks.orderCount.mockResolvedValue(2);
+    const { calculatePricingTotals } = await importService();
+
+    await expect(
+      calculatePricingTotals({
+        market: "IN",
+        currencyCode: "INR",
+        outletId,
+        subtotalMinor: 10_000,
+        deliveryFeeMinor: 0,
+        minimumOrderMinor: 0,
+        minimumOrderMet: true,
+        couponCode: "CLUB5",
+        userId,
+      }),
+    ).rejects.toThrow(/coupon code is not valid/i);
+    expect(dbMocks.orderCount).toHaveBeenCalledWith({
+      where: {
+        userId,
+        market: "IN",
+        status: { in: expect.arrayContaining(["confirmed", "completed"]) },
+      },
+    });
+  });
+
+  it("rejects a club code when the customer is above the audience window", async () => {
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      clubOffer({ clubMinOrders: 1, clubMaxOrders: 4 }),
+    );
+    dbMocks.orderCount.mockResolvedValue(9);
+    const { calculatePricingTotals } = await importService();
+
+    await expect(
+      calculatePricingTotals({
+        market: "IN",
+        currencyCode: "INR",
+        outletId,
+        subtotalMinor: 10_000,
+        deliveryFeeMinor: 0,
+        minimumOrderMinor: 0,
+        minimumOrderMet: true,
+        couponCode: "CLUB5",
+        userId,
+      }),
+    ).rejects.toThrow(/coupon code is not valid/i);
+  });
+
+  it("accepts a club code when the customer is inside the audience window", async () => {
+    dbMocks.promoCodeFindFirst.mockResolvedValue(clubOffer());
+    dbMocks.orderCount.mockResolvedValue(7);
+    const { calculatePricingTotals } = await importService();
+
+    const result = await calculatePricingTotals({
+      market: "IN",
+      currencyCode: "INR",
+      outletId,
+      subtotalMinor: 10_000,
+      cartLines: [{ brandId: "b1", lineTotalMinor: 10_000 }],
+      deliveryFeeMinor: 0,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+      couponCode: "CLUB5",
+      userId,
+    });
+
+    expect(result.totals.discountMinor).toBe(1_000);
+    expect(result.appliedCoupon).toMatchObject({ discountMinor: 1_000 });
+  });
+
+  it("rejects a guest for a club code that requires prior orders", async () => {
+    dbMocks.promoCodeFindFirst.mockResolvedValue(clubOffer());
+    const { calculatePricingTotals } = await importService();
+
+    await expect(
+      calculatePricingTotals({
+        market: "IN",
+        currencyCode: "INR",
+        outletId,
+        subtotalMinor: 10_000,
+        deliveryFeeMinor: 0,
+        minimumOrderMinor: 0,
+        minimumOrderMet: true,
+        couponCode: "CLUB5",
+        userId: null,
+      }),
+    ).rejects.toThrow(/coupon code is not valid/i);
+    // Guests are rejected without ever counting orders.
+    expect(dbMocks.orderCount).not.toHaveBeenCalled();
+  });
+
+  it("allows a guest for a newcomer club code and skips the order count", async () => {
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      clubOffer({ code: "WELCOME", clubMinOrders: 0, clubMaxOrders: 0 }),
+    );
+    const { calculatePricingTotals } = await importService();
+
+    const result = await calculatePricingTotals({
+      market: "IN",
+      currencyCode: "INR",
+      outletId,
+      subtotalMinor: 10_000,
+      cartLines: [{ brandId: "b1", lineTotalMinor: 10_000 }],
+      deliveryFeeMinor: 0,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+      couponCode: "WELCOME",
+      userId: null,
+    });
+
+    expect(result.totals.discountMinor).toBe(1_000);
+    expect(dbMocks.orderCount).not.toHaveBeenCalled();
+  });
+
+  it("does not count orders for a non-club coupon", async () => {
+    dbMocks.promoCodeFindFirst.mockResolvedValue(
+      buildPromoCode({ percentageBasisPoints: 1_000 }),
+    );
+    const { calculatePricingTotals } = await importService();
+
+    await calculatePricingTotals({
+      market: "IN",
+      currencyCode: "INR",
+      outletId,
+      subtotalMinor: 10_000,
+      cartLines: [{ brandId: "b1", lineTotalMinor: 10_000 }],
+      deliveryFeeMinor: 0,
+      minimumOrderMinor: 0,
+      minimumOrderMet: true,
+      couponCode: "SAVE10",
+      userId,
+    });
+
+    expect(dbMocks.orderCount).not.toHaveBeenCalled();
   });
 });
 

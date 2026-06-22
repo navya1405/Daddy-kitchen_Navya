@@ -23,6 +23,7 @@ import {
 } from "@/modules/superadmin/superadmin.schemas.js";
 import { pricingRouter } from "@/modules/superadmin/pricing/pricing.routes.js";
 import { superAdminPromotionsRouter } from "@/modules/superadmin/promotions/promotions.routes.js";
+import { superAdminClubRouter } from "@/modules/superadmin/club/club.routes.js";
 import { superAdminDashboardRouter } from "@/modules/superadmin/dashboard/dashboard.routes.js";
 import { superAdminAdminUsersRouter } from "@/modules/superadmin/admin-users/admin-users.routes.js";
 import { superAdminAnalyticsRouter } from "@/modules/superadmin/analytics/analytics.routes.js";
@@ -36,6 +37,7 @@ superAdminRouter.use(attachAuthorizationContext, requireSuperAdminAccess);
 
 superAdminRouter.use("/pricing-rules", pricingRouter);
 superAdminRouter.use("/promotions", superAdminPromotionsRouter);
+superAdminRouter.use("/club", superAdminClubRouter);
 superAdminRouter.use("/dashboard", superAdminDashboardRouter);
 superAdminRouter.use("/admin-users", superAdminAdminUsersRouter);
 superAdminRouter.use("/analytics", superAdminAnalyticsRouter);

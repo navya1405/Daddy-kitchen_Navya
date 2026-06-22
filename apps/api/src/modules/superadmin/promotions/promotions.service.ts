@@ -26,7 +26,7 @@ import type { AuthorizationContext } from "@/modules/auth/authorization.service.
 import { notifyGiftCardIssued } from "@/modules/notifications/notification-events.js";
 import { resolveGiftCardRecipient } from "@/modules/gift-cards/gift-cards.service.js";
 
-type PromoCodeRow = Prisma.PromoCodeGetPayload<{
+export type PromoCodeRow = Prisma.PromoCodeGetPayload<{
   include: ReturnType<typeof promoInclude>;
 }>;
 
@@ -41,7 +41,7 @@ type GiftCardDetailRow = Prisma.GiftCardGetPayload<{
 type AuditClient = Pick<Prisma.TransactionClient, "auditLog">;
 type GiftCardCodeClient = Pick<Prisma.TransactionClient, "giftCard">;
 
-function compactPayload(
+export function compactPayload(
   value: Record<string, unknown>,
 ): Prisma.InputJsonObject {
   return Object.fromEntries(
@@ -49,7 +49,7 @@ function compactPayload(
   ) as Prisma.InputJsonObject;
 }
 
-async function writeAuditLog(input: {
+export async function writeAuditLog(input: {
   client: AuditClient;
   authorization: AuthorizationContext;
   market: Market;
@@ -59,6 +59,7 @@ async function writeAuditLog(input: {
   outletId: string | null;
   requestId?: string;
   payload?: Prisma.InputJsonObject;
+  module?: string;
 }) {
   await input.client.auditLog.create({
     data: {
@@ -66,7 +67,7 @@ async function writeAuditLog(input: {
       actorType: "user",
       outletId: input.outletId,
       market: input.market,
-      module: "superadmin-promotions",
+      module: input.module ?? "superadmin-promotions",
       action: input.action,
       entityType: input.entityType,
       entityId: input.entityId,
@@ -76,7 +77,7 @@ async function writeAuditLog(input: {
   });
 }
 
-function promoInclude() {
+export function promoInclude() {
   return {
     outlet: { select: { name: true } },
     brand: { select: { name: true } },
@@ -110,7 +111,7 @@ function promoStats(row: PromoCodeRow): AdminPromoCodeStatsDto {
   );
 }
 
-function toPromoCodeDto(row: PromoCodeRow): AdminPromoCodeDto {
+export function toPromoCodeDto(row: PromoCodeRow): AdminPromoCodeDto {
   return {
     id: row.id,
     code: row.code,
@@ -133,6 +134,10 @@ function toPromoCodeDto(row: PromoCodeRow): AdminPromoCodeDto {
     validFrom: row.validFrom.toISOString(),
     validTo: row.validTo ? row.validTo.toISOString() : null,
     isActive: row.isActive,
+    clubVisible: row.clubVisible,
+    clubTag: row.clubTag,
+    clubMinOrders: row.clubMinOrders,
+    clubMaxOrders: row.clubMaxOrders,
     stats: promoStats(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -228,7 +233,7 @@ function giftCardWhere(
   return { AND: and };
 }
 
-async function ensureUniquePromoCode(code: string, ignoreId?: string) {
+export async function ensureUniquePromoCode(code: string, ignoreId?: string) {
   const clash = await prisma.$unfiltered.promoCode.findFirst({
     where: {
       code: { equals: code, mode: "insensitive" },
@@ -244,7 +249,7 @@ async function ensureUniquePromoCode(code: string, ignoreId?: string) {
   }
 }
 
-async function requireOutlet(
+export async function requireOutlet(
   outletId: string | null | undefined,
   market: Market,
 ) {
@@ -259,7 +264,7 @@ async function requireOutlet(
   return outlet.id;
 }
 
-async function requireBrand(brandId: string | null | undefined) {
+export async function requireBrand(brandId: string | null | undefined) {
   if (!brandId) return;
 
   const brand = await prisma.brand.findFirst({
@@ -270,7 +275,7 @@ async function requireBrand(brandId: string | null | undefined) {
   if (!brand) throw new NotFoundError("Brand not found.");
 }
 
-function validateMergedPromoCode(input: ReturnType<typeof mergePromoPatch>) {
+export function validateMergedPromoCode(input: ReturnType<typeof mergePromoPatch>) {
   const result = z
     .object({})
     .passthrough()
@@ -290,7 +295,7 @@ function validateMergedPromoCode(input: ReturnType<typeof mergePromoPatch>) {
   }
 }
 
-function mergePromoPatch(
+export function mergePromoPatch(
   existing: PromoCodeRow,
   input: AdminUpdatePromoCodeInput,
 ) {
@@ -336,6 +341,16 @@ function mergePromoPatch(
         ? (existing.validTo?.toISOString() ?? null)
         : input.validTo,
     isActive: input.isActive ?? existing.isActive,
+    clubVisible: input.clubVisible ?? existing.clubVisible,
+    clubTag: input.clubTag === undefined ? existing.clubTag : input.clubTag,
+    clubMinOrders:
+      input.clubMinOrders === undefined
+        ? existing.clubMinOrders
+        : input.clubMinOrders,
+    clubMaxOrders:
+      input.clubMaxOrders === undefined
+        ? existing.clubMaxOrders
+        : input.clubMaxOrders,
   };
 }
 
