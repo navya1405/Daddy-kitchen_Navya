@@ -64,6 +64,8 @@ type BannerFormProps = {
   mobileImageUploadError?: string | null;
 };
 
+const DRAFT_BANNER_IMAGE_URL = "https://placeholder.invalid/banner-draft";
+
 export function BannerForm({
   initialBanner,
   onSubmit,
@@ -117,13 +119,12 @@ export function BannerForm({
 
   const currentImageUrl = removeImage
     ? null
-    : (initialBanner?.imageUrl ?? null);
+    : getUsableBannerImageUrl(initialBanner?.imageUrl);
   const currentMobileImageUrl = removeMobileImage
     ? null
     : (initialBanner?.mobileImageUrl ?? null);
 
-  const isCreating = !initialBanner;
-  const requiresDesktopImage = isCreating ? selectedImageFile === null : false;
+  const requiresDesktopImage = !currentImageUrl && selectedImageFile === null;
 
   return (
     <Form {...form}>
@@ -255,4 +256,12 @@ export function BannerForm({
       </form>
     </Form>
   );
+}
+
+function getUsableBannerImageUrl(imageUrl?: string | null) {
+  if (!imageUrl || imageUrl === DRAFT_BANNER_IMAGE_URL) {
+    return null;
+  }
+
+  return imageUrl;
 }

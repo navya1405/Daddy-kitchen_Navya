@@ -165,7 +165,6 @@ export function PreorderScheduleDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        showCloseButton={false}
         className="max-w-[calc(100%-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md"
       >
         <DialogHeader className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border px-4 py-4 pr-11 text-left sm:px-5">
@@ -244,6 +243,14 @@ export function PreorderScheduleDialog({
         </div>
 
         <DialogFooter className="-mx-0 -mb-0 flex-row justify-end gap-2 rounded-none border-t border-border bg-background/90 px-4 py-3 sm:px-5">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 rounded-xl px-4 text-sm"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
           <Button
             type="button"
             disabled={!canConfirm}
