@@ -23,6 +23,12 @@ import {
 } from "@/modules/superadmin/superadmin.schemas.js";
 import { pricingRouter } from "@/modules/superadmin/pricing/pricing.routes.js";
 import { superAdminPromotionsRouter } from "@/modules/superadmin/promotions/promotions.routes.js";
+import { superAdminDashboardRouter } from "@/modules/superadmin/dashboard/dashboard.routes.js";
+import { superAdminAdminUsersRouter } from "@/modules/superadmin/admin-users/admin-users.routes.js";
+import { superAdminAnalyticsRouter } from "@/modules/superadmin/analytics/analytics.routes.js";
+import { superAdminReportsRouter } from "@/modules/superadmin/reports/reports.routes.js";
+import { superAdminSettingsRouter } from "@/modules/superadmin/settings/settings.routes.js";
+import { superAdminAuditLogRouter } from "@/modules/superadmin/audit-log/audit-log.routes.js";
 
 export const superAdminRouter: ExpressRouter = Router();
 
@@ -30,6 +36,12 @@ superAdminRouter.use(attachAuthorizationContext, requireSuperAdminAccess);
 
 superAdminRouter.use("/pricing-rules", pricingRouter);
 superAdminRouter.use("/promotions", superAdminPromotionsRouter);
+superAdminRouter.use("/dashboard", superAdminDashboardRouter);
+superAdminRouter.use("/admin-users", superAdminAdminUsersRouter);
+superAdminRouter.use("/analytics", superAdminAnalyticsRouter);
+superAdminRouter.use("/reports", superAdminReportsRouter);
+superAdminRouter.use("/settings", superAdminSettingsRouter);
+superAdminRouter.use("/audit-log", superAdminAuditLogRouter);
 
 /**
  * @openapi

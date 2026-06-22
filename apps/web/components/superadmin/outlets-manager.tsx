@@ -22,6 +22,7 @@ import {
   type BasicUserDto,
   type Market,
   type OutletDto,
+  type SuperAdminAdminUserRole,
 } from "@repo/shared";
 import {
   useSuperAdminOutlets,
@@ -33,6 +34,10 @@ import {
   useGrantOutletAccess,
   useUpdateOutlet,
 } from "@/hooks/superadmin/outlets/use-outlets-mutations";
+import {
+  useDeactivateAdminUser,
+  useSuperAdminAdminUsers,
+} from "@/hooks/superadmin/admin-users/use-admin-users";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -88,6 +93,17 @@ type OutletsManagerProps = {
 };
 
 const optionalTextField = (max: number) => z.string().trim().max(max);
+
+// SRS labels for the membership roles surfaced in the assign-admin dialog.
+const ADMIN_ROLE_LABELS: Record<SuperAdminAdminUserRole, string> = {
+  outlet_admin: "Restaurant Manager",
+  kitchen_staff: "Kitchen Manager",
+  reports_viewer: "Reports Viewer",
+};
+
+function adminRoleLabel(role: SuperAdminAdminUserRole) {
+  return ADMIN_ROLE_LABELS[role] ?? role;
+}
 
 function isOptionalNumberString(value: string, allowNegative = true) {
   const trimmed = value.trim();
@@ -451,6 +467,7 @@ export function OutletsManager({ market }: OutletsManagerProps) {
                           <div className="flex flex-wrap justify-end gap-2">
                             <EditOutletDialog market={market} outlet={outlet} />
                             <GrantAccessDialog
+                              market={market}
                               outlet={outlet}
                               users={users ?? []}
                             />
@@ -546,7 +563,7 @@ function MobileOutletCard({
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <EditOutletDialog market={market} outlet={outlet} />
-        <GrantAccessDialog outlet={outlet} users={users} />
+        <GrantAccessDialog market={market} outlet={outlet} users={users} />
         <Button
           variant="destructive"
           size="icon-sm"
@@ -1086,15 +1103,23 @@ function EditOutletDialog({
 }
 
 function GrantAccessDialog({
+  market,
   outlet,
   users,
 }: {
+  market: Market;
   outlet: OutletDto;
   users: BasicUserDto[];
 }) {
   const [open, setOpen] = useState(false);
   const [userQuery, setUserQuery] = useState("");
   const grantMutation = useGrantOutletAccess();
+  const adminUsersQuery = useSuperAdminAdminUsers(market);
+  const deactivateMutation = useDeactivateAdminUser(market);
+
+  const currentAdmins = (adminUsersQuery.data ?? [])
+    .filter((admin) => admin.outletId === outlet.id && admin.isActive)
+    .sort((left, right) => left.name.localeCompare(right.name));
 
   const form = useForm<AdminGrantOutletAccessInput>({
     resolver: zodResolver(AdminGrantOutletAccessSchema),
@@ -1122,7 +1147,7 @@ function GrantAccessDialog({
       { id: outlet.id, data: { ...data, role: "outlet_admin" } },
       {
         onSuccess: () => {
-          setOpen(false);
+          void adminUsersQuery.refetch();
           form.reset();
           setUserQuery("");
         },
@@ -1176,6 +1201,56 @@ function GrantAccessDialog({
               {...form.register("role")}
               value="outlet_admin"
             />
+            <div className="space-y-2">
+              <p className="text-sm font-medium leading-none text-foreground">
+                Current admins ({currentAdmins.length})
+              </p>
+              {adminUsersQuery.isLoading ? (
+                <p className="text-xs text-muted-foreground">
+                  Loading current admins…
+                </p>
+              ) : currentAdmins.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-sidebar-border/30 bg-secondary/40 px-3 py-3 text-xs text-muted-foreground">
+                  No admins are assigned to {outlet.name} yet.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {currentAdmins.map((admin) => (
+                    <li
+                      key={admin.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-sidebar-border/25 bg-white px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-semibold text-foreground">
+                          {admin.name}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {admin.email} · {adminRoleLabel(admin.role)}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={deactivateMutation.isPending}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              `Remove ${admin.name}'s access to ${outlet.name}?`,
+                            )
+                          ) {
+                            deactivateMutation.mutate(admin.id);
+                          }
+                        }}
+                      >
+                        <Trash2 data-icon="inline-start" />
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="space-y-2">
               <label
                 htmlFor={`grant-access-search-${outlet.id}`}
