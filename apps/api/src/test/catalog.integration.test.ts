@@ -17,6 +17,7 @@ const dbMocks = vi.hoisted(() => ({
   menuItemGroupBy: vi.fn(),
   menuItemCount: vi.fn(),
   outletBannerFindFirst: vi.fn(),
+  outletBannerFindMany: vi.fn(),
   preOrderSlotFindMany: vi.fn(),
   preOrderSlotFindFirst: vi.fn(),
   preOrderGroupBy: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock("@repo/db", () => ({
     },
     outletBanner: {
       findFirst: dbMocks.outletBannerFindFirst,
+      findMany: dbMocks.outletBannerFindMany,
     },
     preOrderSlot: {
       findMany: dbMocks.preOrderSlotFindMany,
@@ -87,6 +89,8 @@ describe("public catalog routes", () => {
     dbMocks.menuItemCount.mockReset();
     dbMocks.outletBannerFindFirst.mockReset();
     dbMocks.outletBannerFindFirst.mockResolvedValue(null);
+    dbMocks.outletBannerFindMany.mockReset();
+    dbMocks.outletBannerFindMany.mockResolvedValue([]);
     dbMocks.preOrderSlotFindMany.mockReset();
     dbMocks.preOrderSlotFindFirst.mockReset();
     dbMocks.preOrderGroupBy.mockReset();
@@ -364,7 +368,7 @@ describe("public catalog routes", () => {
             sortOrder: 2,
           },
         ],
-        banner: null,
+        banners: [],
       },
     });
   });

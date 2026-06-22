@@ -537,6 +537,7 @@ export {
   type PublicCatalogHomeQuery,
   type PublicHomepageBootstrapQuery,
   type PublicCatalogHomeDto,
+  type PublicHomeBannerDto,
   type PublicKitchenMenuDto,
   type PublicPreorderHomeDto,
   type PublicUpcomingPreOrderSlotsDto,

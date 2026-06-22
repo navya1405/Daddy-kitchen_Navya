@@ -34,6 +34,7 @@ describe("admin banner routes", () => {
 
   const banner = {
     id: "77777777-7777-4777-8777-777777777777",
+    title: "Summer Specials",
     imageUrl: "https://cdn.example.com/uk/public/banner/hero.jpg",
     mobileImageUrl: "https://cdn.example.com/uk/public/banner-mobile/hero.jpg",
     linkUrl: "https://uk.example.com/offers",

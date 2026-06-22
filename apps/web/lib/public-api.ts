@@ -18,6 +18,7 @@ import {
   type PublicCustomerOrderStatus,
   type PublicOrderDetailDto,
   type PublicFulfillmentType,
+  type PublicHomeBannerDto,
   type PublicHomepageBootstrapDto,
   type PublicGuestTrackedOrderListDto,
   type PublicKitchenDto,
@@ -185,6 +186,7 @@ export type {
   MenuItemFoodType,
   OrderDetails,
   PublicPreOrderSlotDto,
+  PublicHomeBannerDto,
 };
 
 function createOutletMenu(

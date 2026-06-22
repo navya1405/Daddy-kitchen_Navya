@@ -78,6 +78,7 @@ model OutletBanner {
   outletId        String                @map("outlet_id") @db.Uuid
   placement       OutletBannerPlacement
   status          OutletBannerStatus    @default(draft)
+  title           String?               @map("title")
   imageUrl        String                @map("image_url")
   mobileImageUrl  String?               @map("mobile_image_url")
   altText         String?               @map("alt_text")

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -244,6 +243,7 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
           selectedPreorderSlot={selectedPreorderSlot}
           selectedPreOrderMode={selectedPreOrderMode}
           preorderSlots={preorderHome?.availableSlots ?? []}
+          banners={catalogHome?.banners ?? []}
         />
       </HomeDiscoverShell>
 
@@ -299,23 +299,6 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
       ) : null}
 
       {offers.length > 0 ? <HomeOffersCarousel offers={offers} /> : null}
-
-      {catalogHome?.banner ? (
-        <section
-          className="mt-8 pb-2 sm:mt-10"
-          aria-label="Test banner section"
-        >
-          <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm sm:h-56 md:h-64">
-            <Image
-              src={catalogHome.banner.imageUrl}
-              alt="Outlet banner"
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }

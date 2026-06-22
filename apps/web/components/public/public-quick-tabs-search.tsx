@@ -25,6 +25,7 @@ import {
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
 import { cn } from "@/lib/utils";
+import { getPreorderSelection } from "@/lib/storage/preorder-selection";
 import { useCartItems, useCartMode, useClearCart } from "@/stores/cart";
 
 /** Condensed display face for fulfillment tabs (distinct from body UI). */
@@ -87,6 +88,14 @@ export function PublicQuickTabsSearch() {
     }
     if (quick !== "pre-order") {
       stripPreorder(next);
+    } else if (!next.get("date")) {
+      // Restore the last pre-order slot when returning to the tab.
+      const remembered = getPreorderSelection();
+      if (remembered) {
+        next.set("date", remembered.date);
+        next.set("slot", remembered.slot);
+        next.set("preOrderMode", remembered.preOrderMode);
+      }
     }
     replaceUrl(next);
   }

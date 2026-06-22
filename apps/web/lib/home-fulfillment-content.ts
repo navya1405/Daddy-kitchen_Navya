@@ -1,15 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  Briefcase,
-  Cake,
-  CalendarClock,
-  Coffee,
-  Flame,
-  GlassWater,
-  Sparkles,
-  Users,
-  UtensilsCrossed,
-} from "lucide-react";
+import { Cake, Coffee, GlassWater, Sparkles } from "lucide-react";
 
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
 
@@ -72,44 +62,18 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> =
         },
       ],
     },
+    // Pre-order has its own dedicated hero (see PreorderHero); these fields are
+    // kept only to satisfy the per-mode record type and are not rendered.
     "pre-order": {
       searchPlaceholder: "Search",
       searchBadge: "Go",
       eyebrow: "Your prep window",
-      headline: "Reserve the rush",
-      chip: "Pre-order only",
-      ctaLabel: "Reserve slot",
+      headline: "Plan ahead",
+      chip: "Cook-to-order",
+      ctaLabel: "Pick slot",
       layout: "pre-order",
-      featured: {
-        title: "Lock your slot",
-        sub: "We fire the pass when you say — no queue, no guesswork.",
-        tag: "Schedule today",
-        imageUrl:
-          "https://images.unsplash.com/photo-1596797038530-2c107229654b?w=400&h=300&fit=crop&q=80",
-      },
-      tiles: [
-        {
-          title: "Party trays",
-          offer: "Feeds 8–12",
-          icon: Users,
-          imageUrl:
-            "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=280&h=200&fit=crop&q=80",
-        },
-        {
-          title: "Office lunch",
-          offer: "Same-day cut-off",
-          icon: Briefcase,
-          imageUrl:
-            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=280&h=200&fit=crop&q=80",
-        },
-        {
-          title: "Weekend boxes",
-          offer: "Sat & Sun slots",
-          icon: CalendarClock,
-          imageUrl:
-            "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=280&h=200&fit=crop&q=80",
-        },
-      ],
+      featured: { title: "", sub: "", tag: "" },
+      tiles: [],
     },
     "take-away": {
       searchPlaceholder: "Search",
@@ -117,30 +81,13 @@ export const HOME_FULFILLMENT: Record<PublicQuickMode, HomeFulfillmentChrome> =
       eyebrow: "Order & collect",
       headline: "Take Away",
       chip: "Pack & go",
-      ctaLabel: "View menus",
+      ctaLabel: "Browse kitchens",
       layout: "take-away",
       featured: {
-        title: "Ready when you are",
-        sub: "Boxes that travel well, mains that stay hot, and quick handoff at pickup.",
-        tag: "Tonight's picks",
-        imageUrl:
-          "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=300&fit=crop&q=80",
+        title: "",
+        sub: "Order ahead, skip the queue, and collect hot from the counter.",
+        tag: "",
       },
-      tiles: [
-        {
-          title: "Sharing plates",
-          offer: "For the table",
-          icon: UtensilsCrossed,
-          imageUrl:
-            "https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=280&h=200&fit=crop&q=80",
-        },
-        {
-          title: "Grill & roast",
-          offer: "Carving mains",
-          icon: Flame,
-          imageUrl:
-            "https://images.unsplash.com/photo-1544025162-d76694265947?w=280&h=200&fit=crop&q=80",
-        },
-      ],
+      tiles: [],
     },
   };

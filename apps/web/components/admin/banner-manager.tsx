@@ -65,13 +65,11 @@ export function BannerManager({ market }: BannerManagerProps) {
   const updateBanner = useUpdateAdminBanner(market);
   const deleteBanner = useDeleteAdminBanner(market);
   const bannerImageUpload = useMediaUpload("banner", market);
-  const bannerMobileImageUpload = useMediaUpload("banner_mobile", market);
 
   const banners = bannersQuery.data ?? [];
 
   function closeEditDialog() {
     bannerImageUpload.reset();
-    bannerMobileImageUpload.reset();
     setFormError(null);
     setEditState(null);
   }
@@ -81,12 +79,12 @@ export function BannerManager({ market }: BannerManagerProps) {
 
     setFormError(null);
     bannerImageUpload.clearError();
-    bannerMobileImageUpload.clearError();
 
     try {
       if (editState.mode === "create") {
         // Step 1: create draft (inactive) banner so we have an id for uploads.
         const draftBanner = await createBanner.mutateAsync({
+          title: payload.title,
           linkUrl: payload.linkUrl,
           displayOrder: payload.displayOrder,
           isActive: false,
@@ -114,40 +112,12 @@ export function BannerManager({ market }: BannerManagerProps) {
           }
         }
 
-        // Step 3: optional mobile image upload.
-        let mobileImageUrl: string | null | undefined;
-        if (payload.mobileImageFile) {
-          try {
-            const uploadedMobileAsset = await bannerMobileImageUpload.upload(
-              payload.mobileImageFile,
-              { entityId: draftBanner.id },
-            );
-            uploadedAssetIds.push(uploadedMobileAsset.id);
-            mobileImageUrl = uploadedMobileAsset.cdnUrl;
-          } catch (error) {
-            await Promise.all(
-              uploadedAssetIds.map((id) =>
-                deleteMediaAssetIfPresent(market, id),
-              ),
-            );
-
-            setEditState({ mode: "edit", banner: draftBanner });
-            setFormError(
-              error instanceof Error
-                ? `${error.message} The banner draft was created. You can retry the mobile image upload from here.`
-                : "The banner draft was created, but the mobile image upload failed. You can retry it from here.",
-            );
-            return;
-          }
-        }
-
-        // Step 4: patch the banner with final values.
+        // Step 3: patch the banner with final values.
         try {
           await updateBanner.mutateAsync({
             id: draftBanner.id,
             data: {
               ...(imageUrl !== undefined ? { imageUrl } : {}),
-              ...(mobileImageUrl !== undefined ? { mobileImageUrl } : {}),
               isActive: payload.isActive,
             },
           });
@@ -161,7 +131,6 @@ export function BannerManager({ market }: BannerManagerProps) {
       } else {
         const banner = editState.banner;
         let imageUrl: string | undefined;
-        let mobileImageUrl: string | null | undefined;
         const uploadedAssetIds: string[] = [];
 
         try {
@@ -174,22 +143,11 @@ export function BannerManager({ market }: BannerManagerProps) {
             imageUrl = uploadedAsset.cdnUrl;
           }
 
-          if (payload.mobileImageFile) {
-            const uploadedMobileAsset = await bannerMobileImageUpload.upload(
-              payload.mobileImageFile,
-              { entityId: banner.id },
-            );
-            uploadedAssetIds.push(uploadedMobileAsset.id);
-            mobileImageUrl = uploadedMobileAsset.cdnUrl;
-          } else if (payload.mobileImageAction === "remove") {
-            mobileImageUrl = null;
-          }
-
           await updateBanner.mutateAsync({
             id: banner.id,
             data: {
               ...(imageUrl !== undefined ? { imageUrl } : {}),
-              ...(mobileImageUrl !== undefined ? { mobileImageUrl } : {}),
+              title: payload.title,
               linkUrl: payload.linkUrl,
               displayOrder: payload.displayOrder,
               isActive: payload.isActive,
@@ -206,14 +164,9 @@ export function BannerManager({ market }: BannerManagerProps) {
         if (imageUrl !== undefined) {
           await deleteMediaUrlIfPresent(market, banner.imageUrl);
         }
-
-        if (mobileImageUrl !== undefined && banner.mobileImageUrl) {
-          await deleteMediaUrlIfPresent(market, banner.mobileImageUrl);
-        }
       }
 
       bannerImageUpload.reset();
-      bannerMobileImageUpload.reset();
       setFormError(null);
       setEditState(null);
     } catch (error) {
@@ -248,7 +201,6 @@ export function BannerManager({ market }: BannerManagerProps) {
           onClick={() => {
             setFormError(null);
             bannerImageUpload.reset();
-            bannerMobileImageUpload.reset();
             setEditState({ mode: "create" });
           }}
         >
@@ -301,7 +253,6 @@ export function BannerManager({ market }: BannerManagerProps) {
                     onEdit={() => {
                       setFormError(null);
                       bannerImageUpload.reset();
-                      bannerMobileImageUpload.reset();
                       setEditState({ mode: "edit", banner });
                     }}
                     onDelete={() => setDeleteTarget(banner)}
@@ -319,7 +270,6 @@ export function BannerManager({ market }: BannerManagerProps) {
                 onEdit={() => {
                   setFormError(null);
                   bannerImageUpload.reset();
-                  bannerMobileImageUpload.reset();
                   setEditState({ mode: "edit", banner });
                 }}
                 onDelete={() => setDeleteTarget(banner)}
@@ -359,8 +309,7 @@ export function BannerManager({ market }: BannerManagerProps) {
               isSubmitting={
                 createBanner.isPending ||
                 updateBanner.isPending ||
-                bannerImageUpload.isUploading ||
-                bannerMobileImageUpload.isUploading
+                bannerImageUpload.isUploading
               }
               submitLabel={
                 editState.mode === "edit" ? "Save Changes" : "Save Banner"
@@ -369,9 +318,6 @@ export function BannerManager({ market }: BannerManagerProps) {
               isUploadingImage={bannerImageUpload.isUploading}
               imageUploadProgress={bannerImageUpload.progress}
               imageUploadError={bannerImageUpload.error}
-              isUploadingMobileImage={bannerMobileImageUpload.isUploading}
-              mobileImageUploadProgress={bannerMobileImageUpload.progress}
-              mobileImageUploadError={bannerMobileImageUpload.error}
             />
           )}
         </DialogContent>

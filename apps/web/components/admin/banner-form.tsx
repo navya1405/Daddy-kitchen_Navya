@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
 const bannerFormSchema = z.object({
+  title: z.string().trim().max(120, "Keep the title under 120 characters"),
   linkUrl: z
     .string()
     .trim()
@@ -40,13 +41,12 @@ const bannerFormSchema = z.object({
 export type BannerFormValues = z.infer<typeof bannerFormSchema>;
 
 export type BannerFormPayload = {
+  title: string | null;
   linkUrl: string | null;
   displayOrder: number;
   isActive: boolean;
   imageAction: "keep" | "remove" | "replace";
   imageFile: File | null;
-  mobileImageAction: "keep" | "remove" | "replace";
-  mobileImageFile: File | null;
 };
 
 type BannerFormProps = {
@@ -59,9 +59,6 @@ type BannerFormProps = {
   isUploadingImage?: boolean;
   imageUploadProgress?: number;
   imageUploadError?: string | null;
-  isUploadingMobileImage?: boolean;
-  mobileImageUploadProgress?: number;
-  mobileImageUploadError?: string | null;
 };
 
 const DRAFT_BANNER_IMAGE_URL = "https://placeholder.invalid/banner-draft";
@@ -76,19 +73,14 @@ export function BannerForm({
   isUploadingImage = false,
   imageUploadProgress = 0,
   imageUploadError,
-  isUploadingMobileImage = false,
-  mobileImageUploadProgress = 0,
-  mobileImageUploadError,
 }: BannerFormProps) {
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
-  const [selectedMobileImageFile, setSelectedMobileImageFile] =
-    useState<File | null>(null);
-  const [removeMobileImage, setRemoveMobileImage] = useState(false);
 
   const form = useForm<BannerFormValues>({
     resolver: zodResolver(bannerFormSchema),
     defaultValues: {
+      title: initialBanner?.title ?? "",
       linkUrl: initialBanner?.linkUrl ?? "",
       displayOrder: String(initialBanner?.displayOrder ?? 0),
       isActive: initialBanner?.isActive ?? true,
@@ -97,8 +89,10 @@ export function BannerForm({
 
   async function handleSubmit(values: BannerFormValues) {
     const trimmedLink = values.linkUrl?.trim() ?? "";
+    const trimmedTitle = values.title.trim();
 
     await onSubmit({
+      title: trimmedTitle.length > 0 ? trimmedTitle : null,
       linkUrl: trimmedLink.length > 0 ? trimmedLink : null,
       displayOrder: Number.parseInt(values.displayOrder, 10),
       isActive: values.isActive,
@@ -108,21 +102,12 @@ export function BannerForm({
           ? "remove"
           : "keep",
       imageFile: selectedImageFile,
-      mobileImageAction: selectedMobileImageFile
-        ? "replace"
-        : removeMobileImage
-          ? "remove"
-          : "keep",
-      mobileImageFile: selectedMobileImageFile,
     });
   }
 
   const currentImageUrl = removeImage
     ? null
     : getUsableBannerImageUrl(initialBanner?.imageUrl);
-  const currentMobileImageUrl = removeMobileImage
-    ? null
-    : (initialBanner?.mobileImageUrl ?? null);
 
   const requiresDesktopImage = !currentImageUrl && selectedImageFile === null;
 
@@ -141,11 +126,28 @@ export function BannerForm({
           </Alert>
         )}
 
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Title</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g. Summer Specials" {...field} />
+              </FormControl>
+              <FormDescription>
+                Shown as the headline above the banner image on the home screen.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <ImageUpload
           target="banner"
           label="Desktop banner image"
           previewAlt="Desktop banner preview"
-          description="Upload the main banner image. JPEG, PNG, or WEBP only. Up to 5 MB."
+          description="Upload the main banner image. Use a 16:9 aspect ratio (e.g. 1280×720) so it fits the home carousel without cropping. JPEG, PNG, or WEBP only. Up to 5 MB."
           selectedFile={selectedImageFile}
           initialUrl={currentImageUrl}
           disabled={isSubmitting}
@@ -159,27 +161,6 @@ export function BannerForm({
           onRemoveImage={() => {
             setSelectedImageFile(null);
             setRemoveImage(Boolean(initialBanner?.imageUrl));
-          }}
-        />
-
-        <ImageUpload
-          target="banner_mobile"
-          label="Mobile banner image"
-          previewAlt="Mobile banner preview"
-          description="Optional mobile-specific banner image. JPEG, PNG, or WEBP only. Up to 5 MB."
-          selectedFile={selectedMobileImageFile}
-          initialUrl={currentMobileImageUrl}
-          disabled={isSubmitting}
-          isUploading={isUploadingMobileImage}
-          progress={mobileImageUploadProgress}
-          uploadError={mobileImageUploadError}
-          onFileChange={(file) => {
-            setSelectedMobileImageFile(file);
-            setRemoveMobileImage(false);
-          }}
-          onRemoveImage={() => {
-            setSelectedMobileImageFile(null);
-            setRemoveMobileImage(Boolean(initialBanner?.mobileImageUrl));
           }}
         />
 

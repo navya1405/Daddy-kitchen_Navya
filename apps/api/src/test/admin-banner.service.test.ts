@@ -44,6 +44,7 @@ describe("admin banner service", () => {
 
   const bannerRow = {
     id: "77777777-7777-4777-8777-777777777777",
+    title: "Summer Specials",
     imageUrl: "https://cdn.example.com/uk/public/banner/hero.jpg",
     mobileImageUrl: "https://cdn.example.com/uk/public/banner-mobile/hero.jpg",
     clickUrl: "https://uk.example.com/offers",
@@ -82,6 +83,7 @@ describe("admin banner service", () => {
     await expect(listAdminBanners(authorization, "UK")).resolves.toEqual([
       {
         id: "77777777-7777-4777-8777-777777777777",
+        title: "Summer Specials",
         imageUrl: "https://cdn.example.com/uk/public/banner/hero.jpg",
         mobileImageUrl:
           "https://cdn.example.com/uk/public/banner-mobile/hero.jpg",
@@ -134,6 +136,7 @@ describe("admin banner service", () => {
         outletId: "33333333-3333-3333-3333-333333333333",
         placement: "home_hero",
         status: "published",
+        title: null,
         imageUrl: "https://cdn.example.com/uk/public/banner/hero.jpg",
         mobileImageUrl:
           "https://cdn.example.com/uk/public/banner-mobile/hero.jpg",
@@ -171,6 +174,7 @@ describe("admin banner service", () => {
         outletId: "33333333-3333-3333-3333-333333333333",
         placement: "home_hero",
         status: "draft",
+        title: null,
         imageUrl: "https://placeholder.invalid/banner-draft",
         mobileImageUrl: null,
         clickUrl: null,
@@ -215,6 +219,7 @@ describe("admin banner service", () => {
     expect(dbMocks.outletBannerUpdate).toHaveBeenCalledWith({
       where: { id: "77777777-7777-4777-8777-777777777777" },
       data: {
+        title: undefined,
         imageUrl: undefined,
         mobileImageUrl: undefined,
         clickUrl: undefined,

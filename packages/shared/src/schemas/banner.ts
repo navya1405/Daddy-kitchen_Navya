@@ -7,6 +7,7 @@ const optionalNullableUrl = z
 
 export const AdminBannerDtoSchema = z.object({
   id: z.string().uuid(),
+  title: z.string().nullable(),
   imageUrl: z.string().url(),
   mobileImageUrl: z.string().url().nullable(),
   linkUrl: z.string().url().nullable(),
@@ -18,6 +19,9 @@ export const AdminBannerDtoSchema = z.object({
 });
 
 export const AdminCreateBannerSchema = z.object({
+  title: z
+    .union([z.string().trim().max(120), z.null()])
+    .optional(),
   imageUrl: z.string().trim().url().optional(),
   mobileImageUrl: optionalNullableUrl,
   linkUrl: optionalNullableUrl,

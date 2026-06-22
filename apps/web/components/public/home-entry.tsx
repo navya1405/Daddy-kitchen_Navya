@@ -4,15 +4,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { marketDefaults } from "@repo/shared";
-import type { PublicPreOrderSlotDto } from "@/lib/public-api";
+import type {
+  PublicHomeBannerDto,
+  PublicPreOrderSlotDto,
+} from "@/lib/public-api";
 
 import { HomeHero } from "@/components/public/home-hero";
+import { PreorderHero } from "@/components/public/preorder-hero";
 import { PreorderScheduleDialog } from "@/components/public/preorder-schedule-dialog";
 import {
   earliestPreorderCalendarDay,
   latestPreorderCalendarDay,
 } from "@/lib/pre-order-schedule";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
+import { setPreorderSelection } from "@/lib/storage/preorder-selection";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
 import {
@@ -27,6 +32,7 @@ type HomeEntryProps = {
   selectedPreorderSlot?: string | null;
   selectedPreOrderMode?: "advance" | "pay_later" | null;
   preorderSlots?: PublicPreOrderSlotDto[];
+  banners?: PublicHomeBannerDto[];
 };
 
 export function HomeEntry({
@@ -36,6 +42,7 @@ export function HomeEntry({
   selectedPreorderSlot = null,
   selectedPreOrderMode = null,
   preorderSlots = [],
+  banners = [],
 }: HomeEntryProps) {
   const router = useRouter();
   const runtime = useRuntime();
@@ -103,6 +110,17 @@ export function HomeEntry({
   const maxPreorderDate = latestPreorderCalendarDay(timeZone, today);
   const scheduleOutletCode = persistedCode ?? fallbackOutletCode;
 
+  const selectedSlotDto = useMemo(() => {
+    if (!selectedPreorderDate || !selectedPreorderSlot) return null;
+    return (
+      preorderSlots.find(
+        (entry) =>
+          entry.fulfillmentDate === selectedPreorderDate &&
+          entry.code === selectedPreorderSlot,
+      ) ?? null
+    );
+  }, [preorderSlots, selectedPreorderDate, selectedPreorderSlot]);
+
   function confirmPreorder(selection: {
     date: string;
     slot: string;
@@ -114,6 +132,8 @@ export function HomeEntry({
       slot: selection.slot,
       preOrderMode: selection.preOrderMode,
     });
+    // Remember it so switching tabs and coming back restores the slot.
+    setPreorderSelection(selection);
     setScheduleDialogOpen(false);
     router.replace(`/?${params.toString()}`, { scroll: false });
   }
@@ -122,32 +142,15 @@ export function HomeEntry({
     <>
       {quickMode === "pre-order" ? (
         <>
-          <section className="border-t border-primary-200 bg-card px-4 py-3 sm:px-5">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-primary-50/70 p-3">
-              <div className="min-w-0">
-                <p className="text-[0.625rem] font-bold uppercase tracking-[0.18em] text-primary">
-                  Pre-order slot
-                </p>
-                <h2 className="mt-0.5 truncate text-sm font-extrabold tracking-tight text-primary-950 sm:text-base">
-                  {selectedPreorderDate && selectedPreorderSlot
-                    ? `${selectedPreorderDate} · ${selectedPreorderSlot}`
-                    : "Pick date & slot"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setScheduleDialogOpen(true)}
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90 sm:px-4"
-              >
-                <CalendarClock className="size-4" aria-hidden />
-                <span className="hidden sm:inline">
-                  {selectedPreorderDate && selectedPreorderSlot
-                    ? "Edit slot"
-                    : "Pick slot"}
-                </span>
-              </button>
-            </div>
-          </section>
+          <PreorderHero
+            selectedDate={selectedPreorderDate}
+            selectedSlot={selectedSlotDto}
+            preOrderMode={selectedPreOrderMode}
+            orderHref={orderHref}
+            onOrderRequest={hydrated ? handleOrderRequest : undefined}
+            onEditSlot={() => setScheduleDialogOpen(true)}
+            variant="merged"
+          />
 
           <button
             type="button"
@@ -159,14 +162,15 @@ export function HomeEntry({
             <CalendarClock className="size-5" strokeWidth={2.5} aria-hidden />
           </button>
         </>
-      ) : null}
-
-      <HomeHero
-        orderHref={orderHref}
-        onOrderRequest={hydrated ? handleOrderRequest : undefined}
-        quickMode={quickMode}
-        variant="merged"
-      />
+      ) : (
+        <HomeHero
+          orderHref={orderHref}
+          onOrderRequest={hydrated ? handleOrderRequest : undefined}
+          quickMode={quickMode}
+          variant="merged"
+          banners={banners}
+        />
+      )}
 
       <PreorderScheduleDialog
         open={scheduleDialogOpen}

@@ -11,6 +11,7 @@ import { resolveAdminOutletId } from "@/modules/admin/catalog/helpers.js";
 
 type BannerWithOutlet = {
   id: string;
+  title: string | null;
   imageUrl: string;
   mobileImageUrl: string | null;
   clickUrl: string | null;
@@ -59,6 +60,7 @@ export async function createAdminBanner(
       outletId,
       placement: "home_hero",
       status: isActive ? "published" : "draft",
+      title: input.title ?? null,
       imageUrl: input.imageUrl ?? DRAFT_BANNER_IMAGE_URL,
       mobileImageUrl: input.mobileImageUrl ?? null,
       clickUrl: input.linkUrl ?? null,
@@ -84,6 +86,7 @@ export async function updateAdminBanner(
   const banner = await prisma.outletBanner.update({
     where: { id },
     data: {
+      title: input.title === undefined ? undefined : input.title,
       imageUrl: input.imageUrl ?? undefined,
       mobileImageUrl:
         input.mobileImageUrl === undefined ? undefined : input.mobileImageUrl,
@@ -156,6 +159,7 @@ function getAccessibleOutletIds(authorization: AuthorizationContext) {
 function toAdminBannerDto(banner: BannerWithOutlet): AdminBannerDto {
   return {
     id: banner.id,
+    title: banner.title,
     imageUrl: banner.imageUrl,
     mobileImageUrl: banner.mobileImageUrl,
     linkUrl: banner.clickUrl,

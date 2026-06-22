@@ -1466,19 +1466,19 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     ),
   ]);
 
-  const bannerRow = await timeCatalogHomeStep(
+  const bannerRows = await timeCatalogHomeStep(
     log,
     "catalog.home.banner_lookup",
     { ...timingContext, outletId },
     () =>
-      prisma.outletBanner.findFirst({
+      prisma.outletBanner.findMany({
         where: {
           outletId,
           isActive: true,
         },
         orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
       }),
-    (result) => ({ hasBanner: Boolean(result) }),
+    (result) => ({ bannerCount: result.length }),
   );
 
   const featuredItems = featuredMenuItems.map((menuItem) =>
@@ -1489,15 +1489,14 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     outlet,
     kitchens,
     featuredItems,
-    banner: bannerRow
-      ? {
-          id: bannerRow.id,
-          imageUrl: bannerRow.imageUrl,
-          mobileImageUrl: bannerRow.mobileImageUrl,
-          linkUrl: bannerRow.clickUrl,
-          displayOrder: bannerRow.sortOrder,
-        }
-      : null,
+    banners: bannerRows.map((bannerRow) => ({
+      id: bannerRow.id,
+      title: bannerRow.title,
+      imageUrl: bannerRow.imageUrl,
+      mobileImageUrl: bannerRow.mobileImageUrl,
+      linkUrl: bannerRow.clickUrl,
+      displayOrder: bannerRow.sortOrder,
+    })),
   } satisfies PublicCatalogHomeDto;
 
   logCatalogHomeTiming(log, "catalog.home.total", totalStartedAt, {
@@ -1505,7 +1504,7 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     outletId,
     kitchenCount: kitchens.length,
     featuredItemCount: featuredItems.length,
-    hasBanner: Boolean(bannerRow),
+    bannerCount: bannerRows.length,
   });
 
   return result;

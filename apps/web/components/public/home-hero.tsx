@@ -1,14 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ShoppingBag } from "lucide-react";
 
 import { Unbounded } from "next/font/google";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { PublicHomeBannerDto } from "@/lib/public-api";
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
-import type {
-  HomeFulfillmentChrome,
-  HomePromoTile,
-} from "@/lib/home-fulfillment-content";
+import type { HomeFulfillmentChrome } from "@/lib/home-fulfillment-content";
 import { HOME_FULFILLMENT } from "@/lib/home-fulfillment-content";
 
 // Single display font for the hero headline (the LCP element). Preloaded and
@@ -21,101 +21,23 @@ const heroBannerFont = Unbounded({
   adjustFontFallback: true,
 });
 
+// How long each banner slide stays visible before auto-advancing.
+const SLIDE_INTERVAL_MS = 5000;
+
 type HomeHeroProps = {
   orderHref: string;
   onOrderRequest?: () => void;
   quickMode: PublicQuickMode;
   variant?: "standalone" | "merged";
+  banners?: PublicHomeBannerDto[];
 };
 
-type OrderTarget = {
-  orderHref: string;
-  onOrderRequest?: () => void;
+type HeroSlide = {
+  key: string;
+  headline: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
 };
-
-function OrderCtaButton({
-  orderHref,
-  onOrderRequest,
-  className,
-  children,
-}: OrderTarget & { className?: string; children: React.ReactNode }) {
-  if (onOrderRequest) {
-    return (
-      <Button type="button" onClick={onOrderRequest} className={className}>
-        {children}
-      </Button>
-    );
-  }
-  return (
-    <Button asChild className={className}>
-      <Link href={orderHref}>{children}</Link>
-    </Button>
-  );
-}
-
-function PromoTileCard({
-  title,
-  offer,
-  icon: Icon,
-  imageUrl,
-  className,
-  variant = "default",
-}: HomePromoTile & {
-  className?: string;
-  variant?: "default" | "rail" | "stage";
-}) {
-  return (
-    <article
-      className={cn(
-        "relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/70 bg-white shadow-sm sm:rounded-3xl",
-        variant === "default" &&
-          "min-h-[10.25rem] p-3.5 sm:min-h-[11.5rem] sm:p-4 md:min-h-[12.5rem]",
-        variant === "rail" &&
-          "min-h-[11.5rem] p-4 sm:min-h-[12.5rem] sm:p-5 md:min-h-[13.5rem]",
-        variant === "stage" &&
-          "min-h-[11rem] p-4 sm:min-h-[12rem] sm:p-5 md:min-h-[13rem]",
-        className,
-      )}
-    >
-      {imageUrl && (
-        <div className="absolute inset-0">
-          <Image
-            src={imageUrl}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 50vw, 33vw"
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/40 to-white/80" />
-        </div>
-      )}
-      <div className="relative">
-        <div className="flex items-start justify-between gap-2">
-          <h3
-            className={cn(
-              "text-left font-bold leading-snug tracking-tight text-primary-950",
-              variant === "rail"
-                ? "text-sm sm:text-base"
-                : "text-[0.8125rem] sm:text-sm",
-            )}
-          >
-            {title}
-          </h3>
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary sm:size-10">
-            <Icon
-              className="size-[1.125rem] sm:size-5"
-              strokeWidth={2.25}
-              aria-hidden
-            />
-          </span>
-        </div>
-      </div>
-      <p className="relative rounded-lg bg-primary-950 py-1.5 text-center text-[0.625rem] font-bold uppercase tracking-wide text-white sm:text-[0.6875rem]">
-        {offer}
-      </p>
-    </article>
-  );
-}
 
 function HeroHeader({
   eyebrow,
@@ -145,120 +67,57 @@ function HeroHeader({
   );
 }
 
-function PreorderBody({
-  content,
-  orderHref,
-  onOrderRequest,
+// Crossfade slider for the banner images. Every slide is absolutely positioned
+// inside one fixed-aspect, clipped box, so slides can never bleed past the edges
+// or change the hero's height as the headline length varies between banners.
+function HeroImageSlider({
+  slides,
+  activeIndex,
 }: {
-  content: HomeFulfillmentChrome;
-  orderHref: string;
-  onOrderRequest?: () => void;
+  slides: HeroSlide[];
+  activeIndex: number;
 }) {
+  const withImages = slides.filter((slide) => slide.imageUrl);
+  if (withImages.length === 0) return null;
+
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <article className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-stretch md:justify-between md:gap-8">
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">
-            Featured window
-          </p>
-          <h2 className="mt-2 text-xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-2xl">
-            {content.featured.title}
-          </h2>
-          <p className="mt-2 max-w-xl text-[0.8125rem] font-medium leading-relaxed text-muted-foreground sm:text-sm">
-            {content.featured.sub}
-          </p>
-          <p className="mt-4 inline-flex rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-900">
-            {content.featured.tag}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-4 sm:flex-row sm:items-end md:flex-col md:items-end">
-          <div className="relative h-32 w-full overflow-hidden rounded-2xl ring-1 ring-primary-200/80 sm:h-36 sm:max-w-[14rem] md:h-40 md:w-48">
-            {content.featured.imageUrl ? (
-              <Image
-                src={content.featured.imageUrl}
-                alt={content.featured.title}
-                fill
-                sizes="(max-width: 768px) 100vw, 192px"
-                className="object-cover"
-              />
+    <div className="relative mt-6 aspect-[16/9] w-full overflow-hidden rounded-xl ring-1 ring-white/15 sm:mt-7">
+      {slides.map((slide, index) => {
+        if (!slide.imageUrl) return null;
+        const isActive = index === activeIndex;
+
+        const image = (
+          <Image
+            src={slide.imageUrl}
+            alt={slide.headline}
+            fill
+            sizes="(min-width: 1024px) 64rem, 100vw"
+            className="object-cover"
+            priority={index === 0}
+          />
+        );
+
+        return (
+          <div
+            key={slide.key}
+            aria-hidden={!isActive}
+            className={cn(
+              "absolute inset-0 transition-opacity duration-500 ease-out",
+              isActive
+                ? "opacity-100"
+                : "pointer-events-none opacity-0",
+            )}
+          >
+            {slide.linkUrl ? (
+              <Link href={slide.linkUrl} className="absolute inset-0 block">
+                {image}
+              </Link>
             ) : (
-              <div className="size-full bg-gradient-to-br from-stone-200 via-primary-100 to-primary/35" />
+              image
             )}
           </div>
-          <OrderCtaButton
-            orderHref={orderHref}
-            onOrderRequest={onOrderRequest}
-            className="h-10 w-full rounded-full border-0 bg-primary px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground shadow-sm hover:bg-primary/90 sm:w-auto sm:min-w-[10rem]"
-          >
-            {content.ctaLabel}
-          </OrderCtaButton>
-        </div>
-      </article>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        {content.tiles.map((tile) => (
-          <PromoTileCard key={tile.title} {...tile} variant="rail" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TakeAwayBody({
-  content,
-  orderHref,
-  onOrderRequest,
-}: {
-  content: HomeFulfillmentChrome;
-  orderHref: string;
-  onOrderRequest?: () => void;
-}) {
-  return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-        {content.tiles.map((tile) => (
-          <PromoTileCard key={tile.title} {...tile} variant="stage" />
-        ))}
-      </div>
-
-      <article className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-center md:gap-8">
-        <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-primary-200/80 md:h-44 md:max-w-[42%]">
-          {content.featured.imageUrl ? (
-            <Image
-              src={content.featured.imageUrl}
-              alt={content.featured.title}
-              fill
-              sizes="(max-width: 768px) 100vw, 42vw"
-              className="object-cover"
-            />
-          ) : (
-            <div className="size-full bg-gradient-to-br from-sky-100 via-primary-200 to-primary/45" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">
-            Tonight
-          </p>
-          <h2 className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-2xl">
-            {content.featured.title}
-          </h2>
-          <p className="mt-2 text-[0.8125rem] font-medium leading-relaxed text-muted-foreground sm:text-sm">
-            {content.featured.sub}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="inline-flex rounded-lg bg-primary px-2.5 py-1 text-[0.6875rem] font-bold uppercase tracking-wide text-primary-foreground">
-              {content.featured.tag}
-            </span>
-            <OrderCtaButton
-              orderHref={orderHref}
-              onOrderRequest={onOrderRequest}
-              className="h-9 rounded-full border-0 bg-primary-950 px-5 text-[0.6875rem] font-bold uppercase tracking-wide text-white hover:bg-primary-950/90"
-            >
-              {content.ctaLabel}
-            </OrderCtaButton>
-          </div>
-        </div>
-      </article>
+        );
+      })}
     </div>
   );
 }
@@ -268,48 +127,121 @@ export function HomeHero({
   onOrderRequest,
   quickMode,
   variant = "standalone",
+  banners = [],
 }: HomeHeroProps) {
   const merged = variant === "merged";
   const content = HOME_FULFILLMENT[quickMode];
 
+  // One slide per active banner; fall back to the hardcoded chrome headline
+  // (image-less) so the hero is never empty.
+  const slides: HeroSlide[] =
+    banners.length > 0
+      ? banners.map((banner) => ({
+          key: banner.id,
+          headline: banner.title?.trim() || content.headline,
+          imageUrl: banner.imageUrl,
+          linkUrl: banner.linkUrl,
+        }))
+      : [
+          {
+            key: "default",
+            headline: content.headline,
+            imageUrl: null,
+            linkUrl: null,
+          },
+        ];
+
+  const [active, setActive] = useState(0);
+
+  // Auto-advance only when there is more than one slide.
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = setInterval(() => {
+      setActive((current) => (current + 1) % slides.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [slides.length]);
+
+  const safeActive = active % slides.length;
+  const activeHeadline =
+    slides[safeActive]?.headline ?? slides[0]?.headline ?? content.headline;
+
   return (
     <section
       className={cn(
-        "relative flex w-full min-h-[40vh] flex-col overflow-hidden bg-primary",
+        "relative flex w-full flex-col overflow-hidden bg-primary",
         merged
           ? "rounded-b-2xl md:rounded-b-[1.25rem]"
           : "rounded-2xl md:rounded-[1.25rem]",
       )}
+      aria-roledescription="carousel"
+      aria-label="Featured banners"
     >
-      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col">
-        <div
-          className={cn(
-            "flex w-full flex-1 flex-col py-7 sm:py-9 md:py-10",
-            merged ? "px-3 sm:px-4 md:px-4" : "px-4 sm:px-6 md:px-8",
-            content.layout === "delivery" ? "gap-0" : "gap-6 sm:gap-7 md:gap-8",
-            content.layout === "delivery" && "min-h-0 flex-1",
-          )}
-        >
-          <HeroHeader
-            eyebrow={content.eyebrow}
-            headline={content.headline}
-            chip={content.chip}
-          />
+      <div
+        className={cn(
+          "flex w-full flex-col py-7 sm:py-9 md:py-10",
+          merged ? "px-3 sm:px-4 md:px-4" : "px-4 sm:px-6 md:px-8",
+        )}
+      >
+        <HeroHeader
+          eyebrow={content.eyebrow}
+          headline={activeHeadline}
+          chip={content.chip}
+        />
 
-          {content.layout === "pre-order" ? (
-            <PreorderBody
-              content={content}
-              orderHref={orderHref}
-              onOrderRequest={onOrderRequest}
-            />
-          ) : content.layout === "take-away" ? (
-            <TakeAwayBody
-              content={content}
-              orderHref={orderHref}
-              onOrderRequest={onOrderRequest}
-            />
-          ) : null}
-        </div>
+        {quickMode === "take-away" ? (
+          <div className="mt-6 flex flex-col gap-4 sm:mt-7">
+            <p className="max-w-md text-[0.8125rem] font-medium leading-relaxed text-primary-foreground/85 sm:text-sm">
+              {content.featured.sub}
+            </p>
+            {onOrderRequest ? (
+              <Button
+                type="button"
+                onClick={onOrderRequest}
+                className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
+              >
+                <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden />
+                {content.ctaLabel}
+              </Button>
+            ) : (
+              <Button
+                asChild
+                className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
+              >
+                <Link href={orderHref}>
+                  <ShoppingBag
+                    className="size-4"
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />
+                  {content.ctaLabel}
+                </Link>
+              </Button>
+            )}
+          </div>
+        ) : null}
+
+        <HeroImageSlider slides={slides} activeIndex={safeActive} />
+
+        {slides.length > 1 ? (
+          <div className="mt-5 flex items-center justify-center gap-2">
+            {slides.map((slide, index) => (
+              <button
+                key={slide.key}
+                type="button"
+                onClick={() => setActive(index)}
+                aria-label={`Show banner ${index + 1}`}
+                aria-current={index === safeActive}
+                className={cn(
+                  "h-1.5 rounded-full transition-all",
+                  index === safeActive
+                    ? "w-6 bg-primary-foreground"
+                    : "w-1.5 bg-primary-foreground/40 hover:bg-primary-foreground/60",
+                )}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );
