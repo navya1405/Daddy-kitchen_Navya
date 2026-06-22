@@ -8,6 +8,7 @@ import {
 } from "@/modules/auth/authz.middleware.js";
 
 import {
+  collectDeliveryPaymentController,
   getDeliveryOrderController,
   getDeliveryProfileController,
   listDeliveryHistoryController,
@@ -149,6 +150,24 @@ deliveryRouter.post(
   "/me/orders/:orderId/delivered",
   validate({ params: deliveryOrderParamsSchema }),
   markDeliveryDeliveredController,
+);
+
+/**
+ * @openapi
+ * /delivery/me/orders/{orderId}/collect-payment:
+ *   post:
+ *     tags: [Delivery]
+ *     summary: Rider confirms COD money collection
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Updated delivery order detail.
+ */
+deliveryRouter.post(
+  "/me/orders/:orderId/collect-payment",
+  validate({ params: deliveryOrderParamsSchema }),
+  collectDeliveryPaymentController,
 );
 
 /**

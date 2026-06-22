@@ -111,6 +111,14 @@ const STEP_ICONS = {
   completed: Check,
 };
 
+const TERMINAL_STATUSES = new Set([
+  "delivered",
+  "collected",
+  "completed",
+  "cancelled",
+  "refunded",
+]);
+
 function shortOrderNumber(publicId: string) {
   return publicId.slice(-6).toUpperCase();
 }
@@ -187,6 +195,8 @@ export default async function OrderConfirmationPage({
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(order.createdAt));
+  const showDeliveryEta =
+    order.fulfillmentType === "delivery" && !TERMINAL_STATUSES.has(order.status);
   const deliveryEta = order.deliveryEtaMinutes
     ? `${order.deliveryEtaMinutes} min`
     : null;
@@ -264,10 +274,10 @@ export default async function OrderConfirmationPage({
                   Scheduled for {preOrderSchedule}
                 </p>
               ) : null}
-              {order.fulfillmentType === "delivery" && deliveryEta ? (
+              {showDeliveryEta && deliveryEta ? (
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-green-700">
                   <Truck className="size-3.5 shrink-0" />
-                  ETA {deliveryEta}
+                  Delivery ETA {deliveryEta}
                 </p>
               ) : null}
             </div>
@@ -367,7 +377,7 @@ export default async function OrderConfirmationPage({
                 {placedDate}
               </dd>
             </div>
-            {order.fulfillmentType === "delivery" && deliveryEta ? (
+            {showDeliveryEta && deliveryEta ? (
               <div className="flex justify-between gap-3 sm:flex-col sm:gap-0.5">
                 <dt className="text-muted-foreground">Delivery ETA</dt>
                 <dd className="text-right text-foreground sm:text-left">

@@ -16,6 +16,7 @@ import {
 import { sendSuccess } from "@/lib/response.js";
 
 import {
+  collectDeliveryPaymentForRider,
   getDeliveryOrderForRider,
   getDeliveryProfile,
   listDeliveryStaffAvailability,
@@ -111,6 +112,21 @@ export async function markDeliveryDeliveredController(
   const authorization = requireAuthorization(req);
   const params = requireValidatedParams<DeliveryOrderParams>(req);
   const result = await markDeliveryDeliveredForRider({
+    userId: authorization.user.id,
+    market: readRequestMarket(req),
+    orderId: params.orderId,
+  });
+
+  return sendSuccess<DeliveryOrderDetailDto>(res, result);
+}
+
+export async function collectDeliveryPaymentController(
+  req: Request,
+  res: Response,
+) {
+  const authorization = requireAuthorization(req);
+  const params = requireValidatedParams<DeliveryOrderParams>(req);
+  const result = await collectDeliveryPaymentForRider({
     userId: authorization.user.id,
     market: readRequestMarket(req),
     orderId: params.orderId,
