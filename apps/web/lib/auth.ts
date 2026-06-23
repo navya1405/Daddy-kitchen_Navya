@@ -2,6 +2,7 @@ import { readEnv } from "@repo/config";
 import { prisma } from "@repo/db";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 
@@ -45,6 +46,39 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: false,
+  },
+  hooks: {
+    // On password sign-in and password-reset requests, surface a distinct
+    // `USER_NOT_FOUND` code when no (non-deleted) account exists for the email.
+    // Better Auth's default is to succeed silently (reset) or return a generic
+    // "invalid email or password" (sign-in) to avoid account enumeration; this
+    // is a deliberate product decision to trade that protection for a clearer
+    // "no account — please sign up" experience.
+    before: createAuthMiddleware(async (ctx) => {
+      const guardedPaths = ["/sign-in/email", "/forget-password/email-otp"];
+      if (!guardedPaths.includes(ctx.path)) {
+        return;
+      }
+
+      const email = String(ctx.body?.email ?? "")
+        .trim()
+        .toLowerCase();
+      if (!email) {
+        return;
+      }
+
+      const existing = await prisma.user.findFirst({
+        where: { email, deletedAt: null },
+        select: { id: true },
+      });
+
+      if (!existing) {
+        throw new APIError("UNAUTHORIZED", {
+          code: "USER_NOT_FOUND",
+          message: "No account found for this email.",
+        });
+      }
+    }),
   },
   plugins: [
     emailOTP({

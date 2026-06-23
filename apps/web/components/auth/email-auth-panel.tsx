@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   startTransition,
+  useEffect,
   useState,
   type FormEvent,
   type InputHTMLAttributes,
@@ -32,6 +33,18 @@ import {
 } from "@/components/ui/card";
 
 type AuthMode = "sign-in" | "sign-up";
+
+// OTPs are issued with a 5-minute validity (see `expiresIn: 300` in the
+// emailOTP plugin config). Surface that to the user as a live countdown, and
+// throttle resends so we stay within the plugin's rate limit (3 per 60s).
+const OTP_TTL_SECONDS = 300;
+const RESEND_COOLDOWN_SECONDS = 30;
+
+function formatCountdown(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
 
 // `credentials` shows the email/password form for the active mode. The OTP and
 // password-reset surfaces are sub-steps the user is routed into and back out of
@@ -98,12 +111,21 @@ export function EmailAuthPanel({
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the backend reports the email has no account (USER_NOT_FOUND).
+  // Used to hide the password-reset link — there's nothing to reset.
+  const [accountMissing, setAccountMissing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [step, setStep] = useState<AuthStep>("credentials");
   // Email carried into the OTP / reset sub-steps once we know which account
   // they apply to.
   const [pendingEmail, setPendingEmail] = useState("");
   const [otp, setOtp] = useState("");
+  // Epoch (ms) when the current OTP expires / when a resend becomes allowed.
+  // `null` deadline means no OTP is in flight. `now` ticks once a second while
+  // a code is live so the countdown re-renders.
+  const [otpDeadline, setOtpDeadline] = useState<number | null>(null);
+  const [resendAvailableAt, setResendAvailableAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [signInForm, setSignInForm] = useState({
     email: "",
     password: "",
@@ -116,6 +138,35 @@ export function EmailAuthPanel({
   });
   const [forgotEmail, setForgotEmail] = useState("");
   const [resetPassword, setResetPassword] = useState("");
+
+  // Tick once a second only while a code is live, so the countdown stays
+  // accurate without a permanent timer.
+  useEffect(() => {
+    if (otpDeadline === null) {
+      return;
+    }
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [otpDeadline]);
+
+  const otpSecondsLeft =
+    otpDeadline === null ? 0 : Math.max(0, Math.ceil((otpDeadline - now) / 1000));
+  const otpExpired = otpDeadline !== null && otpSecondsLeft === 0;
+  const resendSecondsLeft = Math.max(0, Math.ceil((resendAvailableAt - now) / 1000));
+
+  // Call right after a code is (re)sent: restart the expiry countdown and the
+  // resend cooldown from now.
+  function startOtpCountdown() {
+    const current = Date.now();
+    setNow(current);
+    setOtpDeadline(current + OTP_TTL_SECONDS * 1000);
+    setResendAvailableAt(current + RESEND_COOLDOWN_SECONDS * 1000);
+  }
+
+  function clearOtpCountdown() {
+    setOtpDeadline(null);
+    setResendAvailableAt(0);
+  }
 
   function refreshPage() {
     startTransition(() => {
@@ -133,6 +184,7 @@ export function EmailAuthPanel({
   function resetMessages() {
     setError(null);
     setNotice(null);
+    setAccountMissing(false);
   }
 
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
@@ -151,6 +203,15 @@ export function EmailAuthPanel({
       // user to the OTP step and (re)send a verification code.
       if (signInError.code === "EMAIL_NOT_VERIFIED") {
         await beginEmailVerification(signInForm.email);
+        setIsBusy(false);
+        return;
+      }
+
+      // No account exists for this email: guide the user to sign up instead of
+      // offering a password reset (there's nothing to reset).
+      if (signInError.code === "USER_NOT_FOUND") {
+        setAccountMissing(true);
+        setError("No account found for this email. Please create an account.");
         setIsBusy(false);
         return;
       }
@@ -210,6 +271,7 @@ export function EmailAuthPanel({
       return;
     }
 
+    startOtpCountdown();
     setNotice("We sent a verification code to your email.");
   }
 
@@ -230,6 +292,7 @@ export function EmailAuthPanel({
     }
 
     // verifyEmail creates the session on success.
+    clearOtpCountdown();
     redirectAfterAuth();
     setIsBusy(false);
   }
@@ -238,7 +301,8 @@ export function EmailAuthPanel({
     setIsBusy(true);
     resetMessages();
 
-    // Relies on the plugin's built-in rate limit.
+    // Relies on the plugin's built-in rate limit plus the local cooldown that
+    // disables this button until `resendAvailableAt`.
     const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
       email: pendingEmail,
       type: "email-verification",
@@ -250,6 +314,7 @@ export function EmailAuthPanel({
       return;
     }
 
+    startOtpCountdown();
     setNotice("We sent a new verification code to your email.");
     setIsBusy(false);
   }
@@ -264,6 +329,15 @@ export function EmailAuthPanel({
     });
 
     if (requestError) {
+      // No account for this email: stay on this step and tell the user to sign
+      // up rather than advancing to a code-entry screen for a code that was
+      // never sent.
+      if (requestError.code === "USER_NOT_FOUND") {
+        setError("No account found for this email. Please create an account.");
+        setIsBusy(false);
+        return;
+      }
+
       setError(requestError.message ?? "Unable to send a reset code.");
       setIsBusy(false);
       return;
@@ -271,7 +345,27 @@ export function EmailAuthPanel({
 
     setPendingEmail(forgotEmail);
     setStep("forgot-reset");
+    startOtpCountdown();
     setNotice("We sent a password reset code to your email.");
+    setIsBusy(false);
+  }
+
+  async function handleResendResetOtp() {
+    setIsBusy(true);
+    resetMessages();
+
+    const { error: requestError } = await authClient.forgetPassword.emailOtp({
+      email: pendingEmail,
+    });
+
+    if (requestError) {
+      setError(requestError.message ?? "Unable to resend the reset code.");
+      setIsBusy(false);
+      return;
+    }
+
+    startOtpCountdown();
+    setNotice("We sent a new password reset code to your email.");
     setIsBusy(false);
   }
 
@@ -293,6 +387,7 @@ export function EmailAuthPanel({
     }
 
     // Reset does not create a session; send the user back to sign in.
+    clearOtpCountdown();
     setStep("credentials");
     setOtp("");
     setResetPassword("");
@@ -303,6 +398,7 @@ export function EmailAuthPanel({
 
   function goToCredentials() {
     resetMessages();
+    clearOtpCountdown();
     setStep("credentials");
     setOtp("");
   }
@@ -356,23 +452,22 @@ export function EmailAuthPanel({
               />
             </label>
 
+            <OtpCountdown secondsLeft={otpSecondsLeft} expired={otpExpired} />
+
             {notice ? <Notice>{notice}</Notice> : null}
             {error ? <ErrorBox>{error}</ErrorBox> : null}
 
-            <Button disabled={isBusy} type="submit">
+            <Button disabled={isBusy || otpExpired} type="submit">
               <MailCheck className="size-4" />
               {isBusy ? "Verifying" : "Verify email"}
             </Button>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <button
-                className="text-muted-foreground underline-offset-4 hover:underline"
+              <ResendButton
                 disabled={isBusy}
+                secondsLeft={resendSecondsLeft}
                 onClick={handleResendOtp}
-                type="button"
-              >
-                Resend code
-              </button>
+              />
               <button
                 className="text-muted-foreground underline-offset-4 hover:underline"
                 onClick={goToCredentials}
@@ -445,21 +540,30 @@ export function EmailAuthPanel({
               />
             </label>
 
+            <OtpCountdown secondsLeft={otpSecondsLeft} expired={otpExpired} />
+
             {notice ? <Notice>{notice}</Notice> : null}
             {error ? <ErrorBox>{error}</ErrorBox> : null}
 
-            <Button disabled={isBusy} type="submit">
+            <Button disabled={isBusy || otpExpired} type="submit">
               <KeyRound className="size-4" />
               {isBusy ? "Resetting" : "Reset password"}
             </Button>
 
-            <button
-              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-              onClick={goToCredentials}
-              type="button"
-            >
-              Back to sign in
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <ResendButton
+                disabled={isBusy}
+                secondsLeft={resendSecondsLeft}
+                onClick={handleResendResetOtp}
+              />
+              <button
+                className="text-muted-foreground underline-offset-4 hover:underline"
+                onClick={goToCredentials}
+                type="button"
+              >
+                Back to sign in
+              </button>
+            </div>
           </form>
         ) : (
           <>
@@ -497,12 +601,16 @@ export function EmailAuthPanel({
                     placeholder="name@example.com"
                     type="email"
                     value={signInForm.email}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      // A new email could belong to a real account — re-allow
+                      // the reset link until the next sign-in attempt says
+                      // otherwise.
+                      setAccountMissing(false);
                       setSignInForm((current) => ({
                         ...current,
                         email: event.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                   />
                 </label>
 
@@ -529,17 +637,19 @@ export function EmailAuthPanel({
                   <ArrowRight className="size-4" />
                 </Button>
 
-                <button
-                  className="justify-self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
-                  onClick={() => {
-                    resetMessages();
-                    setForgotEmail(signInForm.email);
-                    setStep("forgot-request");
-                  }}
-                  type="button"
-                >
-                  Forgot your password?
-                </button>
+                {accountMissing ? null : (
+                  <button
+                    className="justify-self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
+                    onClick={() => {
+                      resetMessages();
+                      setForgotEmail(signInForm.email);
+                      setStep("forgot-request");
+                    }}
+                    type="button"
+                  >
+                    Forgot your password?
+                  </button>
+                )}
               </form>
             ) : (
               <form className="grid gap-5" onSubmit={handleSignUp}>
@@ -641,6 +751,45 @@ function ErrorBox({ children }: { children: ReactNode }) {
     <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
       {children}
     </div>
+  );
+}
+
+function OtpCountdown({
+  secondsLeft,
+  expired,
+}: {
+  secondsLeft: number;
+  expired: boolean;
+}) {
+  return (
+    <p className="text-sm text-destructive">
+      {expired
+        ? "Your code has expired — request a new one below."
+        : `Code expires in ${formatCountdown(secondsLeft)}.`}
+    </p>
+  );
+}
+
+function ResendButton({
+  disabled,
+  secondsLeft,
+  onClick,
+}: {
+  disabled: boolean;
+  secondsLeft: number;
+  onClick: () => void;
+}) {
+  const waiting = secondsLeft > 0;
+
+  return (
+    <button
+      className="text-muted-foreground underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+      disabled={disabled || waiting}
+      onClick={onClick}
+      type="button"
+    >
+      {waiting ? `Resend code in ${secondsLeft}s` : "Resend code"}
+    </button>
   );
 }
 
