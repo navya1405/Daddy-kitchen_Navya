@@ -17,6 +17,11 @@ import {
   notifyRefundCreated,
   notifyRefundStatusChanged,
 } from "@/modules/notifications/notification-events.js";
+import {
+  findGiftCardPurchaseForWebhook,
+  fulfillGiftCardPurchase,
+  markGiftCardPurchaseFailed,
+} from "@/modules/gift-cards/gift-cards.service.js";
 
 import { resolvePaymentGateway } from "./gateways/resolve-gateway.js";
 import type { PaymentGateway } from "./gateways/gateway.types.js";
@@ -141,6 +146,26 @@ async function findPaymentForWebhook(
   });
 }
 
+async function routeGiftCardPurchaseWebhook(
+  event: NormalizedWebhookEvent,
+): Promise<void> {
+  if (event.kind !== "succeeded" && event.kind !== "failed") {
+    return;
+  }
+
+  const purchase = await findGiftCardPurchaseForWebhook(event.providerRef);
+
+  if (!purchase) {
+    return;
+  }
+
+  if (event.kind === "succeeded") {
+    await fulfillGiftCardPurchase(purchase, event);
+  } else {
+    await markGiftCardPurchaseFailed(purchase, event);
+  }
+}
+
 export async function createGatewayPaymentIntent(input: {
   market: MarketRuntimeConfig;
   body: PublicPaymentIntentRequest;
@@ -247,6 +272,9 @@ export async function handlePaymentWebhook(input: {
   const payment = await findPaymentForWebhook(event);
 
   if (!payment) {
+    // No order-bound payment matches — the event may belong to a decoupled
+    // gift-card purchase, which is fulfilled (or failed) on its own row.
+    await routeGiftCardPurchaseWebhook(event);
     return event;
   }
 

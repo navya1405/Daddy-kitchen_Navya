@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const marketSchema = z.enum(["UK", "IN"]);
+const paymentProviderSchema = z.enum(["stripe", "razorpay"]);
 
 /**
  * Order statuses that count toward a customer's "confirmed order" history for
@@ -310,6 +311,43 @@ export const CustomerGiftCardListDtoSchema = z.object({
   giftCards: z.array(CustomerGiftCardDtoSchema),
 });
 
+/**
+ * The denominations a customer can buy in their market. `enabled` is false when
+ * the market has no live payment gateway yet (the buy flow shows "coming soon").
+ */
+export const GiftCardDenominationsDtoSchema = z.object({
+  currencyCode: z.string(),
+  amountsMinor: z.array(z.number().int().positive()),
+  enabled: z.boolean(),
+});
+
+/**
+ * A customer's request to buy a gift card for a registered recipient account.
+ * The recipient is resolved by exact email at the API; arbitrary amounts are
+ * rejected against the market's active denominations.
+ */
+export const GiftCardPurchaseRequestSchema = z.object({
+  amountMinor: z.number().int().positive(),
+  recipientEmail: z
+    .string()
+    .trim()
+    .min(1)
+    .email()
+    .transform((value) => value.toLowerCase()),
+  message: z.string().trim().max(500).optional(),
+});
+
+/**
+ * The gateway payment intent the web client uses to confirm a gift card
+ * purchase (mirrors the order PublicPaymentIntentDto shape).
+ */
+export const GiftCardPurchaseIntentDtoSchema = z.object({
+  purchaseId: z.uuid(),
+  provider: paymentProviderSchema,
+  providerRef: z.string(),
+  clientSecret: z.string().nullable(),
+});
+
 export const SuperAdminPromotionsQuerySchema = z.object({}).strict();
 
 export const SuperAdminGiftCardsQuerySchema =
@@ -382,6 +420,15 @@ export type ClubOfferListDto = z.infer<typeof ClubOfferListDtoSchema>;
 export type CustomerGiftCardDto = z.infer<typeof CustomerGiftCardDtoSchema>;
 export type CustomerGiftCardListDto = z.infer<
   typeof CustomerGiftCardListDtoSchema
+>;
+export type GiftCardDenominationsDto = z.infer<
+  typeof GiftCardDenominationsDtoSchema
+>;
+export type GiftCardPurchaseRequest = z.infer<
+  typeof GiftCardPurchaseRequestSchema
+>;
+export type GiftCardPurchaseIntentDto = z.infer<
+  typeof GiftCardPurchaseIntentDtoSchema
 >;
 export type PromoCodeType = z.infer<typeof promoCodeTypeSchema>;
 export type PromoDiscountType = z.infer<typeof promoDiscountTypeSchema>;

@@ -111,9 +111,9 @@ export class StripeAdapter implements PaymentGateway {
         currency: input.currencyCode.toLowerCase(),
         metadata: {
           ...input.metadata,
-          orderId: input.orderId,
+          ...(input.orderId ? { orderId: input.orderId } : {}),
           paymentId: input.paymentId,
-          paymentType: input.paymentType,
+          ...(input.paymentType ? { paymentType: input.paymentType } : {}),
           market: input.market,
         },
       },

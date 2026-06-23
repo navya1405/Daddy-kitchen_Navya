@@ -256,6 +256,13 @@ export function AccountDashboard({ accountData }: AccountDashboardProps) {
             tone="warm"
           />
           <ActionTile
+            href="/account/gift-cards"
+            icon={<Gift className="size-5" />}
+            title="Gift cards"
+            description="Buy a gift card or send one to a friend"
+            tone="accent"
+          />
+          <ActionTile
             href={SUPPORT_MAILTO}
             external
             icon={<LifeBuoy className="size-5" />}

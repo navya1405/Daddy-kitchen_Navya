@@ -1,5 +1,3 @@
-import { randomBytes } from "node:crypto";
-
 import { Prisma, prisma, type Market } from "@repo/db";
 import type {
   AdminCreatePromoCodeInput,
@@ -19,7 +17,10 @@ import { ValidationError } from "@/errors/validation-error.js";
 import { resolveAdminOutletId } from "@/modules/admin/catalog/helpers.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { notifyGiftCardIssued } from "@/modules/notifications/notification-events.js";
-import { resolveGiftCardRecipient } from "@/modules/gift-cards/gift-cards.service.js";
+import {
+  generateUniqueGiftCardCode,
+  resolveGiftCardRecipient,
+} from "@/modules/gift-cards/gift-cards.service.js";
 
 type PromoCodeRow = Prisma.PromoCodeGetPayload<{
   include: {
@@ -49,7 +50,6 @@ type GiftCardDetailRow = Prisma.GiftCardGetPayload<{
 }>;
 
 type AuditClient = Pick<Prisma.TransactionClient, "auditLog">;
-type GiftCardCodeClient = Pick<Prisma.TransactionClient, "giftCard">;
 
 function accessibleOutletIds(authorization: AuthorizationContext): string[] {
   resolveAdminOutletId(authorization);
@@ -608,23 +608,6 @@ export async function getAdminGiftCardDetail(input: {
   }
 
   return toGiftCardDetailDto(row);
-}
-
-async function generateUniqueGiftCardCode(
-  client: GiftCardCodeClient,
-  market: Market,
-): Promise<string> {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const code = `GC-${market}-${randomBytes(5).toString("hex").toUpperCase()}`;
-    const existing = await client.giftCard.findFirst({
-      where: { code },
-      select: { id: true },
-    });
-
-    if (!existing) return code;
-  }
-
-  throw new ValidationError("Could not generate a unique gift card code.");
 }
 
 export async function issueComplimentaryGiftCard(input: {

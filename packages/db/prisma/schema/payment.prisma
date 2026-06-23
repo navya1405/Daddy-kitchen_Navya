@@ -76,6 +76,7 @@ model GiftCard {
   issuedAtOutlet      Outlet?          @relation("GiftCardIssuedAtOutlet", fields: [issuedAtOutletId], references: [id], onDelete: SetNull)
   deletedByUser       User?            @relation("GiftCardDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
   ledgerEntries       GiftCardLedger[]
+  sourcePurchase      GiftCardPurchase? @relation("GiftCardSourcePurchase")
 
   @@index([purchaserUserId])
   @@index([recipientUserId])
@@ -121,6 +122,42 @@ model GiftCardDenominationConfig {
 
   @@index([market, isActive])
   @@map("gift_card_denomination_configs")
+}
+
+// Tracks a customer's in-flight gift card purchase. Gift cards hold real money,
+// so the GiftCard itself is only created once payment clears (on webhook). This
+// row owns the gateway PaymentIntent in the meantime and is decoupled from the
+// order-bound Payment model. `giftCardId` is set on fulfilment.
+model GiftCardPurchase {
+  id               String                 @id @default(uuid()) @db.Uuid
+  purchaserUserId  String?                @map("purchaser_user_id") @db.Uuid
+  // The account the card is being bought for. Customer purchases require an
+  // existing recipient account (resolved by email), mirroring admin issuance.
+  recipientUserId  String?                @map("recipient_user_id") @db.Uuid
+  recipientName    String?                @map("recipient_name")
+  recipientEmail   String?                @map("recipient_email")
+  message          String?
+  amountMinor      Int                    @map("amount_minor")
+  currencyCode     String                 @map("currency_code")
+  market           Market
+  status           GiftCardPurchaseStatus @default(pending)
+  gateway          String
+  gatewayReference String?                @map("gateway_reference")
+  // Set once payment succeeds and the GiftCard is created.
+  giftCardId       String?                @unique @map("gift_card_id") @db.Uuid
+  paidAt           DateTime?              @map("paid_at")
+  failureMessage   String?                @map("failure_message")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  purchaserUser    User?                  @relation("GiftCardPurchaseBuyer", fields: [purchaserUserId], references: [id], onDelete: SetNull)
+  recipientUser    User?                  @relation("GiftCardPurchaseRecipient", fields: [recipientUserId], references: [id], onDelete: SetNull)
+  giftCard         GiftCard?              @relation("GiftCardSourcePurchase", fields: [giftCardId], references: [id], onDelete: SetNull)
+
+  @@index([purchaserUserId, createdAt])
+  @@index([recipientUserId])
+  @@index([gatewayReference])
+  @@index([market, status])
+  @@map("gift_card_purchases")
 }
 
 model PromoCode {

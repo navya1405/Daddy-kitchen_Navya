@@ -7,9 +7,12 @@ import type {
 } from "@repo/shared";
 
 export type GatewayCreateIntentInput = {
-  orderId: string;
+  // Order-bound payments carry both; a gift-card purchase is decoupled from any
+  // order, so it only supplies `paymentId` (the GiftCardPurchase id) and omits
+  // `orderId` / `paymentType`.
+  orderId?: string;
   paymentId: string;
-  paymentType: PaymentType;
+  paymentType?: PaymentType;
   amountMinor: number;
   currencyCode: string;
   market: Market;

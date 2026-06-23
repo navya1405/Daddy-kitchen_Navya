@@ -147,6 +147,12 @@ enum GiftCardLedgerEntryType {
   complimentary
 }
 
+enum GiftCardPurchaseStatus {
+  pending
+  paid
+  failed
+}
+
 enum DeliveryStatus {
   pending
   assigned
