@@ -11,6 +11,7 @@ import {
 } from "@repo/shared";
 
 import { ValidationError } from "@/errors/validation-error.js";
+import { logger } from "@/lib/logger.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { notifyGiftCardIssued } from "@/modules/notifications/notification-events.js";
 import { resolvePaymentGateway } from "@/modules/payment/gateways/resolve-gateway.js";
@@ -504,4 +505,91 @@ export async function markGiftCardPurchaseFailed(
     where: { id: purchase.id, status: "pending" },
     data: { status: "failed", failureMessage: event.failureMessage ?? null },
   });
+}
+
+export type GiftCardPurchaseReconciliationResult = {
+  checked: number;
+  fulfilled: number;
+  failed: number;
+  skipped: number;
+  errors: number;
+};
+
+const GIFT_CARD_PURCHASE_RECONCILIATION_BATCH_SIZE = 25;
+const GIFT_CARD_PURCHASE_RECONCILIATION_MIN_AGE_MS = 2 * 60 * 1000;
+
+/**
+ * Fallback for missed gift-card purchase webhooks. Mirrors the order-bound
+ * payment reconciliation: for each stale `pending` purchase it re-reads the
+ * gateway PaymentIntent status and replays the same fulfilment / failure path
+ * the webhook would have taken. Both paths are idempotent (the `status: pending`
+ * guards), so re-running is safe and never mints a duplicate card.
+ */
+export async function reconcilePendingGiftCardPurchases(input: {
+  market: MarketRuntimeConfig;
+}): Promise<GiftCardPurchaseReconciliationResult> {
+  const gateway = resolvePaymentGateway(input.market);
+  const result: GiftCardPurchaseReconciliationResult = {
+    checked: 0,
+    fulfilled: 0,
+    failed: 0,
+    skipped: 0,
+    errors: 0,
+  };
+
+  if (!gateway.getPaymentStatus) {
+    return result;
+  }
+
+  const pendingPurchases = await prisma.giftCardPurchase.findMany({
+    where: {
+      status: "pending",
+      gateway: gateway.provider,
+      gatewayReference: { not: null },
+      market: input.market.market,
+      createdAt: {
+        lt: new Date(Date.now() - GIFT_CARD_PURCHASE_RECONCILIATION_MIN_AGE_MS),
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    take: GIFT_CARD_PURCHASE_RECONCILIATION_BATCH_SIZE,
+  });
+
+  for (const purchase of pendingPurchases) {
+    if (!purchase.gatewayReference) {
+      result.skipped += 1;
+      continue;
+    }
+
+    try {
+      const event = await gateway.getPaymentStatus({
+        providerRef: purchase.gatewayReference,
+      });
+      result.checked += 1;
+
+      if (event.kind === "succeeded") {
+        await fulfillGiftCardPurchase(purchase, event);
+        result.fulfilled += 1;
+      } else if (event.kind === "failed") {
+        await markGiftCardPurchaseFailed(purchase, event);
+        result.failed += 1;
+      } else {
+        result.skipped += 1;
+      }
+    } catch (error) {
+      result.errors += 1;
+      logger.warn(
+        {
+          event: "gift_card_purchase.reconciliation_purchase_failed",
+          purchaseId: purchase.id,
+          gatewayReference: purchase.gatewayReference,
+          provider: gateway.provider,
+          err: error,
+        },
+        "gift_card_purchase.reconciliation_purchase_failed",
+      );
+    }
+  }
+
+  return result;
 }

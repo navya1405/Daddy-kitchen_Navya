@@ -1,6 +1,7 @@
 import type { MarketRuntimeConfig } from "@repo/config";
 
 import { logger } from "@/lib/logger.js";
+import { reconcilePendingGiftCardPurchases } from "@/modules/gift-cards/gift-cards.service.js";
 
 import { reconcilePendingPayments } from "./payment.service.js";
 
@@ -27,6 +28,18 @@ export function startPaymentReconciliationJob(market: MarketRuntimeConfig) {
         logger.info(
           { event: "payment.reconciliation_completed", ...result },
           "payment.reconciliation_completed",
+        );
+      }
+
+      const giftCardResult = await reconcilePendingGiftCardPurchases({ market });
+
+      if (giftCardResult.checked > 0 || giftCardResult.errors > 0) {
+        logger.info(
+          {
+            event: "gift_card_purchase.reconciliation_completed",
+            ...giftCardResult,
+          },
+          "gift_card_purchase.reconciliation_completed",
         );
       }
     } catch (error) {
