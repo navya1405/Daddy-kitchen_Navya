@@ -648,6 +648,12 @@ export {
   CustomerPromoCodeListDtoSchema,
   CustomerGiftCardDtoSchema,
   CustomerGiftCardListDtoSchema,
+  GiftCardDenominationsDtoSchema,
+  GiftCardPurchaseRequestSchema,
+  GiftCardPurchaseIntentDtoSchema,
+  GiftCardPurchaseHistoryItemDtoSchema,
+  GiftCardPurchaseHistoryDtoSchema,
+  giftCardPurchaseStatusSchema,
   SuperAdminGiftCardDenominationConfigDtoSchema,
   SuperAdminGiftCardReportDtoSchema,
   SuperAdminGiftCardsQuerySchema,
@@ -680,6 +686,11 @@ export {
   type CustomerPromoCodeListDto,
   type CustomerGiftCardDto,
   type CustomerGiftCardListDto,
+  type GiftCardDenominationsDto,
+  type GiftCardPurchaseRequest,
+  type GiftCardPurchaseIntentDto,
+  type GiftCardPurchaseHistoryItemDto,
+  type GiftCardPurchaseHistoryDto,
   type SuperAdminGiftCardDenominationConfigDto,
   type SuperAdminGiftCardReportDto,
   type SuperAdminGiftCardsQuery,
@@ -783,6 +794,15 @@ export {
   type AdminOrderDetailDto,
   type AdminOrderDeliveryPartnerDto,
 } from "./schemas/admin-orders";
+
+export {
+  AdminUserSearchQuerySchema,
+  AdminUserSearchItemDtoSchema,
+  AdminUserSearchResponseDtoSchema,
+  type AdminUserSearchQuery,
+  type AdminUserSearchItemDto,
+  type AdminUserSearchResponseDto,
+} from "./schemas/admin-users";
 
 export {
   customerFeedbackRatingSchema,

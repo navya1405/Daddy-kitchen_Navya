@@ -2,6 +2,7 @@ import type {
   AdminCreateOutletInput,
   AdminGrantOutletAccessInput,
   AdminUpdateOutletInput,
+  AdminUserSearchQuery,
 } from "@repo/shared";
 import type { Request, Response } from "express";
 
@@ -10,6 +11,7 @@ import {
   requireAuthorization,
   requireValidatedBody,
   requireValidatedParams,
+  requireValidatedQuery,
 } from "@/lib/request.js";
 import { sendSuccess } from "@/lib/response.js";
 import {
@@ -20,6 +22,7 @@ import {
   grantOutletAdminAccess,
   listOutlets,
   listUsers,
+  searchUsers,
   updateOutlet,
 } from "@/modules/superadmin/superadmin.service.js";
 import type { OutletIdParams } from "@/modules/superadmin/superadmin.schemas.js";
@@ -84,4 +87,10 @@ export async function grantOutletAdminAccessController(
 
 export async function listUsersController(_req: Request, res: Response) {
   return sendSuccess(res, await listUsers());
+}
+
+export async function searchUsersController(req: Request, res: Response) {
+  const query = requireValidatedQuery<AdminUserSearchQuery>(req);
+
+  return sendSuccess(res, await searchUsers(query));
 }

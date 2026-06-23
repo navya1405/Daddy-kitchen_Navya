@@ -13,12 +13,14 @@ import {
   grantOutletAdminAccessController,
   listOutletsController,
   listUsersController,
+  searchUsersController,
   updateOutletController,
 } from "@/modules/superadmin/superadmin.controller.js";
 import {
   AdminCreateOutletSchema,
   AdminGrantOutletAccessSchema,
   AdminUpdateOutletSchema,
+  AdminUserSearchQuerySchema,
   outletIdParamsSchema,
 } from "@/modules/superadmin/superadmin.schemas.js";
 import { pricingRouter } from "@/modules/superadmin/pricing/pricing.routes.js";
@@ -206,3 +208,21 @@ superAdminRouter.post(
  *         description: User list.
  */
 superAdminRouter.get("/users", listUsersController);
+
+/**
+ * @openapi
+ * /superadmin/users/search:
+ *   get:
+ *     tags: [Superadmin]
+ *     summary: Search registered accounts by email (paginated)
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Paginated matching accounts.
+ */
+superAdminRouter.get(
+  "/users/search",
+  validate({ query: AdminUserSearchQuerySchema }),
+  searchUsersController,
+);

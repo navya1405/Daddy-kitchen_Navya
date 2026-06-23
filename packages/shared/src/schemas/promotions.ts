@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const marketSchema = z.enum(["UK", "IN"]);
+const paymentProviderSchema = z.enum(["stripe", "razorpay"]);
 
 /**
  * Order statuses that count toward a customer's "confirmed order" history for
@@ -239,8 +240,10 @@ export const AdminIssueComplimentaryGiftCardSchema = z.object({
     .trim()
     .length(3)
     .transform((value) => value.toUpperCase()),
-  recipientName: nullableTrimmed(120),
-  recipientEmail: z.union([z.string().trim().email(), z.null()]).optional(),
+  // Gift cards are account-bound stored value, so issuance targets a specific
+  // registered account by id (selected via user search) rather than a free-text
+  // email/name. The recipient's name/email are read from their account.
+  recipientUserId: z.uuid(),
   note: nullableTrimmed(500),
 });
 
@@ -306,6 +309,69 @@ export const CustomerGiftCardDtoSchema = z.object({
 
 export const CustomerGiftCardListDtoSchema = z.object({
   giftCards: z.array(CustomerGiftCardDtoSchema),
+});
+
+/**
+ * The denominations a customer can buy in their market. `enabled` is false when
+ * the market has no live payment gateway yet (the buy flow shows "coming soon").
+ */
+export const GiftCardDenominationsDtoSchema = z.object({
+  currencyCode: z.string(),
+  amountsMinor: z.array(z.number().int().positive()),
+  enabled: z.boolean(),
+});
+
+/**
+ * A customer's request to buy a gift card for a registered recipient account.
+ * The recipient is resolved by exact email at the API; arbitrary amounts are
+ * rejected against the market's active denominations.
+ */
+export const GiftCardPurchaseRequestSchema = z.object({
+  amountMinor: z.number().int().positive(),
+  recipientEmail: z
+    .string()
+    .trim()
+    .min(1)
+    .email()
+    .transform((value) => value.toLowerCase()),
+  message: z.string().trim().max(500).optional(),
+});
+
+/**
+ * The gateway payment intent the web client uses to confirm a gift card
+ * purchase (mirrors the order PublicPaymentIntentDto shape).
+ */
+export const GiftCardPurchaseIntentDtoSchema = z.object({
+  purchaseId: z.uuid(),
+  provider: paymentProviderSchema,
+  providerRef: z.string(),
+  clientSecret: z.string().nullable(),
+});
+
+export const giftCardPurchaseStatusSchema = z.enum([
+  "pending",
+  "paid",
+  "failed",
+]);
+
+/**
+ * A single gift card the signed-in customer has bought (for a friend or
+ * themselves), regardless of whether payment has cleared yet.
+ */
+export const GiftCardPurchaseHistoryItemDtoSchema = z.object({
+  id: z.uuid(),
+  amountMinor: z.number().int().nonnegative(),
+  currencyCode: z.string(),
+  status: giftCardPurchaseStatusSchema,
+  recipientEmail: z.string().nullable(),
+  recipientName: z.string().nullable(),
+  message: z.string().nullable(),
+  createdAt: z.string().datetime(),
+  paidAt: z.string().datetime().nullable(),
+});
+
+export const GiftCardPurchaseHistoryDtoSchema = z.object({
+  purchases: z.array(GiftCardPurchaseHistoryItemDtoSchema),
 });
 
 export const SuperAdminPromotionsQuerySchema = z.object({}).strict();
@@ -380,6 +446,21 @@ export type ClubOfferListDto = z.infer<typeof ClubOfferListDtoSchema>;
 export type CustomerGiftCardDto = z.infer<typeof CustomerGiftCardDtoSchema>;
 export type CustomerGiftCardListDto = z.infer<
   typeof CustomerGiftCardListDtoSchema
+>;
+export type GiftCardDenominationsDto = z.infer<
+  typeof GiftCardDenominationsDtoSchema
+>;
+export type GiftCardPurchaseRequest = z.infer<
+  typeof GiftCardPurchaseRequestSchema
+>;
+export type GiftCardPurchaseIntentDto = z.infer<
+  typeof GiftCardPurchaseIntentDtoSchema
+>;
+export type GiftCardPurchaseHistoryItemDto = z.infer<
+  typeof GiftCardPurchaseHistoryItemDtoSchema
+>;
+export type GiftCardPurchaseHistoryDto = z.infer<
+  typeof GiftCardPurchaseHistoryDtoSchema
 >;
 export type PromoCodeType = z.infer<typeof promoCodeTypeSchema>;
 export type PromoDiscountType = z.infer<typeof promoDiscountTypeSchema>;

@@ -787,7 +787,7 @@ export async function issueSuperAdminComplimentaryGiftCard(input: {
     const now = new Date();
     const recipient = await resolveGiftCardRecipient(
       tx,
-      input.input.recipientEmail,
+      input.input.recipientUserId,
     );
     const code = await generateUniqueGiftCardCode(tx, input.market);
     const giftCard = await tx.giftCard.create({
@@ -796,7 +796,7 @@ export async function issueSuperAdminComplimentaryGiftCard(input: {
         purchaserUserId: null,
         recipientUserId: recipient.id,
         issuedAtOutletId: outletId,
-        recipientName: input.input.recipientName ?? recipient.name,
+        recipientName: recipient.name,
         recipientEmail: recipient.email,
         initialBalanceMinor: input.input.amountMinor,
         currentBalanceMinor: input.input.amountMinor,

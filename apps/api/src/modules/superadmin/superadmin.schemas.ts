@@ -4,6 +4,7 @@ export {
   AdminCreateOutletSchema,
   AdminGrantOutletAccessSchema,
   AdminUpdateOutletSchema,
+  AdminUserSearchQuerySchema,
   BasicUserDtoSchema,
   OutletDtoSchema,
   OutletMembershipDtoSchema,

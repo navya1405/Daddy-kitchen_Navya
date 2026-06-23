@@ -36,6 +36,8 @@ model User {
   giftCardsReceived              GiftCard[]               @relation("GiftCardRecipient")
   giftCardsDeleted               GiftCard[]               @relation("GiftCardDeletedBy")
   giftCardLedgerEntries          GiftCardLedger[]         @relation("GiftCardLedgerActor")
+  giftCardPurchasesMade          GiftCardPurchase[]       @relation("GiftCardPurchaseBuyer")
+  giftCardPurchasesReceived      GiftCardPurchase[]       @relation("GiftCardPurchaseRecipient")
   promoUsages                    PromoUsage[]
   promoCodesDeleted              PromoCode[]              @relation("PromoCodeDeletedBy")
   brandsDeleted                  Brand[]                  @relation("BrandDeletedBy")

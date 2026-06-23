@@ -49,7 +49,7 @@ This doc keeps only the backend rules that define the current API shape and requ
 5. `express.json()`
 6. `requestContextMiddleware`
 7. `config.apiBasePath` -> dev-only Swagger docs router
-8. `config.apiBasePath` -> `apiRateLimiter` -> `apiRouter`
+8. `config.apiBasePath` -> `attachAuthorizationContext` -> `apiRateLimiter` -> `apiRouter`
 9. `notFoundHandler`
 10. `errorHandler`
 
@@ -118,7 +118,7 @@ Admin submodules currently include:
 - `/livez` is liveness.
 - `/readyz` returns `503` when required dependencies are not ready or the server is stopping.
 - `/health` is operator-facing status output.
-- Rate limiting is global under `API_BASE_PATH`: 15 minutes / 300 requests, with `/livez`, `/readyz`, and `/health` skipped.
+- Rate limiting is global under `API_BASE_PATH`: 15-minute tiered windows with `/livez`, `/readyz`, and `/health` skipped. Anonymous traffic gets 300 requests, signed-in users without active memberships get 600 requests, and users with active memberships get 3000 requests.
 - API startup also runs stale media cleanup for unconfirmed uploads older than 24 hours when media storage is configured.
 - API startup runs the soft-delete retention job outside tests; policy details live in `soft-delete-plan.md`.
 

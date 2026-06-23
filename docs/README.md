@@ -11,6 +11,7 @@ Keep docs lean. One fact, one home.
 - `frontend.md` - `apps/web` invariants and key paths
 - `backend.md` - `apps/api` invariants and key paths
 - `media-mgmt-implementation.md` - implemented media storage, API, and frontend upload behavior
+- `payment-reconciliation.md` - Stripe pending-payment reconciliation safety net in `apps/api`
 - `soft-delete-plan.md` - implemented soft-delete, retention, erasure, and audit policy
 - `aws-bootstrap-deployment-plan.md` - fresh AWS account setup and two-market EC2 deployment runbook
 - `uk-release-deploy-runbook.md` - repeated UK image rebuild, ECR push, EC2 pull/restart, and smoke-check flow
@@ -18,6 +19,7 @@ Keep docs lean. One fact, one home.
 - `aws-phase-2-media-infrastructure-plan.md` - completed production S3 and CloudFront media infrastructure record
 - `order-operations-core-plan.md` - phase 1 KDS, counter, and delivery-handoff backend API plan
 - `public-homepage-performance-plan.md` - current diagnosis and fix plan for slow public homepage/catalogue loads
+- `location-serviceability-implementation-plan.md` - planned GPS, map-pin, postal-code, and delivery-zone serviceability rollout
 - Backend docs include dev-only Swagger/OpenAPI notes for `apps/api`
 - `./not/infra.md` - deployment, Docker, env strategy, and operational scripts
 

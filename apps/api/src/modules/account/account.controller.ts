@@ -4,9 +4,11 @@ import type {
   AccountSavedAddressCreateRequest,
   AccountSavedAddressIdParams,
   AccountSavedAddressUpdateRequest,
+  GiftCardPurchaseRequest,
 } from "@repo/shared";
 import type { Request, Response } from "express";
 
+import { ValidationError } from "@/errors/validation-error.js";
 import {
   readRequestMarket,
   requireAuthorization,
@@ -15,6 +17,10 @@ import {
 } from "@/lib/request.js";
 import { sendSuccess } from "@/lib/response.js";
 import {
+  createGiftCardPurchase,
+  getGiftCardDenominations,
+} from "@/modules/gift-cards/gift-cards.service.js";
+import {
   createSavedAddress,
   deleteSavedAddress,
   eraseCurrentAccount,
@@ -22,6 +28,7 @@ import {
   getAccountProfile,
   getCurrentAccount,
   listAccountGiftCards,
+  listAccountGiftCardPurchases,
   listAccountOrders,
   listAccountPromoCodes,
   listSavedAddresses,
@@ -86,6 +93,52 @@ export async function listAccountGiftCardsController(
       requireAuthorization(req),
       readRequestMarket(req),
     ),
+  );
+}
+
+export async function listAccountGiftCardPurchasesController(
+  req: Request,
+  res: Response,
+) {
+  return sendSuccess(
+    res,
+    await listAccountGiftCardPurchases(
+      requireAuthorization(req),
+      readRequestMarket(req),
+    ),
+  );
+}
+
+export async function listAccountGiftCardDenominationsController(
+  req: Request,
+  res: Response,
+) {
+  return sendSuccess(res, await getGiftCardDenominations(req.context.market));
+}
+
+export async function createAccountGiftCardPurchaseController(
+  req: Request,
+  res: Response,
+) {
+  const idempotencyKey = req.header("Idempotency-Key")?.trim();
+
+  if (!idempotencyKey) {
+    throw new ValidationError("Idempotency-Key header is required.", [
+      { path: "Idempotency-Key", message: "Header is required." },
+    ]);
+  }
+
+  const body = requireValidatedBody<GiftCardPurchaseRequest>(req);
+
+  return sendSuccess(
+    res,
+    await createGiftCardPurchase({
+      authorization: requireAuthorization(req),
+      market: req.context.market,
+      body,
+      idempotencyKey,
+    }),
+    { statusCode: 201 },
   );
 }
 

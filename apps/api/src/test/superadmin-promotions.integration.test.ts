@@ -304,8 +304,7 @@ describe("superadmin promotions routes", () => {
         outletId: "33333333-3333-4333-8333-333333333333",
         amountMinor: 250000,
         currencyCode: "inr",
-        recipientName: "Ops User",
-        recipientEmail: "ops@example.com",
+        recipientUserId: "99999999-9999-4999-8999-999999999999",
         note: "Service recovery",
       });
 
@@ -317,7 +316,10 @@ describe("superadmin promotions routes", () => {
       expect.objectContaining({
         authorization: superAdmin,
         market: "IN",
-        input: expect.objectContaining({ currencyCode: "INR" }),
+        input: expect.objectContaining({
+          currencyCode: "INR",
+          recipientUserId: "99999999-9999-4999-8999-999999999999",
+        }),
       }),
     );
   });

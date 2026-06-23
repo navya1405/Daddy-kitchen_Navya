@@ -10,6 +10,8 @@ import type {
   AdminCreateOutletInput,
   AdminGrantOutletAccessInput,
   AdminUpdateOutletInput,
+  AdminUserSearchQuery,
+  AdminUserSearchResponseDto,
   BasicUserDto,
   OutletDto,
   OutletMembershipDto,
@@ -379,6 +381,50 @@ export async function listUsers(): Promise<BasicUserDto[]> {
       email: true,
     },
   });
+}
+
+/**
+ * Paginated account lookup for superadmin tools that attach an action to a
+ * specific registered user (e.g. issuing an account-bound gift card). Matches
+ * on email only; soft-deleted accounts are excluded by the client extension.
+ */
+export async function searchUsers(
+  query: AdminUserSearchQuery,
+): Promise<AdminUserSearchResponseDto> {
+  const where: Prisma.UserWhereInput = query.search
+    ? { email: { contains: query.search, mode: "insensitive" } }
+    : {};
+
+  const [total, rows] = await prisma.$transaction([
+    prisma.user.count({ where }),
+    prisma.user.findMany({
+      where,
+      orderBy: { email: "asc" },
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  return {
+    page: query.page,
+    pageSize: query.pageSize,
+    total,
+    totalPages: Math.ceil(total / query.pageSize),
+    users: rows.map((user) => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      createdAt: user.createdAt.toISOString(),
+    })),
+  };
 }
 
 async function requireOutletInMarket(outletId: string, market: Market) {

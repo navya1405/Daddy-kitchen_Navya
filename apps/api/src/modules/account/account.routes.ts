@@ -1,16 +1,21 @@
 import { Router, type Router as ExpressRouter } from "express";
 
+import { GiftCardPurchaseRequestSchema } from "@repo/shared";
+
 import {
   attachAuthorizationContext,
   requireSignedInUser,
 } from "@/modules/auth/authz.middleware.js";
 import {
+  createAccountGiftCardPurchaseController,
   createSavedAddressController,
   deleteSavedAddressController,
   eraseCurrentAccountController,
   getAccountOrderController,
   getAccountProfileController,
   getCurrentAccountController,
+  listAccountGiftCardDenominationsController,
+  listAccountGiftCardPurchasesController,
   listAccountGiftCardsController,
   listAccountOrdersController,
   listAccountPromoCodesController,
@@ -175,6 +180,64 @@ accountRouter.get("/promo-codes", listAccountPromoCodesController);
  *         description: Owned gift cards with remaining balance.
  */
 accountRouter.get("/gift-cards", listAccountGiftCardsController);
+
+/**
+ * @openapi
+ * /account/gift-cards/purchases:
+ *   get:
+ *     tags: [Account]
+ *     summary: List gift card purchases made by the signed-in customer
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Gift cards the customer has bought, newest first.
+ */
+accountRouter.get(
+  "/gift-cards/purchases",
+  listAccountGiftCardPurchasesController,
+);
+
+/**
+ * @openapi
+ * /account/gift-cards/denominations:
+ *   get:
+ *     tags: [Account]
+ *     summary: List buyable gift card denominations for the current market
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Buyable denominations; `enabled` is false in markets without a live gateway.
+ */
+accountRouter.get(
+  "/gift-cards/denominations",
+  listAccountGiftCardDenominationsController,
+);
+
+/**
+ * @openapi
+ * /account/gift-cards/purchase:
+ *   post:
+ *     tags: [Account]
+ *     summary: Buy a gift card for a registered recipient account
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         required: true
+ *         schema:
+ *           type: string
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       201:
+ *         description: Gateway payment intent for the gift card purchase.
+ */
+accountRouter.post(
+  "/gift-cards/purchase",
+  validate({ body: GiftCardPurchaseRequestSchema }),
+  createAccountGiftCardPurchaseController,
+);
 
 /**
  * @openapi
