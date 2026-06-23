@@ -21,6 +21,12 @@ const optionalNullableTrimmedString = (max: number) =>
 
 const optionalNullableNumber = z.number().finite().nullable().optional();
 
+export const AdminDeliveryZoneTypeSchema = z.enum([
+  "postal_code",
+  "radius",
+  "polygon",
+]);
+
 export const AdminCreateOutletSchema = z.object({
   code: z
     .string()
@@ -144,6 +150,58 @@ export const AdminUpdateStaffRoleAssignmentSchema = z
     message: "At least one staff role field must be updated.",
   });
 
+const adminDeliveryZoneBaseSchema = z.object({
+  type: AdminDeliveryZoneTypeSchema,
+  code: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(120),
+  radiusKm: z.number().finite().positive().nullable().optional(),
+  feeMinor: z.number().int().nonnegative(),
+  minimumOrderMinor: z.number().int().nonnegative(),
+  estimatedMinutes: z.number().int().positive().nullable().optional(),
+  sortOrder: z.number().int().optional(),
+  isDefault: z.boolean().optional(),
+  isActive: z.boolean(),
+});
+
+function validateDeliveryZoneInput(
+  input: z.infer<typeof adminDeliveryZoneBaseSchema>,
+  context: z.RefinementCtx,
+) {
+  if (input.type === "radius" && typeof input.radiusKm !== "number") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Radius zones require radiusKm.",
+      path: ["radiusKm"],
+    });
+  }
+
+  if (input.type !== "radius" && typeof input.radiusKm === "number") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "radiusKm is only valid for radius zones.",
+      path: ["radiusKm"],
+    });
+  }
+}
+
+export const AdminCreateDeliveryZoneSchema = adminDeliveryZoneBaseSchema.superRefine(
+  validateDeliveryZoneInput,
+);
+
+export const AdminUpdateDeliveryZoneSchema = adminDeliveryZoneBaseSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one delivery-zone field must be updated.",
+  });
+
+export const AdminBulkCreatePostalDeliveryZonesSchema = z.object({
+  postalCodes: z.array(z.string().trim().min(1).max(64)).min(1).max(500),
+  feeMinor: z.number().int().nonnegative(),
+  minimumOrderMinor: z.number().int().nonnegative(),
+  estimatedMinutes: z.number().int().positive().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
 export const outletDtoSchema = OutletDtoSchema;
 export const basicUserDtoSchema = BasicUserDtoSchema;
 export const outletMembershipDtoSchema = OutletMembershipDtoSchema;
@@ -155,6 +213,40 @@ export const adminCreateStaffRoleAssignmentSchema =
   AdminCreateStaffRoleAssignmentSchema;
 export const adminUpdateStaffRoleAssignmentSchema =
   AdminUpdateStaffRoleAssignmentSchema;
+export const adminDeliveryZoneTypeSchema = AdminDeliveryZoneTypeSchema;
+export const adminCreateDeliveryZoneSchema = AdminCreateDeliveryZoneSchema;
+export const adminUpdateDeliveryZoneSchema = AdminUpdateDeliveryZoneSchema;
+export const adminBulkCreatePostalDeliveryZonesSchema =
+  AdminBulkCreatePostalDeliveryZonesSchema;
+
+export const AdminDeliveryZoneDtoSchema = z.object({
+  id: z.string().uuid(),
+  outletId: z.string().uuid(),
+  outletCode: z.string(),
+  outletName: z.string(),
+  market: marketSchema,
+  type: AdminDeliveryZoneTypeSchema,
+  code: z.string(),
+  name: z.string(),
+  radiusKm: z.number().finite().nullable(),
+  feeMinor: z.number().int().nonnegative(),
+  minimumOrderMinor: z.number().int().nonnegative(),
+  estimatedMinutes: z.number().int().nullable(),
+  sortOrder: z.number().int(),
+  isDefault: z.boolean(),
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const AdminBulkCreatePostalDeliveryZonesDtoSchema = z.object({
+  zones: z.array(AdminDeliveryZoneDtoSchema),
+  skippedCodes: z.array(z.string()),
+});
+
+export const adminDeliveryZoneDtoSchema = AdminDeliveryZoneDtoSchema;
+export const adminBulkCreatePostalDeliveryZonesDtoSchema =
+  AdminBulkCreatePostalDeliveryZonesDtoSchema;
 
 export type OutletDto = z.infer<typeof OutletDtoSchema>;
 export type BasicUserDto = z.infer<typeof BasicUserDtoSchema>;
@@ -169,4 +261,18 @@ export type AdminCreateStaffRoleAssignmentInput = z.infer<
 >;
 export type AdminUpdateStaffRoleAssignmentInput = z.infer<
   typeof AdminUpdateStaffRoleAssignmentSchema
+>;
+export type AdminDeliveryZoneType = z.infer<typeof AdminDeliveryZoneTypeSchema>;
+export type AdminCreateDeliveryZoneInput = z.infer<
+  typeof AdminCreateDeliveryZoneSchema
+>;
+export type AdminUpdateDeliveryZoneInput = z.infer<
+  typeof AdminUpdateDeliveryZoneSchema
+>;
+export type AdminBulkCreatePostalDeliveryZonesInput = z.infer<
+  typeof AdminBulkCreatePostalDeliveryZonesSchema
+>;
+export type AdminDeliveryZoneDto = z.infer<typeof AdminDeliveryZoneDtoSchema>;
+export type AdminBulkCreatePostalDeliveryZonesDto = z.infer<
+  typeof AdminBulkCreatePostalDeliveryZonesDtoSchema
 >;

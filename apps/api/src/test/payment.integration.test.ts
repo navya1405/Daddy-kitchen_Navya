@@ -12,6 +12,7 @@ const authorizationMocks = vi.hoisted(() => ({
 
 const stripeMocks = vi.hoisted(() => ({
   paymentIntentCreate: vi.fn(),
+  paymentIntentRetrieve: vi.fn(),
   refundCreate: vi.fn(),
   constructEvent: vi.fn(),
 }));
@@ -20,6 +21,7 @@ const dbMocks = vi.hoisted(() => ({
   orderFindFirst: vi.fn(),
   orderUpdate: vi.fn(),
   paymentFindFirst: vi.fn(),
+  paymentFindMany: vi.fn(),
   paymentFindUnique: vi.fn(),
   paymentCreate: vi.fn(),
   paymentUpdate: vi.fn(),
@@ -41,6 +43,7 @@ const mockPrisma = vi.hoisted(() => ({
   },
   payment: {
     findFirst: dbMocks.paymentFindFirst,
+    findMany: dbMocks.paymentFindMany,
     findUnique: dbMocks.paymentFindUnique,
     create: dbMocks.paymentCreate,
     update: dbMocks.paymentUpdate,
@@ -83,9 +86,12 @@ vi.mock("@repo/db", () => ({
 vi.mock("stripe", () => ({
   default: vi.fn(function Stripe() {
     return {
-    paymentIntents: { create: stripeMocks.paymentIntentCreate },
-    refunds: { create: stripeMocks.refundCreate },
-    webhooks: { constructEvent: stripeMocks.constructEvent },
+      paymentIntents: {
+        create: stripeMocks.paymentIntentCreate,
+        retrieve: stripeMocks.paymentIntentRetrieve,
+      },
+      refunds: { create: stripeMocks.refundCreate },
+      webhooks: { constructEvent: stripeMocks.constructEvent },
     };
   }),
 }));
@@ -148,7 +154,122 @@ describe("payment integration", () => {
       status: "succeeded",
     });
     dbMocks.refundCreate.mockResolvedValue({ id: "refund-1" });
-    dbMocks.transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    dbMocks.transaction.mockImplementation(async (callback) =>
+      callback(mockPrisma),
+    );
+  });
+
+  it("reconciles stale pending Stripe payments that succeeded", async () => {
+    const { reconcilePendingPayments } =
+      await import("@/modules/payment/payment.service.js");
+    const createdAt = new Date(Date.now() - 10 * 60 * 1000);
+
+    dbMocks.paymentFindMany.mockResolvedValue([
+      {
+        id: paymentId,
+        gatewayReference: "pi_test_1",
+        createdAt,
+      },
+    ]);
+    stripeMocks.paymentIntentRetrieve.mockResolvedValue({
+      id: "pi_test_1",
+      status: "succeeded",
+      amount_received: 1000,
+      currency: "gbp",
+      metadata: { paymentId, orderId, market: "UK" },
+      latest_charge: null,
+      payment_method_types: ["card"],
+    });
+    dbMocks.paymentFindUnique.mockResolvedValue({
+      id: paymentId,
+      orderId,
+      status: "pending",
+      amountMinor: 1000,
+      externalReference: null,
+      metadata: null,
+      order: pendingOrder({ paidMinor: 0, balanceDueMinor: 1000 }),
+    });
+
+    const result = await reconcilePendingPayments({
+      market: {
+        market: "UK",
+        currency: "GBP",
+        taxMode: "VAT",
+        paymentProvider: "stripe",
+        addressCodeMode: "postcode",
+        locale: "en-GB",
+        timezone: "Europe/London",
+        publicDomain: "uk.example.test",
+        publicUrl: "https://uk.example.test",
+      },
+    });
+
+    expect(result).toEqual({
+      checked: 1,
+      completed: 1,
+      failed: 0,
+      skipped: 0,
+      errors: 0,
+    });
+    expect(stripeMocks.paymentIntentRetrieve).toHaveBeenCalledWith(
+      "pi_test_1",
+      { expand: ["latest_charge"] },
+    );
+    expect(dbMocks.paymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: paymentId },
+        data: expect.objectContaining({ status: "completed" }),
+      }),
+    );
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: orderId },
+        data: expect.objectContaining({ paidMinor: 1000, balanceDueMinor: 0 }),
+      }),
+    );
+  });
+
+  it("leaves still-processing Stripe payments pending during reconciliation", async () => {
+    const { reconcilePendingPayments } =
+      await import("@/modules/payment/payment.service.js");
+
+    dbMocks.paymentFindMany.mockResolvedValue([
+      {
+        id: paymentId,
+        gatewayReference: "pi_test_1",
+        createdAt: new Date(Date.now() - 10 * 60 * 1000),
+      },
+    ]);
+    stripeMocks.paymentIntentRetrieve.mockResolvedValue({
+      id: "pi_test_1",
+      status: "processing",
+      currency: "gbp",
+      metadata: { paymentId, orderId, market: "UK" },
+    });
+
+    const result = await reconcilePendingPayments({
+      market: {
+        market: "UK",
+        currency: "GBP",
+        taxMode: "VAT",
+        paymentProvider: "stripe",
+        addressCodeMode: "postcode",
+        locale: "en-GB",
+        timezone: "Europe/London",
+        publicDomain: "uk.example.test",
+        publicUrl: "https://uk.example.test",
+      },
+    });
+
+    expect(result).toEqual({
+      checked: 1,
+      completed: 0,
+      failed: 0,
+      skipped: 1,
+      errors: 0,
+    });
+    expect(dbMocks.paymentUpdate).not.toHaveBeenCalled();
+    expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
   });
 
   it("returns the active provider for the request market", async () => {

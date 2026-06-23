@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Gift,
+  LocateFixed,
   LockKeyhole,
   Plus,
   RefreshCw,
@@ -35,6 +36,7 @@ import {
   usePublicPaymentIntentCreate,
   usePublicOrderCreate,
 } from "@/hooks/use-public-catalog";
+import { useServiceability } from "@/hooks/use-serviceability";
 import { PublicApiError } from "@/lib/api/public-fetch";
 import {
   cartModeBadgeClass,
@@ -154,6 +156,11 @@ export function CheckoutForm({
   const [addressLine2, setAddressLine2] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [deliveryLatitude, setDeliveryLatitude] = useState<number | null>(null);
+  const [deliveryLongitude, setDeliveryLongitude] = useState<number | null>(null);
+  const [deliveryPinStatus, setDeliveryPinStatus] = useState<
+    "idle" | "locating" | "captured" | "unsupported" | "denied" | "error"
+  >("idle");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<
     string | null
@@ -197,6 +204,8 @@ export function CheckoutForm({
     market,
     enabled: isAuthenticated,
   });
+  const deliveryServiceability = useServiceability();
+  const checkDeliveryServiceability = deliveryServiceability.mutate;
   const savedAddresses = useMemo(
     () => savedAddressesQuery.data?.addresses ?? [],
     [savedAddressesQuery.data?.addresses],
@@ -212,9 +221,46 @@ export function CheckoutForm({
     typeof selectedSavedAddress?.longitude === "number"
       ? selectedSavedAddress.longitude
       : undefined;
-  const selectedSavedAddressHasCoordinates =
-    typeof selectedSavedAddressLatitude === "number" &&
-    typeof selectedSavedAddressLongitude === "number";
+  const inlineAddressHasCoordinates =
+    typeof deliveryLatitude === "number" && typeof deliveryLongitude === "number";
+  const deliveryRequestLatitude = selectedSavedAddressId
+    ? selectedSavedAddressLatitude
+    : inlineAddressHasCoordinates
+      ? deliveryLatitude
+      : undefined;
+  const deliveryRequestLongitude = selectedSavedAddressId
+    ? selectedSavedAddressLongitude
+    : inlineAddressHasCoordinates
+      ? deliveryLongitude
+      : undefined;
+  const deliveryRequestHasCoordinates =
+    typeof deliveryRequestLatitude === "number" &&
+    typeof deliveryRequestLongitude === "number";
+  const deliveryPostalCodeForCheck = selectedSavedAddressId
+    ? (selectedSavedAddress?.postalCode ?? "")
+    : postalCode.trim();
+
+  function captureDeliveryPin() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setDeliveryPinStatus("unsupported");
+      return;
+    }
+
+    setDeliveryPinStatus("locating");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setDeliveryLatitude(position.coords.latitude);
+        setDeliveryLongitude(position.coords.longitude);
+        setDeliveryPinStatus("captured");
+      },
+      (error) => {
+        setDeliveryPinStatus(
+          error.code === error.PERMISSION_DENIED ? "denied" : "error",
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 10_000 },
+    );
+  }
 
   useEffect(() => {
     if (cartMode.orderTiming === "instant") {
@@ -264,6 +310,45 @@ export function CheckoutForm({
 
     setSelectedSavedAddressId(null);
   }, [savedAddresses, selectedSavedAddressId]);
+
+  useEffect(() => {
+    if (selectedSavedAddressId !== null) {
+      return;
+    }
+
+    setDeliveryLatitude(null);
+    setDeliveryLongitude(null);
+    setDeliveryPinStatus("idle");
+  }, [addressLine1, addressLine2, city, postalCode, selectedSavedAddressId]);
+
+  useEffect(() => {
+    if (fulfillmentType !== "delivery" || deliveryPostalCodeForCheck.length < 2) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      checkDeliveryServiceability({
+        outletCode,
+        postalCode: deliveryPostalCodeForCheck,
+        latitude: deliveryRequestHasCoordinates
+          ? deliveryRequestLatitude
+          : undefined,
+        longitude: deliveryRequestHasCoordinates
+          ? deliveryRequestLongitude
+          : undefined,
+      });
+    }, 350);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    deliveryPostalCodeForCheck,
+    deliveryRequestHasCoordinates,
+    deliveryRequestLatitude,
+    deliveryRequestLongitude,
+    checkDeliveryServiceability,
+    fulfillmentType,
+    outletCode,
+  ]);
 
   const requestItems = useMemo(
     () =>
@@ -326,12 +411,12 @@ export function CheckoutForm({
           ? selectedSavedAddressId
           : undefined,
       latitude:
-        fulfillmentType === "delivery" && selectedSavedAddressHasCoordinates
-          ? selectedSavedAddressLatitude
+        fulfillmentType === "delivery" && deliveryRequestHasCoordinates
+          ? deliveryRequestLatitude
           : undefined,
       longitude:
-        fulfillmentType === "delivery" && selectedSavedAddressHasCoordinates
-          ? selectedSavedAddressLongitude
+        fulfillmentType === "delivery" && deliveryRequestHasCoordinates
+          ? deliveryRequestLongitude
           : undefined,
       deliveryAddress:
         fulfillmentType === "delivery" && !selectedSavedAddressId
@@ -363,6 +448,9 @@ export function CheckoutForm({
       customerName,
       customerPhone,
       deliveryInstructions,
+      deliveryRequestHasCoordinates,
+      deliveryRequestLatitude,
+      deliveryRequestLongitude,
       donationMinor,
       fulfillmentType,
       isAuthenticated,
@@ -373,10 +461,7 @@ export function CheckoutForm({
       cartMode.orderTiming,
       cartMode.preOrderMode,
       requestItems,
-      selectedSavedAddressHasCoordinates,
       selectedSavedAddressId,
-      selectedSavedAddressLatitude,
-      selectedSavedAddressLongitude,
     ],
   );
 
@@ -516,6 +601,22 @@ export function CheckoutForm({
   const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
+  const deliveryServiceabilityResult =
+    fulfillmentType === "delivery"
+      ? (quote.data?.serviceability ?? deliveryServiceability.data ?? null)
+      : null;
+  const deliveryAreaChecked = Boolean(
+    fulfillmentType === "delivery" && deliveryPostalCodeForCheck.length >= 2,
+  );
+  const deliveryAreaServiceable =
+    deliveryServiceabilityResult?.serviceable === true;
+  const deliveryAreaBlocked =
+    deliveryAreaChecked && deliveryServiceabilityResult?.serviceable === false;
+  const deliveryPinMessage = getDeliveryPinMessage(
+    deliveryPinStatus,
+    deliveryRequestHasCoordinates,
+    Boolean(selectedSavedAddressId),
+  );
   const onlinePaymentAvailable = market === "UK" && Boolean(stripePromise);
   const selectedPaymentChoice = onlinePaymentAvailable
     ? paymentChoice
@@ -535,6 +636,8 @@ export function CheckoutForm({
       ? "Remove or correct the invalid promo or gift card code before placing the order."
       : quote.isFetching
         ? "Refreshing your checkout total before placement."
+        : fulfillmentType === "delivery" && deliveryAreaBlocked
+          ? "This delivery address is outside the selected outlet's delivery area."
         : "Wait for your checkout total to update before placing the order."
     : !customerNameComplete
       ? "Enter your name to place this order."
@@ -1094,6 +1197,14 @@ export function CheckoutForm({
         fulfillmentType === "delivery" && selectedSavedAddressId
           ? selectedSavedAddressId
           : undefined,
+      latitude:
+        fulfillmentType === "delivery" && deliveryRequestHasCoordinates
+          ? deliveryRequestLatitude
+          : undefined,
+      longitude:
+        fulfillmentType === "delivery" && deliveryRequestHasCoordinates
+          ? deliveryRequestLongitude
+          : undefined,
       deliveryAddress:
         fulfillmentType === "delivery" && !selectedSavedAddressId
           ? {
@@ -1381,68 +1492,130 @@ export function CheckoutForm({
             ) : null}
 
             {selectedSavedAddressId === null ? (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="addressLine1">Address line 1</Label>
-                <Input
-                  id="addressLine1"
-                  value={addressLine1}
-                  onChange={(event) => setAddressLine1(event.target.value)}
-                  placeholder="House, street, area"
-                  autoComplete="address-line1"
-                  disabled={Boolean(selectedSavedAddress)}
-                />
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="addressLine1">Address line 1</Label>
+                  <Input
+                    id="addressLine1"
+                    value={addressLine1}
+                    onChange={(event) => setAddressLine1(event.target.value)}
+                    placeholder="House, street, area"
+                    autoComplete="address-line1"
+                    disabled={Boolean(selectedSavedAddress)}
+                  />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="addressLine2">Address line 2</Label>
+                  <Input
+                    id="addressLine2"
+                    value={addressLine2}
+                    onChange={(event) => setAddressLine2(event.target.value)}
+                    placeholder="Apartment, landmark (optional)"
+                    autoComplete="address-line2"
+                    disabled={Boolean(selectedSavedAddress)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="city">City</Label>
+                  <Input
+                    id="city"
+                    value={city}
+                    onChange={(event) => setCity(event.target.value)}
+                    placeholder="City"
+                    autoComplete="address-level2"
+                    disabled={Boolean(selectedSavedAddress)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="postalCode">Postal code</Label>
+                  <Input
+                    id="postalCode"
+                    value={postalCode}
+                    onChange={(event) => setPostalCode(event.target.value)}
+                    placeholder="Postcode or pincode"
+                    autoComplete="postal-code"
+                    disabled={Boolean(selectedSavedAddress)}
+                  />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="deliveryInstructions">
+                    Delivery instructions
+                  </Label>
+                  <Textarea
+                    id="deliveryInstructions"
+                    value={deliveryInstructions}
+                    onChange={(event) =>
+                      setDeliveryInstructions(event.target.value)
+                    }
+                    placeholder="Gate code, landmark, or handoff notes"
+                    rows={3}
+                    disabled={Boolean(selectedSavedAddress)}
+                  />
+                </div>
               </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="addressLine2">Address line 2</Label>
-                <Input
-                  id="addressLine2"
-                  value={addressLine2}
-                  onChange={(event) => setAddressLine2(event.target.value)}
-                  placeholder="Apartment, landmark (optional)"
-                  autoComplete="address-line2"
-                  disabled={Boolean(selectedSavedAddress)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
-                <Input
-                  id="city"
-                  value={city}
-                  onChange={(event) => setCity(event.target.value)}
-                  placeholder="City"
-                  autoComplete="address-level2"
-                  disabled={Boolean(selectedSavedAddress)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="postalCode">Postal code</Label>
-                <Input
-                  id="postalCode"
-                  value={postalCode}
-                  onChange={(event) => setPostalCode(event.target.value)}
-                  placeholder="Postcode or pincode"
-                  autoComplete="postal-code"
-                  disabled={Boolean(selectedSavedAddress)}
-                />
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="deliveryInstructions">
-                  Delivery instructions
-                </Label>
-                <Textarea
-                  id="deliveryInstructions"
-                  value={deliveryInstructions}
-                  onChange={(event) =>
-                    setDeliveryInstructions(event.target.value)
-                  }
-                  placeholder="Gate code, landmark, or handoff notes"
-                  rows={3}
-                  disabled={Boolean(selectedSavedAddress)}
-                />
+            ) : null}
+
+            <div className="mt-4 space-y-3">
+              {deliveryAreaChecked ? (
+                <div
+                  className={`rounded-2xl border p-4 text-sm ${
+                    deliveryAreaBlocked
+                      ? "border-destructive/30 bg-destructive/5 text-destructive"
+                      : deliveryAreaServiceable
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                        : "border-primary-100 bg-primary/5 text-muted-foreground"
+                  }`}
+                >
+                  <p className="font-semibold">
+                    {deliveryAreaBlocked
+                      ? "Delivery unavailable for this address"
+                      : deliveryAreaServiceable
+                        ? "Delivery area confirmed"
+                        : "Checking delivery area"}
+                  </p>
+                  <p className="mt-1">
+                    {deliveryAreaBlocked
+                      ? "This postal code is not serviceable from the selected outlet. Try another address or switch to pickup."
+                      : deliveryAreaServiceable
+                        ? "Your postal code is within this outlet's delivery coverage."
+                        : "We'll confirm delivery coverage from your postal code before you place the order."}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+                  Enter a postal code to confirm delivery coverage.
+                </div>
+              )}
+
+              <div className="rounded-2xl border border-primary-100 bg-background p-4 text-sm">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Delivery pin
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      {deliveryPinMessage}
+                    </p>
+                  </div>
+                  {selectedSavedAddressId === null ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="shrink-0 rounded-2xl"
+                      onClick={captureDeliveryPin}
+                      disabled={deliveryPinStatus === "locating"}
+                    >
+                      <LocateFixed className="mr-2 size-4" />
+                      {deliveryPinStatus === "locating"
+                        ? "Finding pin..."
+                        : deliveryRequestHasCoordinates
+                          ? "Update pin"
+                          : "Use my location"}
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             </div>
-            ) : null}
           </section>
         ) : null}
 
@@ -1878,4 +2051,35 @@ export function CheckoutForm({
       </aside>
     </div>
   );
+}
+
+function getDeliveryPinMessage(
+  status: "idle" | "locating" | "captured" | "unsupported" | "denied" | "error",
+  hasCoordinates: boolean,
+  usingSavedAddress: boolean,
+) {
+  if (usingSavedAddress) {
+    return hasCoordinates
+      ? "This saved address already has a delivery pin for driver navigation."
+      : "This saved address has no delivery pin yet. The postal code still controls serviceability.";
+  }
+
+  if (hasCoordinates) {
+    return "Pin captured. We'll include it for driver navigation, but postal-code coverage remains the delivery check.";
+  }
+
+  switch (status) {
+    case "locating":
+      return "Reading your current location...";
+    case "unsupported":
+      return "Your browser cannot share location. You can still continue with a serviceable postal code.";
+    case "denied":
+      return "Location access was denied. You can still continue with a serviceable postal code.";
+    case "error":
+      return "We couldn't capture your location. You can still continue with a serviceable postal code.";
+    case "captured":
+    case "idle":
+    default:
+      return "Optional: share your current location to help the driver find the exact drop-off point.";
+  }
 }

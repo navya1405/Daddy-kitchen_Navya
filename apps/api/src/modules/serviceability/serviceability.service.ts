@@ -9,6 +9,7 @@ type DecimalLike = { toNumber(): number };
 type DeliveryZoneRecord = {
   id: string;
   type: "postal_code" | "radius" | "polygon";
+  code: string;
   radiusKm: DecimalLike | null;
   polygon: unknown | null;
   feeMinor: number;
@@ -38,6 +39,15 @@ type MatchCandidate = {
   distanceKm: number;
   zoneSortOrder: number;
 };
+
+const SERVICEABILITY_REASONS = {
+  noActiveOutlet: "No active outlet is available for this market.",
+  noMatchingPostalCode: "No active outlet serves this postal code yet.",
+  noMatchingLocation: "No active outlet serves this location yet.",
+  selectedOutletUnavailable: "Selected outlet is not available.",
+  selectedOutletMismatch:
+    "Selected outlet does not serve this delivery location.",
+} as const;
 
 function toRadians(value: number) {
   return (value * Math.PI) / 180;
@@ -233,29 +243,88 @@ function toDefaultRadiusZone(outlet: OutletRecord): MatchCandidate["zone"] {
   };
 }
 
-function findOutletMatch(
-  outlet: OutletRecord,
-  input: PublicServiceabilityRequest,
-): MatchCandidate | null {
-  const outletLatitude = outlet.latitude?.toNumber();
-  const outletLongitude = outlet.longitude?.toNumber();
+function toOutletDto(outlet: OutletRecord): MatchCandidate["outlet"] {
+  return {
+    id: outlet.id,
+    code: outlet.code,
+    name: outlet.name,
+  };
+}
 
+function normalizePostalCode(market: Market, value?: string) {
+  if (!value) {
+    return null;
+  }
+
+  if (market === "IN") {
+    const normalized = value.replace(/\s+/g, "");
+
+    return /^\d{6}$/.test(normalized) ? normalized : null;
+  }
+
+  const normalized = value.trim().toUpperCase().replace(/\s+/g, " ");
+
+  return normalized.length > 0 ? normalized : null;
+}
+
+function getInputPoint(input: PublicServiceabilityRequest) {
   if (
-    typeof outletLatitude !== "number" ||
-    typeof outletLongitude !== "number"
+    typeof input.latitude !== "number" ||
+    typeof input.longitude !== "number"
   ) {
     return null;
   }
 
-  const outletPoint = {
-    latitude: outletLatitude,
-    longitude: outletLongitude,
-  };
-  const inputPoint = {
+  return {
     latitude: input.latitude,
     longitude: input.longitude,
   };
-  const distanceKm = haversineKm(outletPoint, inputPoint);
+}
+
+function getOutletPoint(outlet: OutletRecord) {
+  const latitude = outlet.latitude?.toNumber();
+  const longitude = outlet.longitude?.toNumber();
+
+  if (typeof latitude !== "number" || typeof longitude !== "number") {
+    return null;
+  }
+
+  return { latitude, longitude };
+}
+
+function findOutletMatch(
+  market: Market,
+  outlet: OutletRecord,
+  input: PublicServiceabilityRequest,
+): MatchCandidate | null {
+  const normalizedPostalCode = normalizePostalCode(market, input.postalCode);
+  const outletPoint = getOutletPoint(outlet);
+  const inputPoint = getInputPoint(input);
+  const distanceKm =
+    outletPoint && inputPoint ? haversineKm(outletPoint, inputPoint) : 0;
+
+  if (normalizedPostalCode) {
+    const zone = outlet.deliveryZones.find(
+      (deliveryZone) =>
+        deliveryZone.type === "postal_code" &&
+        normalizePostalCode(market, deliveryZone.code) === normalizedPostalCode,
+    );
+
+    if (!zone) {
+      return null;
+    }
+
+    return {
+      outlet: toOutletDto(outlet),
+      zone: toZoneDto(zone),
+      distanceKm,
+      zoneSortOrder: zone.sortOrder,
+    };
+  }
+
+  if (!outletPoint || !inputPoint) {
+    return null;
+  }
 
   for (const zone of outlet.deliveryZones) {
     if (zone.type === "radius") {
@@ -264,11 +333,7 @@ function findOutletMatch(
 
       if (typeof radiusKm === "number" && distanceKm <= radiusKm) {
         return {
-          outlet: {
-            id: outlet.id,
-            code: outlet.code,
-            name: outlet.name,
-          },
+          outlet: toOutletDto(outlet),
           zone: toZoneDto(zone),
           distanceKm,
           zoneSortOrder: zone.sortOrder,
@@ -278,11 +343,7 @@ function findOutletMatch(
 
     if (zone.type === "polygon" && pointInPolygon(inputPoint, zone.polygon)) {
       return {
-        outlet: {
-          id: outlet.id,
-          code: outlet.code,
-          name: outlet.name,
-        },
+        outlet: toOutletDto(outlet),
         zone: toZoneDto(zone),
         distanceKm,
         zoneSortOrder: zone.sortOrder,
@@ -294,11 +355,7 @@ function findOutletMatch(
 
   if (typeof defaultRadiusKm === "number" && distanceKm <= defaultRadiusKm) {
     return {
-      outlet: {
-        id: outlet.id,
-        code: outlet.code,
-        name: outlet.name,
-      },
+      outlet: toOutletDto(outlet),
       zone: toDefaultRadiusZone(outlet),
       distanceKm,
       zoneSortOrder: Number.MAX_SAFE_INTEGER,
@@ -306,6 +363,21 @@ function findOutletMatch(
   }
 
   return null;
+}
+
+function findBestMatch(
+  market: Market,
+  outlets: OutletRecord[],
+  input: PublicServiceabilityRequest,
+) {
+  return outlets
+    .map((outlet) => findOutletMatch(market, outlet, input))
+    .filter((match): match is MatchCandidate => match !== null)
+    .sort(
+      (left, right) =>
+        left.distanceKm - right.distanceKm ||
+        left.zoneSortOrder - right.zoneSortOrder,
+    )[0];
 }
 
 export async function resolveServiceability(
@@ -331,6 +403,7 @@ export async function resolveServiceability(
         select: {
           id: true,
           type: true,
+          code: true,
           radiusKm: true,
           polygon: true,
           feeMinor: true,
@@ -343,19 +416,46 @@ export async function resolveServiceability(
     },
   })) as OutletRecord[];
 
-  const bestMatch = outlets
-    .map((outlet) => findOutletMatch(outlet, input))
-    .filter((match): match is MatchCandidate => match !== null)
-    .sort(
-      (left, right) =>
-        left.distanceKm - right.distanceKm ||
-        left.zoneSortOrder - right.zoneSortOrder,
-    )[0];
-
-  if (!bestMatch) {
+  if (outlets.length === 0) {
     return {
       serviceable: false,
-      reason: "No active outlet serves this location yet.",
+      reason: SERVICEABILITY_REASONS.noActiveOutlet,
+      outlet: null,
+      zone: null,
+    };
+  }
+
+  const selectedOutlet = input.outletCode
+    ? outlets.find((outlet) => outlet.code === input.outletCode)
+    : null;
+
+  if (input.outletCode && !selectedOutlet) {
+    return {
+      serviceable: false,
+      reason: SERVICEABILITY_REASONS.selectedOutletUnavailable,
+      outlet: null,
+      zone: null,
+    };
+  }
+
+  const bestMatch = findBestMatch(
+    market,
+    selectedOutlet ? [selectedOutlet] : outlets,
+    input,
+  );
+
+  if (!bestMatch) {
+    const unrestrictedMatch = selectedOutlet
+      ? findBestMatch(market, outlets, input)
+      : null;
+
+    return {
+      serviceable: false,
+      reason: unrestrictedMatch
+        ? SERVICEABILITY_REASONS.selectedOutletMismatch
+        : input.postalCode
+          ? SERVICEABILITY_REASONS.noMatchingPostalCode
+          : SERVICEABILITY_REASONS.noMatchingLocation,
       outlet: null,
       zone: null,
     };

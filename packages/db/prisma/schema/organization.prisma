@@ -180,6 +180,7 @@ model DeliveryZone {
 
   @@unique([outletId, code])
   @@index([market, code])
+  @@index([market, type, code, isActive, deletedAt], map: "delivery_zones_serviceability_lookup_idx")
   @@index([outletId, isActive])
   @@index([outletId, isActive, deletedAt, sortOrder, createdAt], map: "delivery_zones_public_metadata_idx")
   @@index([deletedAt])

@@ -82,10 +82,10 @@ function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
     deliveryZones: [
       {
         id: zoneId,
-        type: "radius",
-        code: "CORE",
-        name: "Core Radius",
-        radiusKm: decimal(5),
+        type: "postal_code",
+        code: "530001",
+        name: "Core Postal Zone",
+        radiusKm: null,
         polygon: null,
         feeMinor: 3000,
         minimumOrderMinor: 500,
@@ -109,8 +109,9 @@ function serviceabilityOutlet(zoneOverrides: Record<string, unknown> = {}) {
     deliveryZones: [
       {
         id: zoneId,
-        type: "radius",
-        radiusKm: decimal(5),
+        type: "postal_code",
+        code: "530001",
+        radiusKm: null,
         polygon: null,
         feeMinor: 3000,
         minimumOrderMinor: 500,
@@ -232,7 +233,7 @@ describe("public checkout quote route", () => {
       },
       zone: {
         id: zoneId,
-        type: "radius",
+        type: "postal_code",
         feeMinor: 3000,
         minimumOrderMinor: 500,
         estimatedMinutes: 35,
@@ -241,7 +242,27 @@ describe("public checkout quote route", () => {
     expect(response.body.data.canPlaceOrder).toBe(true);
   });
 
-  it("quotes delivery with the default zone before address entry", async () => {
+  it("quotes a delivery checkout with a serviceable postal code and no coordinates", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody({ latitude: undefined, longitude: undefined }));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals.deliveryFeeMinor).toBe(3000);
+    expect(response.body.data.totals.minimumOrderMinor).toBe(500);
+    expect(response.body.data.serviceability).toEqual(
+      expect.objectContaining({ serviceable: true }),
+    );
+    expect(response.body.data.canPlaceOrder).toBe(true);
+  });
+
+  it("blocks delivery checkout before postal-code serviceability is available", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
 
@@ -259,12 +280,18 @@ describe("public checkout quote route", () => {
       );
 
     expect(response.status).toBe(200);
-    expect(response.body.data.totals.deliveryFeeMinor).toBe(3000);
-    expect(response.body.data.totals.minimumOrderMinor).toBe(500);
+    expect(response.body.data.totals.deliveryFeeMinor).toBe(0);
+    expect(response.body.data.totals.minimumOrderMinor).toBe(0);
     expect(response.body.data.warnings).toContain(
-      "Delivery area will be confirmed before order placement.",
+      "Enter a delivery postal code to confirm serviceability.",
     );
-    expect(response.body.data.canPlaceOrder).toBe(true);
+    expect(response.body.data.serviceability).toEqual({
+      serviceable: false,
+      reason: "Delivery requires a serviceable postal code.",
+      outlet: null,
+      zone: null,
+    });
+    expect(response.body.data.canPlaceOrder).toBe(false);
     expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
   });
 

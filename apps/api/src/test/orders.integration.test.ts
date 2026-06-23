@@ -144,10 +144,10 @@ function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
     deliveryZones: [
       {
         id: zoneId,
-        type: "radius",
-        code: "CORE",
-        name: "Core Radius",
-        radiusKm: decimal(5),
+        type: "postal_code",
+        code: "530001",
+        name: "Core Postal Zone",
+        radiusKm: null,
         polygon: null,
         feeMinor: 3000,
         minimumOrderMinor: 500,
@@ -171,8 +171,9 @@ function serviceabilityOutlet(zoneOverrides: Record<string, unknown> = {}) {
     deliveryZones: [
       {
         id: zoneId,
-        type: "radius",
-        radiusKm: decimal(5),
+        type: "postal_code",
+        code: "530001",
+        radiusKm: null,
         polygon: null,
         feeMinor: 3000,
         minimumOrderMinor: 500,
@@ -624,6 +625,65 @@ describe("public guest order creation route", () => {
     );
   });
 
+  it("creates a delivery order with a serviceable postal code and no coordinates", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-order-no-coordinates")
+      .send(orderBody({ latitude: undefined, longitude: undefined }));
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.totals.deliveryFeeMinor).toBe(3000);
+    expect(dbMocks.orderCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          deliveryZoneId: zoneId,
+          postalCode: "530001",
+          latitude: null,
+          longitude: null,
+        }),
+      }),
+    );
+  });
+
+  it("rejects delivery order creation for an unserviceable postal code", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValueOnce([menuItem()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-order-unserviceable-postal")
+      .send(
+        orderBody({
+          deliveryAddress: {
+            line1: "10 Beach Road",
+            city: "Visakhapatnam",
+            postalCode: "530999",
+          },
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      );
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toContainEqual({
+      path: "checkout",
+      message:
+        "Delivery is not available for this postal code from the selected outlet.",
+    });
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
+  });
+
   it("redeems a gift card as partial payment when the recipient account checks out", async () => {
     authorizationMocks.readAuthorizationContext.mockResolvedValue(
       signedInAuthorization(),
@@ -829,7 +889,9 @@ describe("public guest order creation route", () => {
     );
     dbMocks.savedAddressFindFirst.mockResolvedValue(savedAddressRow());
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
-    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.outletFindMany.mockResolvedValue([
+      serviceabilityOutlet({ code: "530017" }),
+    ]);
     dbMocks.menuItemFindMany
       .mockResolvedValueOnce([menuItem()])
       .mockResolvedValueOnce([menuItemSnapshot()]);
@@ -881,6 +943,38 @@ describe("public guest order creation route", () => {
         }),
       }),
     );
+  });
+
+  it("rejects saved address order creation when revalidation no longer serves its postal code", async () => {
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.savedAddressFindFirst.mockResolvedValue(savedAddressRow());
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValueOnce([menuItem()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "account-order-saved-address-unserviceable")
+      .send(
+        orderBody({
+          savedAddressId,
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      );
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toContainEqual({
+      path: "checkout",
+      message:
+        "Delivery is not available for this postal code from the selected outlet.",
+    });
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
   });
 
   it("rejects saved address checkout for anonymous guests", async () => {

@@ -1,7 +1,11 @@
 import { AppError } from "@/errors/app-error.js";
 import { ExternalServiceError } from "@/errors/external-service-error.js";
 import { readEnv } from "@repo/config";
-import type { Market, NormalizedWebhookEvent, RefundStatus } from "@repo/shared";
+import type {
+  Market,
+  NormalizedWebhookEvent,
+  RefundStatus,
+} from "@repo/shared";
 import Stripe from "stripe";
 
 import type {
@@ -45,7 +49,9 @@ function optionalIdempotencyOptions(
   return idempotencyKey ? { idempotencyKey } : undefined;
 }
 
-function getObjectId(value: string | { id: string } | null): string | undefined {
+function getObjectId(
+  value: string | { id: string } | null,
+): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -124,6 +130,61 @@ export class StripeAdapter implements PaymentGateway {
       providerRef: paymentIntent.id,
       clientSecret: paymentIntent.client_secret ?? undefined,
     };
+  }
+
+  async getPaymentStatus(input: {
+    providerRef: string;
+  }): Promise<NormalizedWebhookEvent> {
+    const paymentIntent = await this.stripe.paymentIntents.retrieve(
+      input.providerRef,
+      { expand: ["latest_charge"] },
+    );
+
+    switch (paymentIntent.status) {
+      case "succeeded":
+        return {
+          id: `stripe_reconcile:${paymentIntent.id}:${paymentIntent.status}`,
+          provider: this.provider,
+          kind: "succeeded",
+          orderId: paymentIntent.metadata.orderId,
+          paymentId: paymentIntent.metadata.paymentId,
+          providerRef: paymentIntent.id,
+          amountMinor: paymentIntent.amount_received,
+          currencyCode: paymentIntent.currency.toUpperCase(),
+          market: normalizeMarket(paymentIntent.metadata.market),
+          instrument: stripeInstrument(paymentIntent),
+          occurredAt: new Date().toISOString(),
+        };
+      case "requires_payment_method":
+      case "canceled":
+        return {
+          id: `stripe_reconcile:${paymentIntent.id}:${paymentIntent.status}`,
+          provider: this.provider,
+          kind: "failed",
+          orderId: paymentIntent.metadata.orderId,
+          paymentId: paymentIntent.metadata.paymentId,
+          providerRef: paymentIntent.id,
+          amountMinor: paymentIntent.amount,
+          currencyCode: paymentIntent.currency.toUpperCase(),
+          market: normalizeMarket(paymentIntent.metadata.market),
+          failureCode: paymentIntent.status,
+          failureMessage:
+            paymentIntent.last_payment_error?.message ??
+            `Stripe PaymentIntent is ${paymentIntent.status}.`,
+          occurredAt: new Date().toISOString(),
+        };
+      default:
+        return {
+          id: `stripe_reconcile:${paymentIntent.id}:${paymentIntent.status}`,
+          provider: this.provider,
+          kind: "ignored",
+          orderId: paymentIntent.metadata.orderId,
+          paymentId: paymentIntent.metadata.paymentId,
+          providerRef: paymentIntent.id,
+          market: normalizeMarket(paymentIntent.metadata.market),
+          occurredAt: new Date().toISOString(),
+        };
+    }
   }
 
   verifyWebhook(rawBody: Buffer, signature: string): NormalizedWebhookEvent {

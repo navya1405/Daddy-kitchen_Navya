@@ -12,6 +12,7 @@ import { brandsRouter } from "@/modules/admin/brands/brands.routes.js";
 import { bannerRouter } from "@/modules/admin/banner/banner.routes.js";
 import { catalogRouter } from "@/modules/admin/catalog/catalog.routes.js";
 import { dashboardRouter } from "@/modules/admin/dashboard/dashboard.routes.js";
+import { adminDeliveryZonesRouter } from "@/modules/admin/delivery-zones/delivery-zones.routes.js";
 import { adminFeedbackRouter } from "@/modules/admin/feedback/feedback.routes.js";
 import { mediaRouter } from "@/modules/admin/media/media.routes.js";
 import { adminOrdersRouter } from "@/modules/admin/orders/orders.routes.js";
@@ -55,6 +56,7 @@ adminRouter.get("/dashboard", getAdminDashboardController);
 
 adminRouter.use("/dashboard", dashboardRouter);
 adminRouter.use(catalogRouter);
+adminRouter.use("/delivery-zones", adminDeliveryZonesRouter);
 adminRouter.use("/brands", brandsRouter);
 adminRouter.use("/banners", bannerRouter);
 adminRouter.use("/media", mediaRouter);

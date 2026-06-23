@@ -23,6 +23,10 @@ export type GatewayCreateIntentResult = {
   redirectUrl?: string;
 };
 
+export type GatewayPaymentStatusInput = {
+  providerRef: string;
+};
+
 export type GatewayRefundInput = {
   paymentId: string;
   providerRef: string;
@@ -38,6 +42,9 @@ export type PaymentGateway = {
   createIntent(
     input: GatewayCreateIntentInput,
   ): Promise<GatewayCreateIntentResult>;
+  getPaymentStatus?(
+    input: GatewayPaymentStatusInput,
+  ): Promise<NormalizedWebhookEvent>;
   verifyWebhook(rawBody: Buffer, signature: string): NormalizedWebhookEvent;
   refund(input: GatewayRefundInput): Promise<PaymentRefundDto>;
 };

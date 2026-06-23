@@ -165,6 +165,7 @@ export function PreorderScheduleDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        showCloseButton={false}
         className="max-w-[calc(100%-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-md"
       >
         <DialogHeader className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border px-4 py-4 pr-11 text-left sm:px-5">
@@ -254,7 +255,11 @@ export function PreorderScheduleDialog({
           <Button
             type="button"
             disabled={!canConfirm}
-            className="h-9 rounded-xl px-4 text-sm font-semibold"
+            className={cn(
+              "h-9 rounded-xl px-4 text-sm font-semibold",
+              !canConfirm &&
+                "bg-primary/10 text-primary hover:bg-primary/10 disabled:opacity-100",
+            )}
             onClick={() => {
               if (!canConfirm) return;
               onConfirm({
@@ -264,7 +269,7 @@ export function PreorderScheduleDialog({
               });
             }}
           >
-            Confirm pre-order
+            {canConfirm ? "Confirm slot" : "Select a slot to continue browsing"}
           </Button>
         </DialogFooter>
       </DialogContent>

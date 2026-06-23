@@ -50,6 +50,13 @@ export type SeedOutlet = {
   deliveryFeeMinor: number;
   minimumOrderMinor: number;
   estimatedMinutes: number;
+  postalZones: Array<{
+    code: string;
+    name: string;
+    feeMinor?: number;
+    minimumOrderMinor?: number;
+    estimatedMinutes?: number;
+  }>;
 };
 
 export type SeedAuthUser = {

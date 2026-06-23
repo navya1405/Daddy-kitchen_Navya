@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { marketDefaults } from "@repo/shared";
 import type {
   PublicHomeBannerDto,
@@ -154,15 +154,6 @@ export function HomeEntry({
             variant="merged"
           />
 
-          <button
-            type="button"
-            onClick={() => setScheduleDialogOpen(true)}
-            className="fixed bottom-28 right-5 z-40 inline-flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-primary-foreground/25 transition hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-24 sm:right-[calc(50%-33rem)]"
-            aria-label="Edit preorder date and slot"
-            title="Edit preorder date and slot"
-          >
-            <CalendarClock className="size-5" strokeWidth={2.5} aria-hidden />
-          </button>
         </>
       ) : quickMode === "take-away" ? (
         <section className="flex w-full flex-col gap-4 bg-primary px-4 py-7 text-primary-foreground sm:px-6 sm:py-9 md:px-8 md:py-10">

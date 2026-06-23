@@ -17,6 +17,12 @@ export const MARKET_OUTLET_SEEDS: Record<SeedMarket, SeedOutlet[]> = {
       deliveryFeeMinor: 299,
       minimumOrderMinor: 1500,
       estimatedMinutes: 28,
+      postalZones: [
+        { code: "NW1 6XE", name: "Marylebone" },
+        { code: "W1U 6PZ", name: "Marylebone High Street" },
+        { code: "W1H 7EJ", name: "Portman Square" },
+        { code: "NW1 5LA", name: "Regent's Park" },
+      ],
     },
     {
       code: "uk-outlet-2",
@@ -33,6 +39,12 @@ export const MARKET_OUTLET_SEEDS: Record<SeedMarket, SeedOutlet[]> = {
       deliveryFeeMinor: 249,
       minimumOrderMinor: 1400,
       estimatedMinutes: 31,
+      postalZones: [
+        { code: "B2 4QQ", name: "New Street" },
+        { code: "B1 1BD", name: "Mailbox" },
+        { code: "B3 3DH", name: "Colmore Row" },
+        { code: "B5 4BU", name: "Bullring" },
+      ],
     },
   ],
   IN: [
@@ -51,6 +63,12 @@ export const MARKET_OUTLET_SEEDS: Record<SeedMarket, SeedOutlet[]> = {
       deliveryFeeMinor: 3500,
       minimumOrderMinor: 15000,
       estimatedMinutes: 33,
+      postalZones: [
+        { code: "560001", name: "MG Road" },
+        { code: "560025", name: "Richmond Town" },
+        { code: "560042", name: "Ulsoor" },
+        { code: "560008", name: "Indiranagar" },
+      ],
     },
     {
       code: "in-outlet-2",
@@ -67,6 +85,12 @@ export const MARKET_OUTLET_SEEDS: Record<SeedMarket, SeedOutlet[]> = {
       deliveryFeeMinor: 3000,
       minimumOrderMinor: 12000,
       estimatedMinutes: 29,
+      postalZones: [
+        { code: "682016", name: "MG Road Kochi" },
+        { code: "682011", name: "Ernakulam South" },
+        { code: "682018", name: "Kaloor" },
+        { code: "682020", name: "Kadavanthra" },
+      ],
     },
   ],
 };

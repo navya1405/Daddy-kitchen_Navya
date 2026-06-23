@@ -543,13 +543,13 @@ async function main() {
       where: {
         outletId_code: {
           outletId: outlet.id,
-          code: outletSeed.postalCode,
+          code: "RADIUS_CORE",
         },
       },
       update: {
         market,
-        type: "postal_code",
-        name: `${outletSeed.city} Core Zone`,
+        type: "radius",
+        name: `${outletSeed.city} Radius Zone`,
         radiusKm: outletSeed.defaultDeliveryRadiusKm,
         feeMinor: outletSeed.deliveryFeeMinor,
         minimumOrderMinor: outletSeed.minimumOrderMinor,
@@ -561,9 +561,9 @@ async function main() {
       create: {
         outletId: outlet.id,
         market,
-        type: "postal_code",
-        code: outletSeed.postalCode,
-        name: `${outletSeed.city} Core Zone`,
+        type: "radius",
+        code: "RADIUS_CORE",
+        name: `${outletSeed.city} Radius Zone`,
         radiusKm: outletSeed.defaultDeliveryRadiusKm,
         feeMinor: outletSeed.deliveryFeeMinor,
         minimumOrderMinor: outletSeed.minimumOrderMinor,
@@ -573,6 +573,47 @@ async function main() {
         isActive: true,
       },
     });
+
+    for (const [zoneIndex, postalZone] of outletSeed.postalZones.entries()) {
+      await prisma.deliveryZone.upsert({
+        where: {
+          outletId_code: {
+            outletId: outlet.id,
+            code: postalZone.code,
+          },
+        },
+        update: {
+          market,
+          type: "postal_code",
+          name: postalZone.name,
+          radiusKm: null,
+          feeMinor: postalZone.feeMinor ?? outletSeed.deliveryFeeMinor,
+          minimumOrderMinor:
+            postalZone.minimumOrderMinor ?? outletSeed.minimumOrderMinor,
+          estimatedMinutes:
+            postalZone.estimatedMinutes ?? outletSeed.estimatedMinutes,
+          sortOrder: zoneIndex + 1,
+          isDefault: false,
+          isActive: true,
+        },
+        create: {
+          outletId: outlet.id,
+          market,
+          type: "postal_code",
+          code: postalZone.code,
+          name: postalZone.name,
+          radiusKm: null,
+          feeMinor: postalZone.feeMinor ?? outletSeed.deliveryFeeMinor,
+          minimumOrderMinor:
+            postalZone.minimumOrderMinor ?? outletSeed.minimumOrderMinor,
+          estimatedMinutes:
+            postalZone.estimatedMinutes ?? outletSeed.estimatedMinutes,
+          sortOrder: zoneIndex + 1,
+          isDefault: false,
+          isActive: true,
+        },
+      });
+    }
 
     await seedOutletCatalog({
       outletId: outlet.id,

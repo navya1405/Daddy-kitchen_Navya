@@ -11,6 +11,7 @@ import type {
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
+import { logger } from "@/lib/logger.js";
 import {
   notifyPaymentFailed,
   notifyPaymentSucceeded,
@@ -41,6 +42,17 @@ type RefundPayment = Prisma.PaymentGetPayload<{
     };
   };
 }>;
+
+export type PaymentReconciliationResult = {
+  checked: number;
+  completed: number;
+  failed: number;
+  skipped: number;
+  errors: number;
+};
+
+const PAYMENT_RECONCILIATION_BATCH_SIZE = 25;
+const PAYMENT_RECONCILIATION_MIN_AGE_MS = 2 * 60 * 1000;
 
 export function getActivePaymentGateway(
   market: MarketRuntimeConfig,
@@ -240,14 +252,99 @@ export async function handlePaymentWebhook(input: {
 
   const event = gateway.verifyWebhook(input.rawBody, input.signature);
 
+  await applyPaymentEvent(event);
+
+  return event;
+}
+
+export async function reconcilePendingPayments(input: {
+  market: MarketRuntimeConfig;
+}): Promise<PaymentReconciliationResult> {
+  const gateway = getActivePaymentGateway(input.market);
+  const result: PaymentReconciliationResult = {
+    checked: 0,
+    completed: 0,
+    failed: 0,
+    skipped: 0,
+    errors: 0,
+  };
+
+  if (!gateway.getPaymentStatus) {
+    return result;
+  }
+
+  const pendingPayments = await prisma.payment.findMany({
+    where: {
+      status: "pending",
+      gateway: gateway.provider,
+      gatewayReference: { not: null },
+      order: { market: input.market.market as Market },
+      createdAt: {
+        lt: new Date(Date.now() - PAYMENT_RECONCILIATION_MIN_AGE_MS),
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    take: PAYMENT_RECONCILIATION_BATCH_SIZE,
+  });
+
+  for (const payment of pendingPayments) {
+    if (!payment.gatewayReference) {
+      result.skipped += 1;
+      continue;
+    }
+
+    try {
+      const event = await gateway.getPaymentStatus({
+        providerRef: payment.gatewayReference,
+      });
+      result.checked += 1;
+
+      if (event.kind === "ignored") {
+        result.skipped += 1;
+        continue;
+      }
+
+      const applied = await applyPaymentEvent(event);
+
+      if (!applied) {
+        result.skipped += 1;
+        continue;
+      }
+
+      if (event.kind === "succeeded") {
+        result.completed += 1;
+      } else if (event.kind === "failed") {
+        result.failed += 1;
+      }
+    } catch (error) {
+      result.errors += 1;
+      logger.warn(
+        {
+          event: "payment.reconciliation_payment_failed",
+          paymentId: payment.id,
+          gatewayReference: payment.gatewayReference,
+          provider: gateway.provider,
+          err: error,
+        },
+        "payment.reconciliation_payment_failed",
+      );
+    }
+  }
+
+  return result;
+}
+
+async function applyPaymentEvent(
+  event: NormalizedWebhookEvent,
+): Promise<boolean> {
   if (event.kind === "ignored") {
-    return event;
+    return false;
   }
 
   const payment = await findPaymentForWebhook(event);
 
   if (!payment) {
-    return event;
+    return false;
   }
 
   switch (event.kind) {
@@ -262,7 +359,7 @@ export async function handlePaymentWebhook(input: {
       break;
   }
 
-  return event;
+  return true;
 }
 
 async function markPaymentSucceeded(
@@ -593,9 +690,7 @@ async function refundGiftCardPortion(input: {
   amountMinor: number;
   reason?: string;
   actorUserId?: string | null;
-}): Promise<
-  Array<{ refundId: string; status: "completed"; eventId: string }>
-> {
+}): Promise<Array<{ refundId: string; status: "completed"; eventId: string }>> {
   let remainingMinor = input.amountMinor;
   const refunds: Array<{
     refundId: string;

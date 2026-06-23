@@ -24,14 +24,6 @@ export type CheckoutQuoteForOrder = PublicCheckoutQuoteDto & {
   >["appliedCoupon"];
 };
 
-type DeliveryZoneQuote = {
-  id: string;
-  type: "postal_code" | "radius" | "polygon";
-  feeMinor: number;
-  minimumOrderMinor: number;
-  estimatedMinutes: number | null;
-};
-
 type PreOrderSlotItemQuote = {
   id: string;
   depositType: "fixed_amount" | "percentage" | null;
@@ -48,15 +40,6 @@ type PreOrderCheckoutContext = {
   cancellationLabel: string | null;
   slotItemsById: Map<string, PreOrderSlotItemQuote>;
 };
-
-function buildFallbackServiceability(
-  zone: DeliveryZoneQuote,
-): PublicServiceabilityResultDto {
-  return {
-    serviceable: true,
-    zone,
-  };
-}
 
 function parseFulfillmentDate(value: string | undefined): Date | undefined {
   return value ? new Date(`${value}T00:00:00.000Z`) : undefined;
@@ -230,43 +213,9 @@ function buildPreOrderQuote(input: {
   };
 }
 
-async function resolveDefaultDeliveryZone(
-  market: Market,
-  outletId: string,
-): Promise<DeliveryZoneQuote | null> {
-  const outlet = await prisma.outlet.findFirst({
-    where: {
-      id: outletId,
-      market,
-      isActive: true,
-    },
-    select: {
-      deliveryZones: {
-        where: { isActive: true },
-        orderBy: [
-          { isDefault: "desc" },
-          { sortOrder: "asc" },
-          { createdAt: "asc" },
-        ],
-        select: {
-          id: true,
-          type: true,
-          feeMinor: true,
-          minimumOrderMinor: true,
-          estimatedMinutes: true,
-        },
-        take: 1,
-      },
-    },
-  });
-
-  return outlet?.deliveryZones[0] ?? null;
-}
-
 async function quoteDelivery(
   market: Market,
   body: PublicCheckoutQuoteRequest,
-  outletId: string,
 ): Promise<{
   serviceability: PublicServiceabilityResultDto;
   deliveryFeeMinor: number;
@@ -276,62 +225,50 @@ async function quoteDelivery(
   const warnings: string[] = [];
   const hasCoordinates =
     typeof body.latitude === "number" && typeof body.longitude === "number";
+  const postalCode = body.deliveryAddress?.postalCode;
 
-  if (hasCoordinates) {
-    const serviceability = await resolveServiceability(market, {
-      latitude: body.latitude!,
-      longitude: body.longitude!,
-    });
-    const zone = serviceability.zone;
-    const servesRequestedOutlet =
-      serviceability.serviceable &&
-      serviceability.outlet?.code === body.outletCode &&
-      zone;
-
-    if (!servesRequestedOutlet) {
-      return {
-        serviceability: {
-          serviceable: false,
-          reason: "This address is outside the selected outlet delivery area.",
-          outlet: serviceability.outlet ?? null,
-          zone: null,
-        },
-        deliveryFeeMinor: 0,
-        minimumOrderMinor: 0,
-        warnings: [
-          "Delivery is not available for this address from the selected outlet.",
-        ],
-      };
-    }
-
-    return {
-      serviceability,
-      deliveryFeeMinor: zone.feeMinor,
-      minimumOrderMinor: zone.minimumOrderMinor,
-      warnings,
-    };
-  }
-
-  const zone = await resolveDefaultDeliveryZone(market, outletId);
-
-  if (!zone) {
+  if (!postalCode) {
     return {
       serviceability: {
         serviceable: false,
-        reason: "No active delivery zone is configured for this outlet.",
+        reason: "Delivery requires a serviceable postal code.",
         outlet: null,
         zone: null,
       },
       deliveryFeeMinor: 0,
       minimumOrderMinor: 0,
-      warnings: ["Delivery is not available for this outlet yet."],
+      warnings: ["Enter a delivery postal code to confirm serviceability."],
     };
   }
 
-  warnings.push("Delivery area will be confirmed before order placement.");
+  const serviceability = await resolveServiceability(market, {
+    postalCode,
+    outletCode: body.outletCode,
+    latitude: hasCoordinates ? body.latitude : undefined,
+    longitude: hasCoordinates ? body.longitude : undefined,
+  });
+  const zone = serviceability.zone;
+
+  if (!serviceability.serviceable || !zone) {
+    return {
+      serviceability: {
+        serviceable: false,
+        reason:
+          serviceability.reason ??
+          "Delivery is not available for this postal code from the selected outlet.",
+        outlet: serviceability.outlet ?? null,
+        zone: null,
+      },
+      deliveryFeeMinor: 0,
+      minimumOrderMinor: 0,
+      warnings: [
+        "Delivery is not available for this postal code from the selected outlet.",
+      ],
+    };
+  }
 
   return {
-    serviceability: buildFallbackServiceability(zone),
+    serviceability,
     deliveryFeeMinor: zone.feeMinor,
     minimumOrderMinor: zone.minimumOrderMinor,
     warnings,
@@ -357,7 +294,7 @@ export async function quoteCheckoutForOrder(
   const warnings = cart.unavailableItems.map((item) => item.reason);
   const deliveryQuote =
     body.fulfillmentType === "delivery"
-      ? await quoteDelivery(market, body, cart.outlet.id)
+      ? await quoteDelivery(market, body)
       : null;
   const serviceability = deliveryQuote?.serviceability ?? null;
   const deliveryFeeMinor = deliveryQuote?.deliveryFeeMinor ?? 0;
