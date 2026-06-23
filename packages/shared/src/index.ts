@@ -767,6 +767,15 @@ export {
 } from "./schemas/admin-orders";
 
 export {
+  AdminUserSearchQuerySchema,
+  AdminUserSearchItemDtoSchema,
+  AdminUserSearchResponseDtoSchema,
+  type AdminUserSearchQuery,
+  type AdminUserSearchItemDto,
+  type AdminUserSearchResponseDto,
+} from "./schemas/admin-users";
+
+export {
   customerFeedbackRatingSchema,
   CustomerFeedbackItemSubmitSchema,
   CustomerFeedbackSubmitRequestSchema,

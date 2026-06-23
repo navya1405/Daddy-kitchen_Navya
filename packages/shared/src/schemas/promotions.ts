@@ -239,8 +239,10 @@ export const AdminIssueComplimentaryGiftCardSchema = z.object({
     .trim()
     .length(3)
     .transform((value) => value.toUpperCase()),
-  recipientName: nullableTrimmed(120),
-  recipientEmail: z.union([z.string().trim().email(), z.null()]).optional(),
+  // Gift cards are account-bound stored value, so issuance targets a specific
+  // registered account by id (selected via user search) rather than a free-text
+  // email/name. The recipient's name/email are read from their account.
+  recipientUserId: z.uuid(),
   note: nullableTrimmed(500),
 });
 

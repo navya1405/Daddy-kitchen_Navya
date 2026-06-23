@@ -68,6 +68,7 @@ import {
   useSuperAdminPromoReports,
   useUpdateSuperAdminPromoCode,
 } from "@/hooks/superadmin/promotions/use-superadmin-promotions";
+import { searchSuperAdminUsers } from "@/services/superadmin/users.service";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -206,8 +207,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
       const created = await issueMutation.mutateAsync({
         amountMinor: payload.amountMinor,
         currencyCode: payload.currencyCode,
-        recipientName: payload.recipientName ?? null,
-        recipientEmail: payload.recipientEmail ?? null,
+        recipientUserId: payload.recipientUserId,
         note: payload.note ?? null,
         outletId: payload.outletId ?? null,
       });
@@ -754,6 +754,13 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
             submitError={issueError}
             outlets={outletOptions}
             showOutletPicker
+            searchUsers={(query) =>
+              searchSuperAdminUsers({
+                search: query,
+                page: 1,
+                pageSize: 10,
+              }).then((result) => result.users)
+            }
             onSubmit={handleIssueGiftCard}
             onCancel={() => setIssueOpen(false)}
           />

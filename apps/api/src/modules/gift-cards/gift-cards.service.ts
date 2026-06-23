@@ -27,35 +27,34 @@ function giftCardValidationIssue(message: string): ValidationError {
 
 /**
  * Resolves the account a gift card is being issued to. Gift cards are
- * account-bound stored value, so issuance requires a registered recipient
- * account; a bare email with no account is rejected.
+ * account-bound stored value, so issuance targets a specific registered
+ * account by id (selected via user search); a missing or soft-deleted account
+ * is rejected.
  */
 export async function resolveGiftCardRecipient(
   client: Pick<Prisma.TransactionClient, "user">,
-  email: string | null | undefined,
+  userId: string | null | undefined,
 ): Promise<{ id: string; name: string; email: string }> {
-  const normalized = email?.trim();
-
-  if (!normalized) {
+  if (!userId) {
     throw new ValidationError("Gift card recipient is required.", [
       {
-        path: "recipientEmail",
-        message: "Provide the recipient's account email.",
+        path: "recipientUserId",
+        message: "Select the recipient account.",
       },
     ]);
   }
 
-  const user = await client.user.findUnique({
-    where: { email: normalized },
+  const user = await client.user.findFirst({
+    where: { id: userId, deletedAt: null },
     select: { id: true, name: true, email: true },
   });
 
   if (!user) {
     throw new ValidationError("Gift card recipient must have an account.", [
       {
-        path: "recipientEmail",
+        path: "recipientUserId",
         message:
-          "No account matches this email. Gift cards can only be issued to a registered account.",
+          "No active account matches this user. Gift cards can only be issued to a registered account.",
       },
     ]);
   }

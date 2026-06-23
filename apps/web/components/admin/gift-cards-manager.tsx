@@ -49,6 +49,7 @@ import {
   useAdminGiftCards,
   useIssueAdminComplimentaryGiftCard,
 } from "@/hooks/admin/promotions/use-gift-cards";
+import { searchAdminUsers } from "@/services/admin/users.service";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +64,13 @@ const SCOPES: Array<{ label: string; value: Scope }> = [
   { label: "Issued here", value: "issued" },
   { label: "Redeemed here", value: "redeemed" },
 ];
+
+const SCOPE_HINTS: Record<Scope, string> = {
+  all: "Gift cards issued at or redeemed against an order at this outlet.",
+  issued: "Gift cards that were issued at this outlet.",
+  redeemed:
+    "Gift cards spent on an order at this outlet, wherever they were issued.",
+};
 
 const STATUS_FILTERS: Array<{
   label: string;
@@ -110,8 +118,7 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
       const created = await issueMutation.mutateAsync({
         amountMinor: payload.amountMinor,
         currencyCode: payload.currencyCode,
-        recipientName: payload.recipientName ?? null,
-        recipientEmail: payload.recipientEmail ?? null,
+        recipientUserId: payload.recipientUserId,
         note: payload.note ?? null,
       });
       setIssueOpen(false);
@@ -188,6 +195,8 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
           </Select>
         </form>
       </div>
+
+      <p className="-mt-2 text-xs text-muted-foreground">{SCOPE_HINTS[scope]}</p>
 
       {giftCardsQuery.isPending ? (
         <AdminLoadingSkeleton />
@@ -303,6 +312,11 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
             market={market}
             isSubmitting={issueMutation.isPending}
             submitError={issueError}
+            searchUsers={(query) =>
+              searchAdminUsers({ search: query, page: 1, pageSize: 10 }).then(
+                (result) => result.users,
+              )
+            }
             onSubmit={handleIssue}
             onCancel={() => setIssueOpen(false)}
           />

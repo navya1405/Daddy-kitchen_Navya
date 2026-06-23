@@ -261,7 +261,7 @@ describe("admin promotions routes", () => {
     });
   });
 
-  it("issues a complimentary gift card", async () => {
+  it("issues a complimentary gift card to a selected account", async () => {
     promotionsServiceMocks.issueComplimentaryGiftCard.mockResolvedValue(
       giftCardDetail,
     );
@@ -272,8 +272,7 @@ describe("admin promotions routes", () => {
       .send({
         amountMinor: 2500,
         currencyCode: "gbp",
-        recipientName: "Ops User",
-        recipientEmail: "ops@example.com",
+        recipientUserId: "99999999-9999-4999-8999-999999999999",
         note: "Service recovery",
       });
 
@@ -285,8 +284,28 @@ describe("admin promotions routes", () => {
       expect.objectContaining({
         authorization,
         market: "UK",
-        input: expect.objectContaining({ currencyCode: "GBP" }),
+        input: expect.objectContaining({
+          currencyCode: "GBP",
+          recipientUserId: "99999999-9999-4999-8999-999999999999",
+        }),
       }),
     );
+  });
+
+  it("rejects a complimentary gift card without a recipient account", async () => {
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/admin/promotions/gift-cards/complimentary")
+      .send({
+        amountMinor: 2500,
+        currencyCode: "gbp",
+        note: "Service recovery",
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(
+      promotionsServiceMocks.issueComplimentaryGiftCard,
+    ).not.toHaveBeenCalled();
   });
 });

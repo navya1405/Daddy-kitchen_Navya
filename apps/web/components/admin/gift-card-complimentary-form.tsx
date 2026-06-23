@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, X } from "lucide-react";
 
-import type { Market } from "@repo/shared";
+import type { AdminUserSearchItemDto, Market } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,8 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 export type ComplimentaryGiftCardPayload = {
   amountMinor: number;
   currencyCode: string;
-  recipientName?: string | null;
-  recipientEmail?: string | null;
+  recipientUserId: string;
   note?: string | null;
   outletId?: string | null;
 };
@@ -33,6 +33,12 @@ type Props = {
   submitError?: string | null;
   outlets?: Array<{ id: string; name: string; market: string }>;
   showOutletPicker?: boolean;
+  /**
+   * Searches registered accounts by email. Injected so the same form can back
+   * the admin (`/admin/users/search`) and superadmin (`/superadmin/users/search`)
+   * surfaces without coupling to either service.
+   */
+  searchUsers: (query: string) => Promise<AdminUserSearchItemDto[]>;
   onSubmit: (payload: ComplimentaryGiftCardPayload) => Promise<void> | void;
   onCancel: () => void;
 };
@@ -43,17 +49,79 @@ export function ComplimentaryGiftCardForm({
   submitError,
   outlets,
   showOutletPicker,
+  searchUsers,
   onSubmit,
   onCancel,
 }: Props) {
   const defaultCurrency = marketDefaults[market].currency;
   const [amount, setAmount] = useState("");
   const [currencyCode, setCurrencyCode] = useState<string>(defaultCurrency);
-  const [recipientName, setRecipientName] = useState("");
-  const [recipientEmail, setRecipientEmail] = useState("");
   const [note, setNote] = useState("");
   const [outletId, setOutletId] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const [recipientSearch, setRecipientSearch] = useState("");
+  const [recipientResults, setRecipientResults] = useState<
+    AdminUserSearchItemDto[]
+  >([]);
+  const [recipientLoading, setRecipientLoading] = useState(false);
+  const [recipientError, setRecipientError] = useState<string | null>(null);
+  const [selectedRecipient, setSelectedRecipient] =
+    useState<AdminUserSearchItemDto | null>(null);
+
+  // Debounced typeahead. A recipient being selected suspends searching so the
+  // dropdown stays closed until the admin explicitly changes their pick.
+  useEffect(() => {
+    const term = recipientSearch.trim();
+    if (selectedRecipient || term.length < 1) {
+      setRecipientResults([]);
+      setRecipientLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setRecipientLoading(true);
+    setRecipientError(null);
+    const handle = setTimeout(() => {
+      searchUsers(term)
+        .then((users) => {
+          if (!cancelled) setRecipientResults(users);
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) {
+            setRecipientResults([]);
+            setRecipientError(
+              error instanceof Error
+                ? error.message
+                : "Could not search accounts.",
+            );
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setRecipientLoading(false);
+        });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [recipientSearch, selectedRecipient, searchUsers]);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function selectRecipient(user: AdminUserSearchItemDto) {
+    setSelectedRecipient(user);
+    setRecipientResults([]);
+    setRecipientSearch("");
+    setLocalError(null);
+  }
+
+  function clearRecipient() {
+    setSelectedRecipient(null);
+    setRecipientSearch("");
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,19 +131,15 @@ export function ComplimentaryGiftCardForm({
       setLocalError("Enter a positive amount.");
       return;
     }
-    if (
-      recipientEmail.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())
-    ) {
-      setLocalError("Enter a valid email or leave blank.");
+    if (!selectedRecipient) {
+      setLocalError("Search and select a recipient account.");
       return;
     }
 
     const payload: ComplimentaryGiftCardPayload = {
       amountMinor: Math.round(amountNumber * 100),
       currencyCode: currencyCode.trim().toUpperCase(),
-      recipientName: recipientName.trim() ? recipientName.trim() : null,
-      recipientEmail: recipientEmail.trim() ? recipientEmail.trim() : null,
+      recipientUserId: selectedRecipient.id,
       note: note.trim() ? note.trim() : null,
     };
     if (showOutletPicker) {
@@ -117,25 +181,80 @@ export function ComplimentaryGiftCardForm({
             required
           />
         </div>
+
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="gc-recipient">Recipient name</Label>
-          <Input
-            id="gc-recipient"
-            value={recipientName}
-            onChange={(event) => setRecipientName(event.target.value)}
-            placeholder="Optional"
-          />
+          <Label htmlFor="gc-recipient">Recipient account</Label>
+          {selectedRecipient ? (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {selectedRecipient.name}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {selectedRecipient.email}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1"
+                onClick={clearRecipient}
+              >
+                <X className="size-4" /> Change
+              </Button>
+            </div>
+          ) : (
+            <div className="relative">
+              <Input
+                id="gc-recipient"
+                ref={inputRef}
+                value={recipientSearch}
+                onChange={(event) => setRecipientSearch(event.target.value)}
+                placeholder="Search by email"
+                autoComplete="off"
+              />
+              {recipientLoading ? (
+                <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+              ) : null}
+              {recipientSearch.trim().length >= 1 &&
+              (recipientResults.length > 0 ||
+                (!recipientLoading && !recipientError)) ? (
+                <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-md">
+                  {recipientResults.length === 0 && !recipientLoading ? (
+                    <p className="px-3 py-2 text-sm text-muted-foreground">
+                      No accounts match this email.
+                    </p>
+                  ) : (
+                    recipientResults.map((user) => (
+                      <button
+                        key={user.id}
+                        type="button"
+                        onClick={() => selectRecipient(user)}
+                        className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
+                      >
+                        <span className="text-sm font-medium">
+                          {user.name}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {user.email}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
+          {recipientError ? (
+            <p className="text-xs text-destructive">{recipientError}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Gift cards are issued to a registered account.
+            </p>
+          )}
         </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="gc-email">Recipient email</Label>
-          <Input
-            id="gc-email"
-            type="email"
-            value={recipientEmail}
-            onChange={(event) => setRecipientEmail(event.target.value)}
-            placeholder="Optional"
-          />
-        </div>
+
         {showOutletPicker ? (
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="gc-outlet">Issued from outlet</Label>
@@ -159,6 +278,7 @@ export function ComplimentaryGiftCardForm({
             </Select>
           </div>
         ) : null}
+
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="gc-note">Note</Label>
           <Textarea

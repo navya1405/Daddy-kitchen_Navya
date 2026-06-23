@@ -20,6 +20,7 @@ import { adminPreorderTemplateRouter } from "@/modules/admin/preorder/template.r
 import { promotionsRouter } from "@/modules/admin/promotions/promotions.routes.js";
 import { adminReportsRouter } from "@/modules/admin/reports/reports.routes.js";
 import { staffRouter } from "@/modules/admin/staff/staff.routes.js";
+import { adminUsersRouter } from "@/modules/admin/users/users.routes.js";
 
 export const adminRouter: ExpressRouter = Router();
 
@@ -65,3 +66,4 @@ adminRouter.use("/preorder", adminPreorderTemplateRouter);
 adminRouter.use("/promotions", promotionsRouter);
 adminRouter.use("/reports", adminReportsRouter);
 adminRouter.use("/staff", staffRouter);
+adminRouter.use("/users", adminUsersRouter);
