@@ -348,6 +348,32 @@ export const GiftCardPurchaseIntentDtoSchema = z.object({
   clientSecret: z.string().nullable(),
 });
 
+export const giftCardPurchaseStatusSchema = z.enum([
+  "pending",
+  "paid",
+  "failed",
+]);
+
+/**
+ * A single gift card the signed-in customer has bought (for a friend or
+ * themselves), regardless of whether payment has cleared yet.
+ */
+export const GiftCardPurchaseHistoryItemDtoSchema = z.object({
+  id: z.uuid(),
+  amountMinor: z.number().int().nonnegative(),
+  currencyCode: z.string(),
+  status: giftCardPurchaseStatusSchema,
+  recipientEmail: z.string().nullable(),
+  recipientName: z.string().nullable(),
+  message: z.string().nullable(),
+  createdAt: z.string().datetime(),
+  paidAt: z.string().datetime().nullable(),
+});
+
+export const GiftCardPurchaseHistoryDtoSchema = z.object({
+  purchases: z.array(GiftCardPurchaseHistoryItemDtoSchema),
+});
+
 export const SuperAdminPromotionsQuerySchema = z.object({}).strict();
 
 export const SuperAdminGiftCardsQuerySchema =
@@ -429,6 +455,12 @@ export type GiftCardPurchaseRequest = z.infer<
 >;
 export type GiftCardPurchaseIntentDto = z.infer<
   typeof GiftCardPurchaseIntentDtoSchema
+>;
+export type GiftCardPurchaseHistoryItemDto = z.infer<
+  typeof GiftCardPurchaseHistoryItemDtoSchema
+>;
+export type GiftCardPurchaseHistoryDto = z.infer<
+  typeof GiftCardPurchaseHistoryDtoSchema
 >;
 export type PromoCodeType = z.infer<typeof promoCodeTypeSchema>;
 export type PromoDiscountType = z.infer<typeof promoDiscountTypeSchema>;

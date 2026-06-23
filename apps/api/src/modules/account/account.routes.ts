@@ -15,6 +15,7 @@ import {
   getAccountProfileController,
   getCurrentAccountController,
   listAccountGiftCardDenominationsController,
+  listAccountGiftCardPurchasesController,
   listAccountGiftCardsController,
   listAccountOrdersController,
   listAccountPromoCodesController,
@@ -179,6 +180,23 @@ accountRouter.get("/promo-codes", listAccountPromoCodesController);
  *         description: Owned gift cards with remaining balance.
  */
 accountRouter.get("/gift-cards", listAccountGiftCardsController);
+
+/**
+ * @openapi
+ * /account/gift-cards/purchases:
+ *   get:
+ *     tags: [Account]
+ *     summary: List gift card purchases made by the signed-in customer
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Gift cards the customer has bought, newest first.
+ */
+accountRouter.get(
+  "/gift-cards/purchases",
+  listAccountGiftCardPurchasesController,
+);
 
 /**
  * @openapi

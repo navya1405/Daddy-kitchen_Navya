@@ -10,6 +10,7 @@ import type {
   AccountSavedAddressUpdateRequest,
   CustomerGiftCardListDto,
   CustomerPromoCodeListDto,
+  GiftCardPurchaseHistoryDto,
   ProtectedAccountData,
   PublicCustomerOrderStatus,
 } from "@repo/shared";
@@ -440,6 +441,39 @@ export async function listAccountGiftCards(
       currencyCode: row.currencyCode,
       status: row.status,
       expiresAt: row.expiresAt ? toIso(row.expiresAt) : null,
+    })),
+  };
+}
+
+/**
+ * Lists gift cards the signed-in customer has *bought* in this market — for a
+ * friend or themselves — newest first, including pending and failed attempts.
+ * This is the buyer's purchase history, distinct from {@link listAccountGiftCards}
+ * which lists cards redeemable by the account.
+ */
+export async function listAccountGiftCardPurchases(
+  authorization: AuthorizationContext,
+  market: Market,
+): Promise<GiftCardPurchaseHistoryDto> {
+  const rows = await prisma.giftCardPurchase.findMany({
+    where: {
+      market,
+      purchaserUserId: authorization.user.id,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return {
+    purchases: rows.map((row) => ({
+      id: row.id,
+      amountMinor: row.amountMinor,
+      currencyCode: row.currencyCode,
+      status: row.status,
+      recipientEmail: row.recipientEmail,
+      recipientName: row.recipientName,
+      message: row.message,
+      createdAt: toIso(row.createdAt),
+      paidAt: row.paidAt ? toIso(row.paidAt) : null,
     })),
   };
 }
