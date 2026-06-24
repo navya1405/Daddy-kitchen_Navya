@@ -1104,7 +1104,7 @@ export async function createCustomerOrder(input: {
         select: { id: true, publicId: true },
       });
 
-      const giftCardRedemption = await redeemGiftCardForOrder({
+      const giftCardRedemptions = await redeemGiftCardForOrder({
         tx,
         market,
         currencyCode: quote.currencyCode,
@@ -1113,6 +1113,8 @@ export async function createCustomerOrder(input: {
         totalMinor: quote.totals.totalMinor,
         giftCardCode:
           quote.totals.giftCardMinor > 0 ? quoteBody.giftCardCode : undefined,
+        giftCardCodes:
+          quote.totals.giftCardMinor > 0 ? quoteBody.giftCardCodes : undefined,
       });
 
       const dto = responseForOrder({
@@ -1133,20 +1135,20 @@ export async function createCustomerOrder(input: {
         },
       });
 
-      return { dto, giftCardRedemption, orderId: order.id };
+      return { dto, giftCardRedemptions, orderId: order.id };
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 
   void notifyOrderPlaced({ market, publicId: result.dto.publicId });
 
-  if (result.giftCardRedemption) {
+  for (const giftCardRedemption of result.giftCardRedemptions) {
     void notifyGiftCardRedeemed({
       market,
-      giftCardId: result.giftCardRedemption.giftCardId,
+      giftCardId: giftCardRedemption.giftCardId,
       orderId: result.orderId,
-      amountMinor: result.giftCardRedemption.amountMinor,
-      balanceAfterMinor: result.giftCardRedemption.balanceAfterMinor,
+      amountMinor: giftCardRedemption.amountMinor,
+      balanceAfterMinor: giftCardRedemption.balanceAfterMinor,
     });
   }
 

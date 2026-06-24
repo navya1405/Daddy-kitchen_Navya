@@ -37,6 +37,23 @@ function normalizeGiftCardCode(code: string | undefined): string | null {
   return normalized ? normalized : null;
 }
 
+function normalizeGiftCardCodes(input: {
+  giftCardCode?: string;
+  giftCardCodes?: string[];
+}): string[] {
+  const codes = [input.giftCardCode, ...(input.giftCardCodes ?? [])]
+    .map(normalizeGiftCardCode)
+    .filter((code): code is string => Boolean(code));
+  const seen = new Set<string>();
+
+  return codes.filter((code) => {
+    const key = code.toUpperCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function giftCardValidationIssue(message: string): ValidationError {
   return new ValidationError("Gift card is not valid.", [
     { path: "giftCardCode", message },
@@ -193,26 +210,37 @@ export async function quoteGiftCardRedemption(input: {
   currencyCode: string;
   totalMinor: number;
   giftCardCode?: string;
+  giftCardCodes?: string[];
   redeemerUserId: string | null;
-}): Promise<GiftCardRedemption | null> {
-  const code = normalizeGiftCardCode(input.giftCardCode);
-  if (!code) return null;
+}): Promise<GiftCardRedemption[]> {
+  const codes = normalizeGiftCardCodes(input);
+  if (!codes.length || input.totalMinor <= 0) return [];
 
-  const giftCard = await validateGiftCard({
-    client: prisma,
-    code,
-    market: input.market,
-    currencyCode: input.currencyCode,
-    redeemerUserId: input.redeemerUserId,
-  });
-  const amountMinor = Math.min(giftCard.currentBalanceMinor, input.totalMinor);
+  const redemptions: GiftCardRedemption[] = [];
+  let remainingMinor = input.totalMinor;
 
-  return {
-    giftCardId: giftCard.id,
-    code: giftCard.code,
-    amountMinor,
-    balanceAfterMinor: giftCard.currentBalanceMinor - amountMinor,
-  };
+  for (const code of codes) {
+    if (remainingMinor <= 0) break;
+
+    const giftCard = await validateGiftCard({
+      client: prisma,
+      code,
+      market: input.market,
+      currencyCode: input.currencyCode,
+      redeemerUserId: input.redeemerUserId,
+    });
+    const amountMinor = Math.min(giftCard.currentBalanceMinor, remainingMinor);
+
+    redemptions.push({
+      giftCardId: giftCard.id,
+      code: giftCard.code,
+      amountMinor,
+      balanceAfterMinor: giftCard.currentBalanceMinor - amountMinor,
+    });
+    remainingMinor -= amountMinor;
+  }
+
+  return redemptions;
 }
 
 export async function redeemGiftCardForOrder(input: {
@@ -223,74 +251,85 @@ export async function redeemGiftCardForOrder(input: {
   actorUserId?: string | null;
   totalMinor: number;
   giftCardCode?: string;
-}): Promise<GiftCardRedemption | null> {
-  const code = normalizeGiftCardCode(input.giftCardCode);
-  if (!code) return null;
+  giftCardCodes?: string[];
+}): Promise<GiftCardRedemption[]> {
+  const codes = normalizeGiftCardCodes(input);
+  if (!codes.length || input.totalMinor <= 0) return [];
 
-  const giftCard = await validateGiftCard({
-    client: input.tx,
-    code,
-    market: input.market,
-    currencyCode: input.currencyCode,
-    redeemerUserId: input.actorUserId ?? null,
-  });
-  const amountMinor = Math.min(giftCard.currentBalanceMinor, input.totalMinor);
-  const balanceAfterMinor = giftCard.currentBalanceMinor - amountMinor;
+  const redemptions: GiftCardRedemption[] = [];
+  let remainingMinor = input.totalMinor;
 
-  const payment = await input.tx.payment.create({
-    data: {
-      orderId: input.orderId,
-      type: "gift_card",
-      status: "completed",
-      gateway: "gift_card",
-      amountMinor,
+  for (const code of codes) {
+    if (remainingMinor <= 0) break;
+
+    const giftCard = await validateGiftCard({
+      client: input.tx,
+      code,
+      market: input.market,
       currencyCode: input.currencyCode,
-      gatewayReference: giftCard.code,
-      paidAt: new Date(),
-      metadata: { giftCardId: giftCard.id, code: giftCard.code },
-    },
-    select: { id: true },
-  });
+      redeemerUserId: input.actorUserId ?? null,
+    });
+    const amountMinor = Math.min(giftCard.currentBalanceMinor, remainingMinor);
+    const balanceAfterMinor = giftCard.currentBalanceMinor - amountMinor;
 
-  const updateResult = await input.tx.giftCard.updateMany({
-    where: {
-      id: giftCard.id,
-      status: "active",
-      currentBalanceMinor: { gte: amountMinor },
-      deletedAt: null,
-    },
-    data: {
-      currentBalanceMinor: { decrement: amountMinor },
-      status: balanceAfterMinor === 0 ? "exhausted" : "active",
-    },
-  });
+    const payment = await input.tx.payment.create({
+      data: {
+        orderId: input.orderId,
+        type: "gift_card",
+        status: "completed",
+        gateway: "gift_card",
+        amountMinor,
+        currencyCode: input.currencyCode,
+        gatewayReference: giftCard.code,
+        paidAt: new Date(),
+        metadata: { giftCardId: giftCard.id, code: giftCard.code },
+      },
+      select: { id: true },
+    });
 
-  if (updateResult.count !== 1) {
-    throw giftCardValidationIssue(
-      "Gift card balance changed before redemption.",
-    );
-  }
+    const updateResult = await input.tx.giftCard.updateMany({
+      where: {
+        id: giftCard.id,
+        status: "active",
+        currentBalanceMinor: { gte: amountMinor },
+        deletedAt: null,
+      },
+      data: {
+        currentBalanceMinor: { decrement: amountMinor },
+        status: balanceAfterMinor === 0 ? "exhausted" : "active",
+      },
+    });
 
-  await input.tx.giftCardLedger.create({
-    data: {
+    if (updateResult.count !== 1) {
+      throw giftCardValidationIssue(
+        "Gift card balance changed before redemption.",
+      );
+    }
+
+    await input.tx.giftCardLedger.create({
+      data: {
+        giftCardId: giftCard.id,
+        orderId: input.orderId,
+        paymentId: payment.id,
+        actorUserId: input.actorUserId ?? null,
+        entryType: "redemption",
+        amountMinor,
+        balanceAfterMinor,
+        note: "Redeemed at checkout.",
+        metadata: { code: giftCard.code },
+      },
+    });
+
+    redemptions.push({
       giftCardId: giftCard.id,
-      orderId: input.orderId,
-      paymentId: payment.id,
-      actorUserId: input.actorUserId ?? null,
-      entryType: "redemption",
+      code: giftCard.code,
       amountMinor,
       balanceAfterMinor,
-      note: "Redeemed at checkout.",
-      metadata: { code: giftCard.code },
-    },
-  });
+    });
+    remainingMinor -= amountMinor;
+  }
 
-  return {
-    giftCardId: giftCard.id,
-    code: giftCard.code,
-    amountMinor,
-    balanceAfterMinor,
-  };
+  return redemptions;
 }
 
 /**

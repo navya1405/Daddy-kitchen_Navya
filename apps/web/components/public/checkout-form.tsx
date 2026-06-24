@@ -41,7 +41,6 @@ import { PublicApiError } from "@/lib/api/public-fetch";
 import {
   cartModeBadgeClass,
   cartModeDisplayLabel,
-  cartModeLabel,
   normalizeCartMode,
 } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
@@ -157,7 +156,9 @@ export function CheckoutForm({
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [deliveryLatitude, setDeliveryLatitude] = useState<number | null>(null);
-  const [deliveryLongitude, setDeliveryLongitude] = useState<number | null>(null);
+  const [deliveryLongitude, setDeliveryLongitude] = useState<number | null>(
+    null,
+  );
   const [deliveryPinStatus, setDeliveryPinStatus] = useState<
     "idle" | "locating" | "captured" | "unsupported" | "denied" | "error"
   >("idle");
@@ -175,8 +176,8 @@ export function CheckoutForm({
   );
   const [couponsExpanded, setCouponsExpanded] = useState(false);
   const [giftCardCodeInput, setGiftCardCodeInput] = useState("");
-  const [appliedGiftCardCode, setAppliedGiftCardCode] = useState<string | null>(
-    null,
+  const [appliedGiftCardCodes, setAppliedGiftCardCodes] = useState<string[]>(
+    [],
   );
   const [giftCardsExpanded, setGiftCardsExpanded] = useState(false);
   const [paymentChoice, setPaymentChoice] = useState<"online" | "handoff">(
@@ -222,7 +223,8 @@ export function CheckoutForm({
       ? selectedSavedAddress.longitude
       : undefined;
   const inlineAddressHasCoordinates =
-    typeof deliveryLatitude === "number" && typeof deliveryLongitude === "number";
+    typeof deliveryLatitude === "number" &&
+    typeof deliveryLongitude === "number";
   const deliveryRequestLatitude = selectedSavedAddressId
     ? selectedSavedAddressLatitude
     : inlineAddressHasCoordinates
@@ -239,6 +241,19 @@ export function CheckoutForm({
   const deliveryPostalCodeForCheck = selectedSavedAddressId
     ? (selectedSavedAddress?.postalCode ?? "")
     : postalCode.trim();
+  const selectedSavedAddressDeliveryAddress = useMemo(
+    () =>
+      selectedSavedAddress
+        ? {
+            line1: selectedSavedAddress.addressLine1,
+            line2: selectedSavedAddress.addressLine2,
+            city: selectedSavedAddress.city ?? undefined,
+            postalCode: selectedSavedAddress.postalCode,
+            instructions: selectedSavedAddress.deliveryInstructions,
+          }
+        : undefined,
+    [selectedSavedAddress],
+  );
 
   function captureDeliveryPin() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -280,7 +295,7 @@ export function CheckoutForm({
 
     setAppliedCouponCode(null);
     setCouponCodeInput("");
-    setAppliedGiftCardCode(null);
+    setAppliedGiftCardCodes([]);
     setGiftCardCodeInput("");
   }, [authPending, isAuthenticated]);
 
@@ -322,7 +337,10 @@ export function CheckoutForm({
   }, [addressLine1, addressLine2, city, postalCode, selectedSavedAddressId]);
 
   useEffect(() => {
-    if (fulfillmentType !== "delivery" || deliveryPostalCodeForCheck.length < 2) {
+    if (
+      fulfillmentType !== "delivery" ||
+      deliveryPostalCodeForCheck.length < 2
+    ) {
       return;
     }
 
@@ -419,29 +437,30 @@ export function CheckoutForm({
           ? deliveryRequestLongitude
           : undefined,
       deliveryAddress:
-        fulfillmentType === "delivery" && !selectedSavedAddressId
-          ? {
+        fulfillmentType === "delivery"
+          ? (selectedSavedAddressDeliveryAddress ?? {
               line1: addressLine1,
               line2: addressLine2 || null,
               city,
               postalCode,
               instructions: deliveryInstructions || null,
-            }
+            })
           : undefined,
       items: requestItems,
       donationMinor: donationMinor > 0 ? donationMinor : undefined,
       couponCode: isAuthenticated
         ? (appliedCouponCode ?? undefined)
         : undefined,
-      giftCardCode: isAuthenticated
-        ? (appliedGiftCardCode ?? undefined)
-        : undefined,
+      giftCardCodes:
+        isAuthenticated && appliedGiftCardCodes.length
+          ? appliedGiftCardCodes
+          : undefined,
     }),
     [
       addressLine1,
       addressLine2,
       appliedCouponCode,
-      appliedGiftCardCode,
+      appliedGiftCardCodes,
       cartMode.date,
       city,
       customerEmail,
@@ -462,6 +481,7 @@ export function CheckoutForm({
       cartMode.preOrderMode,
       requestItems,
       selectedSavedAddressId,
+      selectedSavedAddressDeliveryAddress,
     ],
   );
 
@@ -601,9 +621,12 @@ export function CheckoutForm({
   const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
+  const quoteRefreshing = quote.isFetching;
   const deliveryServiceabilityResult =
     fulfillmentType === "delivery"
-      ? (quote.data?.serviceability ?? deliveryServiceability.data ?? null)
+      ? quoteRefreshing
+        ? null
+        : (quote.data?.serviceability ?? deliveryServiceability.data ?? null)
       : null;
   const deliveryAreaChecked = Boolean(
     fulfillmentType === "delivery" && deliveryPostalCodeForCheck.length >= 2,
@@ -615,39 +638,44 @@ export function CheckoutForm({
   const deliveryPinMessage = getDeliveryPinMessage(
     deliveryPinStatus,
     deliveryRequestHasCoordinates,
-    Boolean(selectedSavedAddressId),
   );
   const onlinePaymentAvailable = market === "UK" && Boolean(stripePromise);
   const selectedPaymentChoice = onlinePaymentAvailable
     ? paymentChoice
     : "handoff";
-  const canSubmitOrder = quoteReady && contactComplete && deliveryComplete;
+  const canSubmitOrder =
+    quoteReady && !quoteRefreshing && contactComplete && deliveryComplete;
   const couponQuoteError = appliedCouponCode
     ? getPublicApiFieldError(quote.error, "couponCode", "coupon")
     : null;
-  const giftCardQuoteError = appliedGiftCardCode
+  const giftCardQuoteError = appliedGiftCardCodes.length
     ? getPublicApiFieldError(quote.error, "giftCardCode", "gift card")
     : null;
   const quoteBlockedByAppliedCode = Boolean(
     couponQuoteError || giftCardQuoteError,
   );
-  const submitBlockedReason = !quoteReady
-    ? quoteBlockedByAppliedCode
-      ? "Remove or correct the invalid promo or gift card code before placing the order."
-      : quote.isFetching
-        ? "Refreshing your checkout total before placement."
-        : fulfillmentType === "delivery" && deliveryAreaBlocked
-          ? "This delivery address is outside the selected outlet's delivery area."
-        : "Wait for your checkout total to update before placing the order."
-    : !customerNameComplete
-      ? "Enter your name to place this order."
-      : !customerPhoneComplete
-        ? "Enter a phone number to place this order."
-        : !customerEmailComplete
-          ? "Enter a valid email address to place this order."
-          : !deliveryComplete
-            ? "Choose a saved address or enter a delivery address to place this order."
-            : null;
+  const submitBlockedReason = (() => {
+    if (quoteRefreshing)
+      return "Refreshing your checkout total before placement.";
+    if (!quoteReady) {
+      if (quoteBlockedByAppliedCode) {
+        return "Remove or correct the invalid promo or gift card code before placing the order.";
+      }
+      if (fulfillmentType === "delivery" && deliveryAreaBlocked) {
+        return "This delivery address is outside the selected outlet's delivery area.";
+      }
+      return "Wait for your checkout total to update before placing the order.";
+    }
+    if (!customerNameComplete) return "Enter your name to place this order.";
+    if (!customerPhoneComplete)
+      return "Enter a phone number to place this order.";
+    if (!customerEmailComplete)
+      return "Enter a valid email address to place this order.";
+    if (!deliveryComplete) {
+      return "Choose a saved address or enter a delivery address to place this order.";
+    }
+    return null;
+  })();
   const handoffPaymentMethod: PublicOrderCreateRequest["paymentMethod"] =
     fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
   const displayedSubtotalMinor =
@@ -701,9 +729,9 @@ export function CheckoutForm({
       ? `${appliedCouponCode} could not be applied to this cart.`
       : null);
   const giftCardAccepted =
-    Boolean(appliedGiftCardCode) && displayedGiftCardMinor > 0;
+    appliedGiftCardCodes.length > 0 && displayedGiftCardMinor > 0;
   const giftCardRejected =
-    Boolean(appliedGiftCardCode) &&
+    appliedGiftCardCodes.length > 0 &&
     quote.data !== undefined &&
     displayedGiftCardMinor === 0;
   const giftCardErrorMessage =
@@ -740,9 +768,11 @@ export function CheckoutForm({
   const availableCoupons = (promoCodesQuery.data?.promoCodes ?? []).filter(
     (promo) => promo.code.toUpperCase() !== normalizedAppliedCouponCode,
   );
+  const appliedGiftCardCodeKeys = new Set(
+    appliedGiftCardCodes.map((code) => code.toUpperCase()),
+  );
   const availableGiftCards = (giftCardsQuery.data?.giftCards ?? []).filter(
-    (card) =>
-      card.code.toUpperCase() !== (appliedGiftCardCode ?? "").toUpperCase(),
+    (card) => !appliedGiftCardCodeKeys.has(card.code.toUpperCase()),
   );
   const visibleCoupons = couponsExpanded
     ? availableCoupons
@@ -966,67 +996,106 @@ export function CheckoutForm({
 
       <div className="relative mt-5 space-y-2">
         <Label htmlFor="giftCardCode">Gift card code</Label>
-        {giftCardAccepted ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm shadow-xs">
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800">
-                <Gift className="size-5" aria-hidden="true" />
-              </span>
-              <span>
-                <p className="font-semibold text-emerald-900">
-                  Gift card {maskCode(appliedGiftCardCode ?? "")}
-                </p>
-                <p className="text-xs text-emerald-800">
-                  -{formatMoney(displayedGiftCardMinor, currency, locale)}{" "}
-                  redeemed
-                </p>
-              </span>
+        {appliedGiftCardCodes.length ? (
+          <div className="space-y-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm shadow-xs">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800">
+                  <Gift className="size-5" aria-hidden="true" />
+                </span>
+                <span>
+                  <p className="font-semibold text-emerald-900">
+                    {appliedGiftCardCodes.length} gift card
+                    {appliedGiftCardCodes.length === 1 ? "" : "s"} applied
+                  </p>
+                  <p className="text-xs text-emerald-800">
+                    -{formatMoney(displayedGiftCardMinor, currency, locale)}{" "}
+                    redeemed
+                  </p>
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAppliedGiftCardCodes([]);
+                  setGiftCardCodeInput("");
+                }}
+                className="rounded-full"
+              >
+                Clear all
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setAppliedGiftCardCode(null);
-                setGiftCardCodeInput("");
-              }}
-              className="rounded-full"
-            >
-              Remove
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {appliedGiftCardCodes.map((code) => (
+                <Badge
+                  key={code}
+                  variant="outline"
+                  className="gap-1 rounded-full border-emerald-300 bg-white/70 px-2.5 py-1 text-emerald-900"
+                >
+                  {maskCode(code)}
+                  <button
+                    type="button"
+                    className="font-bold"
+                    onClick={() =>
+                      setAppliedGiftCardCodes((current) =>
+                        current.filter(
+                          (appliedCode) =>
+                            appliedCode.toUpperCase() !== code.toUpperCase(),
+                        ),
+                      )
+                    }
+                    aria-label={`Remove gift card ${maskCode(code)}`}
+                  >
+                    x
+                  </button>
+                </Badge>
+              ))}
+            </div>
           </div>
-        ) : (
-          <div className="flex gap-2">
-            <Input
-              id="giftCardCode"
-              value={giftCardCodeInput}
-              onChange={(event) =>
-                setGiftCardCodeInput(event.target.value.toUpperCase())
-              }
-              placeholder="Enter gift card code"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={guestOffersDisabled}
-              className={
-                guestOffersDisabled
-                  ? "bg-muted text-muted-foreground"
-                  : undefined
-              }
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                guestOffersDisabled || giftCardCodeInput.trim().length < 2
-              }
-              onClick={() => setAppliedGiftCardCode(giftCardCodeInput.trim())}
-              className="rounded-2xl"
-            >
-              Apply
-            </Button>
-          </div>
-        )}
-        {isAuthenticated && !giftCardAccepted && availableGiftCards.length ? (
+        ) : null}
+        <div className="flex gap-2">
+          <Input
+            id="giftCardCode"
+            value={giftCardCodeInput}
+            onChange={(event) =>
+              setGiftCardCodeInput(event.target.value.toUpperCase())
+            }
+            placeholder="Enter gift card code"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={guestOffersDisabled}
+            className={
+              guestOffersDisabled ? "bg-muted text-muted-foreground" : undefined
+            }
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              guestOffersDisabled || giftCardCodeInput.trim().length < 2
+            }
+            onClick={() => {
+              const nextCode = giftCardCodeInput.trim();
+              setAppliedGiftCardCodes((current) =>
+                current.some(
+                  (code) => code.toUpperCase() === nextCode.toUpperCase(),
+                )
+                  ? current
+                  : [...current, nextCode],
+              );
+              setGiftCardCodeInput("");
+            }}
+            className="rounded-2xl"
+          >
+            Apply
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Any remaining gift card balance stays on the card for later.
+        </p>
+        {isAuthenticated && availableGiftCards.length ? (
           <div className="space-y-2 rounded-3xl border border-primary-100/80 bg-background/70 p-3 shadow-xs backdrop-blur-sm">
             <p className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
               <Gift className="size-4 text-primary" aria-hidden="true" />
@@ -1037,8 +1106,8 @@ export function CheckoutForm({
                 key={card.id}
                 type="button"
                 onClick={() => {
-                  setGiftCardCodeInput(card.code);
-                  setAppliedGiftCardCode(card.code);
+                  setGiftCardCodeInput("");
+                  setAppliedGiftCardCodes((current) => [...current, card.code]);
                 }}
                 className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-card px-4 py-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-sm"
               >
@@ -1094,7 +1163,7 @@ export function CheckoutForm({
               type="button"
               className="underline"
               onClick={() => {
-                setAppliedGiftCardCode(null);
+                setAppliedGiftCardCodes([]);
                 setGiftCardCodeInput("");
               }}
             >
@@ -1220,9 +1289,10 @@ export function CheckoutForm({
       couponCode: isAuthenticated
         ? (appliedCouponCode ?? undefined)
         : undefined,
-      giftCardCode: isAuthenticated
-        ? (appliedGiftCardCode ?? undefined)
-        : undefined,
+      giftCardCodes:
+        isAuthenticated && appliedGiftCardCodes.length
+          ? appliedGiftCardCodes
+          : undefined,
       paymentMethod,
       customerNote: null,
     };
@@ -1300,12 +1370,12 @@ export function CheckoutForm({
             <span className="font-semibold">
               This checkout is for {modeDisplayLabel}.
             </span>{" "}
-            <span>Switch tabs to start a different cart.</span>
+            {/*<span>Switch tabs to start a different cart.</span>*/}
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">
+          {/*<p className="mt-3 text-sm text-muted-foreground">
             Fulfillment is set when you start your {cartModeLabel(cartMode)}{" "}
             cart. To order a different way, switch tabs on the menu.
-          </p>
+          </p>*/}
           {cartMode.orderTiming === "instant" &&
           cartMode.fulfillmentType === "delivery" ? (
             <button
@@ -1321,8 +1391,8 @@ export function CheckoutForm({
                   Want in-store pickup instead?
                 </span>{" "}
                 <span className="text-muted-foreground">
-                  Collect your order at the counter — best when you&rsquo;re at
-                  or near the store.
+                  Collect your order at the store counter — best when
+                  you&rsquo;re at or near our store.
                 </span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-primary" />
@@ -1587,17 +1657,17 @@ export function CheckoutForm({
                 </div>
               )}
 
-              <div className="rounded-2xl border border-primary-100 bg-background p-4 text-sm">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      Delivery pin
-                    </p>
-                    <p className="mt-1 text-muted-foreground">
-                      {deliveryPinMessage}
-                    </p>
-                  </div>
-                  {selectedSavedAddressId === null ? (
+              {selectedSavedAddressId === null ? (
+                <div className="rounded-2xl border border-primary-100 bg-background p-4 text-sm">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        Delivery pin
+                      </p>
+                      <p className="mt-1 text-muted-foreground">
+                        {deliveryPinMessage}
+                      </p>
+                    </div>
                     <Button
                       type="button"
                       variant="outline"
@@ -1612,9 +1682,9 @@ export function CheckoutForm({
                           ? "Update pin"
                           : "Use my location"}
                     </Button>
-                  ) : null}
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -1891,13 +1961,40 @@ export function CheckoutForm({
               </p>
             </div>
           ) : (
-          <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
-            <p className="font-semibold">Payment method</p>
-            <div className="mt-3 grid gap-2">
-              {onlinePaymentAvailable ? (
+            <div className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm">
+              <p className="font-semibold">Payment method</p>
+              <div className="mt-3 grid gap-2">
+                {onlinePaymentAvailable ? (
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
+                      selectedPaymentChoice === "online"
+                        ? "border-primary bg-background"
+                        : "border-primary-100 bg-card hover:border-primary/50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentChoice"
+                      checked={selectedPaymentChoice === "online"}
+                      onChange={() => setPaymentChoice("online")}
+                      className="mt-1 size-4 border-primary-100 accent-primary"
+                    />
+                    <span>
+                      <span className="block font-semibold">
+                        Pay online now
+                      </span>
+                      <span className="mt-1 block text-muted-foreground">
+                        Secure card and wallet payment with Stripe. Your order
+                        will stay pending until payment is confirmed by the
+                        backend.
+                      </span>
+                    </span>
+                  </label>
+                ) : null}
+
                 <label
                   className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
-                    selectedPaymentChoice === "online"
+                    selectedPaymentChoice === "handoff"
                       ? "border-primary bg-background"
                       : "border-primary-100 bg-card hover:border-primary/50"
                   }`}
@@ -1905,50 +2002,25 @@ export function CheckoutForm({
                   <input
                     type="radio"
                     name="paymentChoice"
-                    checked={selectedPaymentChoice === "online"}
-                    onChange={() => setPaymentChoice("online")}
+                    checked={selectedPaymentChoice === "handoff"}
+                    onChange={() => setPaymentChoice("handoff")}
                     className="mt-1 size-4 border-primary-100 accent-primary"
                   />
                   <span>
-                    <span className="block font-semibold">Pay online now</span>
+                    <span className="block font-semibold">
+                      {fulfillmentType === "delivery"
+                        ? "Cash on delivery"
+                        : "Pay at pickup"}
+                    </span>
                     <span className="mt-1 block text-muted-foreground">
-                      Secure card and wallet payment with Stripe. Your order
-                      will stay pending until payment is confirmed by the
-                      backend.
+                      {isPreorderCart
+                        ? "Place the preorder now and settle the due amount according to your booking mode."
+                        : "No online payment is collected before handoff."}
                     </span>
                   </span>
                 </label>
-              ) : null}
-
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
-                  selectedPaymentChoice === "handoff"
-                    ? "border-primary bg-background"
-                    : "border-primary-100 bg-card hover:border-primary/50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentChoice"
-                  checked={selectedPaymentChoice === "handoff"}
-                  onChange={() => setPaymentChoice("handoff")}
-                  className="mt-1 size-4 border-primary-100 accent-primary"
-                />
-                <span>
-                  <span className="block font-semibold">
-                    {fulfillmentType === "delivery"
-                      ? "Cash on delivery"
-                      : "Pay at pickup"}
-                  </span>
-                  <span className="mt-1 block text-muted-foreground">
-                    {isPreorderCart
-                      ? "Place the preorder now and settle the due amount according to your booking mode."
-                      : "No online payment is collected before handoff."}
-                  </span>
-                </span>
-              </label>
+              </div>
             </div>
-          </div>
           )}
 
           {onlinePayment?.intent.clientSecret && stripePromise ? (
@@ -2056,14 +2128,7 @@ export function CheckoutForm({
 function getDeliveryPinMessage(
   status: "idle" | "locating" | "captured" | "unsupported" | "denied" | "error",
   hasCoordinates: boolean,
-  usingSavedAddress: boolean,
 ) {
-  if (usingSavedAddress) {
-    return hasCoordinates
-      ? "This saved address already has a delivery pin for driver navigation."
-      : "This saved address has no delivery pin yet. The postal code still controls serviceability.";
-  }
-
   if (hasCoordinates) {
     return "Pin captured. We'll include it for driver navigation, but postal-code coverage remains the delivery check.";
   }

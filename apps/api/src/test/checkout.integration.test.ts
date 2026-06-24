@@ -341,6 +341,58 @@ describe("public checkout quote route", () => {
     });
   });
 
+  it("quotes stacked gift card redemptions", async () => {
+    const redeemerUserId = "55555555-5555-4555-8555-555555555555";
+    authorizationMocks.readAuthorizationContext.mockResolvedValue({
+      user: { id: redeemerUserId, name: "Buyer", email: "buyer@example.com" },
+      memberships: [],
+      accessibleOutlets: [],
+      hasAdminAccess: false,
+      hasSuperAdminAccess: false,
+      isGlobalSuperAdmin: false,
+    });
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValue([menuItem()]);
+    dbMocks.giftCardFindFirst
+      .mockResolvedValueOnce({
+        id: "99999999-9999-4999-8999-999999999999",
+        code: "GIFT300A",
+        market: "IN",
+        currencyCode: "INR",
+        status: "active",
+        currentBalanceMinor: 300,
+        expiresAt: null,
+        recipientUserId: redeemerUserId,
+      })
+      .mockResolvedValueOnce({
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        code: "GIFT300B",
+        market: "IN",
+        currencyCode: "INR",
+        status: "active",
+        currentBalanceMinor: 300,
+        expiresAt: null,
+        recipientUserId: redeemerUserId,
+      });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/checkout/quote")
+      .set("x-dk-market", "IN")
+      .send(quoteBody({ giftCardCodes: ["GIFT300A", "GIFT300B"] }));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totals).toEqual(
+      expect.objectContaining({
+        totalMinor: 4080,
+        giftCardMinor: 600,
+        balanceDueMinor: 3480,
+      }),
+    );
+    expect(dbMocks.giftCardFindFirst).toHaveBeenCalledTimes(2);
+  });
+
   it("blocks order placement when quoted items are unavailable", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);

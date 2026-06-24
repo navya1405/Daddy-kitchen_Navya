@@ -770,6 +770,98 @@ describe("public guest order creation route", () => {
     });
   });
 
+  it("redeems multiple gift cards as stacked partial payment", async () => {
+    const secondGiftCardId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+    authorizationMocks.readAuthorizationContext.mockResolvedValue(
+      signedInAuthorization(),
+    );
+    dbMocks.savedAddressFindFirst.mockResolvedValue(null);
+    dbMocks.savedAddressCreate.mockResolvedValue({ id: savedAddressId });
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+    dbMocks.giftCardFindFirst
+      .mockResolvedValueOnce(
+        giftCardRow({
+          code: "GIFT300A",
+          currentBalanceMinor: 300,
+        }),
+      )
+      .mockResolvedValueOnce(
+        giftCardRow({
+          id: secondGiftCardId,
+          code: "GIFT300B",
+          currentBalanceMinor: 300,
+        }),
+      )
+      .mockResolvedValueOnce(
+        giftCardRow({
+          code: "GIFT300A",
+          currentBalanceMinor: 300,
+        }),
+      )
+      .mockResolvedValueOnce(
+        giftCardRow({
+          id: secondGiftCardId,
+          code: "GIFT300B",
+          currentBalanceMinor: 300,
+        }),
+      );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "account-order-stacked-gift-cards")
+      .send(orderBody({ giftCardCodes: ["GIFT300A", "GIFT300B"] }));
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.totals).toEqual(
+      expect.objectContaining({
+        totalMinor: 4080,
+        giftCardMinor: 600,
+        balanceDueMinor: 3480,
+      }),
+    );
+    expect(response.body.data.payment).toEqual(
+      expect.objectContaining({
+        amountMinor: 3480,
+        paidMinor: 600,
+        balanceDueMinor: 3480,
+      }),
+    );
+    expect(dbMocks.giftCardUpdateMany).toHaveBeenCalledTimes(2);
+    expect(dbMocks.paymentCreate).toHaveBeenCalledTimes(2);
+    expect(dbMocks.giftCardLedgerCreate).toHaveBeenCalledTimes(2);
+    expect(dbMocks.giftCardUpdateMany).toHaveBeenNthCalledWith(1, {
+      where: {
+        id: giftCardId,
+        status: "active",
+        currentBalanceMinor: { gte: 300 },
+        deletedAt: null,
+      },
+      data: {
+        currentBalanceMinor: { decrement: 300 },
+        status: "exhausted",
+      },
+    });
+    expect(dbMocks.giftCardUpdateMany).toHaveBeenNthCalledWith(2, {
+      where: {
+        id: secondGiftCardId,
+        status: "active",
+        currentBalanceMinor: { gte: 300 },
+        deletedAt: null,
+      },
+      data: {
+        currentBalanceMinor: { decrement: 300 },
+        status: "exhausted",
+      },
+    });
+  });
+
   it("rejects gift card redemption for a guest checkout", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);

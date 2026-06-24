@@ -325,14 +325,18 @@ export async function quoteCheckoutForOrder(
   ]);
   const giftCardApplies =
     body.orderTiming !== "pre_order" || body.preOrderMode === "advance";
-  const giftCard = await quoteGiftCardRedemption({
+  const giftCardRedemptions = await quoteGiftCardRedemption({
     market,
     currencyCode: cart.currencyCode,
     totalMinor: pricing.totals.totalMinor,
     giftCardCode: giftCardApplies ? body.giftCardCode : undefined,
+    giftCardCodes: giftCardApplies ? body.giftCardCodes : undefined,
     redeemerUserId: options.userId ?? null,
   });
-  const giftCardMinor = giftCard?.amountMinor ?? 0;
+  const giftCardMinor = giftCardRedemptions.reduce(
+    (sum, redemption) => sum + redemption.amountMinor,
+    0,
+  );
   const preOrder =
     body.orderTiming === "pre_order" && preOrderContext && body.preOrderMode
       ? buildPreOrderQuote({
@@ -355,7 +359,7 @@ export async function quoteCheckoutForOrder(
 
   if (
     body.orderTiming === "pre_order" &&
-    body.giftCardCode &&
+    (body.giftCardCode || body.giftCardCodes?.length) &&
     !giftCardApplies
   ) {
     warnings.push(

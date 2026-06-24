@@ -87,6 +87,7 @@ const checkoutRequestBaseSchema = z.object({
   donationMinor: z.number().int().nonnegative().optional(),
   couponCode: z.string().trim().max(64).optional(),
   giftCardCode: z.string().trim().max(64).optional(),
+  giftCardCodes: z.array(z.string().trim().max(64)).max(10).optional(),
 });
 
 type PreOrderCheckoutFields = Pick<
