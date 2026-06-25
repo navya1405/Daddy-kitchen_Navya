@@ -11,6 +11,7 @@ import type { ApiConfig } from "@/config/api-config.js";
 import { logger } from "@/lib/logger.js";
 import { runStaleMediaCleanupJob } from "@/modules/admin/media/media-cleanup.js";
 import { startPaymentReconciliationJob } from "@/modules/payment/payment-reconciliation.js";
+import { startRefundProcessingJob } from "@/modules/payment/refund-reconciliation.js";
 import { runSoftDeleteRetentionJob } from "@/modules/retention/soft-delete-retention.js";
 
 export async function startServer(app: Express, config: ApiConfig) {
@@ -45,6 +46,7 @@ export async function startServer(app: Express, config: ApiConfig) {
   if (config.nodeEnv !== "test") {
     runSoftDeleteRetentionJob(config.runtime.market.market);
     startPaymentReconciliationJob(config.runtime.market);
+    startRefundProcessingJob(config.runtime.market);
   }
 
   return server;

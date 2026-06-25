@@ -297,7 +297,11 @@ export class StripeAdapter implements PaymentGateway {
           provider: this.provider,
           kind: "refunded",
           paymentId: refund.metadata?.paymentId,
+          refundId: refund.metadata?.refundId,
           providerRef: paymentIntentId ?? refund.id,
+          paymentProviderRef: paymentIntentId,
+          refundProviderRef: refund.id,
+          refundStatus: this.normalizeRefundStatus(refund.status),
           amountMinor: refund.amount,
           currencyCode: refund.currency.toUpperCase(),
           failureCode: refund.failure_reason ?? undefined,
@@ -338,6 +342,7 @@ export class StripeAdapter implements PaymentGateway {
         return "failed";
       case "pending":
       case "requires_action":
+        return "initiated";
       default:
         return "pending";
     }

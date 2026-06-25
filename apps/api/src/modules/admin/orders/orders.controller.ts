@@ -20,6 +20,7 @@ import {
   cancelAdminOrder,
   exportAdminOrdersCsv,
   getAdminOrderDetail,
+  getAdminOrderRefundPreview,
   listAdminOrderDeliveryPartners,
   listAdminOrders,
 } from "@/modules/admin/orders/orders.service.js";
@@ -72,6 +73,22 @@ export async function getAdminOrderController(req: Request, res: Response) {
   return sendSuccess(
     res,
     await getAdminOrderDetail(
+      requireAuthorization(req),
+      readRequestMarket(req),
+      id,
+    ),
+  );
+}
+
+export async function getAdminOrderRefundPreviewController(
+  req: Request,
+  res: Response,
+) {
+  const { id } = requireValidatedParams<AdminOrderIdParams>(req);
+
+  return sendSuccess(
+    res,
+    await getAdminOrderRefundPreview(
       requireAuthorization(req),
       readRequestMarket(req),
       id,

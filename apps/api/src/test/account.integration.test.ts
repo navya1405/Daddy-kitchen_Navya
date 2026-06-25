@@ -143,7 +143,41 @@ function orderDetailRow() {
     payments: [
       {
         gateway: "cod",
+        id: "55555555-5555-4555-8555-555555555555",
+        status: "completed",
+        currencyCode: "INR",
         amountMinor: 1299,
+        refunds: [],
+      },
+    ],
+  };
+}
+
+function refundedOrderRow() {
+  return {
+    ...orderListRow(),
+    payments: [
+      {
+        id: "55555555-5555-4555-8555-555555555555",
+        type: "full",
+        status: "completed",
+        gateway: "stripe",
+        amountMinor: 1299,
+        currencyCode: "INR",
+        refunds: [
+          {
+            id: "66666666-6666-4666-8666-666666666666",
+            orderId,
+            paymentId: "55555555-5555-4555-8555-555555555555",
+            status: "completed",
+            amountMinor: 1299,
+            reason: "Customer cancellation",
+            gatewayReference: "re_123",
+            failureMessage: null,
+            createdAt: new Date("2026-06-03T10:00:00.000Z"),
+            processedAt: new Date("2026-06-03T10:05:00.000Z"),
+          },
+        ],
       },
     ],
   };
@@ -351,6 +385,49 @@ describe("account routes", () => {
       customer: { name: "Test User", email: "test.user@example.com" },
       totals: { totalMinor: 1299, donationMinor: 149 },
       payment: { method: "cod", amountMinor: 1299 },
+    });
+  });
+
+  it("lists only the signed-in customer's refunds for the active market", async () => {
+    dbMocks.orderFindMany.mockResolvedValue([refundedOrderRow()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .get("/api/v1/account/refunds")
+      .set("x-dk-market", "IN");
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.orderFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          market: "IN",
+          userId,
+          isGuest: false,
+          payments: { some: { refunds: { some: {} } } },
+        },
+      }),
+    );
+    expect(response.body).toEqual({
+      data: {
+        refunds: [
+          {
+            id: "66666666-6666-4666-8666-666666666666",
+            orderId,
+            orderPublicId: orderPublicId,
+            paymentId: "55555555-5555-4555-8555-555555555555",
+            method: "card",
+            gateway: "stripe",
+            status: "completed",
+            amountMinor: 1299,
+            currencyCode: "INR",
+            reason: "Customer cancellation",
+            gatewayReference: "re_123",
+            failureMessage: null,
+            createdAt: "2026-06-03T10:00:00.000Z",
+            processedAt: "2026-06-03T10:05:00.000Z",
+          },
+        ],
+      },
     });
   });
 

@@ -27,6 +27,7 @@ import {
   getAccountOrder,
   getAccountProfile,
   getCurrentAccount,
+  listAccountRefunds,
   listAccountGiftCards,
   listAccountGiftCardPurchases,
   listAccountOrders,
@@ -54,6 +55,16 @@ export async function listAccountOrdersController(req: Request, res: Response) {
   return sendSuccess(
     res,
     await listAccountOrders(requireAuthorization(req), readRequestMarket(req)),
+  );
+}
+
+export async function listAccountRefundsController(
+  req: Request,
+  res: Response,
+) {
+  return sendSuccess(
+    res,
+    await listAccountRefunds(requireAuthorization(req), readRequestMarket(req)),
   );
 }
 

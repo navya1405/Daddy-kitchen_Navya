@@ -9,6 +9,7 @@ import {
   Mail,
   MapPin,
   Receipt,
+  RefreshCcw,
   ShieldCheck,
   Sparkles,
   User,
@@ -261,6 +262,13 @@ export function AccountDashboard({ accountData }: AccountDashboardProps) {
             title="Gift cards"
             description="Buy a gift card or send one to a friend"
             tone="accent"
+          />
+          <ActionTile
+            href="/account/refunds"
+            icon={<RefreshCcw className="size-5" />}
+            title="Refunds"
+            description="Track refunds from cancelled orders"
+            tone="info"
           />
           <ActionTile
             href={SUPPORT_MAILTO}

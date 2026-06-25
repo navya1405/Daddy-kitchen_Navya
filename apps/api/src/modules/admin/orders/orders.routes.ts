@@ -6,6 +6,7 @@ import {
   cancelAdminOrderController,
   exportAdminOrdersController,
   getAdminOrderController,
+  getAdminOrderRefundPreviewController,
   listAdminOrderDeliveryPartnersController,
   listAdminOrdersController,
 } from "@/modules/admin/orders/orders.controller.js";
@@ -88,6 +89,24 @@ adminOrdersRouter.get(
   "/:id",
   validate({ params: adminOrderIdParamsSchema }),
   getAdminOrderController,
+);
+
+/**
+ * @openapi
+ * /admin/orders/{id}/refund-preview:
+ *   get:
+ *     tags: [Admin Orders]
+ *     summary: Preview refundable payment split for cancellation
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Refund preview.
+ */
+adminOrdersRouter.get(
+  "/:id/refund-preview",
+  validate({ params: adminOrderIdParamsSchema }),
+  getAdminOrderRefundPreviewController,
 );
 
 /**

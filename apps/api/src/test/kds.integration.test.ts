@@ -10,8 +10,12 @@ const dbMocks = vi.hoisted(() => ({
   orderFindMany: vi.fn(),
   orderFindFirst: vi.fn(),
   orderUpdate: vi.fn(),
+  orderUpdateMany: vi.fn(),
   orderItemUpdate: vi.fn(),
+  orderStatusLogCreate: vi.fn(),
+  preOrderUpdate: vi.fn(),
   paymentCreate: vi.fn(),
+  refundCreate: vi.fn(),
   deliveryAssignmentUpsert: vi.fn(),
   transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
     callback(mockPrisma),
@@ -24,9 +28,13 @@ const mockPrisma = vi.hoisted(() => ({
     findMany: dbMocks.orderFindMany,
     findFirst: dbMocks.orderFindFirst,
     update: dbMocks.orderUpdate,
+    updateMany: dbMocks.orderUpdateMany,
   },
   orderItem: { update: dbMocks.orderItemUpdate },
+  orderStatusLog: { create: dbMocks.orderStatusLogCreate },
+  preOrder: { update: dbMocks.preOrderUpdate },
   payment: { create: dbMocks.paymentCreate },
+  refund: { create: dbMocks.refundCreate },
   deliveryAssignment: { upsert: dbMocks.deliveryAssignmentUpsert },
   $transaction: dbMocks.transaction,
 }));
@@ -155,6 +163,7 @@ function orderRow(overrides: Record<string, unknown> = {}) {
         currencyCode: "INR",
         paidAt: null,
         createdAt: new Date("2026-05-14T12:00:01.000Z"),
+        refunds: [],
       },
     ],
     preOrder: null,
@@ -184,6 +193,7 @@ describe("KDS routes", () => {
       callback(mockPrisma),
     );
     dbMocks.outletFindFirst.mockResolvedValue(outlet);
+    dbMocks.orderUpdateMany.mockResolvedValue({ count: 1 });
   });
 
   it("returns 401 when KDS request has no session", async () => {
@@ -384,6 +394,76 @@ describe("KDS routes", () => {
 
     expect(response.status).toBe(409);
     expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
+  it("cancels a paid order from KDS and queues refund requests", async () => {
+    dbMocks.orderFindFirst
+      .mockResolvedValueOnce(
+        orderRow({
+          paidMinor: 4080,
+          balanceDueMinor: 0,
+          payments: [
+            {
+              id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+              type: "full",
+              status: "completed",
+              gateway: "stripe",
+              amountMinor: 4080,
+              currencyCode: "INR",
+              paidAt: new Date("2026-05-14T12:00:02.000Z"),
+              createdAt: new Date("2026-05-14T12:00:01.000Z"),
+              refunds: [{ status: "completed", amountMinor: 1000 }],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        orderRow({
+          status: "cancelled",
+          cancelledAt: new Date("2026-05-14T12:05:00.000Z"),
+          paidMinor: 4080,
+          balanceDueMinor: 0,
+        }),
+      );
+    dbMocks.refundCreate.mockResolvedValue({ id: "refund-1" });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(`/api/v1/kds/outlets/VIZAG-01/orders/${orderId}/cancel`)
+      .set("x-dk-market", "IN")
+      .send({ reason: "Kitchen cannot fulfil order.", station: "kitchen" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("cancelled");
+    expect(dbMocks.orderUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "cancelled",
+        }),
+      }),
+    );
+    expect(dbMocks.orderStatusLogCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          note: "Kitchen cannot fulfil order.",
+          metadata: expect.objectContaining({
+            source: "kds",
+            action: "cancel",
+            previousStatus: "placed",
+          }),
+        }),
+      }),
+    );
+    expect(dbMocks.refundCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        orderId,
+        paymentId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        status: "pending",
+        amountMinor: 3080,
+        reason: "Kitchen cannot fulfil order.",
+        metadata: { source: "kds" },
+      }),
+    });
   });
 
   it("only exposes ready pickup orders in the counter ready view", async () => {

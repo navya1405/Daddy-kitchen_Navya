@@ -6,6 +6,7 @@ import {
   assignAdminOrderDelivery,
   cancelAdminOrder,
   getAdminOrderDetail,
+  getAdminOrderRefundPreview,
   listAdminOrderDeliveryPartners,
   listAdminOrders,
 } from "@/services/admin/orders.service";
@@ -24,6 +25,10 @@ export function adminOrderDetailKey(market: Market, id: string) {
 
 export function adminOrderDeliveryPartnersKey(market: Market) {
   return ["admin", "orders", market, "delivery-partners"] as const;
+}
+
+export function adminOrderRefundPreviewKey(market: Market, id: string) {
+  return ["admin", "orders", market, "refund-preview", id] as const;
 }
 
 export function useAdminOrders(market: Market, query: AdminOrderListQuery) {
@@ -51,6 +56,18 @@ export function useAdminOrderDeliveryPartners(
     queryKey: adminOrderDeliveryPartnersKey(market),
     queryFn: listAdminOrderDeliveryPartners,
     enabled,
+  });
+}
+
+export function useAdminOrderRefundPreview(
+  market: Market,
+  id: string | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: adminOrderRefundPreviewKey(market, id ?? "none"),
+    queryFn: () => getAdminOrderRefundPreview(id as string),
+    enabled: Boolean(id) && enabled,
   });
 }
 

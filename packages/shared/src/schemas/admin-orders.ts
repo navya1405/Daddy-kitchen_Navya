@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  OrderRefundLineDtoSchema,
+  OrderRefundSummaryDtoSchema,
+} from "./payment";
+
 /**
  * Admin Orders (A-02) contracts — FR-100–105. The list feeds the status-tabbed
  * orders table; the detail feeds the Order Detail drawer; cancel + assign-delivery
@@ -220,6 +225,7 @@ export const AdminOrderDetailDtoSchema = z.object({
   }),
   items: z.array(adminOrderItemDtoSchema),
   payments: z.array(adminOrderPaymentDtoSchema),
+  refunds: OrderRefundSummaryDtoSchema,
   adjustments: z.array(adminOrderAdjustmentDtoSchema),
   timeline: z.array(adminOrderTimelineEventDtoSchema),
   amendments: z.array(adminOrderAmendmentDtoSchema),
@@ -231,6 +237,66 @@ export const AdminOrderDetailDtoSchema = z.object({
   readyAt: z.string().nullable(),
   completedAt: z.string().nullable(),
   cancelledAt: z.string().nullable(),
+});
+
+export const adminRefundStatusFilterSchema = z.enum([
+  "pending",
+  "initiated",
+  "completed",
+  "failed",
+  "all",
+]);
+
+export const AdminRefundListQuerySchema = z.object({
+  status: adminRefundStatusFilterSchema.default("pending"),
+  search: z.string().trim().min(1).max(120).optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(100).default(20),
+});
+
+export const AdminRefundListItemDtoSchema = OrderRefundLineDtoSchema.extend({
+  orderDisplayReference: z.string(),
+  customerName: z.string(),
+  customerEmail: z.string().nullable(),
+  outlet: z.object({
+    id: z.uuid(),
+    code: z.string(),
+    name: z.string(),
+  }),
+});
+
+export const AdminRefundListDtoSchema = z.object({
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+  refunds: z.array(AdminRefundListItemDtoSchema),
+});
+
+export const adminRefundIdParamsSchema = z.object({
+  id: z.uuid(),
+});
+
+export const AdminRefundAuditEventDtoSchema = z.object({
+  id: z.uuid(),
+  action: z.string(),
+  actorUserId: z.uuid().nullable(),
+  requestId: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const AdminRefundDetailDtoSchema = AdminRefundListItemDtoSchema.extend({
+  paymentGatewayReference: z.string().nullable(),
+  paymentExternalReference: z.string().nullable(),
+  failureCode: z.string().nullable(),
+  attemptCount: z.number().int().nonnegative(),
+  lastAttemptAt: z.string().nullable(),
+  nextAttemptAt: z.string().nullable(),
+  idempotencyKey: z.string().nullable(),
+  retryable: z.boolean(),
+  auditEvents: z.array(AdminRefundAuditEventDtoSchema),
 });
 
 export const AdminOrderDeliveryPartnerDtoSchema = z.object({
@@ -272,6 +338,19 @@ export type AdminOrderListCountsDto = z.infer<
 >;
 export type AdminOrderListDto = z.infer<typeof AdminOrderListDtoSchema>;
 export type AdminOrderDetailDto = z.infer<typeof AdminOrderDetailDtoSchema>;
+export type AdminRefundStatusFilter = z.infer<
+  typeof adminRefundStatusFilterSchema
+>;
+export type AdminRefundListQuery = z.infer<typeof AdminRefundListQuerySchema>;
+export type AdminRefundListItemDto = z.infer<
+  typeof AdminRefundListItemDtoSchema
+>;
+export type AdminRefundListDto = z.infer<typeof AdminRefundListDtoSchema>;
+export type AdminRefundIdParams = z.infer<typeof adminRefundIdParamsSchema>;
+export type AdminRefundAuditEventDto = z.infer<
+  typeof AdminRefundAuditEventDtoSchema
+>;
+export type AdminRefundDetailDto = z.infer<typeof AdminRefundDetailDtoSchema>;
 export type AdminOrderDeliveryPartnerDto = z.infer<
   typeof AdminOrderDeliveryPartnerDtoSchema
 >;

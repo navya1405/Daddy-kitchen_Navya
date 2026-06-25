@@ -24,6 +24,8 @@ const dbMocks = vi.hoisted(() => ({
   orderFindFirst: vi.fn(),
   orderFindMany: vi.fn(),
   orderUpdate: vi.fn(),
+  orderUpdateMany: vi.fn(),
+  orderStatusLogCreate: vi.fn(),
   giftCardFindFirst: vi.fn(),
   giftCardUpdateMany: vi.fn(),
   giftCardLedgerCreate: vi.fn(),
@@ -69,7 +71,9 @@ const mockPrisma = vi.hoisted(() => ({
     findFirst: dbMocks.orderFindFirst,
     findMany: dbMocks.orderFindMany,
     update: dbMocks.orderUpdate,
+    updateMany: dbMocks.orderUpdateMany,
   },
+  orderStatusLog: { create: dbMocks.orderStatusLogCreate },
   giftCard: {
     findFirst: dbMocks.giftCardFindFirst,
     updateMany: dbMocks.giftCardUpdateMany,
@@ -525,6 +529,7 @@ describe("public guest order creation route", () => {
     authorizationMocks.readAuthorizationContext.mockReset();
     authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
+    dbMocks.orderUpdateMany.mockResolvedValue({ count: 1 });
     dbMocks.transaction.mockImplementation(async (callback) =>
       callback(mockPrisma),
     );
@@ -1706,7 +1711,6 @@ describe("public guest order creation route", () => {
     dbMocks.orderFindFirst.mockResolvedValue(
       cancellablePreOrder({ payments: [completedPayment()] }),
     );
-    dbMocks.orderUpdate.mockResolvedValue({ id: orderId });
     dbMocks.preOrderUpdate.mockResolvedValue({ id: "preorder-1" });
     dbMocks.refundCreate.mockResolvedValue({ id: "refund-1" });
 
@@ -1725,12 +1729,26 @@ describe("public guest order creation route", () => {
         refundStatus: "pending",
       }),
     );
-    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+    expect(dbMocks.orderUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: orderId },
+        where: { id: orderId, status: { not: "cancelled" } },
         data: expect.objectContaining({
           status: "cancelled",
           cancelledAt: expect.any(Date),
+        }),
+      }),
+    );
+    expect(dbMocks.orderStatusLogCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          orderId,
+          actorUserId: userId,
+          status: "cancelled",
+          note: "Plans changed",
+          metadata: expect.objectContaining({
+            source: "customer_preorder_cancellation",
+            refundStatus: "pending",
+          }),
         }),
       }),
     );
@@ -1766,8 +1784,6 @@ describe("public guest order creation route", () => {
         payments: [completedPayment()],
       }),
     );
-    dbMocks.orderUpdate.mockResolvedValue({ id: orderId });
-
     const { createApp } = await import("@/app.js");
     const response = await request(createApp())
       .post("/api/v1/orders/ord_public_123/cancel")
@@ -1781,11 +1797,24 @@ describe("public guest order creation route", () => {
         refundStatus: "non_refundable",
       }),
     );
-    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+    expect(dbMocks.orderUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           status: "cancelled",
           cancelledAt: null,
+        }),
+      }),
+    );
+    expect(dbMocks.orderStatusLogCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          orderId,
+          status: "cancelled",
+          note: "Too late",
+          metadata: expect.objectContaining({
+            source: "customer_preorder_cancellation",
+            refundStatus: "non_refundable",
+          }),
         }),
       }),
     );

@@ -6,6 +6,7 @@ import {
   publicCustomerOrderStatusSchema,
 } from "./checkout";
 import { publicFulfillmentTypeSchema } from "./catalog";
+import { OrderRefundLineDtoSchema } from "./payment";
 
 const nullableTrimmedString = (max: number) =>
   z
@@ -34,6 +35,10 @@ export const AccountOrderSummaryDtoSchema = z.object({
   placedAt: z.string().datetime(),
   prepEtaMinutes: z.number().int().positive().nullable(),
   preOrder: PublicOrderPreOrderSummaryDtoSchema.nullable(),
+});
+
+export const AccountRefundListDtoSchema = z.object({
+  refunds: z.array(OrderRefundLineDtoSchema),
 });
 
 export const AccountOrderListDtoSchema = z.object({
@@ -149,6 +154,7 @@ export type AccountOrderSummaryDto = z.infer<
 >;
 export type AccountOrderListDto = z.infer<typeof AccountOrderListDtoSchema>;
 export type AccountOrderDetailDto = z.infer<typeof AccountOrderDetailDtoSchema>;
+export type AccountRefundListDto = z.infer<typeof AccountRefundListDtoSchema>;
 export type AccountProfileDto = z.infer<typeof AccountProfileDtoSchema>;
 export type AccountProfileUpdateRequest = z.infer<
   typeof AccountProfileUpdateRequestSchema

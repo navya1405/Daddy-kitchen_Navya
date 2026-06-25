@@ -13,6 +13,7 @@ import {
   Truck,
   UtensilsCrossed,
   Wallet,
+  RefreshCcw,
 } from "lucide-react";
 
 import { OrderFeedbackSection } from "@/components/public/order-feedback-section";
@@ -122,6 +123,27 @@ const TERMINAL_STATUSES = new Set([
 
 const PREP_ETA_STATUSES = new Set(["confirmed", "amended", "preparing"]);
 
+const REFUND_STATUS_LABELS = {
+  pending: "Queued",
+  initiated: "Initiated",
+  completed: "Refunded",
+  failed: "Needs support",
+} as const;
+
+const REFUND_STATUS_CLASSES = {
+  pending: "bg-amber-100 text-amber-800",
+  initiated: "bg-primary-100 text-primary-800",
+  completed: "bg-green-100 text-green-800",
+  failed: "bg-red-100 text-red-800",
+} as const;
+
+const REFUND_METHOD_LABELS = {
+  card: "Card",
+  gift_card: "Gift card",
+  manual: "Manual",
+  unknown: "Payment method",
+} as const;
+
 function shortOrderNumber(publicId: string) {
   return publicId.slice(-6).toUpperCase();
 }
@@ -208,6 +230,8 @@ export default async function OrderConfirmationPage({
     ? `${order.deliveryEtaMinutes} min`
     : null;
   const preOrder = order.preOrder;
+  const refundSummary = orderDetails.refunds;
+  const showRefunds = refundSummary.lines.length > 0;
   const preOrderSchedule = preOrder
     ? (() => {
         const date = new Intl.DateTimeFormat(locale, {
@@ -447,6 +471,85 @@ export default async function OrderConfirmationPage({
           ))}
         </ul>
       </section>
+
+      {showRefunds ? (
+        <section className="mt-3 rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                Refunds
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Card refunds usually take 5-10 business days after initiation.
+              </p>
+            </div>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary">
+              <RefreshCcw className="size-4" />
+            </span>
+          </div>
+
+          <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+            <div className="rounded-2xl bg-primary-50/60 p-3">
+              <dt className="text-xs text-muted-foreground">Refunded</dt>
+              <dd className="mt-1 font-bold tabular-nums text-foreground">
+                {fmt(refundSummary.totalRefundedMinor)}
+              </dd>
+            </div>
+            <div className="rounded-2xl bg-primary-50/60 p-3">
+              <dt className="text-xs text-muted-foreground">Pending</dt>
+              <dd className="mt-1 font-bold tabular-nums text-foreground">
+                {fmt(refundSummary.totalPendingMinor)}
+              </dd>
+            </div>
+            <div className="rounded-2xl bg-primary-50/60 p-3">
+              <dt className="text-xs text-muted-foreground">Failed</dt>
+              <dd className="mt-1 font-bold tabular-nums text-foreground">
+                {fmt(refundSummary.totalFailedMinor)}
+              </dd>
+            </div>
+          </dl>
+
+          <ul className="mt-4 divide-y divide-primary-100/70">
+            {refundSummary.lines.map((refund) => (
+              <li
+                key={refund.id}
+                className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {REFUND_METHOD_LABELS[refund.method]} refund
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Requested {new Intl.DateTimeFormat(locale, {
+                      dateStyle: "medium",
+                    }).format(new Date(refund.createdAt))}
+                    {refund.processedAt
+                      ? ` · Processed ${new Intl.DateTimeFormat(locale, {
+                          dateStyle: "medium",
+                        }).format(new Date(refund.processedAt))}`
+                      : ""}
+                  </p>
+                  {refund.failureMessage ? (
+                    <p className="mt-1 text-xs text-red-700">
+                      {refund.failureMessage}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${REFUND_STATUS_CLASSES[refund.status]}`}
+                  >
+                    {REFUND_STATUS_LABELS[refund.status]}
+                  </span>
+                  <span className="text-sm font-bold tabular-nums">
+                    {fmt(refund.amountMinor)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* ── Rate your order ── */}
       <OrderFeedbackSection

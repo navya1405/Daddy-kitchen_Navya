@@ -21,6 +21,11 @@ const refundCopy: Partial<
     headline: "Your refund has been completed.",
     body: "The refund has been processed for your order.",
   },
+  initiated: {
+    subject: "Your refund has been initiated",
+    headline: "Your refund has been initiated.",
+    body: "The payment provider has accepted the refund request.",
+  },
   failed: {
     subject: "Your refund could not be completed",
     headline: "Your refund could not be completed.",

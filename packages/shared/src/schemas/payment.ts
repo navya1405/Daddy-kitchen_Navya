@@ -19,7 +19,65 @@ export const paymentStatusSchema = z.enum([
   "refunded",
 ]);
 
-export const refundStatusSchema = z.enum(["pending", "completed", "failed"]);
+export const refundStatusSchema = z.enum([
+  "pending",
+  "initiated",
+  "completed",
+  "failed",
+]);
+
+export const refundMethodSchema = z.enum([
+  "card",
+  "gift_card",
+  "manual",
+  "unknown",
+]);
+
+export const OrderRefundLineDtoSchema = z.object({
+  id: z.string().uuid(),
+  orderId: z.string().uuid(),
+  orderPublicId: z.string(),
+  paymentId: z.string().uuid(),
+  method: refundMethodSchema,
+  gateway: z.string(),
+  status: refundStatusSchema,
+  amountMinor: z.number().int().nonnegative(),
+  currencyCode: z.string().trim().length(3),
+  reason: z.string().nullable(),
+  gatewayReference: z.string().nullable(),
+  failureMessage: z.string().nullable(),
+  createdAt: z.string().datetime(),
+  processedAt: z.string().datetime().nullable(),
+});
+
+export const OrderRefundSummaryDtoSchema = z.object({
+  totalRefundableMinor: z.number().int().nonnegative(),
+  totalRefundedMinor: z.number().int().nonnegative(),
+  totalPendingMinor: z.number().int().nonnegative(),
+  totalFailedMinor: z.number().int().nonnegative(),
+  lines: z.array(OrderRefundLineDtoSchema),
+});
+
+export const OrderRefundPreviewLineDtoSchema = z.object({
+  paymentId: z.string().uuid(),
+  method: refundMethodSchema,
+  gateway: z.string(),
+  paidMinor: z.number().int().nonnegative(),
+  alreadyRefundedMinor: z.number().int().nonnegative(),
+  refundableMinor: z.number().int().nonnegative(),
+  currencyCode: z.string().trim().length(3),
+});
+
+export const OrderRefundPreviewDtoSchema = z.object({
+  orderId: z.string().uuid(),
+  orderPublicId: z.string(),
+  currencyCode: z.string().trim().length(3),
+  paidMinor: z.number().int().nonnegative(),
+  alreadyRefundedMinor: z.number().int().nonnegative(),
+  refundableMinor: z.number().int().nonnegative(),
+  nonRefundableMinor: z.number().int().nonnegative(),
+  lines: z.array(OrderRefundPreviewLineDtoSchema),
+});
 
 export const normalizedWebhookEventKindSchema = z.enum([
   "succeeded",
@@ -66,7 +124,11 @@ export const NormalizedWebhookEventSchema = z.object({
   kind: normalizedWebhookEventKindSchema,
   orderId: z.string().uuid().optional(),
   paymentId: z.string().uuid().optional(),
+  refundId: z.string().uuid().optional(),
   providerRef: z.string(),
+  paymentProviderRef: z.string().optional(),
+  refundProviderRef: z.string().optional(),
+  refundStatus: refundStatusSchema.optional(),
   amountMinor: z.number().int().nonnegative().optional(),
   currencyCode: z.string().trim().length(3).optional(),
   market: paymentMarketSchema.optional(),
@@ -85,6 +147,13 @@ export const paymentWebhookProviderParamsSchema = z.object({
 export type PaymentType = z.infer<typeof paymentTypeSchema>;
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
 export type RefundStatus = z.infer<typeof refundStatusSchema>;
+export type RefundMethod = z.infer<typeof refundMethodSchema>;
+export type OrderRefundLineDto = z.infer<typeof OrderRefundLineDtoSchema>;
+export type OrderRefundSummaryDto = z.infer<typeof OrderRefundSummaryDtoSchema>;
+export type OrderRefundPreviewLineDto = z.infer<
+  typeof OrderRefundPreviewLineDtoSchema
+>;
+export type OrderRefundPreviewDto = z.infer<typeof OrderRefundPreviewDtoSchema>;
 export type NormalizedWebhookEventKind = z.infer<
   typeof normalizedWebhookEventKindSchema
 >;

@@ -7,6 +7,7 @@ import type {
   AdminOrderListDto,
   AdminOrderListQuery,
   ApiSuccess,
+  OrderRefundPreviewDto,
 } from "@repo/shared";
 
 const ORDERS_PATH = "/admin/orders";
@@ -33,6 +34,15 @@ export async function getAdminOrderDetail(
 ): Promise<AdminOrderDetailDto> {
   const response = await apiClient.get<ApiSuccess<AdminOrderDetailDto>>(
     `${ORDERS_PATH}/${id}`,
+  );
+  return response.data.data;
+}
+
+export async function getAdminOrderRefundPreview(
+  id: string,
+): Promise<OrderRefundPreviewDto> {
+  const response = await apiClient.get<ApiSuccess<OrderRefundPreviewDto>>(
+    `${ORDERS_PATH}/${id}/refund-preview`,
   );
   return response.data.data;
 }

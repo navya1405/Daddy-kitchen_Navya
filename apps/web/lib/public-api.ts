@@ -146,6 +146,7 @@ type OrderDetails = {
     createdAt: string;
     preOrder: PublicOrderDetailDto["preOrder"];
   };
+  refunds: PublicOrderDetailDto["refunds"];
   adjustments: Array<{
     kind: "tax" | "fee" | "donation" | "discount";
     code: string;
@@ -769,6 +770,7 @@ export async function fetchOrderDetails(
       createdAt: order.placedAt,
       preOrder: order.preOrder,
     },
+    refunds: order.refunds,
     adjustments: order.adjustments,
     outlet: {
       id: order.outlet.id,

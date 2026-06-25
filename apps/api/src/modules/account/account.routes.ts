@@ -18,6 +18,7 @@ import {
   listAccountGiftCardPurchasesController,
   listAccountGiftCardsController,
   listAccountOrdersController,
+  listAccountRefundsController,
   listAccountPromoCodesController,
   listSavedAddressesController,
   updateAccountProfileController,
@@ -63,6 +64,20 @@ accountRouter.get("/me", getCurrentAccountController);
  *         description: Account order history.
  */
 accountRouter.get("/orders", listAccountOrdersController);
+
+/**
+ * @openapi
+ * /account/refunds:
+ *   get:
+ *     tags: [Account]
+ *     summary: List signed-in customer refunds
+ *     security:
+ *       - BrowserSession: []
+ *     responses:
+ *       200:
+ *         description: Refund history for the signed-in customer.
+ */
+accountRouter.get("/refunds", listAccountRefundsController);
 
 /**
  * @openapi

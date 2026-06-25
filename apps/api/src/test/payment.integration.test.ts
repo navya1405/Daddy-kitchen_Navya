@@ -510,6 +510,16 @@ describe("payment integration", () => {
       expect.objectContaining({ payment_intent: "pi_test_1", amount: 2000 }),
       { idempotencyKey: "refund-split" },
     );
+    expect(dbMocks.refundCreate).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "initiated",
+          idempotencyKey: "refund-split",
+          attemptCount: 1,
+        }),
+      }),
+    );
     expect(dbMocks.giftCardUpdate).toHaveBeenCalledWith({
       where: { id: giftCardId },
       data: { currentBalanceMinor: { increment: 500 }, status: "active" },

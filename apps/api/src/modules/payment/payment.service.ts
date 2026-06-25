@@ -514,22 +514,51 @@ async function markPaymentRefunded(
   payment: WebhookPayment,
   event: NormalizedWebhookEvent,
 ) {
-  if (payment.status === "refunded" || payment.externalReference === event.id) {
+  if (payment.externalReference === event.id) {
     return;
   }
 
   const refundAmount = event.amountMinor ?? 0;
   const isFullRefund = refundAmount >= payment.amountMinor;
+  const refundStatus = event.refundStatus ?? "completed";
+  const refundIdentifiers = [
+    ...(event.refundId ? [{ id: event.refundId }] : []),
+    ...(event.refundProviderRef
+      ? [{ gatewayReference: event.refundProviderRef }]
+      : []),
+  ];
 
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },
       data: {
-        status: isFullRefund ? "refunded" : payment.status,
+        status:
+          refundStatus === "completed" && isFullRefund
+            ? "refunded"
+            : payment.status,
         externalReference: event.id,
-        refundedAt: isFullRefund ? new Date() : payment.refundedAt,
+        refundedAt:
+          refundStatus === "completed" && isFullRefund
+            ? new Date()
+            : payment.refundedAt,
       },
     });
+
+    if (refundIdentifiers.length > 0) {
+      await tx.refund.updateMany({
+        where: {
+          paymentId: payment.id,
+          OR: refundIdentifiers,
+        },
+        data: {
+          status: refundStatus,
+          gatewayReference: event.refundProviderRef ?? event.providerRef,
+          failureCode: event.failureCode ?? null,
+          failureMessage: event.failureMessage ?? null,
+          processedAt: refundStatus === "completed" ? new Date() : null,
+        },
+      });
+    }
 
     await tx.orderStatusLog.create({
       data: {
@@ -541,6 +570,8 @@ async function markPaymentRefunded(
           provider: event.provider,
           eventId: event.id,
           paymentId: payment.id,
+          refundId: event.refundId,
+          refundProviderRef: event.refundProviderRef,
           amountMinor: refundAmount,
           fullRefund: isFullRefund,
         },
@@ -551,7 +582,13 @@ async function markPaymentRefunded(
   const refund = await prisma.refund.findFirst({
     where: {
       paymentId: payment.id,
-      gatewayReference: event.providerRef,
+      OR: [
+        ...(event.refundId ? [{ id: event.refundId }] : []),
+        ...(event.refundProviderRef
+          ? [{ gatewayReference: event.refundProviderRef }]
+          : []),
+        { gatewayReference: event.providerRef },
+      ],
     },
     orderBy: { createdAt: "desc" },
   });
@@ -560,8 +597,8 @@ async function markPaymentRefunded(
     void notifyRefundStatusChanged({
       market: payment.order.market,
       refundId: refund.id,
-      status: "completed",
-      eventId: event.providerRef,
+      status: refundStatus,
+      eventId: event.refundProviderRef ?? event.providerRef,
     });
   }
 }
@@ -640,9 +677,12 @@ export async function refundPayment(input: {
         paymentId: payment.id,
         orderId: payment.orderId,
         createdByUserId: input.actorUserId ?? null,
-        status: "pending",
+        status: "initiated",
         amountMinor: gatewayAmountMinor,
         reason: input.body.reason ?? null,
+        attemptCount: 1,
+        lastAttemptAt: new Date(),
+        idempotencyKey: input.idempotencyKey,
       },
     });
 
@@ -652,15 +692,29 @@ export async function refundPayment(input: {
       eventId: input.idempotencyKey,
     });
 
-    result = await gateway.refund({
-      paymentId: payment.id,
-      providerRef: payment.gatewayReference,
-      amountMinor: gatewayAmountMinor,
-      currencyCode: payment.currencyCode,
-      reason: input.body.reason,
-      idempotencyKey: input.idempotencyKey,
-      metadata: { refundId: refund.id, orderId: payment.orderId },
-    });
+    try {
+      result = await gateway.refund({
+        paymentId: payment.id,
+        providerRef: payment.gatewayReference,
+        amountMinor: gatewayAmountMinor,
+        currencyCode: payment.currencyCode,
+        reason: input.body.reason,
+        idempotencyKey: input.idempotencyKey,
+        metadata: { refundId: refund.id, orderId: payment.orderId },
+      });
+    } catch (error) {
+      await prisma.refund.update({
+        where: { id: refund.id },
+        data: {
+          status: "failed",
+          failureCode: error instanceof Error ? error.name : "REFUND_FAILED",
+          failureMessage:
+            error instanceof Error ? error.message : "Refund processing failed.",
+          nextAttemptAt: null,
+        },
+      });
+      throw error;
+    }
 
     await prisma.refund.update({
       where: { id: refund.id },

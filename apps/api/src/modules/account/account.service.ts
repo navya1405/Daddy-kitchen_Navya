@@ -4,6 +4,7 @@ import type {
   AccountOrderListDto,
   AccountProfileDto,
   AccountProfileUpdateRequest,
+  AccountRefundListDto,
   AccountSavedAddressCreateRequest,
   AccountSavedAddressDto,
   AccountSavedAddressListDto,
@@ -17,6 +18,7 @@ import type {
 
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { toPaymentSummary } from "@/modules/orders/orders.service.js";
+import { toOrderRefundSummary } from "@/modules/payment/refunds.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { eraseUserPersonalData } from "@/modules/retention/soft-delete-retention.js";
 
@@ -33,7 +35,10 @@ type AccountOrderDetailRow = Prisma.OrderGetPayload<{
     outlet: { select: { id: true; code: true; name: true; city: true } };
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
-    payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    payments: {
+      orderBy: { createdAt: "asc" };
+      include: { refunds: { orderBy: { createdAt: "asc" } } };
+    };
     deliveryAssignment: { select: { estimatedDeliveryMinutes: true } };
     preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
@@ -133,6 +138,7 @@ function toAccountOrderDetail(
       balanceDueMinor: row.balanceDueMinor,
     },
     payment: toPaymentSummary(row.payments[0], row),
+    refunds: toOrderRefundSummary(row),
     prepEtaMinutes: row.prepEtaMinutes,
     deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
@@ -306,6 +312,33 @@ export async function listAccountOrders(
   });
 
   return { orders: rows.map(toAccountOrderSummary) };
+}
+
+export async function listAccountRefunds(
+  authorization: AuthorizationContext,
+  market: Market,
+): Promise<AccountRefundListDto> {
+  const rows = await prisma.order.findMany({
+    where: {
+      market,
+      userId: authorization.user.id,
+      isGuest: false,
+      payments: { some: { refunds: { some: {} } } },
+    },
+    include: {
+      payments: {
+        orderBy: { createdAt: "asc" },
+        include: { refunds: { orderBy: { createdAt: "desc" } } },
+      },
+    },
+    orderBy: { placedAt: "desc" },
+  });
+
+  return {
+    refunds: rows
+      .flatMap((row) => toOrderRefundSummary(row).lines)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  };
 }
 
 /**
@@ -494,7 +527,10 @@ export async function getAccountOrder(
       outlet: { select: { id: true, code: true, name: true, city: true } },
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
-      payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      payments: {
+        orderBy: { createdAt: "asc" },
+        include: { refunds: { orderBy: { createdAt: "asc" } } },
+      },
       deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
       preOrder: { include: { slot: { select: { slotTime: true } } } },
     },

@@ -33,6 +33,15 @@ model Refund {
   amountMinor      Int          @map("amount_minor")
   reason           String?
   gatewayReference String?      @map("gateway_reference")
+  failureCode      String?      @map("failure_code")
+  failureMessage   String?      @map("failure_message")
+  attemptCount     Int          @default(0) @map("attempt_count")
+  lastAttemptAt    DateTime?    @map("last_attempt_at")
+  nextAttemptAt    DateTime?    @map("next_attempt_at")
+  idempotencyKey   String?      @map("idempotency_key")
+  lockedAt         DateTime?    @map("locked_at")
+  lockToken        String?      @map("lock_token")
+  metadata         Json?
   processedAt      DateTime?    @map("processed_at")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
@@ -42,7 +51,10 @@ model Refund {
 
   @@index([paymentId])
   @@index([orderId])
+  @@index([orderId, status])
   @@index([createdByUserId])
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([gatewayReference])
   @@map("refunds")
 }
 

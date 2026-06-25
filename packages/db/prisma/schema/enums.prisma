@@ -100,6 +100,7 @@ enum PaymentStatus {
 
 enum RefundStatus {
   pending
+  initiated
   completed
   failed
 }

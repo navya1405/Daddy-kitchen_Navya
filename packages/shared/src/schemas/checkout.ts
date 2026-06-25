@@ -7,6 +7,7 @@ import {
   publicOrderTimingSchema,
   publicPreOrderModeSchema,
 } from "./catalog";
+import { OrderRefundSummaryDtoSchema } from "./payment";
 import { PublicServiceabilityResultDtoSchema } from "./serviceability";
 
 const checkoutFulfillmentDateSchema = z
@@ -453,6 +454,7 @@ export const PublicOrderDetailDtoSchema = z.object({
     balanceDueMinor: z.number().int().nonnegative(),
   }),
   payment: PublicOrderPaymentSummaryDtoSchema.nullable(),
+  refunds: OrderRefundSummaryDtoSchema,
   prepEtaMinutes: z.number().int().positive().nullable(),
   deliveryEtaMinutes: z.number().int().positive().nullable(),
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),

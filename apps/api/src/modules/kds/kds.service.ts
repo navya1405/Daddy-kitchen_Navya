@@ -31,6 +31,7 @@ import {
   notifyDeliveryStatusChanged,
   notifyOrderStatusChanged,
 } from "@/modules/notifications/notification-events.js";
+import { createOrderRefundRequests } from "@/modules/payment/refunds.service.js";
 
 import type { KdsListQuery } from "./kds.schemas.js";
 
@@ -43,7 +44,10 @@ const kdsOrderInclude = {
     orderBy: { sortOrder: "asc" as const },
     include: { kitchen: { select: { id: true, name: true } } },
   },
-  payments: { orderBy: { createdAt: "asc" as const } },
+  payments: {
+    orderBy: { createdAt: "asc" as const },
+    include: { refunds: true },
+  },
   preOrder: true,
   deliveryAssignment: true,
 } satisfies Prisma.OrderInclude;
@@ -583,7 +587,13 @@ async function transitionOrder(input: {
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: input.orderId, market: input.market, outletId: outlet.id },
-      include: kdsOrderInclude,
+      include: {
+        ...kdsOrderInclude,
+        payments: {
+          orderBy: { createdAt: "asc" as const },
+          include: { refunds: true },
+        },
+      },
     });
 
     if (!order) {
@@ -699,15 +709,85 @@ export async function cancelKdsOrder(input: {
   orderId: string;
   body: KdsOrderCancelRequest;
 }): Promise<KdsOrderDetailDto> {
-  return transitionOrder({
-    market: input.market,
-    outletCode: input.outletCode,
-    orderId: input.orderId,
-    status: "cancelled",
-    note: input.body.reason,
-    station: input.body.station,
-    action: "cancel",
+  const outlet = await resolveOutlet(input.market, input.outletCode);
+  const result = await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: { id: input.orderId, market: input.market, outletId: outlet.id },
+      include: kdsOrderInclude,
+    });
+
+    if (!order) {
+      throw new NotFoundError("Order not found.");
+    }
+
+    assertTransition(order.status, "cancelled", order.fulfillmentType);
+
+    const now = new Date();
+    const cancelled = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: { in: allowedOrderTransitions[order.status] ?? [] },
+      },
+      data: {
+        status: "cancelled",
+        cancelledAt: now,
+      },
+    });
+
+    if (cancelled.count !== 1) {
+      throw new ConflictError("Order has already moved out of a cancellable state.");
+    }
+
+    await tx.orderStatusLog.create({
+      data: {
+        orderId: order.id,
+        actorUserId: null,
+        status: "cancelled",
+        note: input.body.reason,
+        metadata: statusLogMetadata({
+          action: "cancel",
+          station: input.body.station,
+          previousStatus: order.status,
+        }),
+      },
+    });
+
+    if (order.preOrder && !order.preOrder.cancelledAt) {
+      await tx.preOrder.update({
+        where: { orderId: order.id },
+        data: { cancelledAt: now },
+      });
+    }
+
+    await createOrderRefundRequests({
+      tx,
+      orderId: order.id,
+      payments: order.payments,
+      actorUserId: null,
+      reason: input.body.reason,
+      source: "kds",
+    });
+
+    const updated = await tx.order.findFirst({
+      where: { id: order.id },
+      include: kdsOrderDetailInclude,
+    });
+
+    if (!updated) {
+      throw new NotFoundError("Order not found.");
+    }
+
+    return { updated, previousStatus: order.status };
   });
+
+  void notifyOrderStatusChanged({
+    market: input.market,
+    orderId: result.updated.id,
+    previousStatus: result.previousStatus,
+    nextStatus: result.updated.status,
+  });
+
+  return toOrderDetailDto(result.updated);
 }
 
 export async function updateKdsOrderStatus(input: {

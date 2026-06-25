@@ -250,6 +250,44 @@ export function OrderDetailSheet({
                 />
               </Section>
 
+              {order.refunds.lines.length > 0 || order.refunds.totalRefundableMinor > 0 ? (
+                <Section title="Refunds">
+                  <Row label="Refundable" value={money(order.refunds.totalRefundableMinor)} />
+                  <Row label="Pending" value={money(order.refunds.totalPendingMinor)} />
+                  <Row label="Refunded" value={money(order.refunds.totalRefundedMinor)} />
+                  {order.refunds.totalFailedMinor > 0 ? (
+                    <Row label="Failed" value={money(order.refunds.totalFailedMinor)} emphasize />
+                  ) : null}
+                  {order.refunds.lines.length > 0 ? (
+                    <ul className="mt-3 divide-y divide-border rounded-md border border-border">
+                      {order.refunds.lines.map((refund) => (
+                        <li key={refund.id} className="space-y-1 p-2 text-sm">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="capitalize text-foreground">
+                              {refund.method.replace("_", " ")} · {refund.status}
+                            </span>
+                            <span className="tabular-nums">
+                              {money(refund.amountMinor)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Created {new Date(refund.createdAt).toLocaleString(locale)}
+                            {refund.processedAt
+                              ? ` · Processed ${new Date(refund.processedAt).toLocaleString(locale)}`
+                              : ""}
+                          </p>
+                          {refund.failureMessage ? (
+                            <p className="text-xs text-destructive">
+                              {refund.failureMessage}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </Section>
+              ) : null}
+
               {/* TIMELINE */}
               <Section title="Timeline">
                 <ol className="space-y-2">

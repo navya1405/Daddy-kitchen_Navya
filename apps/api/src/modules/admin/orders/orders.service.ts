@@ -8,6 +8,7 @@ import type {
   AdminOrderListItemDto,
   AdminOrderListQuery,
   AdminOrderStatusFilter,
+  OrderRefundPreviewDto,
 } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
@@ -17,6 +18,12 @@ import { resolveAdminOutletId } from "@/modules/admin/catalog/helpers.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { listDeliveryStaffAvailability } from "@/modules/delivery/delivery.service.js";
 import { setKdsDeliveryAssignment } from "@/modules/kds/kds.service.js";
+import {
+  createOrderRefundRequests,
+  getOrderRefundPreview,
+  getRefundablePaymentRequests,
+  toOrderRefundSummary,
+} from "@/modules/payment/refunds.service.js";
 
 // In-progress instant orders that still demand operator attention.
 const LIVE_ORDER_STATUSES: OrderStatus[] = [
@@ -203,7 +210,10 @@ const detailInclude = {
     include: { kitchen: { select: { id: true, name: true } } },
   },
   adjustments: { orderBy: { createdAt: "asc" as const } },
-  payments: { orderBy: { createdAt: "asc" as const } },
+  payments: {
+    orderBy: { createdAt: "asc" as const },
+    include: { refunds: { orderBy: { createdAt: "asc" as const } } },
+  },
   statusLogs: { orderBy: { createdAt: "asc" as const } },
   amendments: { orderBy: { createdAt: "asc" as const } },
   deliveryAssignment: true,
@@ -282,6 +292,7 @@ function toDetailDto(row: AdminOrderDetailRow): AdminOrderDetailDto {
       paidAt: toIso(payment.paidAt),
       createdAt: payment.createdAt.toISOString(),
     })),
+    refunds: toOrderRefundSummary(row),
     adjustments: row.adjustments.map((adjustment) => ({
       kind: adjustment.kind,
       code: adjustment.code,
@@ -362,23 +373,13 @@ export async function getAdminOrderDetail(
   return toDetailDto(order);
 }
 
-type CancellableOrderRow = Prisma.OrderGetPayload<{
-  include: {
-    preOrder: true;
-    payments: { include: { refunds: true } };
-  };
-}>;
-
-function refundableAmountForPayment(
-  payment: CancellableOrderRow["payments"][number],
-): number {
-  if (payment.status !== "completed") return 0;
-
-  const alreadyRefunded = payment.refunds
-    .filter((refund) => refund.status !== "failed")
-    .reduce((total, refund) => total + refund.amountMinor, 0);
-
-  return Math.max(0, payment.amountMinor - alreadyRefunded);
+export async function getAdminOrderRefundPreview(
+  authorization: AuthorizationContext,
+  market: Market,
+  orderId: string,
+): Promise<OrderRefundPreviewDto> {
+  const outlet = resolveAdminOutlet(authorization);
+  return getOrderRefundPreview({ market, orderId, outletId: outlet.id });
 }
 
 export async function cancelAdminOrder(input: {
@@ -412,12 +413,7 @@ export async function cancelAdminOrder(input: {
   // FR-103 / FR-35: queue pending refunds for every completed gateway payment.
   // The refund pipeline (payment module) processes them downstream — we never
   // touch the gateway synchronously inside the cancel transaction.
-  const refundablePayments = order.payments
-    .map((payment) => ({
-      payment,
-      amountMinor: refundableAmountForPayment(payment),
-    }))
-    .filter((entry) => entry.amountMinor > 0);
+  const refundablePayments = getRefundablePaymentRequests(order.payments);
   const refundEligibleMinor = refundablePayments.reduce(
     (total, entry) => total + entry.amountMinor,
     0,
@@ -429,23 +425,29 @@ export async function cancelAdminOrder(input: {
     : input.body.reason;
 
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    const cancelled = await tx.order.updateMany({
+      where: { id: order.id, status: { notIn: NON_CANCELLABLE_STATUSES } },
       data: {
         status: "cancelled",
         cancelledAt: now,
-        statusLogs: {
-          create: {
-            actorUserId,
-            status: "cancelled",
-            note,
-            metadata: {
-              source: "admin_orders",
-              action: "cancel",
-              previousStatus: order.status,
-              refundEligibleMinor,
-            },
-          },
+      },
+    });
+
+    if (cancelled.count !== 1) {
+      throw new ConflictError("Order has already been cancelled or completed.");
+    }
+
+    await tx.orderStatusLog.create({
+      data: {
+        orderId: order.id,
+        actorUserId,
+        status: "cancelled",
+        note,
+        metadata: {
+          source: "admin_orders",
+          action: "cancel",
+          previousStatus: order.status,
+          refundEligibleMinor,
         },
       },
     });
@@ -457,18 +459,14 @@ export async function cancelAdminOrder(input: {
       });
     }
 
-    for (const entry of refundablePayments) {
-      await tx.refund.create({
-        data: {
-          paymentId: entry.payment.id,
-          orderId: order.id,
-          createdByUserId: actorUserId,
-          status: "pending",
-          amountMinor: entry.amountMinor,
-          reason: input.body.reason,
-        },
-      });
-    }
+    await createOrderRefundRequests({
+      tx,
+      orderId: order.id,
+      payments: order.payments,
+      actorUserId,
+      reason: input.body.reason,
+      source: "admin_orders",
+    });
 
     await tx.auditLog.create({
       data: {

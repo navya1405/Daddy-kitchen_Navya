@@ -26,6 +26,11 @@ import {
   notifyOrderPlaced,
   notifyPreorderCancelled,
 } from "@/modules/notifications/notification-events.js";
+import {
+  createOrderRefundRequests,
+  getRefundablePaymentRequests,
+  toOrderRefundSummary,
+} from "@/modules/payment/refunds.service.js";
 import { assertCouponUsageAvailableForOrder } from "@/modules/pricing/pricing.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 
@@ -49,7 +54,10 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
     outlet: { select: { id: true; code: true; name: true; city: true } };
     items: { orderBy: { sortOrder: "asc" } };
     adjustments: { orderBy: { createdAt: "asc" } };
-    payments: { orderBy: { createdAt: "asc" }; take: 1 };
+    payments: {
+      orderBy: { createdAt: "asc" };
+      include: { refunds: { orderBy: { createdAt: "asc" } } };
+    };
     deliveryAssignment: {
       select: { estimatedDeliveryMinutes: true };
     };
@@ -408,6 +416,7 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
       balanceDueMinor: row.balanceDueMinor,
     },
     payment: toPaymentSummary(row.payments[0], row),
+    refunds: toOrderRefundSummary(row),
     prepEtaMinutes: row.prepEtaMinutes,
     deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
@@ -468,18 +477,6 @@ function toGuestTrackedOrderSummary(
     prepEtaMinutes: row.prepEtaMinutes,
     preOrder: toPreOrderSummary(row.preOrder, row),
   };
-}
-
-function refundableAmountForPayment(
-  payment: PublicOrderCancellationRow["payments"][number],
-): number {
-  if (payment.status !== "completed") return 0;
-
-  const alreadyRefunded = payment.refunds
-    .filter((refund) => refund.status !== "failed")
-    .reduce((total, refund) => total + refund.amountMinor, 0);
-
-  return Math.max(0, payment.amountMinor - alreadyRefunded);
 }
 
 function isInsideCancellationWindow(input: {
@@ -1167,7 +1164,10 @@ export async function getPublicOrderDetail(input: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       items: { orderBy: { sortOrder: "asc" } },
       adjustments: { orderBy: { createdAt: "asc" } },
-      payments: { orderBy: { createdAt: "asc" }, take: 1 },
+      payments: {
+        orderBy: { createdAt: "asc" },
+        include: { refunds: { orderBy: { createdAt: "asc" } } },
+      },
       deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
       preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
@@ -1289,12 +1289,7 @@ export async function cancelPublicPreOrder(input: {
     );
   }
 
-  const refundablePayments = order.payments
-    .map((payment) => ({
-      payment,
-      amountMinor: refundableAmountForPayment(payment),
-    }))
-    .filter((entry) => entry.amountMinor > 0);
+  const refundablePayments = getRefundablePaymentRequests(order.payments);
   const refundEligibleMinor = refundablePayments.reduce(
     (total, entry) => total + entry.amountMinor,
     0,
@@ -1315,23 +1310,29 @@ export async function cancelPublicPreOrder(input: {
   const message = cancellationMessage({ refundEligibleMinor, refundStatus });
 
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    const cancelled = await tx.order.updateMany({
+      where: { id: order.id, status: { not: "cancelled" } },
       data: {
         status: "cancelled",
         cancelledAt: releaseSlot ? now : null,
-        statusLogs: {
-          create: {
-            actorUserId: input.authorization?.user.id ?? null,
-            status: "cancelled",
-            note: input.body.reason ?? message,
-            metadata: {
-              source: "customer_preorder_cancellation",
-              refundStatus,
-              refundEligibleMinor,
-              slotReleased: releaseSlot,
-            },
-          },
+      },
+    });
+
+    if (cancelled.count !== 1) {
+      throw new ConflictError("Order has already been cancelled.");
+    }
+
+    await tx.orderStatusLog.create({
+      data: {
+        orderId: order.id,
+        actorUserId: input.authorization?.user.id ?? null,
+        status: "cancelled",
+        note: input.body.reason ?? message,
+        metadata: {
+          source: "customer_preorder_cancellation",
+          refundStatus,
+          refundEligibleMinor,
+          slotReleased: releaseSlot,
         },
       },
     });
@@ -1344,22 +1345,16 @@ export async function cancelPublicPreOrder(input: {
     }
 
     if (refundStatus === "pending") {
-      await Promise.all(
-        refundablePayments.map((entry) =>
-          tx.refund.create({
-            data: {
-              paymentId: entry.payment.id,
-              orderId: order.id,
-              createdByUserId: input.authorization?.user.id ?? null,
-              status: "pending",
-              amountMinor: entry.amountMinor,
-              reason:
-                input.body.reason ??
-                "Customer cancelled preorder outside cancellation window.",
-            },
-          }),
-        ),
-      );
+      await createOrderRefundRequests({
+        tx,
+        orderId: order.id,
+        payments: order.payments,
+        actorUserId: input.authorization?.user.id ?? null,
+        reason:
+          input.body.reason ??
+          "Customer cancelled preorder outside cancellation window.",
+        source: "customer_preorder_cancellation",
+      });
     }
   });
 
