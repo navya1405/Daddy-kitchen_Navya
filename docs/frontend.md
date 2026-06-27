@@ -58,6 +58,13 @@ This doc keeps only the frontend rules that are easy to break and worth keeping 
 - Validate API payloads with Zod where contracts matter.
 - Keep server data in server fetches or React Query. Do not mirror it into Zustand just to render it.
 
+## Cache Revalidation
+
+- Public server fetches in `lib/public-api.ts` use Next's data cache with both time-based `revalidate` windows and cache `tags` (`public-catalog`, `public-preorder`, plus `:<outletCode>` variants).
+- `apps/web/app/(apis)/internal/revalidate/route.ts` is the on-demand bust endpoint. `apps/api` POSTs to it (per-market `publicUrl`) after public-facing admin mutations; it calls `revalidateTag(tag, "max")` for each allowed tag.
+- It is guarded by the shared `REVALIDATE_SECRET` env (sent as `x-revalidate-secret`). Optional in dev, required in production. Only tags under the allow-list prefixes are honored.
+- When adding a new public-facing cached fetch, attach a tag in one of those families so the existing API triggers keep it fresh; otherwise it only refreshes on its time window.
+
 ## Media Uploads
 
 - Use `useMediaUpload(target, market)` for admin browser-to-S3 uploads.

@@ -42,6 +42,20 @@ const envSchema = z.object({
   API_BASE_PATH: z.string().default("/api/v1"),
   PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   PUBLIC_API_URL: z.string().url().default("http://localhost:3001"),
+  /**
+   * Shared secret guarding the web app's on-demand cache revalidation endpoint.
+   * The API sends it as `x-revalidate-secret` after public-facing mutations.
+   * Optional in dev; required in production to keep the endpoint authenticated.
+   */
+  REVALIDATE_SECRET: z.string().min(1).optional(),
+  /**
+   * Base URL the API uses to reach the web app's revalidation endpoint. In the
+   * single-host Compose setup set this to the in-network service URL
+   * (`http://web:3000`) so the call stays on the Docker network instead of
+   * hairpinning out to the public Elastic IP. Falls back to the market
+   * `publicUrl` when unset (correct for local dev).
+   */
+  INTERNAL_WEB_URL: z.string().url().optional(),
   UK_PUBLIC_DOMAIN: z.string().default("uk.daddyskitchen.localhost"),
   IN_PUBLIC_DOMAIN: z.string().default("in.daddyskitchen.localhost"),
   UK_PUBLIC_URL: z

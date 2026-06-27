@@ -1,5 +1,6 @@
 import { Router, type Router as ExpressRouter } from "express";
 
+import { revalidatePublicCacheOnMutation } from "@/middleware/revalidate-public.js";
 import { validate } from "@/middleware/validate.js";
 import {
   createAdminBannerController,
@@ -14,6 +15,9 @@ import {
 } from "@/modules/admin/banner/banner.schemas.js";
 
 export const bannerRouter: ExpressRouter = Router();
+
+// Banners render in the catalog home payload the public home pages consume.
+bannerRouter.use(revalidatePublicCacheOnMutation(["public-catalog"]));
 
 /**
  * @openapi

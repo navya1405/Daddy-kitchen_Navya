@@ -1,5 +1,6 @@
 import { Router, type Router as ExpressRouter } from "express";
 
+import { revalidatePublicCacheOnMutation } from "@/middleware/revalidate-public.js";
 import { validate } from "@/middleware/validate.js";
 import {
   createAdminCategoryController,
@@ -39,6 +40,12 @@ import {
 } from "@/modules/admin/catalog/menu-items.schemas.js";
 
 export const catalogRouter: ExpressRouter = Router();
+
+// Catalog edits change both the instant (delivery/takeaway) and preorder
+// menus the public home pages render, so bust both tag families.
+catalogRouter.use(
+  revalidatePublicCacheOnMutation(["public-catalog", "public-preorder"]),
+);
 
 /**
  * @openapi

@@ -103,6 +103,13 @@ Admin submodules currently include:
 - Public media targets require an authorized `entityId`; private targets use a UTC date key segment.
 - Keep media access market-aware through `req.context`; never expose raw S3 URLs in API responses intended for persisted app data.
 
+## Public Cache Revalidation
+
+- Admin mutations that change public-facing content must bust the web app's cached data so changes show up without waiting for the time-based window.
+- Mount `revalidatePublicCacheOnMutation(tags)` (`apps/api/src/middleware/revalidate-public.ts`) at the top of the relevant admin sub-router. It fires only on non-GET 2xx responses and is fire-and-forget, so it never blocks or fails the request.
+- Tag families: `public-catalog` (catalog + banners), `public-preorder` (preorder slots/templates). Catalog edits bust both because both public menus depend on them.
+- The trigger POSTs to the market `publicUrl` + `/internal/revalidate` via `triggerPublicRevalidation` (`apps/api/src/lib/revalidate.ts`), authenticated with `REVALIDATE_SECRET`.
+
 ## Auth And Responses
 
 - Main auth lives in `apps/web`; `apps/api` reads the session and enforces authorization.

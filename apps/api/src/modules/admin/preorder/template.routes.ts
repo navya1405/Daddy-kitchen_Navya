@@ -1,5 +1,6 @@
 import { Router, type Router as ExpressRouter } from "express";
 
+import { revalidatePublicCacheOnMutation } from "@/middleware/revalidate-public.js";
 import { validate } from "@/middleware/validate.js";
 import {
   createAdminPreOrderTemplateController,
@@ -23,6 +24,11 @@ import {
 } from "@/modules/admin/preorder/template.schemas.js";
 
 export const adminPreorderTemplateRouter: ExpressRouter = Router();
+
+// Publishing/editing preorder templates changes the public preorder menus.
+adminPreorderTemplateRouter.use(
+  revalidatePublicCacheOnMutation(["public-preorder"]),
+);
 
 adminPreorderTemplateRouter.get(
   "/templates",

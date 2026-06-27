@@ -1,5 +1,6 @@
 import { Router, type Router as ExpressRouter } from "express";
 
+import { revalidatePublicCacheOnMutation } from "@/middleware/revalidate-public.js";
 import { validate } from "@/middleware/validate.js";
 import {
   createAdminPreOrderSlotController,
@@ -23,6 +24,11 @@ import {
 } from "@/modules/admin/preorder/preorder.schemas.js";
 
 export const adminPreorderRouter: ExpressRouter = Router();
+
+// Preorder slot/item edits change the public preorder home payload.
+adminPreorderRouter.use(
+  revalidatePublicCacheOnMutation(["public-preorder"]),
+);
 
 adminPreorderRouter.get(
   "/dashboard",
