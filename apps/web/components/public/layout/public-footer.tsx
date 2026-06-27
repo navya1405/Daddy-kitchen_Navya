@@ -55,6 +55,7 @@ export function PublicFooter() {
             <ul className="space-y-2">
               <FooterLink href="/terms">Terms of Service</FooterLink>
               <FooterLink href="/privacy">Privacy Policy</FooterLink>
+              <FooterLink href="/cookies">Cookie Policy</FooterLink>
               <FooterLink href="/refund">Refund Policy</FooterLink>
             </ul>
           </div>

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 
+import { PublicFooterGate } from "@/components/public/layout/public-footer-gate";
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
 import type { PublicRoleNavTarget } from "@/components/public/public-bottom-nav";
@@ -71,9 +72,10 @@ export default async function PublicLayout({
         </Suspense>
       </div>
       <PublicBreadcrumbsBar initialOutlets={outlets} />
-      <main className="flex-1 pb-[calc(5.5rem+5.75rem+1rem+env(safe-area-inset-bottom,0px))]">
-        {children}
-      </main>
+      <main className="flex-1">{children}</main>
+      {/* Footer shows only on primary-nav tab pages; the gate always renders
+          the dock clearance so the floating dock never overlaps content. */}
+      <PublicFooterGate />
       <PublicBottomDock
         locale={runtime.market.locale}
         roleNavTargets={roleNavTargets}
