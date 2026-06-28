@@ -216,6 +216,7 @@ enum MediaTarget {
   brand_logo
   banner
   banner_mobile
+  offer
   review_photo
   export
   invoice

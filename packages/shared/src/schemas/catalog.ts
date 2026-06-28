@@ -467,11 +467,20 @@ export const PublicHomeBannerDtoSchema = z.object({
   displayOrder: z.number().int(),
 });
 
+export const PublicHomeOfferDtoSchema = z.object({
+  id: z.string().uuid(),
+  imageUrl: z.string().url(),
+  linkUrl: z.string().url().nullable(),
+  altText: z.string().nullable(),
+  displayOrder: z.number().int(),
+});
+
 export const PublicCatalogHomeDtoSchema = z.object({
   outlet: PublicOutletMetadataDtoSchema,
   kitchens: z.array(PublicKitchenDtoSchema),
   featuredItems: z.array(PublicMenuItemDtoSchema),
   banners: z.array(PublicHomeBannerDtoSchema),
+  offers: z.array(PublicHomeOfferDtoSchema),
 });
 
 export const PublicKitchenMenuDtoSchema = z.object({
@@ -1120,6 +1129,7 @@ export type PublicHomepageBootstrapQuery = z.infer<
 >;
 export type PublicCatalogHomeDto = z.infer<typeof PublicCatalogHomeDtoSchema>;
 export type PublicHomeBannerDto = z.infer<typeof PublicHomeBannerDtoSchema>;
+export type PublicHomeOfferDto = z.infer<typeof PublicHomeOfferDtoSchema>;
 export type PublicKitchenMenuDto = z.infer<typeof PublicKitchenMenuDtoSchema>;
 export type PublicPreorderHomeDto = z.infer<typeof PublicPreorderHomeDtoSchema>;
 export type PublicUpcomingPreOrderSlotsDto = z.infer<

@@ -64,6 +64,7 @@ model Outlet {
   auditLogs               AuditLog[]
   giftCardsIssued         GiftCard[]           @relation("GiftCardIssuedAtOutlet")
   banners                 OutletBanner[]
+  offers                  OutletOffer[]
 
   @@index([market])
   @@index([market, isActive, deletedAt, name, createdAt], map: "outlets_public_metadata_idx")
@@ -108,6 +109,35 @@ model OutletBanner {
   @@index([deletedAt])
   @@index([deletedBy])
   @@map("outlet_banners")
+}
+
+model OutletOffer {
+  id              String   @id @default(uuid()) @db.Uuid
+  outletId        String   @map("outlet_id") @db.Uuid
+  imageUrl        String   @map("image_url")
+  altText         String?  @map("alt_text")
+  clickUrl        String?  @map("click_url")
+  sortOrder       Int      @default(0) @map("sort_order")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  // Soft-delete (Tier B)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedBy       String?   @map("deleted_by") @db.Uuid
+  outlet          Outlet    @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  createdByUser   User?     @relation("OutletOfferCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedByUser   User?     @relation("OutletOfferUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  deletedByUser   User?     @relation("OutletOfferDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
+
+  @@index([outletId, isActive, sortOrder])
+  @@index([outletId, isActive, deletedAt, sortOrder, updatedAt], map: "outlet_offers_public_lookup_idx")
+  @@index([createdByUserId])
+  @@index([updatedByUserId])
+  @@index([deletedAt])
+  @@index([deletedBy])
+  @@map("outlet_offers")
 }
 
 model Kitchen {

@@ -32,9 +32,6 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 
-import { MOCK_KITCHEN_CATALOG } from "@/lib/mocks/kitchens";
-import type { MarketCode } from "@/lib/mocks/markets";
-import { MOCK_FALLBACK_OUTLETS_BY_MARKET } from "@/lib/mocks/outlets";
 import {
   earliestPreorderCalendarDay,
   isValidPreorderDateParam,
@@ -42,16 +39,6 @@ import {
 import { parsePublicQuickMode } from "@/lib/public-quick-mode";
 
 const FALLBACK_DISH_IMAGE = "/images/signature-bowl.jpg";
-
-function findMockOutlet(
-  market: MarketCode,
-  outletCode: string,
-): PublicOutletMetadataDto | null {
-  const needle = outletCode.trim().toLowerCase();
-  if (!needle) return null;
-  const list = MOCK_FALLBACK_OUTLETS_BY_MARKET[market];
-  return list.find((o) => o.code.toLowerCase() === needle) ?? null;
-}
 
 function mapFoodType(value: PublicMenuItemDto["foodType"]): MenuItemFoodType {
   if (value === "veg") return "veg";
@@ -191,49 +178,6 @@ export type {
   PublicHomeBannerDto,
 };
 
-function createOutletMenu(
-  runtime: PublicRuntimeConfig,
-  outlet: Outlet,
-): OutletMenu {
-  return {
-    outlet: {
-      id: outlet.id,
-      code: outlet.code,
-      name: outlet.name,
-      city: outlet.city ?? outlet.address ?? runtime.market.market,
-    },
-    kitchens: MOCK_KITCHEN_CATALOG.map((kitchen) => ({
-      id: `${outlet.code}-${kitchen.id}`,
-      name: kitchen.name,
-      slug: kitchen.slug,
-      brandLogoUrl: null,
-      categories: kitchen.categories.map((category) => ({
-        id: `${outlet.code}-${category.id}`,
-        name: category.name,
-        slug: category.slug,
-        menuItems: category.items.map((item) => ({
-          id: `${outlet.code}-${item.id}`,
-          slug: `${outlet.code}-${item.id}`,
-          name: item.name,
-          description: item.description,
-          priceMinor: item.priceMinor,
-          currency: runtime.market.currency,
-          imageUrl: item.imageUrl,
-          foodType: item.foodType,
-          dietaryTags: item.dietaryTags,
-          calories: item.calories,
-          offerLabel: item.offerLabel,
-        })),
-      })),
-    })),
-    market: {
-      currency: runtime.market.currency,
-      taxMode: runtime.market.taxMode,
-      paymentProvider: runtime.market.paymentProvider,
-    },
-  };
-}
-
 const publicOutletMetadataListSchema = z.array(PublicOutletMetadataDtoSchema);
 const publicMenuItemListSchema = z.array(PublicMenuItemDtoSchema);
 
@@ -299,7 +243,7 @@ async function fetchPublicApiData<T>(options: {
 export async function fetchActiveOutlets(
   runtime: PublicApiRuntimeConfig,
 ): Promise<Outlet[]> {
-  const fromApi =
+  return (
     (await fetchPublicApiData({
       runtime,
       path: "/metadata/outlets",
@@ -308,11 +252,8 @@ export async function fetchActiveOutlets(
         mode: "revalidate",
         seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.outletMetadata,
       },
-    })) ?? [];
-
-  return fromApi.length > 0
-    ? fromApi
-    : MOCK_FALLBACK_OUTLETS_BY_MARKET[runtime.market.market];
+    })) ?? []
+  );
 }
 
 export async function fetchOutletByCode(
@@ -323,7 +264,7 @@ export async function fetchOutletByCode(
     return null;
   }
 
-  const fromApi = await fetchPublicApiData({
+  return fetchPublicApiData({
     runtime,
     path: `/metadata/outlets/${encodeURIComponent(code)}`,
     schema: PublicOutletMetadataDtoSchema,
@@ -332,8 +273,6 @@ export async function fetchOutletByCode(
       seconds: PUBLIC_CACHE_REVALIDATE_SECONDS.outletMetadata,
     },
   });
-
-  return fromApi ?? findMockOutlet(runtime.market.market, code);
 }
 
 export async function fetchOutletStatus(
@@ -652,10 +591,7 @@ export async function fetchKitchenMenu(
     },
   });
 
-  if (!kitchenMenu) {
-    const mockOutlet = findMockOutlet(runtime.market.market, outletCode);
-    return mockOutlet ? createOutletMenu(runtime, mockOutlet) : null;
-  }
+  if (!kitchenMenu) return null;
 
   return buildOutletMenu(
     runtime,

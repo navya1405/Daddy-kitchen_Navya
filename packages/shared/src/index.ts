@@ -492,6 +492,7 @@ export {
   publicMenuItemParamsSchema,
   publicKitchenSlugParamsSchema,
   PublicCatalogHomeDtoSchema,
+  PublicHomeOfferDtoSchema,
   PublicKitchenMenuDtoSchema,
   PublicPreorderHomeDtoSchema,
   PublicUpcomingPreOrderSlotsDtoSchema,
@@ -568,6 +569,7 @@ export {
   type PublicHomepageBootstrapQuery,
   type PublicCatalogHomeDto,
   type PublicHomeBannerDto,
+  type PublicHomeOfferDto,
   type PublicKitchenMenuDto,
   type PublicPreorderHomeDto,
   type PublicUpcomingPreOrderSlotsDto,
@@ -642,6 +644,17 @@ export {
   type AdminUpdateBannerInput,
   type AdminBannerIdParams,
 } from "./schemas/banner";
+
+export {
+  AdminOfferDtoSchema,
+  AdminCreateOfferSchema,
+  AdminUpdateOfferSchema,
+  adminOfferIdParamsSchema,
+  type AdminOfferDto,
+  type AdminCreateOfferInput,
+  type AdminUpdateOfferInput,
+  type AdminOfferIdParams,
+} from "./schemas/offer";
 
 export {
   AdminCreatePromoCodeSchema,

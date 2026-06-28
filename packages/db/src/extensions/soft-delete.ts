@@ -53,6 +53,7 @@ export const softDeleteModels = [
   "Kitchen",
   "DeliveryZone",
   "OutletBanner",
+  "OutletOffer",
   "PromoCode",
   "GiftCard",
   "SavedAddress",

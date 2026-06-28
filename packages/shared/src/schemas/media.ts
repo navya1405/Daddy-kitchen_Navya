@@ -7,6 +7,7 @@ export const mediaTargetSchema = z.enum([
   "brand_logo",
   "banner",
   "banner_mobile",
+  "offer",
   "review_photo",
   "export",
   "invoice",
@@ -19,6 +20,7 @@ export const publicMediaTargets = [
   "brand_logo",
   "banner",
   "banner_mobile",
+  "offer",
   "review_photo",
 ] as const satisfies readonly MediaTarget[];
 
@@ -33,6 +35,7 @@ export const mediaTargetMimeTypes: Record<MediaTarget, string[]> = {
   brand_logo: ["image/jpeg", "image/png", "image/webp", "image/svg+xml"],
   banner: ["image/jpeg", "image/png", "image/webp"],
   banner_mobile: ["image/jpeg", "image/png", "image/webp"],
+  offer: ["image/jpeg", "image/png", "image/webp"],
   review_photo: ["image/jpeg", "image/png", "image/webp"],
   export: ["text/csv"],
   invoice: ["application/pdf"],
@@ -44,6 +47,7 @@ export const mediaTargetMaxSize: Record<MediaTarget, number> = {
   brand_logo: 2 * 1024 * 1024,
   banner: 5 * 1024 * 1024,
   banner_mobile: 5 * 1024 * 1024,
+  offer: 2 * 1024 * 1024,
   review_photo: 5 * 1024 * 1024,
   export: 50 * 1024 * 1024,
   invoice: 10 * 1024 * 1024,

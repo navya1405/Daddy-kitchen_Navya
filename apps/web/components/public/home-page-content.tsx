@@ -26,7 +26,6 @@ import {
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
-import type { HomeOffer } from "@/lib/mocks/offers";
 
 type ShowcaseKitchen = {
   slug: string;
@@ -113,26 +112,6 @@ function buildShowcaseFromHome(
   }));
 }
 
-function buildOffersFromHome(
-  featured: { id: string; name: string; description: string | null }[],
-  outletCode: string,
-): HomeOffer[] {
-  if (featured.length === 0) return [];
-  const variants: HomeOffer["variant"][] = [
-    "ramadan",
-    "bogo-red",
-    "bogo-purple",
-  ];
-  return featured.slice(0, 3).map((item, idx) => ({
-    key: item.id,
-    variant: variants[idx % variants.length]!,
-    brandName: item.name,
-    tagline: idx === 0 ? "Featured" : "Picked for you",
-    headline: item.description ?? "Order now",
-    href: `/outlets/${outletCode}`,
-  }));
-}
-
 export async function HomePageContent({ searchParams }: HomePageContentProps) {
   const [runtime, raw, persistedCode] = await Promise.all([
     getRequestRuntimeConfig(),
@@ -210,11 +189,6 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
     ...showcaseSource.slice(showcaseOffset),
     ...showcaseSource.slice(0, showcaseOffset),
   ];
-
-  const offers =
-    catalogHome && defaultOutletCode
-      ? buildOffersFromHome(catalogHome.featuredItems, defaultOutletCode)
-      : [];
 
   const modeQuery = buildModeQuery(quickMode, {
     date: selectedPreorderDate,
@@ -298,7 +272,7 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
         </section>
       ) : null}
 
-      {offers.length > 0 ? <HomeOffersCarousel offers={offers} /> : null}
+      <HomeOffersCarousel offers={catalogHome?.offers ?? []} />
     </div>
   );
 }

@@ -406,6 +406,14 @@ async function findAccessibleEntity(
         },
         select: { id: true },
       });
+    case "offer":
+      return prisma.outletOffer.findFirst({
+        where: {
+          id: entityId,
+          outletId: { in: outletIds },
+        },
+        select: { id: true },
+      });
     case "review_photo":
       return prisma.customerFeedback.findFirst({
         where: {
@@ -440,6 +448,8 @@ function getInaccessibleEntityMessage(target: MediaTarget) {
     case "banner":
     case "banner_mobile":
       return "Banner not found for this outlet.";
+    case "offer":
+      return "Offer not found for this outlet.";
     case "review_photo":
       return "Review not found for this outlet.";
     default:

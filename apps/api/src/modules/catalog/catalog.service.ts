@@ -1466,20 +1466,36 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     ),
   ]);
 
-  const bannerRows = await timeCatalogHomeStep(
-    log,
-    "catalog.home.banner_lookup",
-    { ...timingContext, outletId },
-    () =>
-      prisma.outletBanner.findMany({
-        where: {
-          outletId,
-          isActive: true,
-        },
-        orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
-      }),
-    (result) => ({ bannerCount: result.length }),
-  );
+  const [bannerRows, offerRows] = await Promise.all([
+    timeCatalogHomeStep(
+      log,
+      "catalog.home.banner_lookup",
+      { ...timingContext, outletId },
+      () =>
+        prisma.outletBanner.findMany({
+          where: {
+            outletId,
+            isActive: true,
+          },
+          orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+        }),
+      (result) => ({ bannerCount: result.length }),
+    ),
+    timeCatalogHomeStep(
+      log,
+      "catalog.home.offer_lookup",
+      { ...timingContext, outletId },
+      () =>
+        prisma.outletOffer.findMany({
+          where: {
+            outletId,
+            isActive: true,
+          },
+          orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+        }),
+      (result) => ({ offerCount: result.length }),
+    ),
+  ]);
 
   const featuredItems = featuredMenuItems.map((menuItem) =>
     toPublicMenuItemDto(menuItem),
@@ -1497,6 +1513,13 @@ async function buildPublicCatalogHomeFromOutlet(options: {
       linkUrl: bannerRow.clickUrl,
       displayOrder: bannerRow.sortOrder,
     })),
+    offers: offerRows.map((offerRow) => ({
+      id: offerRow.id,
+      imageUrl: offerRow.imageUrl,
+      linkUrl: offerRow.clickUrl,
+      altText: offerRow.altText,
+      displayOrder: offerRow.sortOrder,
+    })),
   } satisfies PublicCatalogHomeDto;
 
   logCatalogHomeTiming(log, "catalog.home.total", totalStartedAt, {
@@ -1505,6 +1528,7 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     kitchenCount: kitchens.length,
     featuredItemCount: featuredItems.length,
     bannerCount: bannerRows.length,
+    offerCount: offerRows.length,
   });
 
   return result;
