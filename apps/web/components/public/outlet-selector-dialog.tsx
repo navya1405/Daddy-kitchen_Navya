@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useServiceability } from "@/hooks/use-serviceability";
+import { formatPostalCodeInput } from "@/lib/postal-code";
 import { setSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 
@@ -109,8 +110,12 @@ export function OutletSelectorDialog({
 
   async function handlePostalCodeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmedPostalCode = postalCode.trim();
+    const trimmedPostalCode = formatPostalCodeInput(
+      postalCode,
+      runtime.market,
+    ).trim();
     if (!trimmedPostalCode) return;
+    setPostalCode(trimmedPostalCode);
 
     try {
       const result = await serviceability.mutateAsync({
@@ -171,7 +176,11 @@ export function OutletSelectorDialog({
               <Input
                 id="outlet-postal-code"
                 value={postalCode}
-                onChange={(event) => setPostalCode(event.target.value)}
+                onChange={(event) =>
+                  setPostalCode(
+                    formatPostalCodeInput(event.target.value, runtime.market),
+                  )
+                }
                 placeholder={runtime.market === "IN" ? "560001" : "SW1A 1AA"}
                 autoComplete="postal-code"
               />

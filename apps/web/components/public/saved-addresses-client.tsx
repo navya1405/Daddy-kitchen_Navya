@@ -28,6 +28,7 @@ import {
   EMPTY_DELIVERY_ADDRESS_DRAFT,
   type DeliveryAddressDraft,
 } from "@/lib/delivery-address-draft";
+import { formatPostalCodeInput } from "@/lib/postal-code";
 import { cn } from "@/lib/utils";
 import { useRuntime } from "@/providers/runtime-provider";
 import {
@@ -101,6 +102,7 @@ function addressToDraft(address: AccountSavedAddressDto): AccountAddressDraft {
 
 function draftToRequest(
   draft: AccountAddressDraft,
+  market: "UK" | "IN",
 ): AccountSavedAddressCreateRequest | AccountSavedAddressUpdateRequest {
   return {
     label: draft.label.trim(),
@@ -112,7 +114,7 @@ function draftToRequest(
     city: nullable(draft.city),
     state: nullable(draft.state),
     countryCode: draft.countryCode.trim().toUpperCase(),
-    postalCode: draft.postalCode.trim(),
+    postalCode: formatPostalCodeInput(draft.postalCode, market).trim(),
     deliveryInstructions: nullable(draft.deliveryInstructions),
     isDefault: draft.isDefault,
   };
@@ -135,11 +137,13 @@ function AccountAddressFormFields({
   draft,
   disabled,
   editing,
+  market,
   onChange,
 }: {
   draft: AccountAddressDraft;
   disabled: boolean;
   editing: boolean;
+  market: "UK" | "IN";
   onChange: (draft: AccountAddressDraft) => void;
 }) {
   return (
@@ -264,7 +268,10 @@ function AccountAddressFormFields({
               id="account-address-postal"
               value={draft.postalCode}
               onChange={(event) =>
-                onChange({ ...draft, postalCode: event.target.value })
+                onChange({
+                  ...draft,
+                  postalCode: formatPostalCodeInput(event.target.value, market),
+                })
               }
               placeholder="Postcode or pincode"
               autoComplete="postal-code"
@@ -397,7 +404,7 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    const payload = draftToRequest(draft);
+    const payload = draftToRequest(draft, market);
     if (
       !payload.label ||
       !payload.recipientName ||
@@ -427,7 +434,10 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
     if (address.isDefault || isMutating) return;
     await updateAddress.mutateAsync({
       id: address.id,
-      data: draftToRequest({ ...addressToDraft(address), isDefault: true }),
+      data: draftToRequest(
+        { ...addressToDraft(address), isDefault: true },
+        market,
+      ),
     });
   }
 
@@ -560,6 +570,7 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
           draft={draft}
           disabled={isMutating}
           editing={Boolean(editingId)}
+          market={market}
           onChange={setDraft}
         />
 

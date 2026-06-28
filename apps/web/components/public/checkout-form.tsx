@@ -44,6 +44,7 @@ import {
   normalizeCartMode,
 } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
+import { formatPostalCodeInput } from "@/lib/postal-code";
 import {
   useCartMode,
   useCartOutletCode,
@@ -239,8 +240,11 @@ export function CheckoutForm({
     typeof deliveryRequestLatitude === "number" &&
     typeof deliveryRequestLongitude === "number";
   const deliveryPostalCodeForCheck = selectedSavedAddressId
-    ? (selectedSavedAddress?.postalCode ?? "")
-    : postalCode.trim();
+    ? formatPostalCodeInput(
+        selectedSavedAddress?.postalCode ?? "",
+        market,
+      ).trim()
+    : formatPostalCodeInput(postalCode, market).trim();
   const selectedSavedAddressDeliveryAddress = useMemo(
     () =>
       selectedSavedAddress
@@ -403,7 +407,7 @@ export function CheckoutForm({
     Boolean(selectedSavedAddressId) ||
     (addressLine1.trim().length >= 3 &&
       city.trim().length >= 2 &&
-      postalCode.trim().length >= 2);
+      deliveryPostalCodeForCheck.length >= 2);
   const quoteBody = useMemo<PublicCheckoutQuoteRequest>(
     () => ({
       outletCode,
@@ -442,7 +446,7 @@ export function CheckoutForm({
               line1: addressLine1,
               line2: addressLine2 || null,
               city,
-              postalCode,
+              postalCode: deliveryPostalCodeForCheck,
               instructions: deliveryInstructions || null,
             })
           : undefined,
@@ -467,6 +471,7 @@ export function CheckoutForm({
       customerName,
       customerPhone,
       deliveryInstructions,
+      deliveryPostalCodeForCheck,
       deliveryRequestHasCoordinates,
       deliveryRequestLatitude,
       deliveryRequestLongitude,
@@ -474,7 +479,6 @@ export function CheckoutForm({
       fulfillmentType,
       isAuthenticated,
       outletCode,
-      postalCode,
       preOrderSlotId,
       preOrderSlotItemId,
       cartMode.orderTiming,
@@ -1280,7 +1284,7 @@ export function CheckoutForm({
               line1: addressLine1,
               line2: addressLine2 || null,
               city,
-              postalCode,
+              postalCode: deliveryPostalCodeForCheck,
               instructions: deliveryInstructions || null,
             }
           : undefined,
@@ -1601,7 +1605,11 @@ export function CheckoutForm({
                   <Input
                     id="postalCode"
                     value={postalCode}
-                    onChange={(event) => setPostalCode(event.target.value)}
+                    onChange={(event) =>
+                      setPostalCode(
+                        formatPostalCodeInput(event.target.value, market),
+                      )
+                    }
                     placeholder="Postcode or pincode"
                     autoComplete="postal-code"
                     disabled={Boolean(selectedSavedAddress)}

@@ -87,6 +87,7 @@ import { Badge } from "@/components/ui/badge";
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { cn } from "@/lib/utils";
+import { formatPostalCodeInput } from "@/lib/postal-code";
 
 type OutletsManagerProps = {
   market: Market;
@@ -192,7 +193,7 @@ function createDefaultOutletFormValues(outlet?: OutletDto): OutletFormValues {
   };
 }
 
-function normalizeOutletPayload(values: OutletFormValues) {
+function normalizeOutletPayload(values: OutletFormValues, market: Market) {
   const operatingHoursInput = values.operatingHours.trim();
   let operatingHours: unknown | null = null;
 
@@ -212,7 +213,9 @@ function normalizeOutletPayload(values: OutletFormValues) {
       name: values.name,
       city: normalizeOptionalText(values.city),
       address: normalizeOptionalText(values.address),
-      postalCode: normalizeOptionalText(values.postalCode),
+      postalCode: normalizeOptionalText(
+        formatPostalCodeInput(values.postalCode, market),
+      ),
       phone: normalizeOptionalText(values.phone),
       email: normalizeOptionalText(values.email),
       timezone: normalizeOptionalText(values.timezone),
@@ -656,10 +659,12 @@ function formatUpdatedAt(value: string) {
 
 function OutletFormFields({
   form,
+  market,
   submitLabel,
   isPending,
 }: {
   form: UseFormReturn<OutletFormValues>;
+  market: Market;
   submitLabel: string;
   isPending: boolean;
 }) {
@@ -733,8 +738,14 @@ function OutletFormFields({
               <FormControl>
                 <Input
                   className="h-10 rounded-xl border-sidebar-border/25 bg-white shadow-none focus-visible:border-sidebar-border focus-visible:ring-4 focus-visible:ring-sidebar-ring/20"
-                  placeholder="560034"
+                  placeholder={market === "IN" ? "560034" : "SW1A 1AA"}
                   {...field}
+                  value={field.value}
+                  onChange={(event) =>
+                    field.onChange(
+                      formatPostalCodeInput(event.target.value, market),
+                    )
+                  }
                 />
               </FormControl>
               <FormMessage />
@@ -952,7 +963,7 @@ function CreateOutletDialog({ market }: { market: Market }) {
   });
 
   function onSubmit(values: OutletFormValues) {
-    const payload = normalizeOutletPayload(values);
+    const payload = normalizeOutletPayload(values, market);
 
     if ("error" in payload) {
       form.setError("operatingHours", {
@@ -1008,6 +1019,7 @@ function CreateOutletDialog({ market }: { market: Market }) {
           >
             <OutletFormFields
               form={form}
+              market={market}
               submitLabel="Create Outlet"
               isPending={createMutation.isPending}
             />
@@ -1034,7 +1046,7 @@ function EditOutletDialog({
   });
 
   function onSubmit(values: OutletFormValues) {
-    const payload = normalizeOutletPayload(values);
+    const payload = normalizeOutletPayload(values, market);
 
     if ("error" in payload) {
       form.setError("operatingHours", {
@@ -1092,6 +1104,7 @@ function EditOutletDialog({
           >
             <OutletFormFields
               form={form}
+              market={market}
               submitLabel="Save Changes"
               isPending={updateMutation.isPending}
             />

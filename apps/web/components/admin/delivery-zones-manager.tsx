@@ -46,6 +46,10 @@ import {
   useUpdateAdminDeliveryZone,
 } from "@/hooks/admin/use-delivery-zones";
 import { useServiceability } from "@/hooks/use-serviceability";
+import {
+  formatPostalCodeInput,
+  formatPostalCodeListInput,
+} from "@/lib/postal-code";
 import { cn } from "@/lib/utils";
 
 type DeliveryZonesManagerProps = {
@@ -86,14 +90,22 @@ export function DeliveryZonesManager({
   const radiusCount = zones.filter((zone) => zone.type === "radius").length;
 
   function buildInput(): AdminCreateDeliveryZoneInput | null {
-    const trimmedCode = code.trim();
+    const trimmedCode =
+      type === "postal_code"
+        ? formatPostalCodeInput(code, market).trim()
+        : code.trim();
     const trimmedName = name.trim() || trimmedCode;
     const fee = Number(feeMinor);
     const minimum = Number(minimumOrderMinor);
     const eta = estimatedMinutes.trim() ? Number(estimatedMinutes) : null;
     const radius = radiusKm.trim() ? Number(radiusKm) : null;
 
-    if (!trimmedCode || !trimmedName || !Number.isInteger(fee) || !Number.isInteger(minimum)) {
+    if (
+      !trimmedCode ||
+      !trimmedName ||
+      !Number.isInteger(fee) ||
+      !Number.isInteger(minimum)
+    ) {
       return null;
     }
 
@@ -129,7 +141,7 @@ export function DeliveryZonesManager({
   function handleBulkCreate() {
     const postalCodes = bulkCodes
       .split(/[\n,;]+/)
-      .map((entry) => entry.trim())
+      .map((entry) => formatPostalCodeInput(entry, market).trim())
       .filter(Boolean);
 
     if (!postalCodes.length) return;
@@ -154,10 +166,15 @@ export function DeliveryZonesManager({
   }
 
   function handleTestPostalCode() {
-    if (!testPostalCode.trim()) return;
+    const formattedPostalCode = formatPostalCodeInput(
+      testPostalCode,
+      market,
+    ).trim();
+    if (!formattedPostalCode) return;
+    setTestPostalCode(formattedPostalCode);
     serviceability.mutate({
       outletCode: outletCode ?? undefined,
-      postalCode: testPostalCode.trim(),
+      postalCode: formattedPostalCode,
     });
   }
 
@@ -288,7 +305,13 @@ export function DeliveryZonesManager({
                 <Input
                   id="zoneCode"
                   value={code}
-                  onChange={(event) => setCode(event.target.value)}
+                  onChange={(event) =>
+                    setCode(
+                      type === "postal_code"
+                        ? formatPostalCodeInput(event.target.value, market)
+                        : event.target.value,
+                    )
+                  }
                   placeholder={market === "IN" ? "560001" : "SW1A 1AA"}
                 />
               </div>
@@ -350,9 +373,15 @@ export function DeliveryZonesManager({
             <CardContent className="space-y-3">
               <Textarea
                 value={bulkCodes}
-                onChange={(event) => setBulkCodes(event.target.value)}
+                onChange={(event) =>
+                  setBulkCodes(
+                    formatPostalCodeListInput(event.target.value, market),
+                  )
+                }
                 rows={5}
-                placeholder={market === "IN" ? "560001\n560002" : "SW1A 1AA\nW1A 1AA"}
+                placeholder={
+                  market === "IN" ? "560001\n560002" : "SW1A 1AA\nW1A 1AA"
+                }
               />
               <Button
                 type="button"
@@ -388,7 +417,11 @@ export function DeliveryZonesManager({
               <div className="flex gap-2">
                 <Input
                   value={testPostalCode}
-                  onChange={(event) => setTestPostalCode(event.target.value)}
+                  onChange={(event) =>
+                    setTestPostalCode(
+                      formatPostalCodeInput(event.target.value, market),
+                    )
+                  }
                   placeholder={market === "IN" ? "560001" : "SW1A 1AA"}
                 />
                 <Button
