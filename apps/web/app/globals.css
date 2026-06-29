@@ -270,6 +270,10 @@
 html {
   scroll-behavior: smooth;
   background: var(--background);
+  /* Reserve the scrollbar gutter on both sides so classic (space-taking)
+     scrollbars on Linux/Windows don't shift centered content off-center —
+     otherwise the gutter reads as extra empty space on the right. */
+  scrollbar-gutter: stable both-edges;
 }
 
 body {

@@ -146,27 +146,6 @@ export function CatalogSearchClient({
           ) : null}
         </label>
 
-        {!hasQuery && selectedOutlet ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Popular
-            </span>
-            {SEARCH_SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => {
-                  setQuery(suggestion);
-                  inputRef.current?.focus();
-                }}
-                className="inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground/80 shadow-sm transition hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         {hasQuery && !isSearching && results.length > 0 ? (
           <div className="flex items-center justify-between text-sm">
             <p className="font-semibold">
@@ -196,7 +175,28 @@ export function CatalogSearchClient({
           <EmptyState
             title="What are you craving?"
             description={`Search dishes available at ${selectedOutlet.name}.`}
-          />
+          >
+            <div className="flex flex-col items-center gap-2.5">
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Popular searches
+              </span>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {SEARCH_SUGGESTIONS.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => {
+                      setQuery(suggestion);
+                      inputRef.current?.focus();
+                    }}
+                    className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground/80 shadow-sm transition hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </EmptyState>
         ) : trimmedQuery.length < 2 ? (
           <EmptyState
             title="Keep typing"
@@ -304,19 +304,31 @@ function EmptyState(props: {
   title: string;
   description: string;
   action?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
-    <Card className="rounded-2xl border-dashed bg-muted/20 text-center">
-      <CardContent className="flex flex-col items-center gap-3 px-6 py-12">
-        <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Search className="size-7" />
+    <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-b from-card to-muted/30 px-6 py-12 text-center shadow-sm sm:py-16">
+      <div
+        className="pointer-events-none absolute -left-12 -top-12 size-36 rounded-full bg-primary/10 blur-3xl"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute -bottom-14 -right-10 size-40 rounded-full bg-primary/[0.07] blur-3xl"
+        aria-hidden
+      />
+      <div className="relative flex flex-col items-center gap-4">
+        <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
+          <Search className="size-8" aria-hidden />
         </div>
-        <div className="grid gap-1">
-          <h2 className="text-lg font-semibold">{props.title}</h2>
-          <p className="text-sm text-muted-foreground">{props.description}</p>
+        <div className="grid gap-1.5">
+          <h2 className="text-xl font-bold tracking-tight">{props.title}</h2>
+          <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">
+            {props.description}
+          </p>
         </div>
+        {props.children ? <div className="mt-1">{props.children}</div> : null}
         {props.action ? <div className="mt-2">{props.action}</div> : null}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
