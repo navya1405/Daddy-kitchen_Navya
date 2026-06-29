@@ -170,7 +170,7 @@ export function earliestPreorderCalendarDay(
     if (!Number.isFinite(y + mo + d)) return probe;
     const noon = utcInstantForWallClock(y, mo, d, 12, 0, timeZone);
     if (!noon) return probe;
-    probe = calendarYmdInZone(noon.getTime() + 36 * 60 * 60 * 1000, timeZone);
+    probe = calendarYmdInZone(noon.getTime() + 24 * 60 * 60 * 1000, timeZone);
   }
   return probe;
 }
