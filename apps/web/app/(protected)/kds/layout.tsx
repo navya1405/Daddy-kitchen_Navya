@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { KdsShell } from "@/components/kds/kds-shell";
-import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { requireKdsMembership } from "@/lib/kds-auth";
+import { KdsSessionProvider } from "@/lib/kds/kds-outlet";
 
 export const metadata: Metadata = {
   title: "Kitchen Display · Daddy's Cloud Kitchen",
@@ -25,10 +25,11 @@ export default async function KdsLayout({
   }
 
   return (
-    <div className="min-h-screen bg-surface-warm text-foreground">
-      <KdsShell>{children}</KdsShell>
-      <OutletSelectorMount />
-    </div>
+    <KdsSessionProvider value={membershipResult.session}>
+      <div className="min-h-screen bg-surface-warm text-foreground">
+        <KdsShell>{children}</KdsShell>
+      </div>
+    </KdsSessionProvider>
   );
 }
 

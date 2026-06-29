@@ -7,11 +7,9 @@ import { CircleDot } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
+import { StaffProfileMenu } from "@/components/kds/staff-profile-menu";
 import { useKdsTabCounts } from "@/hooks/kds/use-kds-tab-counts";
-import {
-  useCurrentOutletCode,
-  useOpenOutletPicker,
-} from "@/lib/kds/kds-outlet";
+import { useKdsSession } from "@/lib/kds/kds-outlet";
 import { cn } from "@/lib/utils";
 
 type KdsShellProps = {
@@ -28,8 +26,7 @@ const NAV_ITEMS = [
 
 export function KdsShell({ children }: KdsShellProps) {
   const pathname = usePathname() ?? "/kds";
-  const outletCode = useCurrentOutletCode();
-  const openOutletPicker = useOpenOutletPicker();
+  const session = useKdsSession();
   const counts = useKdsTabCounts();
   const isOrderDetail = pathname.startsWith("/kds/order/");
   const isReadyDetail = pathname.startsWith("/kds/ready/");
@@ -73,17 +70,18 @@ export function KdsShell({ children }: KdsShellProps) {
             </nav>
           )}
 
-          <div className="flex shrink-0 flex-col items-end gap-2 pt-1">
-            <p className="text-xl font-bold tabular-nums tracking-tight">
-              <KdsLiveClock />
-            </p>
-            <button
-              className="text-xs font-semibold underline-offset-2 hover:underline"
-              type="button"
-              onClick={() => openOutletPicker()}
-            >
-              {outletCode ? `Outlet · ${outletCode}` : "Choose outlet"}
-            </button>
+          <div className="flex shrink-0 items-start gap-3 pt-1">
+            <div className="flex flex-col items-end gap-1">
+              <p className="text-xl font-bold tabular-nums tracking-tight">
+                <KdsLiveClock />
+              </p>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {session?.outlet
+                  ? `Outlet · ${session.outlet.code}`
+                  : "No outlet assigned"}
+              </p>
+            </div>
+            <StaffProfileMenu />
           </div>
         </div>
 

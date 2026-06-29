@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { DeliveryShell } from "@/components/delivery/delivery-shell";
-import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { requireKdsMembership } from "@/lib/kds-auth";
+import { KdsSessionProvider } from "@/lib/kds/kds-outlet";
 
 export const metadata: Metadata = {
   title: "Delivery · Daddy's Cloud Kitchen",
@@ -25,10 +25,11 @@ export default async function DeliveryLayout({
   }
 
   return (
-    <div className="min-h-screen bg-surface-warm text-foreground">
-      <DeliveryShell>{children}</DeliveryShell>
-      <OutletSelectorMount />
-    </div>
+    <KdsSessionProvider value={membershipResult.session}>
+      <div className="min-h-screen bg-surface-warm text-foreground">
+        <DeliveryShell>{children}</DeliveryShell>
+      </div>
+    </KdsSessionProvider>
   );
 }
 

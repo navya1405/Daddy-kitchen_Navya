@@ -4,18 +4,15 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
-import {
-  useCurrentOutletCode,
-  useOpenOutletPicker,
-} from "@/lib/kds/kds-outlet";
+import { StaffProfileMenu } from "@/components/kds/staff-profile-menu";
+import { useKdsSession } from "@/lib/kds/kds-outlet";
 
 type CounterShellProps = {
   children: ReactNode;
 };
 
 export function CounterShell({ children }: CounterShellProps) {
-  const outletCode = useCurrentOutletCode();
-  const openOutletPicker = useOpenOutletPicker();
+  const session = useKdsSession();
 
   return (
     <div className="min-h-screen bg-surface-warm text-foreground">
@@ -38,17 +35,18 @@ export function CounterShell({ children }: CounterShellProps) {
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col items-end gap-2 pt-1">
-            <p className="text-xl font-bold tabular-nums tracking-tight">
-              <KdsLiveClock />
-            </p>
-            <button
-              className="text-xs font-semibold underline-offset-2 hover:underline"
-              type="button"
-              onClick={() => openOutletPicker()}
-            >
-              {outletCode ? `Outlet · ${outletCode}` : "Choose outlet"}
-            </button>
+          <div className="flex shrink-0 items-start gap-3 pt-1">
+            <div className="flex flex-col items-end gap-1">
+              <p className="text-xl font-bold tabular-nums tracking-tight">
+                <KdsLiveClock />
+              </p>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {session?.outlet
+                  ? `Outlet · ${session.outlet.code}`
+                  : "No outlet assigned"}
+              </p>
+            </div>
+            <StaffProfileMenu />
           </div>
         </div>
       </header>
