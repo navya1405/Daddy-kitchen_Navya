@@ -244,7 +244,7 @@ export default async function OrderConfirmationPage({
     : null;
 
   return (
-    <div className="mx-auto -mb-24 w-full max-w-3xl px-4 pt-2 sm:px-6 sm:pt-4">
+    <div className="mx-auto w-full max-w-3xl px-4 pt-2 sm:px-6 sm:pt-4">
       {/* ── Back nav ── */}
       <Button
         variant="ghost"
@@ -264,24 +264,24 @@ export default async function OrderConfirmationPage({
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
             {preOrder ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-teal-800">
                 <CalendarClock className="size-3.5" />
                 Pre-order
               </span>
             ) : null}
             {order.status === "placed" ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100/80 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-primary">
                 <PartyPopper className="size-3.5" />
                 Order Confirmed
               </span>
             ) : (
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${statusConfig.bg} ${statusConfig.color}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] ${statusConfig.bg} ${statusConfig.color}`}
               >
                 {statusConfig.label}
               </span>
             )}
-            <span className="rounded-full border border-primary-100 bg-white/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-foreground backdrop-blur-sm">
+            <span className="rounded-full border border-primary-100 bg-white/70 px-2.5 py-1 font-mono text-[0.6875rem] font-semibold text-foreground backdrop-blur-sm">
               #{shortId}
             </span>
           </div>
@@ -331,7 +331,7 @@ export default async function OrderConfirmationPage({
             Live status
           </p>
           <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusConfig.bg} ${statusConfig.color}`}
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium ${statusConfig.bg} ${statusConfig.color}`}
           >
             {statusConfig.label}
           </span>
@@ -398,7 +398,7 @@ export default async function OrderConfirmationPage({
                   </span>
                 </div>
                 <span
-                  className={`mt-2 text-center text-[11px] font-medium leading-tight sm:text-xs ${
+                  className={`mt-2 text-center text-[0.6875rem] font-medium leading-tight sm:text-xs ${
                     isActive ? "text-foreground" : "text-muted-foreground"
                   }`}
                 >
@@ -537,7 +537,7 @@ export default async function OrderConfirmationPage({
                 </div>
                 <div className="flex items-center justify-between gap-3 sm:justify-end">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${REFUND_STATUS_CLASSES[refund.status]}`}
+                    className={`rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${REFUND_STATUS_CLASSES[refund.status]}`}
                   >
                     {REFUND_STATUS_LABELS[refund.status]}
                   </span>
@@ -577,7 +577,7 @@ export default async function OrderConfirmationPage({
               <p className="truncate text-sm font-semibold leading-tight">
                 {paymentLabel}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[0.6875rem] text-muted-foreground">
                 {paymentSubLabel}
               </p>
             </div>
@@ -704,7 +704,7 @@ export default async function OrderConfirmationPage({
 
       */}
       {/* ── Actions ── */}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mt-4 mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
         <Button asChild className="h-11 rounded-2xl sm:flex-1">
           <Link href={`/outlets/${outlet.code}`}>Back to menu</Link>
         </Button>

@@ -116,7 +116,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
               Order Items ({totalQty})
             </p>
             <ul className="mt-3 space-y-2 text-sm">
@@ -138,7 +138,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
               Customer
             </p>
             <dl className="mt-3 grid gap-2 text-sm">
@@ -157,7 +157,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
 
           {order.deliveryAddress ? (
             <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
                 Delivery address
               </p>
               <p className="mt-3 text-sm">
@@ -181,7 +181,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
 
         <div className="space-y-4">
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
               Handoff
             </p>
             <dl className="mt-4 grid gap-2 text-sm">
@@ -211,7 +211,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
               Payment
             </p>
             <dl className="mt-4 grid gap-2 text-sm">
@@ -243,7 +243,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
           </section>
 
           <section className="rounded-2xl border border-[#E8DDCB] bg-white p-6 shadow-sm">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
               Order Timeline
             </p>
             <ul className="relative mt-4 space-y-4 border-l border-dashed border-border ps-6 text-sm">

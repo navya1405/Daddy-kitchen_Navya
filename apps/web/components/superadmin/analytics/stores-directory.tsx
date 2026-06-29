@@ -45,7 +45,7 @@ export function StoresDirectory({ market }: Props) {
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">
             Store-wise Analysis
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Pick a store to drill into its kitchen, fulfilment, and satisfaction
             breakdown.
           </p>
@@ -90,7 +90,7 @@ export function StoresDirectory({ market }: Props) {
 
               <dl className="mt-5 grid grid-cols-3 gap-3">
                 <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Orders
                   </dt>
                   <dd className="mt-1 text-sm font-semibold text-foreground">
@@ -98,7 +98,7 @@ export function StoresDirectory({ market }: Props) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Revenue
                   </dt>
                   <dd className="mt-1 truncate text-sm font-semibold text-foreground">
@@ -106,7 +106,7 @@ export function StoresDirectory({ market }: Props) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Rating
                   </dt>
                   <dd className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-warning">
@@ -122,7 +122,7 @@ export function StoresDirectory({ market }: Props) {
                 </div>
               </dl>
 
-              <span className="mt-5 inline-flex items-center gap-1 text-[12px] font-semibold text-primary group-hover:underline">
+              <span className="mt-5 inline-flex items-center gap-1 text-[0.75rem] font-semibold text-primary group-hover:underline">
                 View store analysis
                 <ArrowRight className="size-3.5" />
               </span>

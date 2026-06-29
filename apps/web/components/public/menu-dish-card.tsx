@@ -241,7 +241,7 @@ export function MenuDishCard({
                   label="ADD"
                   showIcon={false}
                   className={cn(
-                    "w-full rounded-lg border-border bg-card px-0 text-[13px] font-bold uppercase tracking-wide shadow-sm",
+                    "w-full rounded-lg border-border bg-card px-0 text-[0.8125rem] font-bold uppercase tracking-wide shadow-sm",
                     "text-emerald-700 hover:border-border hover:bg-card hover:text-emerald-800",
                   )}
                 />

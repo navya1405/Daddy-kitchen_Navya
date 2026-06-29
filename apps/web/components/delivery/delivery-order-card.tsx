@@ -59,7 +59,7 @@ export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
               </p>
             ) : null}
             <Badge
-              className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              className="rounded-full px-2 py-0.5 text-[0.625rem] font-semibold"
               variant="secondary"
             >
               Delivery
@@ -67,7 +67,7 @@ export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
           </div>
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+              "shrink-0 rounded-full border px-2.5 py-1 text-[0.6875rem] font-semibold",
               tone,
             )}
           >

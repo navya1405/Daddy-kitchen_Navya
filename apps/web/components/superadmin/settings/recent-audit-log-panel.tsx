@@ -65,17 +65,17 @@ export function RecentAuditLogPanel({ market }: Props) {
                     </span>
                   </p>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge variant="secondary" className="text-[0.625rem]">
                       {humanizeModule(entry.module)}
                     </Badge>
                     {entry.actorRole ? (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[0.6875rem] text-muted-foreground">
                         {entry.actorRole}
                       </span>
                     ) : null}
                   </div>
                 </div>
-                <time className="shrink-0 text-[11px] text-muted-foreground">
+                <time className="shrink-0 text-[0.6875rem] text-muted-foreground">
                   {formatTimestamp(entry.createdAt, locale)}
                 </time>
               </li>

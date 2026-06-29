@@ -87,7 +87,7 @@ export function DeliveryPickedUpConfirmScreen({ orderId }: Props) {
           </div>
 
           <div className="space-y-1 rounded-xl border border-border bg-surface-warm p-4 text-left">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
               Drop location
             </p>
             <p className="text-base font-semibold text-foreground">

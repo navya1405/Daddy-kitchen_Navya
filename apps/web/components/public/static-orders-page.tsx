@@ -168,7 +168,7 @@ export function StaticOrdersPage() {
                     )}
                   />
                 </div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                <div className="mt-2 flex items-center justify-between text-[0.6875rem] text-muted-foreground">
                   <span>Kitchen accepted</span>
                   <span>Packed</span>
                   <span>Handoff</span>

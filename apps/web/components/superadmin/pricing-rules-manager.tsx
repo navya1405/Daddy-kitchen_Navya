@@ -179,7 +179,7 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-primary">
           Superadmin · Pricing
         </p>
         <h1 className="text-2xl font-extrabold leading-tight">Pricing rules</h1>

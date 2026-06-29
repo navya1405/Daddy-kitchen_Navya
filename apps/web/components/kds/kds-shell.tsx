@@ -173,7 +173,7 @@ function KdsCountBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums leading-none",
+        "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.625rem] font-extrabold tabular-nums leading-none",
         compact ? "min-w-7" : "min-w-8",
         active
           ? "bg-primary-foreground/20 text-current"

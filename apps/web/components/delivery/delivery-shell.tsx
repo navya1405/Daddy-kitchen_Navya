@@ -159,7 +159,7 @@ function DeliveryBottomNavLink({
     <Link
       href={item.href}
       className={cn(
-        "flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors",
+        "flex flex-col items-center justify-center gap-1 py-2 text-[0.6875rem] font-semibold transition-colors",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >

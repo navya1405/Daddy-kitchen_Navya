@@ -139,7 +139,7 @@ export function PromoBanner({
 
         {/* Label */}
         {promo.label && (
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-white/80">
+          <p className="mb-2 text-[0.6875rem] font-bold uppercase tracking-[0.15em] text-white/80">
             {promo.label}
           </p>
         )}

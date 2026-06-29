@@ -171,7 +171,7 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">
             Admin User Management
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Add, edit, and deactivate portal users across every outlet in the{" "}
             {market} market. Deactivating a user revokes their portal access
             immediately.
@@ -315,19 +315,19 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-surface-warm/70 hover:bg-surface-warm/70">
-                      <TableHead className="px-6 py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="px-6 py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         User
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Role
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Assigned Outlet
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Status
                       </TableHead>
-                      <TableHead className="px-6 py-3 text-right text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="px-6 py-3 text-right text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -347,7 +347,7 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
                               <UserCog className="size-4" />
                             </div>
                             <div className="min-w-0 space-y-1">
-                              <p className="truncate text-[13px] font-semibold text-foreground">
+                              <p className="truncate text-[0.8125rem] font-semibold text-foreground">
                                 {user.name}
                               </p>
                               <p className="truncate text-xs text-muted-foreground">
@@ -360,7 +360,7 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
                         <TableCell className="py-4">
                           <RoleBadge role={user.role} />
                         </TableCell>
-                        <TableCell className="py-4 text-[13px] text-foreground">
+                        <TableCell className="py-4 text-[0.8125rem] text-foreground">
                           {user.outletName ?? (
                             <span className="text-muted-foreground">
                               All outlets
@@ -449,7 +449,7 @@ function MobileAdminUserCard({
           </div>
           <div className="flex flex-wrap gap-2">
             <RoleBadge role={user.role} />
-            <span className="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-[11px] text-foreground">
+            <span className="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-[0.6875rem] text-foreground">
               {user.outletName ?? "All outlets"}
             </span>
           </div>
@@ -494,10 +494,10 @@ function MetricCard({
           "relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
       )}
     >
-      <p className="text-[11px] font-medium tracking-[0.04em] text-muted-foreground">
+      <p className="text-[0.6875rem] font-medium tracking-[0.04em] text-muted-foreground">
         {label}
       </p>
-      <p className="mt-2 text-[30px] font-bold leading-none text-foreground">
+      <p className="mt-2 text-[1.875rem] font-bold leading-none text-foreground">
         {value}
       </p>
       <p className="mt-3 text-xs text-muted-foreground">{hint}</p>
@@ -527,7 +527,7 @@ function EmptyPanel({
 
 function RoleBadge({ role }: { role: SuperAdminAdminUserRole }) {
   return (
-    <Badge className="border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] tracking-[0.12em] text-primary">
+    <Badge className="border border-primary/20 bg-primary/10 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-primary">
       {roleLabel(role)}
     </Badge>
   );
@@ -537,7 +537,7 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <Badge
       className={cn(
-        "border px-2.5 py-1 text-[10px] tracking-[0.16em]",
+        "border px-2.5 py-1 text-[0.625rem] tracking-[0.16em]",
         isActive
           ? "border-primary/20 bg-primary/10 text-primary"
           : "border-border bg-secondary text-muted-foreground",
@@ -628,7 +628,7 @@ function CreateAdminUserDialog({
           <DialogTitle className="text-lg font-semibold text-foreground">
             Add Admin User
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-[0.8125rem] text-muted-foreground">
             Grant portal access. If the email already belongs to a user, the
             new role is added to that account.
           </DialogDescription>
@@ -806,7 +806,7 @@ function EditAdminUserDialog({
           <DialogTitle className="text-lg font-semibold text-foreground">
             Edit Admin User
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-[0.8125rem] text-muted-foreground">
             Update the role, assigned outlet, or portal access for {user.name}.
           </DialogDescription>
           <DialogClose asChild>

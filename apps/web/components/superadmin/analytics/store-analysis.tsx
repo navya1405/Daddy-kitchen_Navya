@@ -92,7 +92,7 @@ export function StoreAnalysis({ market, outletId }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/superadmin/stores"
-          className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="size-3.5" />
           All stores
@@ -153,7 +153,7 @@ function StoreDetail({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold sm:text-2xl">{outlet.name}</h2>
-            <p className="mt-1 text-[13px] text-white/80">
+            <p className="mt-1 text-[0.8125rem] text-white/80">
               {outlet.location ?? "—"} · {data.resolvedRange.from} →{" "}
               {data.resolvedRange.to}
             </p>
@@ -433,7 +433,7 @@ function TrendChart({
               key={point.month}
               className="flex h-full flex-col items-center justify-end"
             >
-              <span className="mb-1 text-[10px] font-semibold text-foreground sm:text-[11px]">
+              <span className="mb-1 text-[0.625rem] font-semibold text-foreground sm:text-[0.6875rem]">
                 {money(point.amountMinor, currency)}
               </span>
               <div
@@ -446,7 +446,7 @@ function TrendChart({
                   height: `${Math.max((point.amountMinor / max) * 100, 2)}%`,
                 }}
               />
-              <span className="mt-2 text-[10px] text-muted-foreground sm:text-[11px]">
+              <span className="mt-2 text-[0.625rem] text-muted-foreground sm:text-[0.6875rem]">
                 {point.label}
               </span>
             </div>
@@ -470,7 +470,7 @@ function KpiCard({
 }) {
   return (
     <div className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5">
-      <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+      <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-muted-foreground">
         {label}
         {info}
       </p>
@@ -478,7 +478,7 @@ function KpiCard({
         {value}
       </p>
       {footer ? (
-        <div className="mt-3 text-[11px] text-muted-foreground">{footer}</div>
+        <div className="mt-3 text-[0.6875rem] text-muted-foreground">{footer}</div>
       ) : null}
     </div>
   );

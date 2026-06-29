@@ -112,10 +112,10 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
           <p className="text-base font-bold text-white leading-tight">
             Daddy&apos;s Kitchen
           </p>
-          <p className="text-[11px] font-bold text-white/70 mt-0.5">
+          <p className="text-[0.6875rem] font-bold text-white/70 mt-0.5">
             Super Admin
           </p>
-          <p className="text-[11px] text-white/70">Owner Dashboard</p>
+          <p className="text-[0.6875rem] text-white/70">Owner Dashboard</p>
         </div>
 
         <nav className="flex-1 overflow-y-auto pt-4">
@@ -131,13 +131,13 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
         </nav>
 
         <div className="pb-6">
-          <p className="px-6 py-2 text-[9px] font-medium uppercase tracking-widest text-[#555]">
+          <p className="px-6 py-2 text-[0.5625rem] font-medium uppercase tracking-widest text-[#555]">
             System
           </p>
           <button
             type="button"
             disabled
-            className="block w-full px-6 py-2 text-left text-[13px] text-sidebar-foreground disabled:cursor-not-allowed"
+            className="block w-full px-6 py-2 text-left text-[0.8125rem] text-sidebar-foreground disabled:cursor-not-allowed"
           >
             Settings
           </button>
@@ -145,7 +145,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
             type="button"
             disabled={isBusy}
             onClick={handleLogout}
-            className="block w-full px-6 py-2 text-left text-[13px] text-destructive hover:bg-sidebar-accent disabled:opacity-50"
+            className="block w-full px-6 py-2 text-left text-[0.8125rem] text-destructive hover:bg-sidebar-accent disabled:opacity-50"
           >
             Logout
           </button>
@@ -189,13 +189,13 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
                       ))}
                     </nav>
                     <div className="border-t border-sidebar-border/20 px-3 py-4">
-                      <p className="px-3 py-2 text-[9px] font-medium uppercase tracking-widest text-sidebar-foreground/55">
+                      <p className="px-3 py-2 text-[0.5625rem] font-medium uppercase tracking-widest text-sidebar-foreground/55">
                         System
                       </p>
                       <button
                         type="button"
                         disabled
-                        className="block w-full rounded-xl px-3 py-2 text-left text-[13px] text-sidebar-foreground disabled:cursor-not-allowed"
+                        className="block w-full rounded-xl px-3 py-2 text-left text-[0.8125rem] text-sidebar-foreground disabled:cursor-not-allowed"
                       >
                         Settings
                       </button>
@@ -203,7 +203,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
                         type="button"
                         disabled={isBusy}
                         onClick={handleLogout}
-                        className="block w-full rounded-xl px-3 py-2 text-left text-[13px] text-destructive disabled:opacity-50"
+                        className="block w-full rounded-xl px-3 py-2 text-left text-[0.8125rem] text-destructive disabled:opacity-50"
                       >
                         Logout
                       </button>
@@ -212,7 +212,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
                 </SheetContent>
               </Sheet>
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
                   Owner Dashboard
                 </p>
                 <h1 className="text-lg font-bold text-foreground">{title}</h1>
@@ -254,7 +254,7 @@ function SidebarNavItem({
       <button
         type="button"
         disabled
-        className="block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground disabled:cursor-not-allowed"
+        className="block w-full rounded-xl px-6 py-2.5 text-left text-[0.8125rem] text-sidebar-foreground disabled:cursor-not-allowed"
       >
         {item.label}
       </button>
@@ -267,8 +267,8 @@ function SidebarNavItem({
       onClick={onSelect}
       className={
         isActive
-          ? "relative block w-full rounded-r-xl bg-sidebar-primary px-6 py-2.5 text-left text-[13px] font-semibold text-white before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:bg-white"
-          : "block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          ? "relative block w-full rounded-r-xl bg-sidebar-primary px-6 py-2.5 text-left text-[0.8125rem] font-semibold text-white before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:bg-white"
+          : "block w-full rounded-xl px-6 py-2.5 text-left text-[0.8125rem] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       }
     >
       {item.label}

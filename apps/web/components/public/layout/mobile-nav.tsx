@@ -38,12 +38,12 @@ export function MobileNav({ cartCount = 0, onCartClick }: MobileNavProps) {
           <div className="relative">
             <ShoppingBag className="size-5" />
             {cartCount > 0 && (
-              <span className="absolute -right-2 -top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+              <span className="absolute -right-2 -top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground">
                 {cartCount > 9 ? "9+" : cartCount}
               </span>
             )}
           </div>
-          <span className="text-[10px] font-medium">Cart</span>
+          <span className="text-[0.625rem] font-medium">Cart</span>
         </button>
         <NavItem
           href="/orders"
@@ -81,7 +81,7 @@ function NavItem({ href, icon: Icon, label, active }: NavItemProps) {
       )}
     >
       <Icon className="size-5" />
-      <span className="text-[10px] font-medium">{label}</span>
+      <span className="text-[0.625rem] font-medium">{label}</span>
     </Link>
   );
 }

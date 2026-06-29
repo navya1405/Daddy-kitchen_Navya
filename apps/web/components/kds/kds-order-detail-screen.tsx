@@ -112,7 +112,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
             <section>
-              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
                 Items
               </p>
               <div className="mt-2 space-y-3">
@@ -155,7 +155,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
 
             {order.customer.note ? (
               <section className="rounded-xl border border-primary/40 bg-orange-50/80 px-4 py-4 text-sm leading-relaxed text-orange-950">
-                <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-orange-950/70">
+                <p className="text-[0.6875rem] font-bold tracking-[0.2em] uppercase text-orange-950/70">
                   Special instructions
                 </p>
                 <p className="mt-2 font-medium">{order.customer.note}</p>
@@ -165,7 +165,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
 
           <div className="space-y-4">
             <section className="rounded-xl bg-[#F8F3EB] p-4">
-              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
                 Fulfillment
               </p>
               <dl className="mt-3 grid gap-2 text-sm">
@@ -189,7 +189,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
             </section>
 
             <section className="rounded-xl bg-[#F8F3EB] p-4">
-              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
                 Payment
               </p>
               <dl className="mt-3 grid gap-2 text-sm">
@@ -221,7 +221,7 @@ export function KdsOrderDetailScreen({ slug }: Props) {
             </section>
 
             <section className="rounded-xl bg-[#F8F3EB] p-4">
-              <p className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
                 Status timeline
               </p>
               <ul className="mt-3 space-y-2 text-sm">

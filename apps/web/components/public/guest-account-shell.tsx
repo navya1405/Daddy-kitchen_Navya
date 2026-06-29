@@ -105,7 +105,7 @@ export function GuestAccountShell({ market }: GuestAccountShellProps) {
               <p className="text-[0.8125rem] font-medium uppercase tracking-wider text-primary-700">
                 Account
               </p>
-              <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-[28px]">
+              <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-[1.75rem]">
                 Welcome, guest
               </h1>
               <p className="max-w-[42ch] text-sm leading-relaxed text-stone-600">

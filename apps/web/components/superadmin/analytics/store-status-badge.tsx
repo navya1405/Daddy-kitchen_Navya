@@ -29,7 +29,7 @@ export function StoreStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 rounded-md border px-2.5 py-0.5 text-[10px] font-semibold",
+        "inline-flex shrink-0 rounded-md border px-2.5 py-0.5 text-[0.625rem] font-semibold",
         style.className,
       )}
     >

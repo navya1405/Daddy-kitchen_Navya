@@ -127,7 +127,7 @@ export function StaffRolesScreen() {
     <section className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
           </p>
           <h1 className="text-2xl font-semibold text-foreground">
@@ -486,7 +486,7 @@ function UserResultsList({
                 <p className="truncate text-sm font-medium text-foreground">
                   {user.name}
                 </p>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-[0.6875rem] text-muted-foreground">
                   {user.email}
                 </p>
               </div>
@@ -546,7 +546,7 @@ function RoleCardPicker({
               <span className="text-sm font-medium text-foreground">
                 {role.label}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[0.6875rem] text-muted-foreground">
                 {role.hint}
               </span>
             </span>

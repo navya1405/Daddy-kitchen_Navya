@@ -93,7 +93,7 @@ export function MenuItemCard({
           <div className="mb-2 flex items-center gap-2">
             <VegIcon className={cn("size-4", vegColor)} />
             {isBestseller && (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-semibold text-amber-700">
                 Bestseller
               </span>
             )}
@@ -233,7 +233,7 @@ export function MenuItemCard({
           {/* Badges */}
           <div className="absolute left-2 top-2 flex flex-col gap-1">
             {isBestseller && (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-semibold text-amber-700">
                 Bestseller
               </span>
             )}
@@ -255,7 +255,7 @@ export function MenuItemCard({
           <div className="mb-2 flex items-center gap-2">
             <VegIcon className={cn("size-4", vegColor)} />
             {isBestseller && (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-semibold text-amber-700">
                 Bestseller
               </span>
             )}

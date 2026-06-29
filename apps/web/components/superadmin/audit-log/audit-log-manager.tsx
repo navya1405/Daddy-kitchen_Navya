@@ -118,7 +118,7 @@ export function AuditLogManager({ market }: Props) {
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">
             Audit Log
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Read-only · {data ? `${data.total} entries` : "Loading…"}
           </p>
         </div>
@@ -135,7 +135,7 @@ export function AuditLogManager({ market }: Props) {
       </section>
 
       {exportError ? (
-        <p className="text-[12px] text-destructive">{exportError}</p>
+        <p className="text-[0.75rem] text-destructive">{exportError}</p>
       ) : null}
 
       <Card>
@@ -155,7 +155,7 @@ export function AuditLogManager({ market }: Props) {
             onChange={(action) => patchFilter({ action })}
           />
           <div className="space-y-1">
-            <Label className="text-[11px] text-muted-foreground">From</Label>
+            <Label className="text-[0.6875rem] text-muted-foreground">From</Label>
             <Input
               type="date"
               value={filters.from}
@@ -165,7 +165,7 @@ export function AuditLogManager({ market }: Props) {
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-[11px] text-muted-foreground">To</Label>
+            <Label className="text-[0.6875rem] text-muted-foreground">To</Label>
             <Input
               type="date"
               value={filters.to}
@@ -230,7 +230,7 @@ export function AuditLogManager({ market }: Props) {
                         {formatActor(entry)}
                       </p>
                       {entry.actorRole ? (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[0.6875rem] text-muted-foreground">
                           {entry.actorRole}
                         </p>
                       ) : null}
@@ -239,17 +239,17 @@ export function AuditLogManager({ market }: Props) {
                       {humanizeAction(entry.action)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-[0.625rem]">
                         {humanizeModule(entry.module)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-[12px] text-muted-foreground">
+                    <TableCell className="text-[0.75rem] text-muted-foreground">
                       {entry.entityType ?? "—"}
                       {entry.outletName ? (
                         <span className="block">{entry.outletName}</span>
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-right text-[12px] text-muted-foreground">
+                    <TableCell className="text-right text-[0.75rem] text-muted-foreground">
                       {formatTimestamp(entry.createdAt, locale)}
                     </TableCell>
                   </TableRow>
@@ -262,7 +262,7 @@ export function AuditLogManager({ market }: Props) {
 
       {totalPages > 1 ? (
         <div className="flex items-center justify-between">
-          <p className="text-[12px] text-muted-foreground">
+          <p className="text-[0.75rem] text-muted-foreground">
             Page {data?.page ?? page} of {totalPages}
             {isFetching ? " · updating…" : ""}
           </p>
@@ -305,7 +305,7 @@ function FilterSelect({
 }) {
   return (
     <div className="space-y-1">
-      <Label className="text-[11px] text-muted-foreground">{label}</Label>
+      <Label className="text-[0.6875rem] text-muted-foreground">{label}</Label>
       <Select
         value={value || ALL}
         onValueChange={(next) => onChange(next === ALL ? "" : next)}

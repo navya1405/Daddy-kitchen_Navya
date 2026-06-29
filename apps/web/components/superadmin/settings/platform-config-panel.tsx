@@ -19,7 +19,7 @@ export function PlatformConfigPanel({ config }: Props) {
         <CardTitle className="text-base">Platform Configuration</CardTitle>
       </CardHeader>
       <CardContent>
-        <dl className="flex flex-wrap gap-x-12 gap-y-4 text-[13px]">
+        <dl className="flex flex-wrap gap-x-12 gap-y-4 text-[0.8125rem]">
           <ReadOnlyFact label="Default Currency" value={config.currencyCode} />
           <ReadOnlyFact label="Tax Mode" value={config.taxMode} />
           <ReadOnlyFact
@@ -35,7 +35,7 @@ export function PlatformConfigPanel({ config }: Props) {
 function ReadOnlyFact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">
+      <dt className="text-[0.6875rem] uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
       <dd className="mt-0.5 text-base font-semibold text-foreground">

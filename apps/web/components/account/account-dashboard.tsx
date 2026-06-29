@@ -187,7 +187,7 @@ export function AccountDashboard({ accountData }: AccountDashboardProps) {
                 <p className="text-xs font-medium uppercase tracking-wider text-primary-700">
                   Welcome back
                 </p>
-                <h1 className="truncate text-2xl font-bold tracking-tight text-foreground md:text-[28px]">
+                <h1 className="truncate text-2xl font-bold tracking-tight text-foreground md:text-[1.75rem]">
                   {accountData.user.name}
                 </h1>
                 <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-foreground">

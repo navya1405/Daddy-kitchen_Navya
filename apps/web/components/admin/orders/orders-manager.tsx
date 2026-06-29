@@ -131,7 +131,7 @@ export function OrdersManager({ market }: OrdersManagerProps) {
     <section className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
           </p>
           <h1 className="text-2xl font-semibold text-foreground">Orders</h1>
@@ -186,7 +186,7 @@ export function OrdersManager({ market }: OrdersManagerProps) {
             <TabsTrigger key={tab.value} value={tab.value} className="gap-1.5">
               {tab.label}
               {counts ? (
-                <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">
+                <span className="rounded-full bg-muted px-1.5 text-[0.6875rem] tabular-nums text-muted-foreground">
                   {counts[tab.value]}
                 </span>
               ) : null}

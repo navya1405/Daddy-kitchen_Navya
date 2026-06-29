@@ -166,7 +166,7 @@ function SubmittedFeedbackCard({
               className="rounded-xl border border-emerald-200 bg-card/80 px-3 py-2"
             >
               <p className="text-sm text-foreground">{reply.message}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-[0.6875rem] text-muted-foreground">
                 {reply.authorName ?? "Staff"}
               </p>
             </div>

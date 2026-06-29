@@ -307,7 +307,7 @@ function ActiveOrderCard({
           >
             {formatDuration(live)}
           </p>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
             elapsed
           </p>
         </div>
@@ -329,7 +329,7 @@ function ActiveOrderCard({
                 bulkBusy
               }
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                "rounded-full px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide",
                 line.status === "ready"
                   ? "bg-emerald-100 text-emerald-800"
                   : line.status === "preparing"

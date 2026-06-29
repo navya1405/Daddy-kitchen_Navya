@@ -103,7 +103,7 @@ export function SalesReportManager({ market }: Props) {
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">
             Sales Report
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             All outlets · {COUNTRY_LABEL[market]} · Single currency
           </p>
         </div>
@@ -227,17 +227,17 @@ function KpiCard({
   return (
     <div className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+        <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-muted-foreground">
           {label}
           {info}
         </p>
         <Icon className="size-4 text-primary" />
       </div>
-      <p className="mt-2 truncate text-2xl font-bold leading-none text-foreground sm:text-[26px]">
+      <p className="mt-2 truncate text-2xl font-bold leading-none text-foreground sm:text-[1.625rem]">
         {value}
       </p>
       {footer ? (
-        <div className="mt-3 text-[11px] text-muted-foreground">{footer}</div>
+        <div className="mt-3 text-[0.6875rem] text-muted-foreground">{footer}</div>
       ) : null}
     </div>
   );
@@ -604,7 +604,7 @@ function Metric({
 }) {
   return (
     <div className="rounded-md border border-border p-3">
-      <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+      <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-muted-foreground">
         <Icon className="size-3.5 text-primary" />
         {label}
       </p>
@@ -622,7 +622,7 @@ function BreakdownBars({
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {title}
       </p>
       {rows.map((row) => (

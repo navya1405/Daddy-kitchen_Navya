@@ -25,7 +25,7 @@ export function SettingsManager({ market }: Props) {
         <h2 className="text-xl font-bold text-foreground sm:text-2xl">
           Global Settings
         </h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <p className="mt-1 text-[0.8125rem] text-muted-foreground">
           Platform configuration · {COUNTRY_LABEL[market]} · Applies within ~60s
         </p>
       </section>

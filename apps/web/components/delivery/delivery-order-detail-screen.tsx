@@ -179,7 +179,7 @@ export function DeliveryOrderDetailScreen({
           <h1 className="text-2xl font-bold tracking-tight">{ref}</h1>
           <span
             className={cn(
-              "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+              "rounded-full border px-2.5 py-1 text-[0.6875rem] font-semibold",
               tone,
             )}
           >
@@ -402,7 +402,7 @@ function BackLink() {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
       {children}
     </p>
   );

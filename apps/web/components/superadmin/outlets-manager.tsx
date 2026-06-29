@@ -275,7 +275,7 @@ export function OutletsManager({ market }: OutletsManagerProps) {
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">
             Outlet Management
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             Configure outlet records, track live availability, and assign local
             outlet admins for the {market} market.
           </p>
@@ -405,22 +405,22 @@ export function OutletsManager({ market }: OutletsManagerProps) {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-surface-warm/70 hover:bg-surface-warm/70">
-                      <TableHead className="px-6 py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="px-6 py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Outlet
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Code
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Location
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Status
                       </TableHead>
-                      <TableHead className="py-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Updated
                       </TableHead>
-                      <TableHead className="px-6 py-3 text-right text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <TableHead className="px-6 py-3 text-right text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -440,7 +440,7 @@ export function OutletsManager({ market }: OutletsManagerProps) {
                               <Building2 className="size-4" />
                             </div>
                             <div className="min-w-0 space-y-1">
-                              <p className="truncate text-[13px] font-semibold text-foreground">
+                              <p className="truncate text-[0.8125rem] font-semibold text-foreground">
                                 {outlet.name}
                               </p>
                               <p className="truncate text-xs text-muted-foreground">
@@ -450,12 +450,12 @@ export function OutletsManager({ market }: OutletsManagerProps) {
                           </div>
                         </TableCell>
                         <TableCell className="py-4">
-                          <span className="rounded-md bg-secondary px-2.5 py-1 text-[11px] font-semibold tracking-[0.14em] text-primary">
+                          <span className="rounded-md bg-secondary px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.14em] text-primary">
                             {outlet.code}
                           </span>
                         </TableCell>
                         <TableCell className="py-4">
-                          <div className="flex items-center gap-2 text-[13px] text-foreground">
+                          <div className="flex items-center gap-2 text-[0.8125rem] text-foreground">
                             <MapPin className="size-3.5 text-muted-foreground" />
                             <span>{outlet.city || "City not set"}</span>
                           </div>
@@ -463,7 +463,7 @@ export function OutletsManager({ market }: OutletsManagerProps) {
                         <TableCell className="py-4">
                           <OutletStatusBadge isActive={outlet.isActive} />
                         </TableCell>
-                        <TableCell className="py-4 text-[13px] text-muted-foreground">
+                        <TableCell className="py-4 text-[0.8125rem] text-muted-foreground">
                           {formatUpdatedAt(outlet.updatedAt)}
                         </TableCell>
                         <TableCell className="px-6 py-4">
@@ -542,10 +542,10 @@ function MobileOutletCard({
             <OutletStatusBadge isActive={outlet.isActive} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="rounded-md bg-secondary px-2.5 py-1 text-[11px] font-semibold tracking-[0.14em] text-primary">
+            <span className="rounded-md bg-secondary px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.14em] text-primary">
               {outlet.code}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-[11px] text-foreground">
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-[0.6875rem] text-foreground">
               <MapPin className="size-3.5 text-muted-foreground" />
               {outlet.city || "City not set"}
             </span>
@@ -603,10 +603,10 @@ function MetricCard({
           "relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
       )}
     >
-      <p className="text-[11px] font-medium tracking-[0.04em] text-muted-foreground">
+      <p className="text-[0.6875rem] font-medium tracking-[0.04em] text-muted-foreground">
         {label}
       </p>
-      <p className="mt-2 text-[30px] font-bold leading-none text-foreground">
+      <p className="mt-2 text-[1.875rem] font-bold leading-none text-foreground">
         {value}
       </p>
       <p className="mt-3 text-xs text-muted-foreground">{hint}</p>
@@ -638,7 +638,7 @@ function OutletStatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <Badge
       className={cn(
-        "border px-2.5 py-1 text-[10px] tracking-[0.16em]",
+        "border px-2.5 py-1 text-[0.625rem] tracking-[0.16em]",
         isActive
           ? "border-primary/20 bg-primary/10 text-primary"
           : "border-border bg-secondary text-muted-foreground",
@@ -997,7 +997,7 @@ function CreateOutletDialog({ market }: { market: Market }) {
           <DialogTitle className="text-lg font-semibold text-foreground">
             Create New Outlet
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-[0.8125rem] text-muted-foreground">
             Add a new kitchen location. The outlet code must be unique.
           </DialogDescription>
           <DialogClose asChild>
@@ -1081,7 +1081,7 @@ function EditOutletDialog({
           <DialogTitle className="text-lg font-semibold text-foreground">
             Edit Outlet
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-[0.8125rem] text-muted-foreground">
             Update the outlet profile, contact details, and operational status
             for {outlet.name}.
           </DialogDescription>
@@ -1189,7 +1189,7 @@ function GrantAccessDialog({
           <DialogTitle className="text-lg font-semibold text-foreground">
             Assign Outlet Admin
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-[0.8125rem] text-muted-foreground">
             Grant outlet admin access for {outlet.name}.
           </DialogDescription>
           <DialogClose asChild>
@@ -1234,7 +1234,7 @@ function GrantAccessDialog({
                       className="flex items-center justify-between gap-3 rounded-xl border border-sidebar-border/25 bg-white px-3 py-2"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-foreground">
+                        <p className="truncate text-[0.8125rem] font-semibold text-foreground">
                           {admin.name}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">

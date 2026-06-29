@@ -276,6 +276,26 @@ html {
   scrollbar-gutter: stable both-edges;
 }
 
+/* ============================================
+   COMPACT MOBILE SCALING
+   Every Tailwind size token (text-sm, p-4, gap-3, headings…) is
+   rem-based and resolves against the root font-size, so shrinking
+   the root proportionally compacts the entire UI on small phones.
+
+   Anchored at 16px for ~430px-wide screens (iPhone Pro Max class) so
+   larger phones are untouched, then scaled down linearly toward 13.5px
+   on ~320px devices. Only applies below the `sm` (640px) breakpoint —
+   tablets and desktops are unaffected. Arbitrary pixel utilities
+   (text-[13px], w-[160px]) intentionally do not scale.
+   ============================================ */
+
+@media (max-width: 639.98px) {
+  html {
+    /* 14px on a 390px phone, 16px on a 430px Pro Max, 11px floor on tiny screens */
+    font-size: clamp(11px, calc(10.5px + (100vw - 320px) * 0.05), 16px);
+  }
+}
+
 body {
   min-height: 100vh;
   background: var(--background);

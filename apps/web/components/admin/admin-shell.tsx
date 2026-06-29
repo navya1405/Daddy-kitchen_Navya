@@ -97,15 +97,15 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           <p className="text-base font-bold text-sidebar-primary leading-tight">
             Daddy&apos;s Kitchen
           </p>
-          <p className="text-[11px] font-semibold text-sidebar-foreground mt-0.5">
+          <p className="text-[0.6875rem] font-semibold text-sidebar-foreground mt-0.5">
             Admin Console
           </p>
-          <p className="text-[11px] text-sidebar-foreground/70">
+          <p className="text-[0.6875rem] text-sidebar-foreground/70">
             Outlet Operations
           </p>
           {isHydrated ? (
             <div className="mt-3 rounded-md border border-sidebar-border bg-sidebar-accent/40 px-2.5 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/70">
+              <p className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/70">
                 Assigned outlet
               </p>
               {primaryOutlet ? (
@@ -194,7 +194,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                 </SheetContent>
               </Sheet>
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
                   Admin Console
                 </p>
                 <h1 className="text-lg font-bold text-foreground">{title}</h1>
@@ -244,7 +244,7 @@ function SidebarNavItem({
       <button
         type="button"
         disabled
-        className="block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground/40 disabled:cursor-not-allowed"
+        className="block w-full rounded-xl px-6 py-2.5 text-left text-[0.8125rem] text-sidebar-foreground/40 disabled:cursor-not-allowed"
       >
         {item.label}
       </button>
@@ -257,8 +257,8 @@ function SidebarNavItem({
       onClick={onSelect}
       className={
         isActive
-          ? "relative block w-full rounded-r-xl bg-white px-6 py-2.5 text-left text-[13px] font-bold text-slate-950 shadow-sm before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:bg-slate-950"
-          : "block w-full rounded-xl px-6 py-2.5 text-left text-[13px] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          ? "relative block w-full rounded-r-xl bg-white px-6 py-2.5 text-left text-[0.8125rem] font-bold text-slate-950 shadow-sm before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:bg-slate-950"
+          : "block w-full rounded-xl px-6 py-2.5 text-left text-[0.8125rem] text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       }
     >
       {item.label}

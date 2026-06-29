@@ -235,7 +235,7 @@ export function OrderCancelDialog({
 function PreviewMetric({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+      <p className="text-[0.6875rem] uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
       <p className="font-semibold text-foreground">{value}</p>

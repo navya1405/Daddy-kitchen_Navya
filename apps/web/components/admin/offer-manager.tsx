@@ -180,7 +180,7 @@ export function OfferManager({ market }: OfferManagerProps) {
     <section className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-sm">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
             Home Offers
           </p>
           <h2 className="text-xl font-semibold text-foreground">
@@ -387,7 +387,7 @@ function OfferPreview({ offer }: { offer: AdminOfferDto }) {
           className="object-cover"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[0.625rem] font-medium text-muted-foreground">
           <ImagePlus className="size-4" />
           Draft
         </div>

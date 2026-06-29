@@ -15,9 +15,13 @@ const DOCK_CLEARANCE =
  * login, …) the footer is a distraction, so we render only the dock clearance
  * spacer to keep the floating dock from overlapping content.
  */
+const NO_FOOTER_PATHS = ["/orders"];
+
 export function PublicFooterGate() {
   const pathname = usePathname() ?? "/";
-  const showFooter = PUBLIC_PRIMARY_NAV.some((item) => item.match(pathname));
+  const showFooter =
+    PUBLIC_PRIMARY_NAV.some((item) => item.match(pathname)) &&
+    !NO_FOOTER_PATHS.some((p) => pathname.startsWith(p));
 
   if (!showFooter) {
     return <div className={DOCK_CLEARANCE} aria-hidden />;

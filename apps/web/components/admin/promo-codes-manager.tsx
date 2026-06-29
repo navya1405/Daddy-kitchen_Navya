@@ -169,7 +169,7 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
     <section className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
           </p>
           <h1 className="text-2xl font-semibold text-foreground">Promotions</h1>

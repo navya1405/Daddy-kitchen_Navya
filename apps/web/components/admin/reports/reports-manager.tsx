@@ -154,7 +154,7 @@ export function ReportsManager({ market }: ReportsManagerProps) {
     <section className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
           </p>
           <h1 className="text-2xl font-semibold text-foreground">
@@ -463,7 +463,7 @@ export function ReportsManager({ market }: ReportsManagerProps) {
                       <Star className="size-3.5 fill-amber-400 text-amber-400" />
                       {item.averageRating?.toFixed(1) ?? "—"}
                     </span>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-[0.625rem]">
                       {item.reviewCount} review
                       {item.reviewCount === 1 ? "" : "s"}
                     </Badge>

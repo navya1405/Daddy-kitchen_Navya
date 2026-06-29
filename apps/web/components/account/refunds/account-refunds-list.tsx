@@ -92,7 +92,7 @@ export function AccountRefundsList({
                     </h2>
                     <span
                       className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+                        "rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide",
                         statusStyles[refund.status],
                       )}
                     >

@@ -130,7 +130,7 @@ export function MenuItemSearchSelect({
               >
                 <span className="truncate">{item.name}</span>
                 {hint ? (
-                  <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="shrink-0 text-[0.625rem] uppercase tracking-wide text-muted-foreground">
                     {hint}
                   </span>
                 ) : null}

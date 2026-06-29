@@ -78,7 +78,7 @@ export function AnalyticsManager({ market }: Props) {
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">
             Platform Analytics
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
             All restaurants · {COUNTRY_LABEL[market]} · Single currency
           </p>
         </div>
@@ -181,17 +181,17 @@ function KpiCard({
   return (
     <div className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+        <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-muted-foreground">
           {label}
           {info}
         </p>
         <Icon className="size-4 text-primary" />
       </div>
-      <p className="mt-2 truncate text-2xl font-bold leading-none text-foreground sm:text-[26px]">
+      <p className="mt-2 truncate text-2xl font-bold leading-none text-foreground sm:text-[1.625rem]">
         {value}
       </p>
       {footer ? (
-        <div className="mt-3 text-[11px] text-muted-foreground">{footer}</div>
+        <div className="mt-3 text-[0.6875rem] text-muted-foreground">{footer}</div>
       ) : null}
     </div>
   );
@@ -390,10 +390,10 @@ function StoreCards({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-[15px] font-semibold text-foreground">Stores</h3>
+        <h3 className="text-[0.9375rem] font-semibold text-foreground">Stores</h3>
         <Link
           href="/superadmin/stores"
-          className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-primary hover:underline"
         >
           Store-wise analysis
           <ArrowRight className="size-3.5" />
@@ -443,7 +443,7 @@ function StoreCards({
                   value={store.rating == null ? "—" : store.rating.toFixed(1)}
                 />
               </dl>
-              <span className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold text-primary group-hover:underline">
+              <span className="mt-4 inline-flex items-center gap-1 text-[0.75rem] font-semibold text-primary group-hover:underline">
                 View analysis
                 <ArrowRight className="size-3.5" />
               </span>
@@ -458,7 +458,7 @@ function StoreCards({
 function CardStat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </dt>
       <dd className="mt-1 truncate text-sm font-semibold text-foreground">
