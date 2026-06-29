@@ -90,10 +90,10 @@ export function AdminShell({ authState, children }: AdminShellProps) {
   const hasManyOutlets = assignedOutlets.length > 1;
 
   return (
-    <div className="min-h-screen md:grid md:h-screen md:grid-cols-[260px_1fr] md:overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden md:grid md:grid-cols-[260px_1fr]">
       {/* SIDEBAR */}
-      <aside className="hidden flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="border-b border-sidebar-border px-5 py-4">
+      <aside className="hidden h-full min-h-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground md:flex">
+        <div className="shrink-0 border-b border-sidebar-border px-5 py-4">
           <p className="text-base font-bold text-sidebar-primary leading-tight">
             Daddy&apos;s Kitchen
           </p>
@@ -122,7 +122,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           ) : null}
         </div>
 
-        <nav className="flex-1 pt-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto pt-4">
           {NAV_ITEMS.map((item) => (
             <SidebarNavItem
               key={item.label}
@@ -132,7 +132,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           ))}
         </nav>
 
-        <div className="border-t border-sidebar-border/30 px-5 py-5">
+        <div className="shrink-0 border-t border-sidebar-border/30 px-5 py-5">
           <button
             type="button"
             disabled={isBusy}
@@ -145,8 +145,8 @@ export function AdminShell({ authState, children }: AdminShellProps) {
       </aside>
 
       {/* RIGHT COLUMN */}
-      <div className="flex flex-col md:h-screen md:overflow-y-auto">
-        <header className="border-b border-border bg-card px-4 py-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] md:hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:h-full">
+        <header className="shrink-0 border-b border-border bg-card px-4 py-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] md:hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
@@ -169,8 +169,8 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                       Admin Console navigation
                     </SheetDescription>
                   </SheetHeader>
-                  <div className="flex flex-1 flex-col">
-                    <nav className="flex-1 px-3 py-4">
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
                       {NAV_ITEMS.map((item) => (
                         <SidebarNavItem
                           key={item.label}
@@ -180,7 +180,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
                         />
                       ))}
                     </nav>
-                    <div className="border-t border-sidebar-border/20 px-3 py-4">
+                    <div className="shrink-0 border-t border-sidebar-border/20 px-3 py-4">
                       <button
                         type="button"
                         disabled={isBusy}
@@ -214,7 +214,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 space-y-6 bg-background px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <main className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden bg-background px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           {!authState.hasAdminAccess && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3">
               <p className="text-sm text-destructive font-medium">

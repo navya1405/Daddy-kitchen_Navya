@@ -307,8 +307,8 @@ export function MenuManager({ market }: MenuManagerProps) {
           />
 
           {activeKitchen && (
-            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-              <div className="space-y-4">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="min-w-0 space-y-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="relative w-full sm:max-w-sm">
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -465,7 +465,7 @@ export function MenuManager({ market }: MenuManagerProps) {
                 </div>
               </div>
 
-              <aside className="space-y-4">
+              <aside className="min-w-0 space-y-4">
                 <CategoriesManager market={market} kitchen={activeKitchen} />
               </aside>
             </div>
