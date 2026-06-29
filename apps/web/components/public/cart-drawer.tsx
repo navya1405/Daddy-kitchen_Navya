@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Anton, Fraunces, Unbounded } from "next/font/google";
 import { useEffect, useState } from "react";
 import { ChevronRight, Timer, UtensilsCrossed, X } from "lucide-react";
 
@@ -26,26 +25,12 @@ import {
 import { useEtaMs } from "@/lib/use-eta-countdown";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { accentFont, condensedFont, displayFont } from "@/lib/fonts";
 import { useLiveOrder, usePublicOrdersStore } from "@/stores/public-orders";
 
-const barHead = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "800"],
-  adjustFontFallback: true,
-});
-
-const barAccent = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["italic"],
-  adjustFontFallback: true,
-});
-
-const barChip = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const barHead = displayFont;
+const barAccent = accentFont;
+const barChip = condensedFont;
 
 type CartBottomSheetProps = {
   locale: string;

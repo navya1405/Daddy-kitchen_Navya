@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Anton, Fraunces, Unbounded } from "next/font/google";
 import { ShoppingBag, Timer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { accentFont, condensedFont, displayFont } from "@/lib/fonts";
 import { useEtaMs } from "@/lib/use-eta-countdown";
 import {
   useCartItemCount,
@@ -16,24 +16,9 @@ import {
 } from "@/stores/cart";
 import { useLiveOrder } from "@/stores/public-orders";
 
-const barHead = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "800"],
-  adjustFontFallback: true,
-});
-
-const barAccent = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["italic"],
-  adjustFontFallback: true,
-});
-
-const barChip = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const barHead = displayFont;
+const barAccent = accentFont;
+const barChip = condensedFont;
 
 function formatEtaClock(ms: number): string {
   const s = Math.floor(ms / 1000);

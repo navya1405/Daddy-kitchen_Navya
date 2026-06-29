@@ -1,6 +1,5 @@
 "use client";
 
-import { Bebas_Neue } from "next/font/google";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
@@ -25,15 +24,12 @@ import {
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
 import { cn } from "@/lib/utils";
+import { condensedFont } from "@/lib/fonts";
 import { getPreorderSelection } from "@/lib/storage/preorder-selection";
 import { useCartItems, useCartMode, useClearCart } from "@/stores/cart";
 
 /** Condensed display face for fulfillment tabs (distinct from body UI). */
-const fulfillmentTabFont = Bebas_Neue({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const fulfillmentTabFont = condensedFont;
 
 /** Fulfillment tabs (delivery / pre-order / takeaway). */
 export function PublicQuickTabsSearch() {

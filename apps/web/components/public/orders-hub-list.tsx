@@ -1,10 +1,10 @@
 "use client";
 
-import { Anton, Fraunces, Unbounded } from "next/font/google";
 import { useEffect } from "react";
 
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { accentFont, condensedFont, displayFont } from "@/lib/fonts";
 import { StaticOrdersDemoList } from "@/components/public/static-orders-demos";
 import { useEtaMs } from "@/lib/use-eta-countdown";
 import {
@@ -13,24 +13,9 @@ import {
   usePublicOrdersStore,
 } from "@/stores/public-orders";
 
-const head = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  adjustFontFallback: true,
-});
-
-const accent = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["italic"],
-  adjustFontFallback: true,
-});
-
-const chip = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const head = displayFont;
+const accent = accentFont;
+const chip = condensedFont;
 
 function formatClock(ms: number): string {
   const s = Math.floor(ms / 1000);

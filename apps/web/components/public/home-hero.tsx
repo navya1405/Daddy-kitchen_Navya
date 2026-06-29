@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Unbounded } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { displayFont } from "@/lib/fonts";
 import type { PublicHomeBannerDto } from "@/lib/public-api";
 import type { PublicQuickMode } from "@/lib/public-quick-mode";
 import type { HomeFulfillmentChrome } from "@/lib/home-fulfillment-content";
@@ -11,13 +11,7 @@ import { HOME_FULFILLMENT } from "@/lib/home-fulfillment-content";
 
 // Single display font for the hero headline (the LCP element). Preloaded and
 // `swap`ped so the largest text paints without waiting on the font fetch.
-const heroBannerFont = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
+const heroBannerFont = displayFont;
 
 // How long each banner slide stays visible before auto-advancing.
 const SLIDE_INTERVAL_MS = 5000;

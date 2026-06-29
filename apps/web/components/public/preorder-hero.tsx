@@ -1,20 +1,14 @@
 import Link from "next/link";
-import { Unbounded } from "next/font/google";
 import { CalendarClock, Clock3, PencilLine, UtensilsCrossed } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { displayFont } from "@/lib/fonts";
 import type { PublicPreOrderSlotDto } from "@/lib/public-api";
 
 // Mirror the display font used by the standalone home hero so the pre-order
 // header reads in the same voice as the other fulfillment modes.
-const heroBannerFont = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
+const heroBannerFont = displayFont;
 
 type PreorderHeroProps = {
   selectedDate: string | null;

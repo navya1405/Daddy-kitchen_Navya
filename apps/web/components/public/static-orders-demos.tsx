@@ -1,15 +1,10 @@
 "use client";
 
-import { Anton } from "next/font/google";
-
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { condensedFont } from "@/lib/fonts";
 
-const chip = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const chip = condensedFont;
 
 /** In-browser sample rows — no sign-in, no API. */
 export const STATIC_ORDER_DEMOS: Array<{

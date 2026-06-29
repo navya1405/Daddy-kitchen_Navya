@@ -1,10 +1,9 @@
 "use client";
 
-import { Anton, Fraunces, Unbounded } from "next/font/google";
-
 import { OrdersLineRating } from "@/components/public/orders-line-rating";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { accentFont, condensedFont, displayFont } from "@/lib/fonts";
 
 const STATIC_ORDERS = [
   {
@@ -60,24 +59,9 @@ const STATIC_ORDERS = [
   },
 ] as const;
 
-const pageHeadline = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  adjustFontFallback: true,
-});
-
-const pageEyebrow = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["normal", "italic"],
-  adjustFontFallback: true,
-});
-
-const pageChip = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const pageHeadline = displayFont;
+const pageEyebrow = accentFont;
+const pageChip = condensedFont;
 
 export function StaticOrdersPage() {
   const locale = "en-GB";

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { Anton, Fraunces, Unbounded } from "next/font/google";
 
 import type { ClubOfferDto } from "@repo/shared";
 
 import { ClubCopyCodeButton } from "@/components/public/club-copy-code-button";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { condensedFont, displayFont } from "@/lib/fonts";
 
 type DaddyClubPageProps = {
   offers: ClubOfferDto[];
@@ -34,24 +34,8 @@ const CARD_SURFACES = [
   },
 ] as const;
 
-const pageHeadline = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  adjustFontFallback: true,
-});
-
-const pageEyebrow = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["normal", "italic"],
-  adjustFontFallback: true,
-});
-
-const pageChip = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  adjustFontFallback: true,
-});
+const pageHeadline = displayFont;
+const pageChip = condensedFont;
 
 function formatDiscount(
   offer: ClubOfferDto,
