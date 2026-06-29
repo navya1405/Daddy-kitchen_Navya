@@ -6,7 +6,7 @@ import { startTransition, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
 
 import type { AdminAuthState } from "@/lib/admin-auth";
-import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -93,7 +93,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
   async function handleLogout() {
     setIsBusy(true);
     setIsMobileNavOpen(false);
-    await authClient.signOut();
+    await signOut();
     startTransition(() => {
       router.refresh();
     });

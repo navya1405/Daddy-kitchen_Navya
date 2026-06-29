@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 import { useKdsSession } from "@/lib/kds/kds-outlet";
 
 /**
@@ -30,7 +30,7 @@ export function StaffProfileMenu() {
 
   async function handleLogout() {
     setIsBusy(true);
-    await authClient.signOut();
+    await signOut();
     startTransition(() => {
       router.refresh();
     });

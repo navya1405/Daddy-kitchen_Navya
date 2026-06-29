@@ -21,6 +21,7 @@ import {
 } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -733,7 +734,7 @@ export function EmailAuthPanel({
     setIsBusy(true);
     resetMessages();
 
-    const { error: signOutError } = await authClient.signOut();
+    const { error: signOutError } = await signOut();
 
     if (signOutError) {
       setError(signOutError.message ?? "Unable to sign out.");

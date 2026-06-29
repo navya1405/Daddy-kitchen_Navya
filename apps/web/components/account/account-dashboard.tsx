@@ -22,7 +22,7 @@ import type { ProtectedAccountData } from "@repo/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support-contact";
 
@@ -141,7 +141,7 @@ export function AccountDashboard({ accountData }: AccountDashboardProps) {
 
   async function handleSignOut() {
     setIsSigningOut(true);
-    const { error } = await authClient.signOut();
+    const { error } = await signOut();
     if (error) {
       setIsSigningOut(false);
       return;

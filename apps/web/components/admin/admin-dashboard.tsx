@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
 
 import type { AdminAuthState } from "@/lib/admin-auth";
-import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 import type { ProtectedAdminData } from "@repo/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,7 @@ export function AdminDashboard({
 
   async function handleLogout() {
     setIsBusy(true);
-    await authClient.signOut();
+    await signOut();
     refreshAdminPage();
     setIsBusy(false);
   }

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 import { useDeliveryProfile } from "@/hooks/delivery/use-delivery-profile";
 
 function getInitials(name: string): string {
@@ -26,7 +26,7 @@ export function DeliveryProfileScreen() {
 
   async function handleSignOut() {
     setIsSigningOut(true);
-    const { error } = await authClient.signOut();
+    const { error } = await signOut();
     if (error) {
       setIsSigningOut(false);
       return;

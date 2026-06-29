@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient } from "@/lib/auth-client";
+import { signOut } from "@/lib/sign-out";
 
 /**
  * Client-side auth hook. Thin wrapper over better-auth's useSession that
@@ -19,6 +20,6 @@ export function useAuth() {
     isPending,
     error,
     refetch,
-    signOut: authClient.signOut,
+    signOut,
   };
 }
