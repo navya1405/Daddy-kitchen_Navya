@@ -1466,7 +1466,12 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     ),
   ]);
 
-  const [bannerRows, offerRows] = await Promise.all([
+  const kitchenSlugById = new Map(
+    kitchens.map((kitchen) => [kitchen.id, kitchen.slug]),
+  );
+  const kitchenIds = kitchens.map((kitchen) => kitchen.id);
+
+  const [bannerRows, offerRows, categoryRows] = await Promise.all([
     timeCatalogHomeStep(
       log,
       "catalog.home.banner_lookup",
@@ -1495,16 +1500,70 @@ async function buildPublicCatalogHomeFromOutlet(options: {
         }),
       (result) => ({ offerCount: result.length }),
     ),
+    timeCatalogHomeStep(
+      log,
+      "catalog.home.category_lookup",
+      { ...timingContext, outletId },
+      () =>
+        kitchenIds.length === 0
+          ? Promise.resolve([])
+          : prisma.category.findMany({
+              where: {
+                kitchenId: { in: kitchenIds },
+                isActive: true,
+                menuItems: {
+                  some: publicMenuItemWhere({ market, outletId, query }),
+                },
+              },
+              include: {
+                menuItems: {
+                  where: publicMenuItemWhere({ market, outletId, query }),
+                  select: { imageUrl: true },
+                  orderBy: publicMenuItemsOrderBy(undefined),
+                  take: 1,
+                },
+              },
+              orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+            }),
+      (result) => ({ categoryCount: result.length }),
+    ),
   ]);
 
   const featuredItems = featuredMenuItems.map((menuItem) =>
     toPublicMenuItemDto(menuItem),
   );
 
+  const seenCategoryNames = new Set<string>();
+  const categories = categoryRows
+    .map((category) => {
+      const kitchenSlug = kitchenSlugById.get(category.kitchenId);
+      if (!kitchenSlug) return null;
+      return {
+        id: category.id,
+        name: category.name,
+        slug: category.slug,
+        kitchenId: category.kitchenId,
+        kitchenSlug,
+        imageUrl: category.menuItems?.[0]?.imageUrl ?? null,
+      };
+    })
+    .filter(
+      (category): category is NonNullable<typeof category> =>
+        category !== null,
+    )
+    .filter((category) => {
+      const key = category.name.trim().toLowerCase();
+      if (seenCategoryNames.has(key)) return false;
+      seenCategoryNames.add(key);
+      return true;
+    })
+    .slice(0, 12);
+
   const result = {
     outlet,
     kitchens,
     featuredItems,
+    categories,
     banners: bannerRows.map((bannerRow) => ({
       id: bannerRow.id,
       title: bannerRow.title,
@@ -1527,6 +1586,7 @@ async function buildPublicCatalogHomeFromOutlet(options: {
     outletId,
     kitchenCount: kitchens.length,
     featuredItemCount: featuredItems.length,
+    categoryCount: categories.length,
     bannerCount: bannerRows.length,
     offerCount: offerRows.length,
   });

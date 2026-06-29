@@ -7,6 +7,7 @@ export type SeedBrand = {
   slug: string;
   name: string;
   description: string;
+  logoUrl: string;
   prepLeadTimeMinutes: number;
 };
 

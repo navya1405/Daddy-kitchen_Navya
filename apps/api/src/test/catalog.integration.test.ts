@@ -18,6 +18,7 @@ const dbMocks = vi.hoisted(() => ({
   menuItemCount: vi.fn(),
   outletBannerFindFirst: vi.fn(),
   outletBannerFindMany: vi.fn(),
+  outletOfferFindMany: vi.fn(),
   preOrderSlotFindMany: vi.fn(),
   preOrderSlotFindFirst: vi.fn(),
   preOrderGroupBy: vi.fn(),
@@ -55,6 +56,9 @@ vi.mock("@repo/db", () => ({
       findFirst: dbMocks.outletBannerFindFirst,
       findMany: dbMocks.outletBannerFindMany,
     },
+    outletOffer: {
+      findMany: dbMocks.outletOfferFindMany,
+    },
     preOrderSlot: {
       findMany: dbMocks.preOrderSlotFindMany,
       findFirst: dbMocks.preOrderSlotFindFirst,
@@ -91,6 +95,8 @@ describe("public catalog routes", () => {
     dbMocks.outletBannerFindFirst.mockResolvedValue(null);
     dbMocks.outletBannerFindMany.mockReset();
     dbMocks.outletBannerFindMany.mockResolvedValue([]);
+    dbMocks.outletOfferFindMany.mockReset();
+    dbMocks.outletOfferFindMany.mockResolvedValue([]);
     dbMocks.preOrderSlotFindMany.mockReset();
     dbMocks.preOrderSlotFindFirst.mockReset();
     dbMocks.preOrderGroupBy.mockReset();
@@ -252,6 +258,7 @@ describe("public catalog routes", () => {
         slug: "street-bites",
         description: "Street food favourites",
         sortOrder: 0,
+        menuItems: [{ imageUrl: "https://example.com/paneer-65.jpg" }],
       },
     ]);
     dbMocks.menuItemFindMany.mockResolvedValue([
@@ -368,7 +375,18 @@ describe("public catalog routes", () => {
             sortOrder: 2,
           },
         ],
+        categories: [
+          {
+            id: "66666666-6666-4666-8666-666666666666",
+            name: "Street Bites",
+            slug: "street-bites",
+            kitchenId: "44444444-4444-4444-8444-444444444444",
+            kitchenSlug: "bites-kitchen",
+            imageUrl: "https://example.com/paneer-65.jpg",
+          },
+        ],
         banners: [],
+        offers: [],
       },
     });
   });

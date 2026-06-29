@@ -214,7 +214,7 @@ export function AdminShell({ authState, children }: AdminShellProps) {
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden bg-background px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <main className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden bg-background px-4 py-5 sm:px-5 lg:px-6 lg:py-7 [scrollbar-gutter:stable]">
           {!authState.hasAdminAccess && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3">
               <p className="text-sm text-destructive font-medium">

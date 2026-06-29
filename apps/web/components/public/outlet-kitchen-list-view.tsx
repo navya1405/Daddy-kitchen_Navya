@@ -131,8 +131,7 @@ export function OutletKitchenListView({
                   slug: kitchen.slug,
                   name: kitchen.name,
                   tagline: `${kitchen.menuItemCount} dishes`,
-                  imageUrl:
-                    kitchen.brandLogoUrl ?? "/images/signature-bowl.jpg",
+                  logoUrl: kitchen.brandLogoUrl,
                 }}
                 href={kitchenHref(home.outlet.code, kitchen.slug, modeQuery)}
               />

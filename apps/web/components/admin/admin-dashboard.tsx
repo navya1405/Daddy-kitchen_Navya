@@ -55,7 +55,7 @@ export function AdminDashboard({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[100rem] flex-col gap-6 px-4 py-8 md:px-8 lg:px-12">
+    <div className="flex w-full flex-col gap-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-4xl font-bold">{initialAuthState.user.name}</h1>
@@ -170,6 +170,6 @@ export function AdminDashboard({
           </CardContent>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

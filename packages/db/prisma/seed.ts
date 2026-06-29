@@ -112,6 +112,7 @@ async function seedBrands() {
         slug: brandSeed.slug,
         name: brandSeed.name,
         description: brandSeed.description,
+        logoUrl: brandSeed.logoUrl,
         sortOrder: brandIndex,
         isActive: true,
       },
@@ -120,6 +121,7 @@ async function seedBrands() {
         slug: brandSeed.slug,
         name: brandSeed.name,
         description: brandSeed.description,
+        logoUrl: brandSeed.logoUrl,
         sortOrder: brandIndex,
       },
     });

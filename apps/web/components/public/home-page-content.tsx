@@ -6,11 +6,17 @@ import {
   Zap,
 } from "lucide-react";
 
+import type { PublicHomeCategoryDto, PublicMenuItemDto } from "@repo/shared";
+
+import { HomeCategoryStrip } from "@/components/public/home-category-strip";
 import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
+import { HomeDishRail } from "@/components/public/home-dish-rail";
 import { HomeEntry } from "@/components/public/home-entry";
+import { HomeFeaturedDeal } from "@/components/public/home-featured-deal";
 import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import { cartModeFromQuickMode } from "@/lib/cart-mode";
 import {
   parsePublicQuickMode,
   publicQuickModeToUrlMode,
@@ -31,8 +37,15 @@ type ShowcaseKitchen = {
   slug: string;
   name: string;
   tagline: string;
-  imageUrl: string;
+  logoUrl: string | null;
 };
+
+function slugifyAnchor(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
 function resolveKitchenHref(
   kitchenSlug: string,
@@ -108,7 +121,7 @@ function buildShowcaseFromHome(
     slug: kitchen.slug,
     name: kitchen.name,
     tagline: "Live menu",
-    imageUrl: kitchen.brandLogoUrl ?? "/images/signature-bowl.jpg",
+    logoUrl: kitchen.brandLogoUrl,
   }));
 }
 
@@ -207,6 +220,43 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
         ? UtensilsCrossed
         : Zap;
 
+  const outletName = selectedOutlet?.name ?? "";
+  const featuredItems = catalogHome?.featuredItems ?? [];
+  const homeCategories = catalogHome?.categories ?? [];
+  const allOffers = catalogHome?.offers ?? [];
+  const featuredDeal = allOffers[0] ?? null;
+  const carouselOffers = featuredDeal ? allOffers.slice(1) : allOffers;
+
+  const kitchenNameById = new Map(
+    (catalogHome?.kitchens ?? []).map((kitchen) => [kitchen.id, kitchen.name]),
+  );
+  const kitchenSlugById = new Map(
+    (catalogHome?.kitchens ?? []).map((kitchen) => [kitchen.id, kitchen.slug]),
+  );
+  const dishRailCartMode = cartModeFromQuickMode(quickMode, {
+    date: selectedPreorderDate,
+    slot: selectedPreorderSlot,
+    preOrderMode: selectedPreOrderMode,
+  });
+
+  const resolveItemHref = (item: PublicMenuItemDto) => {
+    const slug = kitchenSlugById.get(item.kitchenId);
+    return slug
+      ? resolveKitchenHref(slug, defaultOutletCode, modeQuery)
+      : seeAllKitchensHref;
+  };
+  const resolveCategoryHref = (category: PublicHomeCategoryDto) => {
+    const base = resolveKitchenHref(
+      category.kitchenSlug,
+      defaultOutletCode,
+      modeQuery,
+    );
+    const anchor = `kitchen-${slugifyAnchor(category.kitchenSlug)}-${slugifyAnchor(
+      category.slug || category.name,
+    )}`;
+    return `${base}#${anchor}`;
+  };
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-3 sm:px-6">
       <HomeDiscoverShell>
@@ -220,6 +270,24 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
           banners={catalogHome?.banners ?? []}
         />
       </HomeDiscoverShell>
+
+      <HomeDishRail
+        title="Top picks for you"
+        subtitle="Crowd favourites from our kitchens - tap to add."
+        items={featuredItems}
+        kitchenNameById={kitchenNameById}
+        outletCode={defaultOutletCode ?? ""}
+        outletName={outletName}
+        cartMode={dishRailCartMode}
+        locale={runtime.market.locale}
+        resolveItemHref={resolveItemHref}
+        seeAllHref={seeAllKitchensHref}
+      />
+
+      <HomeCategoryStrip
+        categories={homeCategories}
+        resolveCategoryHref={resolveCategoryHref}
+      />
 
       {showcaseKitchens.length > 0 &&
       (!isPreorder || (selectedPreorderDate && selectedPreorderSlot)) ? (
@@ -272,7 +340,9 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
         </section>
       ) : null}
 
-      <HomeOffersCarousel offers={catalogHome?.offers ?? []} />
+      {featuredDeal ? <HomeFeaturedDeal offer={featuredDeal} /> : null}
+
+      <HomeOffersCarousel offers={carouselOffers} />
     </div>
   );
 }

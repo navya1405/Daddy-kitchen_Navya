@@ -6,6 +6,8 @@ export const BRAND_SEEDS: SeedBrand[] = [
     slug: "bites-kitchen",
     name: "Bites Kitchen",
     description: "Street food, wraps, and loaded snack boxes.",
+    logoUrl:
+      "https://images.unsplash.com/photo-1562967914-608f82629710?w=600&h=400&fit=crop&q=80",
     prepLeadTimeMinutes: 18,
   },
   {
@@ -13,6 +15,8 @@ export const BRAND_SEEDS: SeedBrand[] = [
     slug: "treat-kitchen",
     name: "Treat Kitchen",
     description: "Desserts, frozen treats, and sweet jars.",
+    logoUrl:
+      "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600&h=400&fit=crop&q=80",
     prepLeadTimeMinutes: 14,
   },
   {
@@ -20,6 +24,8 @@ export const BRAND_SEEDS: SeedBrand[] = [
     slug: "diet-kitchen",
     name: "Diet Kitchen",
     description: "Lean meals, protein bowls, smoothies, and salads.",
+    logoUrl:
+      "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&h=400&fit=crop&q=80",
     prepLeadTimeMinutes: 16,
   },
   {
@@ -27,6 +33,8 @@ export const BRAND_SEEDS: SeedBrand[] = [
     slug: "bowls-kitchen",
     name: "Bowls Kitchen",
     description: "Rice bowls, noodle bowls, and hearty grain bowls.",
+    logoUrl:
+      "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600&h=400&fit=crop&q=80",
     prepLeadTimeMinutes: 20,
   },
   {
@@ -34,6 +42,8 @@ export const BRAND_SEEDS: SeedBrand[] = [
     slug: "weekend-kitchen",
     name: "Weekend Kitchen",
     description: "Kerala specials, breakfasts, and comfort mains.",
+    logoUrl:
+      "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop&q=80",
     prepLeadTimeMinutes: 24,
   },
   {
@@ -41,6 +51,8 @@ export const BRAND_SEEDS: SeedBrand[] = [
     slug: "indian-kitchen",
     name: "Indian Kitchen",
     description: "Curries, tandoor, breads, rice, and biryani.",
+    logoUrl:
+      "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600&h=400&fit=crop&q=80",
     prepLeadTimeMinutes: 22,
   },
 ];
