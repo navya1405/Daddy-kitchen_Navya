@@ -24,12 +24,12 @@ import {
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
 import { cn } from "@/lib/utils";
-import { condensedFont } from "@/lib/fonts";
+import { tabFont } from "@/lib/fonts";
 import { getPreorderSelection } from "@/lib/storage/preorder-selection";
 import { useCartItems, useCartMode, useClearCart } from "@/stores/cart";
 
 /** Condensed display face for fulfillment tabs (distinct from body UI). */
-const fulfillmentTabFont = condensedFont;
+const fulfillmentTabFont = tabFont;
 
 /** Fulfillment tabs (delivery / pre-order / takeaway). */
 export function PublicQuickTabsSearch() {
