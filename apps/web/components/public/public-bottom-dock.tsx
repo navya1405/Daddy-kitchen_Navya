@@ -8,7 +8,7 @@ import {
   type PublicRoleNavTarget,
 } from "@/components/public/public-bottom-nav";
 import { useEtaMs } from "@/lib/use-eta-countdown";
-import { useCartItems } from "@/stores/cart";
+import { useCartItems, useCartSheetOpen } from "@/stores/cart";
 import { useLiveOrder } from "@/stores/public-orders";
 import { cn } from "@/lib/utils";
 
@@ -29,12 +29,11 @@ export function PublicBottomDock({
   const items = useCartItems();
   const liveOrder = useLiveOrder();
   const etaLeft = useEtaMs(liveOrder?.etaAt);
+  const sheetOpen = useCartSheetOpen();
   const hasActiveLive = Boolean(liveOrder && etaLeft > 0);
   const hasCart = items.length > 0;
-  const hideOnCartOrCheckout = /^\/outlets\/[^/]+\/(cart|checkout)$/.test(
-    pathname ?? "",
-  );
-  const showFloatingCart = !hideOnCartOrCheckout && (hasCart || hasActiveLive);
+  const hideOnCheckout = /^\/outlets\/[^/]+\/checkout$/.test(pathname ?? "");
+  const showFloatingCart = !hideOnCheckout && (hasCart || hasActiveLive);
 
   return (
     <div
@@ -43,9 +42,13 @@ export function PublicBottomDock({
         showFloatingCart ? "gap-2" : "gap-0",
       )}
     >
-      <div className="pointer-events-auto w-full max-w-6xl">
-        <PublicBottomNav roleNavTargets={roleNavTargets} />
-      </div>
+      {/* The cart drawer owns the bottom of the screen while open; the nav would
+          otherwise paint over its checkout CTA (higher stacking context). */}
+      {sheetOpen ? null : (
+        <div className="pointer-events-auto w-full max-w-6xl">
+          <PublicBottomNav roleNavTargets={roleNavTargets} />
+        </div>
+      )}
       {showFloatingCart ? (
         <div className="pointer-events-auto w-full max-w-6xl">
           <CartBottomSheet locale={locale} />

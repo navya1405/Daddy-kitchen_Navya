@@ -1,4 +1,3 @@
-export { FloatingCartBar } from "./floating-cart-bar";
 export { KitchenHeader } from "./kitchen-header";
 export { MenuCategoryNav } from "./menu-category-nav";
 export { MenuFilters } from "./menu-filters";

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronRight, Timer, UtensilsCrossed, X } from "lucide-react";
+import { ChevronRight, ChevronUp, Timer, UtensilsCrossed, X } from "lucide-react";
 
+import { CartDrawerPanel } from "@/components/public/cart-drawer-panel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,10 +15,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import {
   useCartOutletCode,
   useCartItemCount,
   useCartItems,
   useCartLastAdded,
+  useCartSheetOpen,
   useClearCart,
   useSetCartSheetOpen,
   useCartSubtotalMinor,
@@ -61,6 +69,7 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
     null;
   const clearCart = useClearCart();
   const setSheetOpen = useSetCartSheetOpen();
+  const sheetOpen = useCartSheetOpen();
   const liveOrder = useLiveOrder();
   const clearLiveOrder = usePublicOrdersStore((s) => s.clearLiveOrder);
   const etaLeft = useEtaMs(liveOrder?.etaAt);
@@ -75,11 +84,18 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
   const showLive = Boolean(liveOrder && etaLeft > 0);
   const showCart = Boolean(outletCode && previewItem && items.length > 0);
 
+  // The draw-out cart is driven by store state; close it if the cart empties
+  // (e.g. last item removed inside the drawer) so vaul releases the body lock.
+  useEffect(() => {
+    if (!showCart && sheetOpen) {
+      setSheetOpen(false);
+    }
+  }, [showCart, sheetOpen, setSheetOpen]);
+
   if (!showLive && !showCart) {
     return null;
   }
 
-  const cartHref = outletCode ? `/outlets/${outletCode}/cart` : "/orders";
   const currency = showLive
     ? liveOrder!.currency
     : (previewItem?.currency ?? "GBP");
@@ -149,12 +165,14 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
 
   return (
     <div className="relative isolate w-full">
-      <div className="relative z-20 w-full">
+      {/* The strip is the trigger; hide it while the drawer is open. */}
+      <div className={cn("relative z-20 w-full", sheetOpen && "hidden")}>
         <div className="flex max-h-[5.5rem] w-full flex-col rounded-2xl border border-primary-400/35 bg-primary shadow-md ring-1 ring-primary-950/10 sm:rounded-3xl">
           <div className="relative flex w-full shrink-0 items-center gap-1.5 px-2 py-2 sm:gap-2 sm:px-4 sm:py-3 sm:pl-6 sm:pr-4">
-            <Link
-              href={cartHref}
-              onClick={() => setSheetOpen(false)}
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label="View cart"
               className={cn(
                 "relative flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pl-2 pr-1 text-left sm:py-0 sm:pl-0 sm:pr-0",
                 "outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-primary",
@@ -196,9 +214,9 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
                 <span className="text-base font-bold text-primary-foreground">
                   {formatMoney(subtotalMinor, currency, locale)}
                 </span>
-                <ChevronRight className="size-4 text-white/90" aria-hidden />
+                <ChevronUp className="size-4 text-white/90" aria-hidden />
               </div>
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -211,6 +229,20 @@ export function CartBottomSheet({ locale }: CartBottomSheetProps) {
           </div>
         </div>
       </div>
+
+      <Drawer
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        repositionInputs={false}
+      >
+        <DrawerContent className="mx-auto max-h-[85vh] w-full gap-0 px-0 pb-0 sm:max-w-lg sm:rounded-t-2xl">
+          <DrawerTitle className="sr-only">Your cart</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            Review and edit items before checkout.
+          </DrawerDescription>
+          <CartDrawerPanel locale={locale} />
+        </DrawerContent>
+      </Drawer>
 
       <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
         <DialogContent>

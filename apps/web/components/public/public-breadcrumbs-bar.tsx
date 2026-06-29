@@ -125,9 +125,7 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
       isCurrent: false,
     });
 
-    if (third === "cart") {
-      out.push({ key: "cart", kind: "current", label: "Cart" });
-    } else if (third === "checkout") {
+    if (third === "checkout") {
       out.push({ key: "checkout", kind: "current", label: "Checkout" });
     } else if (third === "kitchens" && parts[3]) {
       out.push({

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ShoppingBag } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,6 @@ export function HeaderCartButton({
   variant = "default",
   className,
 }: HeaderCartButtonProps) {
-  const router = useRouter();
   const itemCount = useCartItemCount();
   const outletCode = useCartOutletCode();
   const setSheetOpen = useSetCartSheetOpen();
@@ -40,8 +38,7 @@ export function HeaderCartButton({
         if (itemCount === 0 || !outletCode) {
           return;
         }
-        setSheetOpen(false);
-        router.push(`/outlets/${outletCode}/cart`);
+        setSheetOpen(true);
       }}
     >
       <ShoppingBag />

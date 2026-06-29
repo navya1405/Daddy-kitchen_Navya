@@ -51,6 +51,10 @@ import {
   useCartStore,
   useCartSubtotalMinor,
 } from "@/stores/cart";
+import {
+  CartItemsEditor,
+  type ValidatedCartLine,
+} from "@/components/public/cart-items-editor";
 import { Button } from "@/components/ui/button";
 import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -611,9 +615,9 @@ export function CheckoutForm({
               variant="outline"
               className="h-11 rounded-2xl border-violet-300"
             >
-              <Link href={`/outlets/${outletCode}/cart`}>
+              <Link href={`/outlets/${outletCode}`}>
                 <ArrowLeft className="mr-1.5 size-4" />
-                Back to cart
+                Back to menu
               </Link>
             </Button>
           </div>
@@ -623,6 +627,17 @@ export function CheckoutForm({
   }
 
   const currency = quote.data?.currencyCode ?? items[0]?.currency ?? "INR";
+  // Server-validated per-line prices for the editable items list. Plain maps
+  // (not memoized) since we are past this component's early returns.
+  const checkoutValidatedLines = new Map<string, ValidatedCartLine>(
+    (quote.data?.cart.lines ?? []).map((line) => [
+      line.menuItemId,
+      { unitPriceMinor: line.unitPriceMinor, lineTotalMinor: line.lineTotalMinor },
+    ]),
+  );
+  const checkoutUnavailableIds = new Set(
+    (quote.data?.cart.unavailableItems ?? []).map((item) => item.menuItemId),
+  );
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
   const quoteRefreshing = quote.isFetching;
@@ -1342,7 +1357,7 @@ export function CheckoutForm({
       <section className="space-y-4">
         <header className="flex items-center gap-3">
           <Button variant="ghost" size="icon-sm" asChild className="rounded-lg">
-            <Link href={`/outlets/${outletCode}/cart`}>
+            <Link href={`/outlets/${outletCode}`}>
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
@@ -1755,47 +1770,14 @@ export function CheckoutForm({
             ) : null}
           </div>
 
-          <div className="mt-4 space-y-3">
-            {quote.data?.cart.lines
-              ? quote.data.cart.lines.map((line) => (
-                  <div
-                    key={line.menuItemId}
-                    className="flex items-center justify-between gap-4 rounded-2xl border border-primary-100 px-4 py-3"
-                  >
-                    <div>
-                      <p className="font-semibold">{line.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Qty {line.quantity} ·{" "}
-                        {formatMoney(line.unitPriceMinor, currency, locale)}{" "}
-                        each
-                      </p>
-                    </div>
-                    <p className="font-semibold">
-                      {formatMoney(line.lineTotalMinor, currency, locale)}
-                    </p>
-                  </div>
-                ))
-              : items.map((item) => (
-                  <div
-                    key={item.menuItemId}
-                    className="flex items-center justify-between gap-4 rounded-2xl border border-primary-100 px-4 py-3"
-                  >
-                    <div>
-                      <p className="font-semibold">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Qty {item.quantity} ·{" "}
-                        {formatMoney(item.priceMinor, currency, locale)} each
-                      </p>
-                    </div>
-                    <p className="font-semibold">
-                      {formatMoney(
-                        item.priceMinor * item.quantity,
-                        currency,
-                        locale,
-                      )}
-                    </p>
-                  </div>
-                ))}
+          <div className="mt-4">
+            <CartItemsEditor
+              variant="full"
+              validatedLinesById={checkoutValidatedLines}
+              unavailableIds={checkoutUnavailableIds}
+              currency={currency}
+              locale={locale}
+            />
           </div>
         </section>
       </section>
@@ -2091,7 +2073,7 @@ export function CheckoutForm({
             variant="outline"
             className="mt-6 h-11 w-full rounded-2xl"
           >
-            <Link href={`/outlets/${outletCode}/cart`}>Back to cart</Link>
+            <Link href={`/outlets/${outletCode}`}>Back to menu</Link>
           </Button>
 
           <Button

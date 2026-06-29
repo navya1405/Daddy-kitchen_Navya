@@ -1,6 +1,6 @@
 "use client";
 
-import { ShoppingCart } from "lucide-react";
+import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -60,10 +60,20 @@ export function AddToCartButton({
   className,
 }: AddToCartButtonProps) {
   const addItem = useCartStore((s) => s.addItem);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
   const items = useCartStore((s) => s.items);
   const currentOutletCode = useCartStore((s) => s.outletCode);
   const currentMode = useCartStore((s) => s.mode);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+
+  // Quantity already in the cart for this exact item, but only when the cart's
+  // outlet + fulfillment context matches this button's. A mismatch means adding
+  // would replace the cart, so we keep showing the plain Add button instead.
+  const matchesCartContext =
+    currentOutletCode === outletCode && cartModesMatch(currentMode, cartMode);
+  const quantity = matchesCartContext
+    ? (items.find((i) => i.menuItemId === menuItemId)?.quantity ?? 0)
+    : 0;
 
   const hasConflict =
     items.length > 0 &&
@@ -85,6 +95,44 @@ export function AddToCartButton({
       kitchenId,
       kitchenName,
     });
+  }
+
+  if (quantity > 0) {
+    const stepHeight = { sm: "h-8", default: "h-9", lg: "h-11" }[size];
+    const stepIcon = size === "sm" ? "size-3.5" : "size-4";
+    return (
+      <div
+        className={cn(
+          "inline-flex items-center justify-between rounded-lg border border-border bg-card shadow-none",
+          stepHeight,
+          className,
+        )}
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-full max-w-12 rounded-l-lg rounded-r-none hover:bg-muted"
+          aria-label={`Remove one ${name}`}
+          onClick={() => updateQuantity(menuItemId, quantity - 1)}
+        >
+          <Minus className={stepIcon} aria-hidden />
+        </Button>
+        <span className="min-w-6 text-center text-sm font-bold tabular-nums">
+          {quantity}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-full max-w-12 rounded-l-none rounded-r-lg hover:bg-muted"
+          aria-label={`Add one more ${name}`}
+          onClick={addCurrentItem}
+        >
+          <Plus className={stepIcon} aria-hidden />
+        </Button>
+      </div>
+    );
   }
 
   return (
