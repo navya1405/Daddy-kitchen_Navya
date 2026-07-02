@@ -32,6 +32,13 @@ import {
   toOptionalInt,
   WEEKDAY_LABELS,
 } from "@/lib/preorder";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+} from "@/lib/form-validation";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
+import { cn } from "@/lib/utils";
 
 type StagedDate = {
   fulfillmentDate: string;
@@ -101,12 +108,20 @@ export function PublishDialog({
   const [recurWeekday, setRecurWeekday] = useState("6");
   const [recurCount, setRecurCount] = useState("4");
   const [dates, setDates] = useState<StagedDate[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   function addSingle() {
     if (!singleDate) return;
     if (dates.some((d) => d.fulfillmentDate === singleDate)) {
       setSingleDate("");
+      return;
+    }
+    if (dates.length >= FIELD_LIMITS.preOrderPublishDates) {
+      setFieldErrors({
+        dates: `You can publish up to ${FIELD_LIMITS.preOrderPublishDates} dates at once.`,
+      });
       return;
     }
     setDates((prev) =>
@@ -115,6 +130,7 @@ export function PublishDialog({
       ),
     );
     setSingleDate("");
+    setFieldErrors((prev) => clearFieldError(prev, "dates"));
   }
 
   function generateRecurrence() {
@@ -127,18 +143,28 @@ export function PublishDialog({
       const existing = new Set(prev.map((d) => d.fulfillmentDate));
       const merged = [...prev];
       for (const date of generated) {
+        if (merged.length >= FIELD_LIMITS.preOrderPublishDates) break;
         if (!existing.has(date)) merged.push(newStaged(date, defaultTime));
+      }
+      if (merged.length >= FIELD_LIMITS.preOrderPublishDates) {
+        setFieldErrors({
+          dates: `You can publish up to ${FIELD_LIMITS.preOrderPublishDates} dates at once.`,
+        });
       }
       return merged.sort((a, b) =>
         a.fulfillmentDate.localeCompare(b.fulfillmentDate),
       );
     });
+    setFieldErrors((prev) => clearFieldError(prev, "dates"));
   }
 
   function patchDate(index: number, patch: Partial<StagedDate>) {
     setDates((prev) =>
       prev.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)),
     );
+    if ("slotTime" in patch) {
+      setFieldErrors((prev) => clearFieldError(prev, "slotTimes"));
+    }
   }
 
   function removeDate(index: number) {
@@ -146,15 +172,19 @@ export function PublishDialog({
   }
 
   function handlePublish() {
-    setError(null);
-    if (dates.length === 0) {
-      setError("Add at least one date to publish.");
-      return;
-    }
-    if (dates.some((d) => !d.slotTime)) {
-      setError("Every date needs a slot time.");
-      return;
-    }
+    const nextErrors: Record<string, string | undefined> = {
+      dates:
+        dates.length === 0
+          ? "Add at least one date to publish."
+          : dates.length > FIELD_LIMITS.preOrderPublishDates
+            ? `You can publish up to ${FIELD_LIMITS.preOrderPublishDates} dates at once.`
+            : undefined,
+      slotTimes: dates.some((d) => !d.slotTime)
+        ? "Every date needs a slot time."
+        : undefined,
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors)) return;
     onPublish(toPublishInput(dates));
   }
 
@@ -164,7 +194,7 @@ export function PublishDialog({
       setDates([]);
       setSingleDate("");
       setRecurStart("");
-      setError(null);
+      setFieldErrors({});
       onReset();
     }
     onOpenChange(next);
@@ -293,8 +323,16 @@ export function PublishDialog({
                           <td className="px-3 py-2">
                             <Input
                               type="time"
-                              className="h-8 w-28"
+                              className={cn(
+                                "h-8 w-28",
+                                fieldErrorInputClass(
+                                  Boolean(fieldErrors.slotTimes && !entry.slotTime),
+                                ),
+                              )}
                               value={entry.slotTime}
+                              aria-invalid={Boolean(
+                                fieldErrors.slotTimes && !entry.slotTime,
+                              )}
                               onChange={(event) =>
                                 patchDate(index, { slotTime: event.target.value })
                               }
@@ -355,12 +393,10 @@ export function PublishDialog({
                     </tbody>
                   </table>
                 </div>
+                <FieldError message={fieldErrors.slotTimes} />
               </div>
             )}
-
-            {error ? (
-              <p className="text-sm text-destructive">{error}</p>
-            ) : null}
+            <FieldError message={fieldErrors.dates} />
 
             <div className="flex justify-end gap-2">
               <Button

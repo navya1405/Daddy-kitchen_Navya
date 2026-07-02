@@ -6,6 +6,7 @@ import Image from "next/image";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { MenuItemDetailSheet } from "@/components/public/menu-item-detail-sheet";
+import { DietaryBadge } from "@/components/shared/dietary-badge";
 import type { CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { getMenuItemAnchor } from "@/lib/public-menu-links";
@@ -20,61 +21,6 @@ function dietaryForItem(item: MenuItem): "veg" | "non_veg" {
     return "non_veg";
   }
   return "veg";
-}
-
-/**
- * FSSAI-style veg / non-veg mark (square frame + inner shape), aligned with
- * common food-app treatment (Swiggy / Zomato): crisp SVG, no soft tints.
- */
-function DietaryBadge({ kind }: { kind: "veg" | "non_veg" }) {
-  const box = "size-[18px] shrink-0 sm:size-5";
-  if (kind === "veg") {
-    return (
-      <svg
-        className={box}
-        viewBox="0 0 20 20"
-        fill="none"
-        role="img"
-        aria-label="Vegetarian"
-      >
-        <rect
-          x="1.25"
-          y="1.25"
-          width="17.5"
-          height="17.5"
-          rx="0.75"
-          fill="#fff"
-          stroke="#3D9A36"
-          strokeWidth="1.5"
-          vectorEffect="nonScalingStroke"
-        />
-        <circle cx="10" cy="10" r="4" fill="#3D9A36" />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      className={box}
-      viewBox="0 0 20 20"
-      fill="none"
-      role="img"
-      aria-label="Non-vegetarian"
-    >
-      <rect
-        x="1.25"
-        y="1.25"
-        width="17.5"
-        height="17.5"
-        rx="0.75"
-        fill="#fff"
-        stroke="#A05A4A"
-        strokeWidth="1.5"
-        vectorEffect="nonScalingStroke"
-      />
-      {/* Equilateral triangle, point up, centred with even padding */}
-      <path d="M10 5.35L14.65 13.4H5.35L10 5.35Z" fill="#A05A4A" />
-    </svg>
-  );
 }
 
 function DishDescription({ text }: { text: string | null }) {

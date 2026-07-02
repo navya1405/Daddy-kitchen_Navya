@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, LogOut } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
@@ -9,7 +9,13 @@ import {
   type InputHTMLAttributes,
 } from "react";
 
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { authClient } from "@/lib/auth-client";
+import {
+  clearFieldError,
+  validateEmail,
+  validateRequired,
+} from "@/lib/form-validation";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +27,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+type SimpleLoginFieldErrors = {
+  email?: string;
+  password?: string;
+};
+
 type SimpleLoginProps = {
   areaLabel: string;
   marketLabel?: string;
@@ -29,7 +40,6 @@ type SimpleLoginProps = {
   description: string;
 };
 
-// Extracted text input component for reusability
 export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
@@ -51,7 +61,8 @@ export function SimpleLogin({
 }: SimpleLoginProps) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<SimpleLoginFieldErrors>({});
   const [signInForm, setSignInForm] = useState({
     email: "",
     password: "",
@@ -65,8 +76,16 @@ export function SimpleLogin({
 
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const nextErrors: SimpleLoginFieldErrors = {
+      email: validateEmail(signInForm.email),
+      password: validateRequired(signInForm.password, "Enter your password."),
+    };
+    setFieldErrors(nextErrors);
+    if (nextErrors.email || nextErrors.password) return;
+
     setIsBusy(true);
-    setError(null);
+    setFormError(null);
 
     const { error: signInError } = await authClient.signIn.email({
       email: signInForm.email,
@@ -75,7 +94,7 @@ export function SimpleLogin({
     });
 
     if (signInError) {
-      setError(signInError.message ?? "Unable to sign in.");
+      setFormError(signInError.message ?? "Unable to sign in.");
       setIsBusy(false);
       return;
     }
@@ -100,40 +119,76 @@ export function SimpleLogin({
       <CardContent className="grid gap-6">
         <form className="grid gap-5" onSubmit={handleSignIn}>
           <label className="grid gap-2 text-sm">
-            <span className="editorial-label">Email</span>
+            <span
+              className={cn(
+                "editorial-label",
+                fieldErrors.email && "text-destructive",
+              )}
+            >
+              Email
+            </span>
             <TextInput
               autoComplete="username"
               placeholder="name@example.com"
               type="email"
               value={signInForm.email}
-              onChange={(event) =>
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={
+                fieldErrors.email ? "simple-login-email-error" : undefined
+              }
+              className={fieldErrorInputClass(Boolean(fieldErrors.email))}
+              onChange={(event) => {
                 setSignInForm((current) => ({
                   ...current,
                   email: event.target.value,
-                }))
-              }
+                }));
+                setFieldErrors((current) => clearFieldError(current, "email"));
+              }}
+            />
+            <FieldError
+              id="simple-login-email-error"
+              message={fieldErrors.email}
             />
           </label>
 
           <label className="grid gap-2 text-sm">
-            <span className="editorial-label">Password</span>
+            <span
+              className={cn(
+                "editorial-label",
+                fieldErrors.password && "text-destructive",
+              )}
+            >
+              Password
+            </span>
             <TextInput
               autoComplete="current-password"
               placeholder="Enter your password"
               type="password"
               value={signInForm.password}
-              onChange={(event) =>
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={
+                fieldErrors.password ? "simple-login-password-error" : undefined
+              }
+              className={fieldErrorInputClass(Boolean(fieldErrors.password))}
+              onChange={(event) => {
                 setSignInForm((current) => ({
                   ...current,
                   password: event.target.value,
-                }))
-              }
+                }));
+                setFieldErrors((current) =>
+                  clearFieldError(current, "password"),
+                );
+              }}
+            />
+            <FieldError
+              id="simple-login-password-error"
+              message={fieldErrors.password}
             />
           </label>
 
-          {error ? (
+          {formError ? (
             <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {error}
+              {formError}
             </div>
           ) : null}
 

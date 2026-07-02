@@ -8,6 +8,7 @@ import type {
   SuperAdminCreatePromoCodeInput,
 } from "@repo/shared";
 
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,14 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+  validatePercentageValue,
+  validatePromoCode,
+  validateRequired,
+} from "@/lib/form-validation";
 
 export type ClubOfferFormPayload = SuperAdminCreatePromoCodeInput;
 
@@ -150,20 +159,35 @@ export function ClubOfferForm({
     initial?.validTo ? toDateInput(initial.validTo) : "",
   );
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLocalError(null);
 
-    if (discountType === "fixed_amount" && !amountMajor.trim()) {
-      setLocalError("Fixed amount offers require an amount.");
-      return;
-    }
-    if (discountType === "percentage" && !percentage.trim()) {
-      setLocalError("Percentage offers require a percentage value.");
-      return;
-    }
+    const nextErrors: Record<string, string | undefined> = {
+      code:
+        mode === "create"
+          ? validatePromoCode(code, "Enter an offer code.")
+          : undefined,
+      amount:
+        discountType === "fixed_amount"
+          ? validateRequired(
+              amountMajor,
+              "Fixed amount offers require an amount.",
+            )
+          : undefined,
+      percentage:
+        discountType === "percentage"
+          ? validatePercentageValue(
+              percentage,
+              "Percentage offers require a percentage value.",
+            )
+          : undefined,
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors)) return;
 
     const usageLimitNumber = usageLimit.trim() ? Number(usageLimit) : null;
     const perUserLimitNumber = perUserLimit.trim()
@@ -208,11 +232,11 @@ export function ClubOfferForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {(localError || submitError) && (
+      {submitError ? (
         <Alert variant="destructive">
-          <AlertDescription>{localError ?? submitError}</AlertDescription>
+          <AlertDescription>{submitError}</AlertDescription>
         </Alert>
-      )}
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -220,13 +244,17 @@ export function ClubOfferForm({
           <Input
             id="club-code"
             value={code}
-            onChange={(event) =>
-              setCode(event.target.value.toUpperCase().replace(/\s+/g, ""))
-            }
+            onChange={(event) => {
+              setCode(event.target.value.toUpperCase().replace(/\s+/g, ""));
+              setFieldErrors((prev) => clearFieldError(prev, "code"));
+            }}
             placeholder="MEMBERS20"
             disabled={mode === "edit"}
-            required
+            maxLength={FIELD_LIMITS.promoCode}
+            aria-invalid={Boolean(fieldErrors.code)}
+            className={fieldErrorInputClass(Boolean(fieldErrors.code))}
           />
+          <FieldError message={fieldErrors.code} />
         </div>
 
         <div className="space-y-2">
@@ -310,9 +338,15 @@ export function ClubOfferForm({
               min="0"
               step="0.01"
               value={amountMajor}
-              onChange={(event) => setAmountMajor(event.target.value)}
+              onChange={(event) => {
+                setAmountMajor(event.target.value);
+                setFieldErrors((prev) => clearFieldError(prev, "amount"));
+              }}
               placeholder="10.00"
+              aria-invalid={Boolean(fieldErrors.amount)}
+              className={fieldErrorInputClass(Boolean(fieldErrors.amount))}
             />
+            <FieldError message={fieldErrors.amount} />
           </div>
         ) : null}
 
@@ -327,9 +361,15 @@ export function ClubOfferForm({
                 step="0.01"
                 max="100"
                 value={percentage}
-                onChange={(event) => setPercentage(event.target.value)}
+                onChange={(event) => {
+                  setPercentage(event.target.value);
+                  setFieldErrors((prev) => clearFieldError(prev, "percentage"));
+                }}
                 placeholder="20"
+                aria-invalid={Boolean(fieldErrors.percentage)}
+                className={fieldErrorInputClass(Boolean(fieldErrors.percentage))}
               />
+              <FieldError message={fieldErrors.percentage} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="club-max-discount">Max discount</Label>

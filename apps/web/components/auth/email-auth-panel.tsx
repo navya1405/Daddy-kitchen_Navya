@@ -22,7 +22,17 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { signOut } from "@/lib/sign-out";
+import {
+  clearFieldError,
+  validateEmail,
+  validateName,
+  validateOtp,
+  validatePasswordMatch,
+  validateRequired,
+} from "@/lib/form-validation";
 import { cn } from "@/lib/utils";
+import { AccountCreatedSuccessDialog } from "@/components/auth/account-created-success-dialog";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,6 +62,8 @@ function formatCountdown(totalSeconds: number) {
 // without leaving the panel.
 type AuthStep = "credentials" | "verify-otp" | "forgot-request" | "forgot-reset";
 
+type VerificationContext = "sign-up" | "sign-in";
+
 type EmailAuthPanelProps = {
   areaLabel: string;
   marketLabel: string;
@@ -62,6 +74,8 @@ type EmailAuthPanelProps = {
   description: string;
   authenticatedTitle: string;
   authenticatedDescription: string;
+  initialEmail?: string;
+  accountCreatedSuccess?: boolean;
 };
 
 function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
@@ -98,6 +112,8 @@ function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
+type AuthFieldErrors = Record<string, string | undefined>;
+
 export function EmailAuthPanel({
   areaLabel,
   marketLabel,
@@ -108,18 +124,30 @@ export function EmailAuthPanel({
   description,
   authenticatedTitle,
   authenticatedDescription,
+  initialEmail = "",
+  accountCreatedSuccess = false,
 }: EmailAuthPanelProps) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
   // Set when the backend reports the email has no account (USER_NOT_FOUND).
   // Used to hide the password-reset link — there's nothing to reset.
   const [accountMissing, setAccountMissing] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(
+    accountCreatedSuccess
+      ? "Your account was created successfully. Sign in to continue."
+      : null,
+  );
   const [step, setStep] = useState<AuthStep>("credentials");
   // Email carried into the OTP / reset sub-steps once we know which account
   // they apply to.
   const [pendingEmail, setPendingEmail] = useState("");
+  const [verificationContext, setVerificationContext] =
+    useState<VerificationContext>("sign-in");
+  const [showAccountCreatedSuccess, setShowAccountCreatedSuccess] =
+    useState(false);
+  const [createdAccountName, setCreatedAccountName] = useState("");
   const [otp, setOtp] = useState("");
   // Epoch (ms) when the current OTP expires / when a resend becomes allowed.
   // `null` deadline means no OTP is in flight. `now` ticks once a second while
@@ -128,7 +156,7 @@ export function EmailAuthPanel({
   const [resendAvailableAt, setResendAvailableAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [signInForm, setSignInForm] = useState({
-    email: "",
+    email: initialEmail,
     password: "",
   });
   const [signUpForm, setSignUpForm] = useState({
@@ -184,6 +212,7 @@ export function EmailAuthPanel({
 
   function resetMessages() {
     setError(null);
+    setFieldErrors({});
     setNotice(null);
     setAccountMissing(false);
   }
@@ -192,6 +221,16 @@ export function EmailAuthPanel({
     event.preventDefault();
     setIsBusy(true);
     resetMessages();
+
+    const nextErrors: AuthFieldErrors = {
+      email: validateEmail(signInForm.email),
+      password: validateRequired(signInForm.password, "Enter your password."),
+    };
+    setFieldErrors(nextErrors);
+    if (nextErrors.email || nextErrors.password) {
+      setIsBusy(false);
+      return;
+    }
 
     const { error: signInError } = await authClient.signIn.email({
       email: signInForm.email,
@@ -212,7 +251,7 @@ export function EmailAuthPanel({
       // offering a password reset (there's nothing to reset).
       if (signInError.code === "USER_NOT_FOUND") {
         setAccountMissing(true);
-        setError("No account found for this email. Please create an account.");
+        setFieldErrors({ email: "No account found for this email. Please create an account." });
         setIsBusy(false);
         return;
       }
@@ -230,10 +269,17 @@ export function EmailAuthPanel({
     event.preventDefault();
     resetMessages();
 
-    if (signUpForm.password !== signUpForm.confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
+    const nextErrors: AuthFieldErrors = {
+      name: validateName(signUpForm.name),
+      email: validateEmail(signUpForm.email),
+      password: validateRequired(signUpForm.password, "Create a password."),
+      confirmPassword: validatePasswordMatch(
+        signUpForm.password,
+        signUpForm.confirmPassword,
+      ),
+    };
+    setFieldErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
 
     setIsBusy(true);
 
@@ -252,14 +298,18 @@ export function EmailAuthPanel({
       return;
     }
 
-    await beginEmailVerification(signUpForm.email);
+    await beginEmailVerification(signUpForm.email, "sign-up");
     setIsBusy(false);
   }
 
   // Sends an `email-verification` OTP and switches to the OTP entry step. Used
   // both after an unverified sign-in and from the resend button.
-  async function beginEmailVerification(email: string) {
+  async function beginEmailVerification(
+    email: string,
+    context: VerificationContext = "sign-in",
+  ) {
     setPendingEmail(email);
+    setVerificationContext(context);
     setStep("verify-otp");
 
     const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
@@ -281,20 +331,62 @@ export function EmailAuthPanel({
     setIsBusy(true);
     resetMessages();
 
+    const otpError = validateOtp(otp);
+    if (otpError) {
+      setFieldErrors({ otp: otpError });
+      setIsBusy(false);
+      return;
+    }
+
     const { error: verifyError } = await authClient.emailOtp.verifyEmail({
       email: pendingEmail,
       otp,
     });
 
     if (verifyError) {
-      setError(verifyError.message ?? "That code is invalid or has expired.");
+      setFieldErrors({
+        otp: verifyError.message ?? "That code is invalid or has expired.",
+      });
       setIsBusy(false);
       return;
     }
 
-    // verifyEmail creates the session on success.
     clearOtpCountdown();
+
+    if (verificationContext === "sign-up") {
+      setCreatedAccountName(signUpForm.name.trim());
+      setShowAccountCreatedSuccess(true);
+      setIsBusy(false);
+      return;
+    }
+
+    // verifyEmail creates the session on success for returning sign-ins.
     redirectAfterAuth();
+    setIsBusy(false);
+  }
+
+  async function handleAccountCreatedContinue() {
+    setIsBusy(true);
+    const email = pendingEmail;
+
+    const { error: signOutError } = await signOut();
+    if (signOutError) {
+      setError(signOutError.message ?? "Unable to continue to sign in.");
+      setIsBusy(false);
+      return;
+    }
+
+    setShowAccountCreatedSuccess(false);
+    setOtp("");
+    setStep("credentials");
+    resetMessages();
+
+    startTransition(() => {
+      router.replace(
+        `/login?email=${encodeURIComponent(email)}&accountCreated=1`,
+      );
+      router.refresh();
+    });
     setIsBusy(false);
   }
 
@@ -325,6 +417,13 @@ export function EmailAuthPanel({
     setIsBusy(true);
     resetMessages();
 
+    const emailError = validateEmail(forgotEmail);
+    if (emailError) {
+      setFieldErrors({ email: emailError });
+      setIsBusy(false);
+      return;
+    }
+
     const { error: requestError } = await authClient.forgetPassword.emailOtp({
       email: forgotEmail,
     });
@@ -334,7 +433,9 @@ export function EmailAuthPanel({
       // up rather than advancing to a code-entry screen for a code that was
       // never sent.
       if (requestError.code === "USER_NOT_FOUND") {
-        setError("No account found for this email. Please create an account.");
+        setFieldErrors({
+          email: "No account found for this email. Please create an account.",
+        });
         setIsBusy(false);
         return;
       }
@@ -375,6 +476,19 @@ export function EmailAuthPanel({
     setIsBusy(true);
     resetMessages();
 
+    const nextErrors: AuthFieldErrors = {
+      otp: validateOtp(otp),
+      resetPassword: validateRequired(
+        resetPassword,
+        "Enter a new password.",
+      ),
+    };
+    setFieldErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) {
+      setIsBusy(false);
+      return;
+    }
+
     const { error: resetError } = await authClient.emailOtp.resetPassword({
       email: pendingEmail,
       otp,
@@ -405,7 +519,14 @@ export function EmailAuthPanel({
   }
 
   return (
-    <Card className="px-6 py-8 md:px-10 md:py-10 lg:px-14 lg:py-14">
+    <>
+      <AccountCreatedSuccessDialog
+        open={showAccountCreatedSuccess}
+        onContinue={handleAccountCreatedContinue}
+        isBusy={isBusy}
+        userName={createdAccountName || undefined}
+      />
+      <Card className="px-6 py-8 md:px-10 md:py-10 lg:px-14 lg:py-14">
       <CardHeader className="gap-4">
         <div className="flex flex-wrap gap-2">
           {areaLabel && <Badge>{areaLabel}</Badge>}
@@ -449,8 +570,17 @@ export function EmailAuthPanel({
                 maxLength={6}
                 placeholder="123456"
                 value={otp}
-                onChange={(event) => setOtp(event.target.value)}
+                aria-invalid={Boolean(fieldErrors.otp)}
+                aria-describedby={
+                  fieldErrors.otp ? "auth-otp-error" : undefined
+                }
+                className={fieldErrorInputClass(Boolean(fieldErrors.otp))}
+                onChange={(event) => {
+                  setOtp(event.target.value);
+                  setFieldErrors((current) => clearFieldError(current, "otp"));
+                }}
               />
+              <FieldError id="auth-otp-error" message={fieldErrors.otp} />
             </label>
 
             <OtpCountdown secondsLeft={otpSecondsLeft} expired={otpExpired} />
@@ -485,13 +615,32 @@ export function EmailAuthPanel({
             </p>
 
             <label className="grid gap-2 text-sm">
-              <span className="editorial-label">Email</span>
+              <span
+                className={cn(
+                  "editorial-label",
+                  fieldErrors.email && "text-destructive",
+                )}
+              >
+                Email
+              </span>
               <TextInput
                 autoComplete="email"
                 placeholder="name@example.com"
                 type="email"
                 value={forgotEmail}
-                onChange={(event) => setForgotEmail(event.target.value)}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={
+                  fieldErrors.email ? "auth-forgot-email-error" : undefined
+                }
+                className={fieldErrorInputClass(Boolean(fieldErrors.email))}
+                onChange={(event) => {
+                  setForgotEmail(event.target.value);
+                  setFieldErrors((current) => clearFieldError(current, "email"));
+                }}
+              />
+              <FieldError
+                id="auth-forgot-email-error"
+                message={fieldErrors.email}
               />
             </label>
 
@@ -520,24 +669,63 @@ export function EmailAuthPanel({
             </p>
 
             <label className="grid gap-2 text-sm">
-              <span className="editorial-label">Reset code</span>
+              <span
+                className={cn(
+                  "editorial-label",
+                  fieldErrors.otp && "text-destructive",
+                )}
+              >
+                Reset code
+              </span>
               <TextInput
                 autoComplete="one-time-code"
                 inputMode="numeric"
                 maxLength={6}
                 placeholder="123456"
                 value={otp}
-                onChange={(event) => setOtp(event.target.value)}
+                aria-invalid={Boolean(fieldErrors.otp)}
+                aria-describedby={
+                  fieldErrors.otp ? "auth-reset-otp-error" : undefined
+                }
+                className={fieldErrorInputClass(Boolean(fieldErrors.otp))}
+                onChange={(event) => {
+                  setOtp(event.target.value);
+                  setFieldErrors((current) => clearFieldError(current, "otp"));
+                }}
               />
+              <FieldError id="auth-reset-otp-error" message={fieldErrors.otp} />
             </label>
 
             <label className="grid gap-2 text-sm">
-              <span className="editorial-label">New password</span>
+              <span
+                className={cn(
+                  "editorial-label",
+                  fieldErrors.resetPassword && "text-destructive",
+                )}
+              >
+                New password
+              </span>
               <PasswordInput
                 autoComplete="new-password"
                 placeholder="Create a strong password"
                 value={resetPassword}
-                onChange={(event) => setResetPassword(event.target.value)}
+                aria-invalid={Boolean(fieldErrors.resetPassword)}
+                aria-describedby={
+                  fieldErrors.resetPassword
+                    ? "auth-reset-password-error"
+                    : undefined
+                }
+                className={fieldErrorInputClass(Boolean(fieldErrors.resetPassword))}
+                onChange={(event) => {
+                  setResetPassword(event.target.value);
+                  setFieldErrors((current) =>
+                    clearFieldError(current, "resetPassword"),
+                  );
+                }}
+              />
+              <FieldError
+                id="auth-reset-password-error"
+                message={fieldErrors.resetPassword}
               />
             </label>
 
@@ -596,37 +784,76 @@ export function EmailAuthPanel({
             {mode === "sign-in" ? (
               <form className="grid gap-5" onSubmit={handleSignIn}>
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Email</span>
+                  <span
+                    className={cn(
+                      "editorial-label",
+                      fieldErrors.email && "text-destructive",
+                    )}
+                  >
+                    Email
+                  </span>
                   <TextInput
                     autoComplete="username"
                     placeholder="name@example.com"
                     type="email"
                     value={signInForm.email}
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    aria-describedby={
+                      fieldErrors.email ? "auth-signin-email-error" : undefined
+                    }
+                    className={fieldErrorInputClass(Boolean(fieldErrors.email))}
                     onChange={(event) => {
-                      // A new email could belong to a real account — re-allow
-                      // the reset link until the next sign-in attempt says
-                      // otherwise.
                       setAccountMissing(false);
                       setSignInForm((current) => ({
                         ...current,
                         email: event.target.value,
                       }));
+                      setFieldErrors((current) =>
+                        clearFieldError(current, "email"),
+                      );
                     }}
+                  />
+                  <FieldError
+                    id="auth-signin-email-error"
+                    message={fieldErrors.email}
                   />
                 </label>
 
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Password</span>
+                  <span
+                    className={cn(
+                      "editorial-label",
+                      fieldErrors.password && "text-destructive",
+                    )}
+                  >
+                    Password
+                  </span>
                   <PasswordInput
                     autoComplete="current-password"
                     placeholder="Enter your password"
                     value={signInForm.password}
-                    onChange={(event) =>
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={
+                      fieldErrors.password
+                        ? "auth-signin-password-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(fieldErrors.password),
+                    )}
+                    onChange={(event) => {
                       setSignInForm((current) => ({
                         ...current,
                         password: event.target.value,
-                      }))
-                    }
+                      }));
+                      setFieldErrors((current) =>
+                        clearFieldError(current, "password"),
+                      );
+                    }}
+                  />
+                  <FieldError
+                    id="auth-signin-password-error"
+                    message={fieldErrors.password}
                   />
                 </label>
 
@@ -655,63 +882,145 @@ export function EmailAuthPanel({
             ) : (
               <form className="grid gap-5" onSubmit={handleSignUp}>
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Name</span>
+                  <span
+                    className={cn(
+                      "editorial-label",
+                      fieldErrors.name && "text-destructive",
+                    )}
+                  >
+                    Name
+                  </span>
                   <TextInput
                     autoComplete="name"
                     placeholder="Amina Khan"
                     value={signUpForm.name}
-                    onChange={(event) =>
+                    aria-invalid={Boolean(fieldErrors.name)}
+                    aria-describedby={
+                      fieldErrors.name ? "auth-signup-name-error" : undefined
+                    }
+                    className={fieldErrorInputClass(Boolean(fieldErrors.name))}
+                    onChange={(event) => {
                       setSignUpForm((current) => ({
                         ...current,
                         name: event.target.value,
-                      }))
-                    }
+                      }));
+                      setFieldErrors((current) => clearFieldError(current, "name"));
+                    }}
+                  />
+                  <FieldError
+                    id="auth-signup-name-error"
+                    message={fieldErrors.name}
                   />
                 </label>
 
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Email</span>
+                  <span
+                    className={cn(
+                      "editorial-label",
+                      fieldErrors.email && "text-destructive",
+                    )}
+                  >
+                    Email
+                  </span>
                   <TextInput
                     autoComplete="email"
                     placeholder="name@example.com"
                     type="email"
                     value={signUpForm.email}
-                    onChange={(event) =>
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    aria-describedby={
+                      fieldErrors.email ? "auth-signup-email-error" : undefined
+                    }
+                    className={fieldErrorInputClass(Boolean(fieldErrors.email))}
+                    onChange={(event) => {
                       setSignUpForm((current) => ({
                         ...current,
                         email: event.target.value,
-                      }))
-                    }
+                      }));
+                      setFieldErrors((current) =>
+                        clearFieldError(current, "email"),
+                      );
+                    }}
+                  />
+                  <FieldError
+                    id="auth-signup-email-error"
+                    message={fieldErrors.email}
                   />
                 </label>
 
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Password</span>
+                  <span
+                    className={cn(
+                      "editorial-label",
+                      fieldErrors.password && "text-destructive",
+                    )}
+                  >
+                    Password
+                  </span>
                   <PasswordInput
                     autoComplete="new-password"
                     placeholder="Create a strong password"
                     value={signUpForm.password}
-                    onChange={(event) =>
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={
+                      fieldErrors.password
+                        ? "auth-signup-password-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(fieldErrors.password),
+                    )}
+                    onChange={(event) => {
                       setSignUpForm((current) => ({
                         ...current,
                         password: event.target.value,
-                      }))
-                    }
+                      }));
+                      setFieldErrors((current) =>
+                        clearFieldError(current, "password"),
+                      );
+                    }}
+                  />
+                  <FieldError
+                    id="auth-signup-password-error"
+                    message={fieldErrors.password}
                   />
                 </label>
 
                 <label className="grid gap-2 text-sm">
-                  <span className="editorial-label">Confirm password</span>
+                  <span
+                    className={cn(
+                      "editorial-label",
+                      fieldErrors.confirmPassword && "text-destructive",
+                    )}
+                  >
+                    Confirm password
+                  </span>
                   <PasswordInput
                     autoComplete="new-password"
                     placeholder="Re-enter your password"
                     value={signUpForm.confirmPassword}
-                    onChange={(event) =>
+                    aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                    aria-describedby={
+                      fieldErrors.confirmPassword
+                        ? "auth-signup-confirm-password-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(fieldErrors.confirmPassword),
+                    )}
+                    onChange={(event) => {
                       setSignUpForm((current) => ({
                         ...current,
                         confirmPassword: event.target.value,
-                      }))
-                    }
+                      }));
+                      setFieldErrors((current) =>
+                        clearFieldError(current, "confirmPassword"),
+                      );
+                    }}
+                  />
+                  <FieldError
+                    id="auth-signup-confirm-password-error"
+                    message={fieldErrors.confirmPassword}
                   />
                 </label>
 
@@ -728,6 +1037,7 @@ export function EmailAuthPanel({
         )}
       </CardContent>
     </Card>
+    </>
   );
 
   async function handleLogout() {

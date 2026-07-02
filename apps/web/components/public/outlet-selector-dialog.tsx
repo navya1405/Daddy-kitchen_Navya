@@ -15,9 +15,15 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useServiceability } from "@/hooks/use-serviceability";
 import { formatPostalCodeInput } from "@/lib/postal-code";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  validateTextField,
+} from "@/lib/form-validation";
 import { setSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 
@@ -50,6 +56,9 @@ export function OutletSelectorDialog({
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
   const [postalCode, setPostalCode] = useState("");
   const [showManualList, setShowManualList] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   const handlePick = useCallback(
     (code: string, display?: { name?: string | null; city?: string | null }) => {
@@ -110,11 +119,20 @@ export function OutletSelectorDialog({
 
   async function handlePostalCodeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const postalLabel = runtime.market === "IN" ? "pincode" : "postcode";
     const trimmedPostalCode = formatPostalCodeInput(
       postalCode,
       runtime.market,
     ).trim();
-    if (!trimmedPostalCode) return;
+    const postalError = validateTextField(trimmedPostalCode, {
+      required: `Enter your ${postalLabel}.`,
+      max: FIELD_LIMITS.postalCode,
+    });
+    if (postalError) {
+      setFieldErrors({ postalCode: postalError });
+      return;
+    }
+    setFieldErrors({});
     setPostalCode(trimmedPostalCode);
 
     try {
@@ -176,22 +194,27 @@ export function OutletSelectorDialog({
               <Input
                 id="outlet-postal-code"
                 value={postalCode}
-                onChange={(event) =>
+                onChange={(event) => {
                   setPostalCode(
                     formatPostalCodeInput(event.target.value, runtime.market),
-                  )
-                }
+                  );
+                  setFieldErrors((prev) => clearFieldError(prev, "postalCode"));
+                }}
                 placeholder={runtime.market === "IN" ? "560001" : "SW1A 1AA"}
                 autoComplete="postal-code"
+                maxLength={FIELD_LIMITS.postalCode}
+                aria-invalid={Boolean(fieldErrors.postalCode)}
+                className={fieldErrorInputClass(Boolean(fieldErrors.postalCode))}
               />
               <Button
                 type="submit"
-                disabled={!postalCode.trim() || isCheckingPostalCode}
+                disabled={isCheckingPostalCode}
               >
                 <Search className="size-4" />
                 <span className="sr-only">Check serviceability</span>
               </Button>
             </div>
+            <FieldError message={fieldErrors.postalCode} />
             {locationStatus === "not-serviceable" ? (
               <p className="text-sm text-destructive">
                 We&apos;re not delivering to that area yet. You can still choose an

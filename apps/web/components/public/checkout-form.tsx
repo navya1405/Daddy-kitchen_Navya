@@ -47,6 +47,11 @@ import {
 import { formatMoney } from "@/lib/money";
 import { formatPostalCodeInput } from "@/lib/postal-code";
 import {
+  validateCheckoutFields,
+  type CheckoutFieldErrors,
+} from "@/lib/checkout-field-validation";
+import { clearFieldError, FIELD_LIMITS } from "@/lib/form-validation";
+import {
   useCartMode,
   useCartOutletCode,
   useCartStore,
@@ -56,6 +61,7 @@ import {
   CartItemsEditor,
   type ValidatedCartLine,
 } from "@/components/public/cart-items-editor";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Button } from "@/components/ui/button";
 import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -172,6 +178,8 @@ export function CheckoutForm({
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<
     string | null
   >(null);
+  const [checkoutFieldErrors, setCheckoutFieldErrors] =
+    useState<CheckoutFieldErrors>({});
   const [hasAppliedDefaultAddress, setHasAppliedDefaultAddress] =
     useState(false);
   const [donationMinor, setDonationMinor] = useState(0);
@@ -685,18 +693,7 @@ export function CheckoutForm({
       if (quoteBlockedByAppliedCode) {
         return "Remove or correct the invalid promo or gift card code before placing the order.";
       }
-      if (fulfillmentType === "delivery" && deliveryAreaBlocked) {
-        return "This delivery address is outside the selected outlet's delivery area.";
-      }
       return "Wait for your checkout total to update before placing the order.";
-    }
-    if (!customerNameComplete) return "Enter your name to place this order.";
-    if (!customerPhoneComplete)
-      return "Enter a phone number to place this order.";
-    if (!customerEmailComplete)
-      return "Enter a valid email address to place this order.";
-    if (!deliveryComplete) {
-      return "Choose a saved address or enter a delivery address to place this order.";
     }
     return null;
   })();
@@ -1248,6 +1245,23 @@ export function CheckoutForm({
   ) : null;
 
   async function placeOrder() {
+    const fieldErrors = validateCheckoutFields({
+      customerName,
+      customerPhone,
+      customerEmail,
+      fulfillmentType,
+      isAuthenticated,
+      savedAddressesCount: savedAddresses.length,
+      selectedSavedAddressId,
+      addressLine1,
+      addressLine2,
+      city,
+      postalCode: deliveryPostalCodeForCheck,
+      deliveryInstructions,
+    });
+    setCheckoutFieldErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+
     if (
       !canSubmitOrder ||
       createOrder.isPending ||
@@ -1479,34 +1493,112 @@ export function CheckoutForm({
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="customerName">Name</Label>
+              <Label
+                htmlFor="customerName"
+                className={
+                  checkoutFieldErrors.customerName ? "text-destructive" : undefined
+                }
+              >
+                Name
+              </Label>
               <Input
                 id="customerName"
                 value={customerName}
-                onChange={(event) => setCustomerName(event.target.value)}
+                onChange={(event) => {
+                  setCustomerName(event.target.value);
+                  setCheckoutFieldErrors((current) =>
+                    clearFieldError(current, "customerName"),
+                  );
+                }}
                 placeholder="Your full name"
                 autoComplete="name"
+                maxLength={FIELD_LIMITS.personName}
+                aria-invalid={Boolean(checkoutFieldErrors.customerName)}
+                aria-describedby={
+                  checkoutFieldErrors.customerName
+                    ? "customerName-error"
+                    : undefined
+                }
+                className={fieldErrorInputClass(
+                  Boolean(checkoutFieldErrors.customerName),
+                )}
+              />
+              <FieldError
+                id="customerName-error"
+                message={checkoutFieldErrors.customerName}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="customerPhone">Phone</Label>
+              <Label
+                htmlFor="customerPhone"
+                className={
+                  checkoutFieldErrors.customerPhone ? "text-destructive" : undefined
+                }
+              >
+                Phone
+              </Label>
               <Input
                 id="customerPhone"
                 value={customerPhone}
-                onChange={(event) => setCustomerPhone(event.target.value)}
+                onChange={(event) => {
+                  setCustomerPhone(event.target.value);
+                  setCheckoutFieldErrors((current) =>
+                    clearFieldError(current, "customerPhone"),
+                  );
+                }}
                 placeholder="Mobile number"
                 autoComplete="tel"
+                maxLength={FIELD_LIMITS.phone}
+                aria-invalid={Boolean(checkoutFieldErrors.customerPhone)}
+                aria-describedby={
+                  checkoutFieldErrors.customerPhone
+                    ? "customerPhone-error"
+                    : undefined
+                }
+                className={fieldErrorInputClass(
+                  Boolean(checkoutFieldErrors.customerPhone),
+                )}
+              />
+              <FieldError
+                id="customerPhone-error"
+                message={checkoutFieldErrors.customerPhone}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="customerEmail">Email</Label>
+              <Label
+                htmlFor="customerEmail"
+                className={
+                  checkoutFieldErrors.customerEmail ? "text-destructive" : undefined
+                }
+              >
+                Email
+              </Label>
               <Input
                 id="customerEmail"
                 type="email"
                 value={customerEmail}
-                onChange={(event) => setCustomerEmail(event.target.value)}
+                onChange={(event) => {
+                  setCustomerEmail(event.target.value);
+                  setCheckoutFieldErrors((current) =>
+                    clearFieldError(current, "customerEmail"),
+                  );
+                }}
                 placeholder="you@example.com"
                 autoComplete="email"
+                maxLength={FIELD_LIMITS.email}
+                aria-invalid={Boolean(checkoutFieldErrors.customerEmail)}
+                aria-describedby={
+                  checkoutFieldErrors.customerEmail
+                    ? "customerEmail-error"
+                    : undefined
+                }
+                className={fieldErrorInputClass(
+                  Boolean(checkoutFieldErrors.customerEmail),
+                )}
+              />
+              <FieldError
+                id="customerEmail-error"
+                message={checkoutFieldErrors.customerEmail}
               />
             </div>
           </div>
@@ -1541,6 +1633,9 @@ export function CheckoutForm({
                             checked={selected}
                             onChange={() => {
                               setSelectedSavedAddressId(address.id);
+                              setCheckoutFieldErrors((current) =>
+                                clearFieldError(current, "savedAddress"),
+                              );
                               setCustomerName(
                                 (current) => current || address.recipientName,
                               );
@@ -1590,6 +1685,7 @@ export function CheckoutForm({
                     No saved addresses yet. Enter a delivery address below.
                   </div>
                 )}
+                <FieldError message={checkoutFieldErrors.savedAddress} />
               </div>
             ) : null}
 
@@ -1603,66 +1699,191 @@ export function CheckoutForm({
             {selectedSavedAddressId === null ? (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="addressLine1">Address line 1</Label>
+                  <Label
+                    htmlFor="addressLine1"
+                    className={
+                      checkoutFieldErrors.addressLine1
+                        ? "text-destructive"
+                        : undefined
+                    }
+                  >
+                    Address line 1
+                  </Label>
                   <Input
                     id="addressLine1"
                     value={addressLine1}
-                    onChange={(event) => setAddressLine1(event.target.value)}
+                    onChange={(event) => {
+                      setAddressLine1(event.target.value);
+                      setCheckoutFieldErrors((current) =>
+                        clearFieldError(current, "addressLine1"),
+                      );
+                    }}
                     placeholder="House, street, area"
                     autoComplete="address-line1"
                     disabled={Boolean(selectedSavedAddress)}
+                    maxLength={FIELD_LIMITS.addressLine1}
+                    aria-invalid={Boolean(checkoutFieldErrors.addressLine1)}
+                    aria-describedby={
+                      checkoutFieldErrors.addressLine1
+                        ? "addressLine1-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(checkoutFieldErrors.addressLine1),
+                    )}
+                  />
+                  <FieldError
+                    id="addressLine1-error"
+                    message={checkoutFieldErrors.addressLine1}
                   />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="addressLine2">Address line 2</Label>
+                  <Label
+                    htmlFor="addressLine2"
+                    className={
+                      checkoutFieldErrors.addressLine2
+                        ? "text-destructive"
+                        : undefined
+                    }
+                  >
+                    Address line 2
+                  </Label>
                   <Input
                     id="addressLine2"
                     value={addressLine2}
-                    onChange={(event) => setAddressLine2(event.target.value)}
+                    onChange={(event) => {
+                      setAddressLine2(event.target.value);
+                      setCheckoutFieldErrors((current) =>
+                        clearFieldError(current, "addressLine2"),
+                      );
+                    }}
                     placeholder="Apartment, landmark (optional)"
                     autoComplete="address-line2"
                     disabled={Boolean(selectedSavedAddress)}
+                    maxLength={FIELD_LIMITS.addressLine2}
+                    aria-invalid={Boolean(checkoutFieldErrors.addressLine2)}
+                    aria-describedby={
+                      checkoutFieldErrors.addressLine2
+                        ? "addressLine2-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(checkoutFieldErrors.addressLine2),
+                    )}
+                  />
+                  <FieldError
+                    id="addressLine2-error"
+                    message={checkoutFieldErrors.addressLine2}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
+                  <Label
+                    htmlFor="city"
+                    className={
+                      checkoutFieldErrors.city ? "text-destructive" : undefined
+                    }
+                  >
+                    City
+                  </Label>
                   <Input
                     id="city"
                     value={city}
-                    onChange={(event) => setCity(event.target.value)}
+                    onChange={(event) => {
+                      setCity(event.target.value);
+                      setCheckoutFieldErrors((current) =>
+                        clearFieldError(current, "city"),
+                      );
+                    }}
                     placeholder="City"
                     autoComplete="address-level2"
                     disabled={Boolean(selectedSavedAddress)}
+                    maxLength={FIELD_LIMITS.city}
+                    aria-invalid={Boolean(checkoutFieldErrors.city)}
+                    aria-describedby={
+                      checkoutFieldErrors.city ? "city-error" : undefined
+                    }
+                    className={fieldErrorInputClass(Boolean(checkoutFieldErrors.city))}
                   />
+                  <FieldError id="city-error" message={checkoutFieldErrors.city} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="postalCode">Postal code</Label>
+                  <Label
+                    htmlFor="postalCode"
+                    className={
+                      checkoutFieldErrors.postalCode
+                        ? "text-destructive"
+                        : undefined
+                    }
+                  >
+                    Postal code
+                  </Label>
                   <Input
                     id="postalCode"
                     value={postalCode}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setPostalCode(
                         formatPostalCodeInput(event.target.value, market),
-                      )
-                    }
+                      );
+                      setCheckoutFieldErrors((current) =>
+                        clearFieldError(current, "postalCode"),
+                      );
+                    }}
                     placeholder="Postcode or pincode"
                     autoComplete="postal-code"
                     disabled={Boolean(selectedSavedAddress)}
+                    maxLength={FIELD_LIMITS.postalCode}
+                    aria-invalid={Boolean(checkoutFieldErrors.postalCode)}
+                    aria-describedby={
+                      checkoutFieldErrors.postalCode
+                        ? "postalCode-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(checkoutFieldErrors.postalCode),
+                    )}
+                  />
+                  <FieldError
+                    id="postalCode-error"
+                    message={checkoutFieldErrors.postalCode}
                   />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="deliveryInstructions">
+                  <Label
+                    htmlFor="deliveryInstructions"
+                    className={
+                      checkoutFieldErrors.deliveryInstructions
+                        ? "text-destructive"
+                        : undefined
+                    }
+                  >
                     Delivery instructions
                   </Label>
                   <Textarea
                     id="deliveryInstructions"
                     value={deliveryInstructions}
-                    onChange={(event) =>
-                      setDeliveryInstructions(event.target.value)
-                    }
+                    onChange={(event) => {
+                      setDeliveryInstructions(event.target.value);
+                      setCheckoutFieldErrors((current) =>
+                        clearFieldError(current, "deliveryInstructions"),
+                      );
+                    }}
                     placeholder="Gate code, landmark, or handoff notes"
                     rows={3}
                     disabled={Boolean(selectedSavedAddress)}
+                    maxLength={FIELD_LIMITS.deliveryInstructions}
+                    aria-invalid={Boolean(checkoutFieldErrors.deliveryInstructions)}
+                    aria-describedby={
+                      checkoutFieldErrors.deliveryInstructions
+                        ? "deliveryInstructions-error"
+                        : undefined
+                    }
+                    className={fieldErrorInputClass(
+                      Boolean(checkoutFieldErrors.deliveryInstructions),
+                    )}
+                  />
+                  <FieldError
+                    id="deliveryInstructions-error"
+                    message={checkoutFieldErrors.deliveryInstructions}
                   />
                 </div>
               </div>

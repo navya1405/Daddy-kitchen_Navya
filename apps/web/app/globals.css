@@ -492,6 +492,14 @@ a {
     box-shadow: var(--shadow-lg);
   }
 
+  /* Home page motion — hide targets until GSAP initializes (no flash) */
+  @media (prefers-reduced-motion: no-preference) {
+    .home-motion-root[data-motion="pending"] [data-home-reveal],
+    .home-motion-root[data-motion="pending"] [data-home-stagger-item] {
+      opacity: 0;
+    }
+  }
+
   /* Focus ring */
   .focus-ring:focus-visible {
     outline: 2px solid var(--primary);

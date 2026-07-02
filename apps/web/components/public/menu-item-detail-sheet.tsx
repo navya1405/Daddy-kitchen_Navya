@@ -1,24 +1,10 @@
 "use client";
 
-import Image from "next/image";
-import { Flame, Leaf, Minus, Plus, Sparkles } from "lucide-react";
-
-import { MenuItemDetailSkeleton } from "@/components/public/menu-item-detail-skeleton";
-
-import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { usePublicMenuItem } from "@/hooks/use-public-catalog";
 import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
-import { formatMoney } from "@/lib/money";
 import { useCartStore } from "@/stores/cart";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { MenuItemDetailPanel, menuItemDetailSheetClassName } from "@/components/public/menu-item-detail-panel";
 
 type MenuItemDetailSheetProps = {
   open: boolean;
@@ -90,155 +76,62 @@ export function MenuItemDetailSheet({
     detail?.description ??
     item?.description ??
     "Cooked to order and sent out fresh.";
-  const displayImage = detail?.imageUrl ?? item?.imageUrl ?? "";
+  const displayImage = detail?.imageUrl ?? item?.imageUrl ?? null;
   const displayPriceMinor = detail?.priceMinor ?? item?.priceMinor ?? 0;
   const displayCurrency = detail?.currencyCode ?? item?.currency ?? "INR";
   const displayFoodType = detail?.foodType ?? item?.foodType;
   const displayTags = detail?.dietaryTags ?? item?.dietaryTags ?? [];
   const displayCategoryName = detail?.categoryName ?? category.name;
+  const allergens = detail?.allergens ?? [];
+
+  function addOne() {
+    if (!item) return;
+    addItem(outletCode, outletName, cartMode, {
+      menuItemId: item.id,
+      preOrderSlotId,
+      preOrderSlotItemId,
+      name: displayName,
+      priceMinor: displayPriceMinor,
+      currency: displayCurrency,
+      kitchenId: kitchen.id,
+      kitchenName: kitchen.name,
+    });
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[88vh] w-full rounded-t-[2rem] border-x border-t border-border bg-background p-0 sm:mx-auto sm:max-w-3xl"
+        showCloseButton={false}
+        className={menuItemDetailSheetClassName}
       >
         {item ? (
-          <>
-            <div className="relative aspect-[16/7] overflow-hidden bg-muted">
-              {displayImage ? (
-                <Image
-                  src={displayImage}
-                  alt={displayName}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 768px"
-                  className="object-cover"
-                />
-              ) : null}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
-              <div className="absolute inset-x-5 bottom-5 flex flex-wrap gap-2">
-                <Badge variant="secondary" className="rounded-full">
-                  {kitchen.name}
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="rounded-full bg-background/90"
-                >
-                  {displayCategoryName}
-                </Badge>
-                {item.offerLabel ? (
-                  <Badge className="rounded-full bg-emerald-600 text-white hover:bg-emerald-600">
-                    {item.offerLabel}
-                  </Badge>
-                ) : null}
-              </div>
-            </div>
-
-            <SheetHeader className="gap-3 px-5 pb-0 pt-5 sm:px-6">
-              <div className="flex flex-wrap items-center gap-2">
-                {displayFoodType ? (
-                  <Badge variant="outline" className="rounded-full">
-                    {displayFoodType === "veg" ? (
-                      <Leaf className="mr-1 size-3 text-accent" />
-                    ) : (
-                      <Flame className="mr-1 size-3 text-primary" />
-                    )}
-                    {displayFoodType === "veg"
-                      ? "Veg"
-                      : displayFoodType === "contains_egg"
-                        ? "Contains egg"
-                        : "Non-veg"}
-                  </Badge>
-                ) : null}
-                {displayTags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="rounded-full">
-                    <Sparkles className="mr-1 size-3 text-primary" />
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-              <SheetTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                {displayName}
-              </SheetTitle>
-              <SheetDescription className="text-sm leading-6 text-muted-foreground sm:text-base">
-                {displayDescription}
-              </SheetDescription>
-            </SheetHeader>
-
-            <div className="grid gap-5 px-5 py-5 sm:px-6">
-              {detailQuery.isPending ? <MenuItemDetailSkeleton /> : null}
-
-              {detailQuery.isError ? (
-                <p className="text-sm text-muted-foreground">
-                  Showing basic details. Extra item info could not be loaded.
-                </p>
-              ) : null}
-
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    Price
-                  </p>
-                  <p className="mt-2 text-3xl font-semibold tracking-tight">
-                    {formatMoney(displayPriceMinor, displayCurrency, locale)}
-                  </p>
-                </div>
-
-                {quantity > 0 ? (
-                  <div className="flex items-center gap-2 rounded-full border border-border bg-background p-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => updateQuantity(item.id, quantity - 1)}
-                      className="rounded-full"
-                      aria-label={`Remove one ${displayName}`}
-                    >
-                      <Minus />
-                    </Button>
-                    <span className="min-w-8 text-center text-base font-semibold">
-                      {quantity}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() =>
-                        addItem(outletCode, outletName, cartMode, {
-                          menuItemId: item.id,
-                          preOrderSlotId,
-                          preOrderSlotItemId,
-                          name: displayName,
-                          priceMinor: displayPriceMinor,
-                          currency: displayCurrency,
-                          kitchenId: kitchen.id,
-                          kitchenName: kitchen.name,
-                        })
-                      }
-                      className="rounded-full"
-                      aria-label={`Add one ${displayName}`}
-                    >
-                      <Plus />
-                    </Button>
-                  </div>
-                ) : (
-                  <AddToCartButton
-                    outletCode={outletCode}
-                    outletName={outletName}
-                    menuItemId={item.id}
-                    preOrderSlotId={preOrderSlotId}
-                    preOrderSlotItemId={preOrderSlotItemId}
-                    name={displayName}
-                    priceMinor={displayPriceMinor}
-                    currency={displayCurrency}
-                    kitchenId={kitchen.id}
-                    kitchenName={kitchen.name}
-                    cartMode={cartMode}
-                    size="lg"
-                    className="rounded-full"
-                  />
-                )}
-              </div>
-            </div>
-          </>
+          <MenuItemDetailPanel
+            displayName={displayName}
+            displayDescription={displayDescription}
+            displayImage={displayImage}
+            displayPriceMinor={displayPriceMinor}
+            displayCurrency={displayCurrency}
+            displayFoodType={displayFoodType}
+            displayTags={displayTags}
+            displayCategoryName={displayCategoryName}
+            kitchenName={kitchen.name}
+            offerLabel={item.offerLabel}
+            allergens={allergens}
+            locale={locale}
+            isLoading={detailQuery.isPending}
+            loadError={detailQuery.isError}
+            quantity={quantity}
+            outletCode={outletCode}
+            outletName={outletName}
+            menuItemId={item.id}
+            preOrderSlotId={preOrderSlotId}
+            preOrderSlotItemId={preOrderSlotItemId}
+            kitchenId={kitchen.id}
+            cartMode={cartMode}
+            onDecrement={() => updateQuantity(item.id, quantity - 1)}
+            onIncrement={addOne}
+          />
         ) : null}
       </SheetContent>
     </Sheet>

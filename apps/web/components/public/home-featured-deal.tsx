@@ -22,7 +22,11 @@ export function HomeFeaturedDeal({ offer }: HomeFeaturedDealProps) {
   );
 
   return (
-    <section className="mt-7 sm:mt-8" aria-labelledby="home-featured-deal-heading">
+    <section
+      data-home-reveal
+      className="mt-7 sm:mt-8"
+      aria-labelledby="home-featured-deal-heading"
+    >
       <div className="mb-4 flex items-center gap-2 sm:mb-5">
         <span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground">
           <Sparkles className="size-3.5" strokeWidth={2.5} />

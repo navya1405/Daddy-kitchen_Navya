@@ -14,6 +14,7 @@ import { HomeDishRail } from "@/components/public/home-dish-rail";
 import { HomeEntry } from "@/components/public/home-entry";
 import { HomeFeaturedDeal } from "@/components/public/home-featured-deal";
 import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
+import { HomePageMotion } from "@/components/public/home-page-motion";
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { cartModeFromQuickMode } from "@/lib/cart-mode";
@@ -263,7 +264,8 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-3 sm:px-6">
+    <HomePageMotion>
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-3 sm:px-6">
       <HomeDiscoverShell>
         <HomeEntry
           quickMode={quickMode}
@@ -298,7 +300,10 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
       (!isPreorder || (selectedPreorderDate && selectedPreorderSlot)) ? (
         <section className="mt-7 rounded-xl border border-primary-200 bg-surface-warm sm:mt-8">
           <div className="rounded-[0.6875rem] bg-card px-4 py-5 sm:px-6 sm:py-6">
-            <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
+            <div
+              data-home-reveal
+              className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between"
+            >
               <div className="min-w-0 space-y-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-surface-warm px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary-800">
                   <SectionIcon
@@ -328,17 +333,21 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
+            <div
+              data-home-stagger
+              className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5"
+            >
               {showcaseKitchens.map((kitchen) => (
-                <KitchenShowcaseCard
-                  key={kitchen.slug}
-                  kitchen={kitchen}
-                  href={resolveKitchenHref(
-                    kitchen.slug,
-                    defaultOutletCode,
-                    modeQuery,
-                  )}
-                />
+                <div key={kitchen.slug} data-home-stagger-item>
+                  <KitchenShowcaseCard
+                    kitchen={kitchen}
+                    href={resolveKitchenHref(
+                      kitchen.slug,
+                      defaultOutletCode,
+                      modeQuery,
+                    )}
+                  />
+                </div>
               ))}
             </div>
           </div>
@@ -348,6 +357,7 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
       {featuredDeal ? <HomeFeaturedDeal offer={featuredDeal} /> : null}
 
       <HomeOffersCarousel offers={carouselOffers} />
-    </div>
+      </div>
+    </HomePageMotion>
   );
 }

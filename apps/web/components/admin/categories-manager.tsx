@@ -9,6 +9,7 @@ import type { CategoryDto, KitchenDto, Market } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,13 @@ import {
   useDeleteAdminKitchenCategory,
   useUpdateAdminKitchenCategory,
 } from "@/hooks/admin/catalog/use-categories";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+  validateOptionalMax,
+  validateTextField,
+} from "@/lib/form-validation";
 
 type CategoriesManagerProps = {
   market: Market;
@@ -255,17 +263,29 @@ function CategoryForm({
   const [sortOrder, setSortOrder] = useState(
     initial?.sortOrder.toString() ?? "0",
   );
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const nextErrors: Record<string, string | undefined> = {
+      name: validateTextField(name, {
+        required: "Name is required.",
+        min: 2,
+        minMessage: "Name must be at least 2 characters.",
+        max: FIELD_LIMITS.categoryName,
+      }),
+      description: validateOptionalMax(
+        description,
+        FIELD_LIMITS.categoryDescription,
+      ),
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors)) return;
+
     const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setError("Name must be at least 2 characters.");
-      return;
-    }
     const sortValue = Number.parseInt(sortOrder, 10);
-    setError(null);
     await onSubmit({
       name: trimmed,
       description,
@@ -280,9 +300,16 @@ function CategoryForm({
         <Input
           id="category-name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setFieldErrors((prev) => clearFieldError(prev, "name"));
+          }}
           placeholder="Mains, Starters, Desserts…"
+          maxLength={FIELD_LIMITS.categoryName}
+          aria-invalid={Boolean(fieldErrors.name)}
+          className={fieldErrorInputClass(Boolean(fieldErrors.name))}
         />
+        <FieldError message={fieldErrors.name} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="category-desc">Description</Label>
@@ -290,9 +317,16 @@ function CategoryForm({
           id="category-desc"
           rows={3}
           value={description}
-          onChange={(event) => setDescription(event.target.value)}
+          onChange={(event) => {
+            setDescription(event.target.value);
+            setFieldErrors((prev) => clearFieldError(prev, "description"));
+          }}
           placeholder="Optional short description"
+          maxLength={FIELD_LIMITS.categoryDescription}
+          aria-invalid={Boolean(fieldErrors.description)}
+          className={fieldErrorInputClass(Boolean(fieldErrors.description))}
         />
+        <FieldError message={fieldErrors.description} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="category-sort">Sort order</Label>
@@ -304,7 +338,6 @@ function CategoryForm({
           onChange={(event) => setSortOrder(event.target.value)}
         />
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-3">
         <Button
           type="button"

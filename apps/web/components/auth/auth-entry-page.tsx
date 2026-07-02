@@ -4,12 +4,16 @@ type AuthEntryPageProps = {
   market: string;
   mode: "sign-in" | "sign-up";
   callbackURL?: string;
+  initialEmail?: string;
+  accountCreatedSuccess?: boolean;
 };
 
 export function AuthEntryPage({
   market,
   mode,
   callbackURL = "/auth/redirect",
+  initialEmail,
+  accountCreatedSuccess = false,
 }: AuthEntryPageProps) {
   const isSignIn = mode === "sign-in";
 
@@ -30,6 +34,8 @@ export function AuthEntryPage({
           }
           authenticatedTitle="SignedIn"
           authenticatedDescription=""
+          initialEmail={initialEmail}
+          accountCreatedSuccess={accountCreatedSuccess}
         />
       </div>
     </main>

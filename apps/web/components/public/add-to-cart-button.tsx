@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus, ShoppingCart } from "lucide-react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 
 import {
@@ -36,7 +37,7 @@ type AddToCartButtonProps = {
   size?: "sm" | "default" | "lg";
   cartMode?: CartMode;
   /** Visible button label (screen reader still gets full context from `name`). */
-  label?: string;
+  label?: ReactNode;
   showIcon?: boolean;
   className?: string;
 };

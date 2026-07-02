@@ -10,6 +10,7 @@ import type {
 import { ArrowLeft, Check, Home, MapPin, Pencil, Trash2 } from "lucide-react";
 
 import { DeliveryAddressFormFields } from "@/components/shared/delivery-address-form-fields";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,9 +26,18 @@ import {
 } from "@/hooks/account/use-saved-addresses";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  emptyAccountAddressDraft,
+  validateAccountAddressDraft,
+  type AccountAddressDraft,
+  type AccountAddressFieldErrors,
+} from "@/lib/account-address-validation";
+import {
   EMPTY_DELIVERY_ADDRESS_DRAFT,
+  validateDeliveryAddressDraftFields,
   type DeliveryAddressDraft,
+  type DeliveryAddressFieldErrors,
 } from "@/lib/delivery-address-draft";
+import { clearFieldError, FIELD_LIMITS } from "@/lib/form-validation";
 import { formatPostalCodeInput } from "@/lib/postal-code";
 import { cn } from "@/lib/utils";
 import { useRuntime } from "@/providers/runtime-provider";
@@ -38,44 +48,12 @@ import {
 
 const EMPTY_SAVED_ADDRESSES: SavedAddress[] = [];
 
-type AccountAddressDraft = {
-  label: string;
-  recipientName: string;
-  phone: string;
-  addressLine1: string;
-  addressLine2: string;
-  locality: string;
-  city: string;
-  state: string;
-  countryCode: string;
-  postalCode: string;
-  deliveryInstructions: string;
-  isDefault: boolean;
-};
-
 function uid() {
   return `addr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
 function defaultCountryCode(market: "UK" | "IN") {
   return market === "UK" ? "GB" : "IN";
-}
-
-function emptyAccountAddressDraft(market: "UK" | "IN"): AccountAddressDraft {
-  return {
-    label: "",
-    recipientName: "",
-    phone: "",
-    addressLine1: "",
-    addressLine2: "",
-    locality: "",
-    city: "",
-    state: "",
-    countryCode: defaultCountryCode(market),
-    postalCode: "",
-    deliveryInstructions: "",
-    isDefault: false,
-  };
 }
 
 function nullable(value: string) {
@@ -139,13 +117,22 @@ function AccountAddressFormFields({
   editing,
   market,
   onChange,
+  errors = {},
+  onFieldChange,
 }: {
   draft: AccountAddressDraft;
   disabled: boolean;
   editing: boolean;
   market: "UK" | "IN";
   onChange: (draft: AccountAddressDraft) => void;
+  errors?: AccountAddressFieldErrors;
+  onFieldChange?: (field: keyof AccountAddressDraft) => void;
 }) {
+  const update = (field: keyof AccountAddressDraft, value: string | boolean) => {
+    onChange({ ...draft, [field]: value });
+    onFieldChange?.(field);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -157,156 +144,236 @@ function AccountAddressFormFields({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="account-address-label">Label</Label>
+          <Label
+            htmlFor="account-address-label"
+            className={errors.label ? "text-destructive" : undefined}
+          >
+            Label
+          </Label>
           <Input
             id="account-address-label"
             value={draft.label}
-            onChange={(event) =>
-              onChange({ ...draft, label: event.target.value })
-            }
+            onChange={(event) => update("label", event.target.value)}
             placeholder="Home, Office, Parents"
             autoComplete="off"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.addressLabel}
+            aria-invalid={Boolean(errors.label)}
+            className={fieldErrorInputClass(Boolean(errors.label))}
           />
+          <FieldError message={errors.label} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="account-address-recipient">Recipient name</Label>
+          <Label
+            htmlFor="account-address-recipient"
+            className={errors.recipientName ? "text-destructive" : undefined}
+          >
+            Recipient name
+          </Label>
           <Input
             id="account-address-recipient"
             value={draft.recipientName}
-            onChange={(event) =>
-              onChange({ ...draft, recipientName: event.target.value })
-            }
+            onChange={(event) => update("recipientName", event.target.value)}
             placeholder="Full name"
             autoComplete="name"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.personName}
+            aria-invalid={Boolean(errors.recipientName)}
+            className={fieldErrorInputClass(Boolean(errors.recipientName))}
           />
+          <FieldError message={errors.recipientName} />
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="account-address-line1">Address line 1</Label>
+          <Label
+            htmlFor="account-address-line1"
+            className={errors.addressLine1 ? "text-destructive" : undefined}
+          >
+            Address line 1
+          </Label>
           <Input
             id="account-address-line1"
             value={draft.addressLine1}
-            onChange={(event) =>
-              onChange({ ...draft, addressLine1: event.target.value })
-            }
+            onChange={(event) => update("addressLine1", event.target.value)}
             placeholder="House, flat, street"
             autoComplete="address-line1"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.addressLine1}
+            aria-invalid={Boolean(errors.addressLine1)}
+            className={fieldErrorInputClass(Boolean(errors.addressLine1))}
           />
+          <FieldError message={errors.addressLine1} />
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="account-address-line2">Address line 2</Label>
+          <Label
+            htmlFor="account-address-line2"
+            className={errors.addressLine2 ? "text-destructive" : undefined}
+          >
+            Address line 2
+          </Label>
           <Input
             id="account-address-line2"
             value={draft.addressLine2}
-            onChange={(event) =>
-              onChange({ ...draft, addressLine2: event.target.value })
-            }
+            onChange={(event) => update("addressLine2", event.target.value)}
             placeholder="Apartment, building, landmark"
             autoComplete="address-line2"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.addressLine2}
+            aria-invalid={Boolean(errors.addressLine2)}
+            className={fieldErrorInputClass(Boolean(errors.addressLine2))}
           />
+          <FieldError message={errors.addressLine2} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="account-address-locality">Locality</Label>
+          <Label
+            htmlFor="account-address-locality"
+            className={errors.locality ? "text-destructive" : undefined}
+          >
+            Locality
+          </Label>
           <Input
             id="account-address-locality"
             value={draft.locality}
-            onChange={(event) =>
-              onChange({ ...draft, locality: event.target.value })
-            }
+            onChange={(event) => update("locality", event.target.value)}
             placeholder="Area or neighbourhood"
             autoComplete="address-level3"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.locality}
+            aria-invalid={Boolean(errors.locality)}
+            className={fieldErrorInputClass(Boolean(errors.locality))}
           />
+          <FieldError message={errors.locality} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="account-address-city">City</Label>
+          <Label
+            htmlFor="account-address-city"
+            className={errors.city ? "text-destructive" : undefined}
+          >
+            City
+          </Label>
           <Input
             id="account-address-city"
             value={draft.city}
-            onChange={(event) =>
-              onChange({ ...draft, city: event.target.value })
-            }
+            onChange={(event) => update("city", event.target.value)}
             placeholder="City"
             autoComplete="address-level2"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.city}
+            aria-invalid={Boolean(errors.city)}
+            className={fieldErrorInputClass(Boolean(errors.city))}
           />
+          <FieldError message={errors.city} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="account-address-state">State / county</Label>
+          <Label
+            htmlFor="account-address-state"
+            className={errors.state ? "text-destructive" : undefined}
+          >
+            State / county
+          </Label>
           <Input
             id="account-address-state"
             value={draft.state}
-            onChange={(event) =>
-              onChange({ ...draft, state: event.target.value })
-            }
+            onChange={(event) => update("state", event.target.value)}
             placeholder="State or county"
             autoComplete="address-level1"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.state}
+            aria-invalid={Boolean(errors.state)}
+            className={fieldErrorInputClass(Boolean(errors.state))}
           />
+          <FieldError message={errors.state} />
         </div>
         <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
           <div className="space-y-2">
-            <Label htmlFor="account-address-country">Country</Label>
+            <Label
+              htmlFor="account-address-country"
+              className={errors.countryCode ? "text-destructive" : undefined}
+            >
+              Country
+            </Label>
             <Input
               id="account-address-country"
               value={draft.countryCode}
-              onChange={(event) =>
-                onChange({ ...draft, countryCode: event.target.value })
-              }
+              onChange={(event) => update("countryCode", event.target.value)}
               placeholder="IN"
               autoComplete="country"
-              maxLength={2}
+              maxLength={FIELD_LIMITS.countryCode}
               disabled={disabled}
+              aria-invalid={Boolean(errors.countryCode)}
+              className={fieldErrorInputClass(Boolean(errors.countryCode))}
             />
+            <FieldError message={errors.countryCode} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="account-address-postal">Postal code</Label>
+            <Label
+              htmlFor="account-address-postal"
+              className={errors.postalCode ? "text-destructive" : undefined}
+            >
+              Postal code
+            </Label>
             <Input
               id="account-address-postal"
               value={draft.postalCode}
               onChange={(event) =>
-                onChange({
-                  ...draft,
-                  postalCode: formatPostalCodeInput(event.target.value, market),
-                })
+                update(
+                  "postalCode",
+                  formatPostalCodeInput(event.target.value, market),
+                )
               }
               placeholder="Postcode or pincode"
               autoComplete="postal-code"
               disabled={disabled}
+              maxLength={FIELD_LIMITS.postalCode}
+              aria-invalid={Boolean(errors.postalCode)}
+              className={fieldErrorInputClass(Boolean(errors.postalCode))}
             />
+            <FieldError message={errors.postalCode} />
           </div>
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="account-address-phone">Phone</Label>
+          <Label
+            htmlFor="account-address-phone"
+            className={errors.phone ? "text-destructive" : undefined}
+          >
+            Phone
+          </Label>
           <Input
             id="account-address-phone"
             type="tel"
             value={draft.phone}
-            onChange={(event) =>
-              onChange({ ...draft, phone: event.target.value })
-            }
+            onChange={(event) => update("phone", event.target.value)}
             placeholder="Delivery contact number"
             autoComplete="tel"
             disabled={disabled}
+            maxLength={FIELD_LIMITS.phone}
+            aria-invalid={Boolean(errors.phone)}
+            className={fieldErrorInputClass(Boolean(errors.phone))}
           />
+          <FieldError message={errors.phone} />
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="account-address-instructions">
+          <Label
+            htmlFor="account-address-instructions"
+            className={
+              errors.deliveryInstructions ? "text-destructive" : undefined
+            }
+          >
             Delivery instructions
           </Label>
           <Textarea
             id="account-address-instructions"
             value={draft.deliveryInstructions}
             onChange={(event) =>
-              onChange({ ...draft, deliveryInstructions: event.target.value })
+              update("deliveryInstructions", event.target.value)
             }
             placeholder="Gate code, parking notes, or handoff instructions"
             rows={3}
             disabled={disabled}
+            maxLength={FIELD_LIMITS.deliveryInstructions}
+            aria-invalid={Boolean(errors.deliveryInstructions)}
+            className={fieldErrorInputClass(Boolean(errors.deliveryInstructions))}
           />
+          <FieldError message={errors.deliveryInstructions} />
         </div>
       </div>
 
@@ -385,6 +452,7 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
     emptyAccountAddressDraft(market),
   );
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<AccountAddressFieldErrors>({});
   const addresses = addressesQuery.data?.addresses ?? [];
   const isMutating =
     createAddress.isPending ||
@@ -399,21 +467,17 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
   function resetDraft() {
     setDraft(emptyAccountAddressDraft(market));
     setEditingId(null);
+    setFieldErrors({});
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    const payload = draftToRequest(draft, market);
-    if (
-      !payload.label ||
-      !payload.recipientName ||
-      !payload.addressLine1 ||
-      !payload.postalCode
-    ) {
-      return;
-    }
+    const nextErrors = validateAccountAddressDraft(draft);
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
+    const payload = draftToRequest(draft, market);
     if (editingId) {
       await updateAddress.mutateAsync({ id: editingId, data: payload });
     } else {
@@ -571,7 +635,11 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
           disabled={isMutating}
           editing={Boolean(editingId)}
           market={market}
+          errors={fieldErrors}
           onChange={setDraft}
+          onFieldChange={(field) =>
+            setFieldErrors((current) => clearFieldError(current, field))
+          }
         />
 
         {mutationError ? (
@@ -625,6 +693,9 @@ function GuestSavedAddresses() {
     EMPTY_DELIVERY_ADDRESS_DRAFT,
   );
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<DeliveryAddressFieldErrors>(
+    {},
+  );
 
   const sorted = useMemo(
     () => [...savedAddresses].sort((a, b) => a.label.localeCompare(b.label)),
@@ -634,11 +705,14 @@ function GuestSavedAddresses() {
   function resetDraft() {
     setDraft(EMPTY_DELIVERY_ADDRESS_DRAFT);
     setEditingId(null);
+    setFieldErrors({});
   }
 
   function onSubmitLocal(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.label.trim() || !draft.address.trim()) return;
+    const nextErrors = validateDeliveryAddressDraftFields(draft);
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     const entry: SavedAddress = {
       id: editingId ?? uid(),
@@ -776,6 +850,10 @@ function GuestSavedAddresses() {
           value={draft}
           onChange={setDraft}
           mode={editingId ? "edit" : "add"}
+          errors={fieldErrors}
+          onFieldChange={(field) =>
+            setFieldErrors((current) => clearFieldError(current, field))
+          }
         />
         <div className="mt-6 flex flex-wrap gap-2">
           <Button type="submit" className="rounded-full font-bold text-primary-foreground">
