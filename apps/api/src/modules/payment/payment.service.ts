@@ -2,11 +2,14 @@ import type { MarketRuntimeConfig } from "@repo/config";
 import { Prisma, prisma, type Market } from "@repo/db";
 import type {
   NormalizedWebhookEvent,
+  PublicOnlineOrderPaymentIntentRequest,
+  PublicOnlineOrderPaymentStatusDto,
   PaymentRefundDto,
   PaymentRefundRequest,
   PublicPaymentIntentDto,
   PublicPaymentIntentRequest,
 } from "@repo/shared";
+import { PublicOrderCreateRequestSchema } from "@repo/shared";
 
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
@@ -23,6 +26,14 @@ import {
   fulfillGiftCardPurchase,
   markGiftCardPurchaseFailed,
 } from "@/modules/gift-cards/gift-cards.service.js";
+import { readAuthorizationContextForUser } from "@/modules/auth/authorization.service.js";
+import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import { quoteCheckoutForOrder } from "@/modules/checkout/checkout.service.js";
+import {
+  createCustomerOrder,
+  orderRequestWithSavedAddress,
+  resolveSavedAddressForOrder,
+} from "@/modules/orders/orders.service.js";
 
 import { resolvePaymentGateway } from "./gateways/resolve-gateway.js";
 import type { PaymentGateway } from "./gateways/gateway.types.js";
@@ -160,15 +171,15 @@ async function findPaymentForWebhook(
 
 async function routeGiftCardPurchaseWebhook(
   event: NormalizedWebhookEvent,
-): Promise<void> {
+): Promise<boolean> {
   if (event.kind !== "succeeded" && event.kind !== "failed") {
-    return;
+    return false;
   }
 
   const purchase = await findGiftCardPurchaseForWebhook(event.providerRef);
 
   if (!purchase) {
-    return;
+    return false;
   }
 
   if (event.kind === "succeeded") {
@@ -176,6 +187,236 @@ async function routeGiftCardPurchaseWebhook(
   } else {
     await markGiftCardPurchaseFailed(purchase, event);
   }
+
+  return true;
+}
+
+function onlineOrderMetadata(input: { id: string }): Record<string, string> {
+  return {
+    source: "online_order_checkout",
+    onlineOrderPaymentIntentId: input.id,
+  };
+}
+
+function paymentAmountMinorForQuote(
+  quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>,
+): number {
+  return quote.preOrder?.payNowMinor ?? quote.totals.balanceDueMinor;
+}
+
+async function createOrderFromOnlinePayment(
+  intent: Prisma.OnlineOrderPaymentIntentGetPayload<object>,
+  event: NormalizedWebhookEvent,
+): Promise<{ orderPublicId: string; orderId: string }> {
+  const body = PublicOrderCreateRequestSchema.parse(intent.requestJson);
+  const authorization = intent.userId
+    ? await readAuthorizationContextForUser(intent.userId, intent.market)
+    : null;
+  const order = await createCustomerOrder({
+    market: intent.market,
+    body,
+    idempotencyKey: `online-payment:${intent.id}:order`,
+    authorization,
+    confirmedOnlinePayment: {
+      provider: event.provider,
+      providerRef: event.providerRef,
+      eventId: event.id,
+      amountMinor: event.amountMinor ?? intent.amountMinor,
+      instrument: event.instrument ?? null,
+    },
+  });
+  const created = await prisma.order.findUniqueOrThrow({
+    where: { publicId: order.publicId },
+    select: { id: true, publicId: true },
+  });
+
+  return { orderId: created.id, orderPublicId: created.publicId };
+}
+
+async function findOnlineOrderPaymentIntentForWebhook(
+  event: NormalizedWebhookEvent,
+) {
+  if (event.paymentId) {
+    const intent = await prisma.onlineOrderPaymentIntent.findUnique({
+      where: { id: event.paymentId },
+    });
+
+    if (intent) return intent;
+  }
+
+  return prisma.onlineOrderPaymentIntent.findFirst({
+    where: { gatewayReference: event.providerRef },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+async function applyOnlineOrderPaymentEvent(
+  event: NormalizedWebhookEvent,
+): Promise<boolean> {
+  if (event.kind !== "succeeded" && event.kind !== "failed") return false;
+
+  const intent = await findOnlineOrderPaymentIntentForWebhook(event);
+
+  if (!intent) return false;
+
+  if (event.kind === "failed") {
+    await prisma.onlineOrderPaymentIntent.update({
+      where: { id: intent.id },
+      data: {
+        status: "failed",
+        externalReference: event.id,
+        failureCode: event.failureCode ?? null,
+        failureMessage: event.failureMessage ?? null,
+      },
+    });
+    return true;
+  }
+
+  if (intent.status === "completed" && intent.orderId) return true;
+
+  const created = await createOrderFromOnlinePayment(intent, event);
+  await prisma.onlineOrderPaymentIntent.update({
+    where: { id: intent.id },
+    data: {
+      status: "completed",
+      orderId: created.orderId,
+      externalReference: event.id,
+      paidAt: new Date(),
+      failureCode: null,
+      failureMessage: null,
+    },
+  });
+
+  return true;
+}
+
+export async function createOnlineOrderPaymentIntent(input: {
+  market: MarketRuntimeConfig;
+  body: PublicOnlineOrderPaymentIntentRequest;
+  idempotencyKey: string;
+  userId?: string | null;
+  authorization?: AuthorizationContext | null;
+}): Promise<PublicPaymentIntentDto> {
+  const { market, body, idempotencyKey, authorization } = input;
+  const gateway = getActivePaymentGateway(market);
+
+  if (body.order.paymentMethod !== "online") {
+    throw new ValidationError("Payment method must be online.", [
+      { path: "order.paymentMethod", message: "Select online payment." },
+    ]);
+  }
+
+  const savedAddress = await resolveSavedAddressForOrder({
+    market: market.market as Market,
+    savedAddressId: body.order.savedAddressId,
+    authorization,
+  });
+  const quoteBody = orderRequestWithSavedAddress(body.order, savedAddress);
+  const quote = await quoteCheckoutForOrder(market.market as Market, quoteBody, {
+    userId: input.userId ?? null,
+  });
+
+  if (!quote.canPlaceOrder) {
+    throw new ValidationError("Order cannot be paid with the current cart.", [
+      ...quote.cart.unavailableItems.map((item) => ({
+        path: `order.items.${item.menuItemId}`,
+        message: item.reason,
+      })),
+      ...quote.warnings.map((message) => ({ path: "order", message })),
+    ]);
+  }
+
+  const amountMinor = paymentAmountMinorForQuote(quote);
+
+  if (amountMinor <= 0) {
+    throw new ValidationError("No online payment is due for this order.", [
+      { path: "order.paymentMethod", message: "No online payment is due." },
+    ]);
+  }
+
+  const existing = await prisma.onlineOrderPaymentIntent.findUnique({
+    where: {
+      market_idempotencyKey: {
+        market: market.market as Market,
+        idempotencyKey,
+      },
+    },
+  });
+
+  if (existing?.gatewayReference) {
+    return {
+      paymentId: existing.id,
+      provider: gateway.provider,
+      providerRef: existing.gatewayReference,
+      clientSecret: existing.clientSecret ?? undefined,
+    };
+  }
+
+  const intent =
+    existing ??
+    (await prisma.onlineOrderPaymentIntent.create({
+      data: {
+        userId: input.userId ?? null,
+        market: market.market as Market,
+        status: "pending",
+        gateway: gateway.provider,
+        amountMinor,
+        currencyCode: quote.currencyCode,
+        requestJson: body.order as unknown as Prisma.InputJsonValue,
+        idempotencyKey,
+      },
+    }));
+
+  const result = await gateway.createIntent({
+    paymentId: intent.id,
+    paymentType: quote.preOrder?.payNowMinor ? "advance" : "full",
+    amountMinor,
+    currencyCode: quote.currencyCode,
+    market: market.market,
+    idempotencyKey,
+    metadata: onlineOrderMetadata(intent),
+  });
+
+  await prisma.onlineOrderPaymentIntent.update({
+    where: { id: intent.id },
+    data: {
+      gatewayReference: result.providerRef,
+      clientSecret: result.clientSecret ?? null,
+    },
+  });
+
+  return {
+    paymentId: intent.id,
+    provider: gateway.provider,
+    providerRef: result.providerRef,
+    clientSecret: result.clientSecret,
+    redirectUrl: result.redirectUrl,
+  };
+}
+
+export async function getOnlineOrderPaymentStatus(input: {
+  market: MarketRuntimeConfig;
+  paymentId: string;
+}): Promise<PublicOnlineOrderPaymentStatusDto> {
+  const intent = await prisma.onlineOrderPaymentIntent.findFirst({
+    where: { id: input.paymentId, market: input.market.market as Market },
+  });
+
+  if (!intent) throw new NotFoundError("Payment intent not found.");
+
+  const order = intent.orderId
+    ? await prisma.order.findUnique({
+        where: { id: intent.orderId },
+        select: { publicId: true },
+      })
+    : null;
+
+  return {
+    paymentId: intent.id,
+    status: intent.status === "refunded" ? "completed" : intent.status,
+    orderPublicId: order?.publicId ?? null,
+    failureMessage: intent.failureMessage,
+  };
 }
 
 export async function createGatewayPaymentIntent(input: {
@@ -356,6 +597,64 @@ export async function reconcilePendingPayments(input: {
     }
   }
 
+  const pendingOnlineOrderIntents = await prisma.onlineOrderPaymentIntent.findMany({
+    where: {
+      status: "pending",
+      gateway: gateway.provider,
+      gatewayReference: { not: null },
+      market: input.market.market as Market,
+      createdAt: {
+        lt: new Date(Date.now() - PAYMENT_RECONCILIATION_MIN_AGE_MS),
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    take: PAYMENT_RECONCILIATION_BATCH_SIZE,
+  });
+
+  for (const intent of pendingOnlineOrderIntents) {
+    if (!intent.gatewayReference) {
+      result.skipped += 1;
+      continue;
+    }
+
+    try {
+      const event = await gateway.getPaymentStatus({
+        providerRef: intent.gatewayReference,
+      });
+      result.checked += 1;
+
+      if (event.kind === "ignored") {
+        result.skipped += 1;
+        continue;
+      }
+
+      const applied = await applyPaymentEvent(event);
+
+      if (!applied) {
+        result.skipped += 1;
+        continue;
+      }
+
+      if (event.kind === "succeeded") {
+        result.completed += 1;
+      } else if (event.kind === "failed") {
+        result.failed += 1;
+      }
+    } catch (error) {
+      result.errors += 1;
+      logger.warn(
+        {
+          event: "payment.reconciliation_online_order_failed",
+          paymentIntentId: intent.id,
+          gatewayReference: intent.gatewayReference,
+          provider: gateway.provider,
+          err: error,
+        },
+        "payment.reconciliation_online_order_failed",
+      );
+    }
+  }
+
   return result;
 }
 
@@ -369,9 +668,10 @@ async function applyPaymentEvent(
   const payment = await findPaymentForWebhook(event);
 
   if (!payment) {
-    // No order-bound payment matches — the event may belong to a decoupled
-    // gift-card purchase, which is fulfilled (or failed) on its own row.
-    await routeGiftCardPurchaseWebhook(event);
+    // No order-bound payment matches. Decoupled flows create their real records
+    // only after provider confirmation.
+    if (await routeGiftCardPurchaseWebhook(event)) return true;
+    if (await applyOnlineOrderPaymentEvent(event)) return true;
     return false;
   }
 
@@ -410,7 +710,6 @@ async function markPaymentSucceeded(
     0,
     payment.order.balanceDueMinor - paidAmount,
   );
-
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },

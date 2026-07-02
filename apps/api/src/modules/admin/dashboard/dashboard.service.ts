@@ -24,7 +24,10 @@ const LIVE_ORDER_STATUSES: OrderStatus[] = [
 ];
 
 // Orders in these states never count toward revenue.
-const NON_REVENUE_STATUSES: OrderStatus[] = ["cancelled", "refunded"];
+const NON_REVENUE_STATUSES: OrderStatus[] = [
+  "cancelled",
+  "refunded",
+];
 
 // Operational outlet staff. Mirrors the role set used by the admin/staff module.
 const STAFF_ROLES: MembershipRole[] = [

@@ -107,6 +107,17 @@ export const PublicPaymentIntentDtoSchema = z.object({
   redirectUrl: z.string().url().optional(),
 });
 
+export const PublicOnlineOrderPaymentStatusDtoSchema = z.object({
+  paymentId: z.string().uuid(),
+  status: paymentStatusSchema.extract(["pending", "completed", "failed"]),
+  orderPublicId: z.string().nullable(),
+  failureMessage: z.string().nullable(),
+});
+
+export const publicOnlineOrderPaymentParamsSchema = z.object({
+  paymentId: z.string().uuid(),
+});
+
 export const PaymentRefundRequestSchema = z.object({
   paymentId: z.string().uuid(),
   amountMinor: z.number().int().positive(),
@@ -162,6 +173,12 @@ export type PublicPaymentIntentRequest = z.infer<
 >;
 export type PublicPaymentIntentDto = z.infer<
   typeof PublicPaymentIntentDtoSchema
+>;
+export type PublicOnlineOrderPaymentStatusDto = z.infer<
+  typeof PublicOnlineOrderPaymentStatusDtoSchema
+>;
+export type PublicOnlineOrderPaymentParams = z.infer<
+  typeof publicOnlineOrderPaymentParamsSchema
 >;
 export type PaymentRefundRequest = z.infer<typeof PaymentRefundRequestSchema>;
 export type PaymentRefundDto = z.infer<typeof PaymentRefundDtoSchema>;

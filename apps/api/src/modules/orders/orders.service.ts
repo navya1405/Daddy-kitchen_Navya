@@ -296,6 +296,7 @@ function responseForOrder(input: {
   paymentMethod: PublicOrderCreateRequest["paymentMethod"];
   paymentAmountMinor?: number;
   paidMinor?: number;
+  balanceDueMinor?: number;
 }): PublicOrderCreateDto {
   return {
     publicId: input.publicId,
@@ -308,7 +309,7 @@ function responseForOrder(input: {
       status: "pending",
       amountMinor: input.paymentAmountMinor ?? input.totals.balanceDueMinor,
       paidMinor: input.paidMinor ?? input.totals.giftCardMinor,
-      balanceDueMinor: input.totals.balanceDueMinor,
+      balanceDueMinor: input.balanceDueMinor ?? input.totals.balanceDueMinor,
       instrument: null,
       giftCardMinor: input.totals.giftCardMinor,
     },
@@ -626,7 +627,7 @@ async function persistInlineSavedAddressForOrder(input: {
   };
 }
 
-async function resolveSavedAddressForOrder(input: {
+export async function resolveSavedAddressForOrder(input: {
   market: Market;
   savedAddressId: string | undefined;
   authorization?: AuthorizationContext | null;
@@ -662,7 +663,7 @@ async function resolveSavedAddressForOrder(input: {
   return address;
 }
 
-function orderRequestWithSavedAddress(
+export function orderRequestWithSavedAddress(
   body: PublicOrderCreateRequest,
   address: SavedAddressForOrder | null,
 ): PublicOrderCreateRequest {
@@ -720,8 +721,31 @@ type PreOrderBookingSnapshot = {
 
 function paidMinorForQuote(
   quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>,
+  paymentMethod: PublicOrderCreateRequest["paymentMethod"],
+  confirmedOnlinePaymentAmountMinor = 0,
 ): number {
+  if (paymentMethod === "online") {
+    return quote.totals.giftCardMinor + confirmedOnlinePaymentAmountMinor;
+  }
+
   return quote.preOrder?.paidMinor ?? quote.totals.giftCardMinor;
+}
+
+function initialBalanceDueMinorForQuote(
+  quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>,
+  paymentMethod: PublicOrderCreateRequest["paymentMethod"],
+  confirmedOnlinePaymentAmountMinor = 0,
+): number {
+  if (paymentMethod === "online") {
+    return Math.max(
+      0,
+      quote.totals.totalMinor -
+        quote.totals.giftCardMinor -
+        confirmedOnlinePaymentAmountMinor,
+    );
+  }
+
+  return quote.totals.balanceDueMinor;
 }
 
 function paymentAmountMinorForResponse(
@@ -733,39 +757,63 @@ function paymentAmountMinorForResponse(
 function paymentSnapshotForQuote(input: {
   quote: Awaited<ReturnType<typeof quoteCheckoutForOrder>>;
   paymentMethod: PublicOrderCreateRequest["paymentMethod"];
+  confirmedOnlinePayment?: ConfirmedOnlinePaymentInput;
 }): Prisma.PaymentCreateWithoutOrderInput {
-  const { quote, paymentMethod } = input;
+  const { quote, paymentMethod, confirmedOnlinePayment } = input;
   const preOrder = quote.preOrder;
 
   if (!preOrder) {
     return {
       type: "full",
-      status: "pending",
-      gateway: paymentMethod,
-      amountMinor: quote.totals.balanceDueMinor,
+      status: confirmedOnlinePayment ? "completed" : "pending",
+      gateway: confirmedOnlinePayment?.provider ?? paymentMethod,
+      amountMinor: confirmedOnlinePayment?.amountMinor ?? quote.totals.balanceDueMinor,
       currencyCode: quote.currencyCode,
-      metadata: { method: paymentMethod },
+      gatewayReference: confirmedOnlinePayment?.providerRef,
+      externalReference: confirmedOnlinePayment?.eventId,
+      paidAt: confirmedOnlinePayment ? new Date() : undefined,
+      metadata: {
+        method: paymentMethod,
+        ...(confirmedOnlinePayment?.instrument
+          ? { instrument: confirmedOnlinePayment.instrument }
+          : {}),
+      },
     };
   }
 
   return {
     type: preOrder.mode === "advance" ? "advance" : "remaining",
-    status: "pending",
-    gateway: paymentMethod,
+    status: confirmedOnlinePayment ? "completed" : "pending",
+    gateway: confirmedOnlinePayment?.provider ?? paymentMethod,
     amountMinor:
-      preOrder.mode === "advance"
+      confirmedOnlinePayment?.amountMinor ??
+      (preOrder.mode === "advance"
         ? preOrder.payNowMinor
-        : preOrder.balanceDueMinor,
+        : preOrder.balanceDueMinor),
     currencyCode: quote.currencyCode,
+    gatewayReference: confirmedOnlinePayment?.providerRef,
+    externalReference: confirmedOnlinePayment?.eventId,
+    paidAt: confirmedOnlinePayment ? new Date() : undefined,
     metadata: {
       method: paymentMethod,
       orderTiming: "pre_order",
       preOrderMode: preOrder.mode,
       payNowMinor: preOrder.payNowMinor,
       balanceDueMinor: preOrder.balanceDueMinor,
+      ...(confirmedOnlinePayment?.instrument
+        ? { instrument: confirmedOnlinePayment.instrument }
+        : {}),
     },
   };
 }
+
+type ConfirmedOnlinePaymentInput = {
+  provider: string;
+  providerRef: string;
+  eventId: string;
+  amountMinor: number;
+  instrument?: string | null;
+};
 
 async function confirmPreOrderBooking(input: {
   tx: Prisma.TransactionClient;
@@ -871,8 +919,10 @@ export async function createCustomerOrder(input: {
   body: PublicOrderCreateRequest;
   idempotencyKey: string;
   authorization?: AuthorizationContext | null;
+  confirmedOnlinePayment?: ConfirmedOnlinePaymentInput;
 }): Promise<PublicOrderCreateDto> {
-  const { market, body, idempotencyKey, authorization } = input;
+  const { market, body, idempotencyKey, authorization, confirmedOnlinePayment } =
+    input;
 
   if (body.orderTiming === "pre_order" && !authorization) {
     throw new AuthenticationError("Sign in to place a pre-order.");
@@ -934,6 +984,22 @@ export async function createCustomerOrder(input: {
     ]);
   }
 
+  if (
+    body.paymentMethod === "online" &&
+    paymentAmountMinorForResponse(quote) > 0 &&
+    !confirmedOnlinePayment
+  ) {
+    throw new ValidationError(
+      "Online orders are placed only after payment is confirmed.",
+      [
+        {
+          path: "paymentMethod",
+          message: "Create an online payment intent before placing this order.",
+        },
+      ],
+    );
+  }
+
   const menuItemIds = quote.cart.lines.map((line) => line.menuItemId);
   const snapshotItems = await loadOrderSnapshotMenuItems(menuItemIds);
   const notes = noteByMenuItemId(body);
@@ -977,10 +1043,20 @@ export async function createCustomerOrder(input: {
         body,
         quote,
       });
-      const paidMinor = paidMinorForQuote(quote);
+      const paidMinor = paidMinorForQuote(
+        quote,
+        body.paymentMethod,
+        confirmedOnlinePayment?.amountMinor,
+      );
+      const balanceDueMinor = initialBalanceDueMinorForQuote(
+        quote,
+        body.paymentMethod,
+        confirmedOnlinePayment?.amountMinor,
+      );
       const paymentSnapshot = paymentSnapshotForQuote({
         quote,
         paymentMethod: body.paymentMethod,
+        confirmedOnlinePayment,
       });
 
       const order = await tx.order.create({
@@ -1025,7 +1101,7 @@ export async function createCustomerOrder(input: {
           totalMinor: quote.totals.totalMinor,
           giftCardMinor: quote.totals.giftCardMinor,
           paidMinor,
-          balanceDueMinor: quote.totals.balanceDueMinor,
+          balanceDueMinor,
           items: {
             create: quote.cart.lines.map((line, index) => {
               const snapshot = snapshotItems.get(line.menuItemId)!;
@@ -1066,11 +1142,10 @@ export async function createCustomerOrder(input: {
             create: {
               status: "placed",
               actorUserId: authorization?.user.id ?? null,
-              note: authorization
-                ? "Customer order placed."
-                : "Guest order placed.",
+              note: authorization ? "Customer order placed." : "Guest order placed.",
               metadata: {
                 source: authorization ? "account_checkout" : "guest_checkout",
+                paymentMethod: body.paymentMethod,
               },
             },
           },
@@ -1122,6 +1197,7 @@ export async function createCustomerOrder(input: {
         paymentMethod: body.paymentMethod,
         paymentAmountMinor: paymentAmountMinorForResponse(quote),
         paidMinor,
+        balanceDueMinor,
       });
 
       await tx.orderIdempotencyKey.update({

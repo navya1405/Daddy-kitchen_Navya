@@ -3,32 +3,46 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Clock, ShieldCheck, TriangleAlert } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { isOrderFullyPaid, usePublicOrderStatus } from "@/hooks/use-public-catalog";
+import { usePublicOnlineOrderPaymentStatus } from "@/hooks/use-public-catalog";
+
+const paymentHoldTimeoutMs = 4 * 60 * 1000;
 
 type PaymentStatusCardProps = {
-  orderPublicId: string | null;
+  paymentId: string | null;
   initialStatus: "processing" | "failed" | "success";
 };
 
 export function PaymentStatusCard({
-  orderPublicId,
+  paymentId,
   initialStatus,
 }: PaymentStatusCardProps) {
   const router = useRouter();
-  const orderHref = orderPublicId ? `/orders/${orderPublicId}` : "/";
-
-  // Failed payments never reach a paid state, so don't poll for them.
-  const orderStatus = usePublicOrderStatus({
-    orderPublicId,
+  const paymentStatus = usePublicOnlineOrderPaymentStatus({
+    paymentId,
     enabled: initialStatus !== "failed",
   });
+  const orderPublicId = paymentStatus.data?.orderPublicId ?? null;
+  const orderHref = orderPublicId ? `/orders/${orderPublicId}` : "/";
+  const [timedOut, setTimedOut] = useState(false);
 
-  const paid = isOrderFullyPaid(orderStatus.data);
+  useEffect(() => {
+    if (initialStatus === "failed") return;
+
+    const timer = window.setTimeout(() => {
+      setTimedOut(true);
+    }, paymentHoldTimeoutMs);
+
+    return () => window.clearTimeout(timer);
+  }, [initialStatus]);
+
+  const settled = paymentStatus.data?.status === "completed" && orderPublicId;
+  const failed =
+    initialStatus === "failed" || paymentStatus.data?.status === "failed";
   const status: PaymentStatusCardProps["initialStatus"] =
-    initialStatus === "failed" ? "failed" : paid ? "success" : "processing";
+    failed ? "failed" : settled ? "success" : "processing";
 
   // Once the gateway webhook confirms payment, take the customer straight to
   // their order so they are never left on the holding screen.
@@ -50,7 +64,9 @@ export function PaymentStatusCard({
           icon: TriangleAlert,
           eyebrow: "Payment failed",
           title: "Your payment was not completed",
-          body: "No successful payment has been confirmed. You can return to the order page and try again if payment is still required.",
+          body:
+            paymentStatus.data?.failureMessage ??
+            "No successful payment has been confirmed. You can return to the menu and try again.",
         }
       : status === "success"
         ? {
@@ -59,11 +75,18 @@ export function PaymentStatusCard({
             title: "Your payment is confirmed",
             body: "Thank you! Your payment has been confirmed and your order is on its way. Taking you to your order…",
           }
+        : timedOut
+          ? {
+              icon: Clock,
+              eyebrow: "Still checking",
+              title: "Payment confirmation is taking longer",
+              body: "We are still waiting for Stripe to confirm the payment. Keep this page open; we will move you to the order as soon as it clears.",
+            }
         : {
             icon: Clock,
             eyebrow: "Payment processing",
             title: "We are confirming your payment",
-            body: "Your order has been placed and we are confirming your payment with the payment provider. This page will update automatically as soon as the payment is confirmed.",
+            body: "Please stay on this page while Stripe confirms the payment. Your order will be placed only after payment is received.",
           };
   const Icon = copy.icon;
 
@@ -86,13 +109,19 @@ export function PaymentStatusCard({
         <p className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
           Order reference: <span className="font-semibold">{orderPublicId}</span>
         </p>
+      ) : paymentId ? (
+        <p className="mt-5 rounded-2xl border border-primary-100 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+          Payment reference: <span className="font-semibold">{paymentId}</span>
+        </p>
       ) : null}
 
-      <Button asChild className="mt-6 h-11 w-full rounded-2xl">
-        <Link href={orderHref}>
-          {orderPublicId ? "View order status" : "Back to home"}
-        </Link>
-      </Button>
+      {status === "success" || status === "failed" || !paymentId ? (
+        <Button asChild className="mt-6 h-11 w-full rounded-2xl">
+          <Link href={status === "success" ? orderHref : "/"}>
+            {status === "success" ? "View order status" : "Back to menu"}
+          </Link>
+        </Button>
+      ) : null}
     </section>
   );
 }

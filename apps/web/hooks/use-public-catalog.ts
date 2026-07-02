@@ -9,6 +9,7 @@ import {
 import {
   PublicCheckoutQuoteDtoSchema,
   PublicPaymentIntentDtoSchema,
+  PublicOnlineOrderPaymentStatusDtoSchema,
   PublicOrderCreateDtoSchema,
   PublicOrderDetailDtoSchema,
   PublicCartValidationDtoSchema,
@@ -17,6 +18,8 @@ import {
   type PublicCheckoutQuoteDto,
   type PublicCheckoutQuoteRequest,
   type PublicPaymentIntentDto,
+  type PublicOnlineOrderPaymentIntentRequest,
+  type PublicOnlineOrderPaymentStatusDto,
   type PublicPaymentIntentRequest,
   type PublicOrderCreateDto,
   type PublicOrderCreateRequest,
@@ -225,18 +228,8 @@ export function usePublicCheckoutQuote(params: {
   });
 }
 
-export function isOrderFullyPaid(order: PublicOrderDetailDto | undefined): boolean {
-  if (!order) {
-    return false;
-  }
-
-  return order.totals.balanceDueMinor === 0 && order.totals.paidMinor > 0;
-}
-
 /**
- * Polls a customer-facing order until the online payment is confirmed by the
- * gateway webhook (reflected as `balanceDueMinor === 0`). Polling stops once the
- * order is fully paid so the confirmation screen can advance the customer.
+ * Fetches a customer-facing order status.
  */
 export function usePublicOrderStatus(params: {
   orderPublicId: string | null;
@@ -255,8 +248,6 @@ export function usePublicOrderStatus(params: {
         schema: PublicOrderDetailDtoSchema,
         signal,
       }),
-    refetchInterval: (query) =>
-      isOrderFullyPaid(query.state.data) ? false : 2500,
   });
 }
 
@@ -303,5 +294,49 @@ export function usePublicPaymentIntentCreate() {
         body,
         headers: { "Idempotency-Key": idempotencyKey },
       }),
+  });
+}
+
+export function usePublicOnlineOrderPaymentIntentCreate() {
+  const runtime = useRuntime();
+
+  return useMutation<
+    PublicPaymentIntentDto,
+    Error,
+    { body: PublicOnlineOrderPaymentIntentRequest; idempotencyKey: string }
+  >({
+    mutationFn: ({ body, idempotencyKey }) =>
+      requestPublicApi({
+        runtime,
+        path: "/payment/online-order-intent",
+        schema: PublicPaymentIntentDtoSchema,
+        method: "POST",
+        body,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+  });
+}
+
+export function usePublicOnlineOrderPaymentStatus(params: {
+  paymentId: string | null;
+  enabled?: boolean;
+}) {
+  const runtime = useRuntime();
+  const enabled = (params.enabled ?? true) && Boolean(params.paymentId);
+
+  return useQuery<PublicOnlineOrderPaymentStatusDto>({
+    enabled,
+    queryKey: ["public", "online-order-payment", runtime.market, params.paymentId],
+    queryFn: ({ signal }) =>
+      requestPublicApi({
+        runtime,
+        path: `/payment/online-order-intent/${encodeURIComponent(
+          params.paymentId!,
+        )}`,
+        schema: PublicOnlineOrderPaymentStatusDtoSchema,
+        signal,
+      }),
+    refetchInterval: (query) =>
+      query.state.data?.status === "pending" ? 2500 : false,
   });
 }

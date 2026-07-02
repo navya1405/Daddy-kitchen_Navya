@@ -34,7 +34,7 @@ import { useAccountSavedAddresses } from "@/hooks/account/use-saved-addresses";
 import { useAuth } from "@/hooks/use-auth";
 import {
   usePublicCheckoutQuote,
-  usePublicPaymentIntentCreate,
+  usePublicOnlineOrderPaymentIntentCreate,
   usePublicOrderCreate,
 } from "@/hooks/use-public-catalog";
 import { useServiceability } from "@/hooks/use-serviceability";
@@ -191,8 +191,7 @@ export function CheckoutForm({
     "online",
   );
   const [onlinePayment, setOnlinePayment] = useState<{
-    orderPublicId: string;
-    trackingUrl: string;
+    paymentId: string;
     intent: PublicPaymentIntentDto;
     amountMinor: number;
     currencyCode: string;
@@ -503,7 +502,7 @@ export function CheckoutForm({
     body: quoteBody,
   });
   const createOrder = usePublicOrderCreate();
-  const createPaymentIntent = usePublicPaymentIntentCreate();
+  const createPaymentIntent = usePublicOnlineOrderPaymentIntentCreate();
 
   const quoteDonationOption = quote.data?.donationOption ?? null;
 
@@ -552,7 +551,9 @@ export function CheckoutForm({
               ? "Preparing secure payment…"
               : isNavigatingToOrder
                 ? "Taking you to your order…"
-                : "Placing your order…"}
+                : paymentChoice === "online"
+                  ? "Preparing your payment…"
+                  : "Placing your order…"}
           </p>
         </div>
         <div className="mt-8 space-y-4">
@@ -768,11 +769,8 @@ export function CheckoutForm({
       : cartMode.preOrderMode === "pay_later"
         ? "Pay later booking"
         : "Preorder booking";
-  const paymentType = isPreorderCart
-    ? cartMode.preOrderMode === "advance"
-      ? "advance"
-      : "remaining"
-    : "full";
+  const onlinePaymentAmountMinor =
+    quote.data?.preOrder?.payNowMinor ?? quote.data?.totals.balanceDueMinor ?? 0;
   const preOrderFulfillmentLabel = preOrderSummary
     ? `${preOrderSummary.fulfillmentDate} · ${preOrderSummary.slotName}`
     : cartMode.date && cartMode.slot
@@ -781,8 +779,8 @@ export function CheckoutForm({
   const paymentReturnUrl = onlinePayment
     ? `${
         typeof window === "undefined" ? "" : window.location.origin
-      }/pay?order=${encodeURIComponent(
-        onlinePayment.orderPublicId,
+      }/pay?payment=${encodeURIComponent(
+        onlinePayment.paymentId,
       )}&status=processing`
     : "";
 
@@ -1311,32 +1309,30 @@ export function CheckoutForm({
     };
 
     try {
+      if (paymentMethod === "online" && onlinePaymentAmountMinor > 0 && quote.data) {
+        const intent = await createPaymentIntent.mutateAsync({
+          idempotencyKey,
+          body: {
+            order: orderBody,
+          },
+        });
+
+        setOnlinePayment({
+          paymentId: intent.paymentId,
+          intent,
+          amountMinor: onlinePaymentAmountMinor,
+          currencyCode: quote.data.currencyCode,
+        });
+        setIdempotencyKey(crypto.randomUUID());
+        return;
+      }
+
       const order = await createOrder.mutateAsync({
         idempotencyKey,
         body: orderBody,
       });
 
       setIdempotencyKey(crypto.randomUUID());
-      if (paymentMethod === "online" && order.payment.amountMinor > 0) {
-        const intent = await createPaymentIntent.mutateAsync({
-          idempotencyKey: `${idempotencyKey}:payment-intent`,
-          body: {
-            orderPublicId: order.publicId,
-            paymentType,
-            amountMinor: order.payment.amountMinor,
-            currencyCode: order.currencyCode,
-          },
-        });
-
-        setOnlinePayment({
-          orderPublicId: order.publicId,
-          trackingUrl: order.trackingUrl,
-          intent,
-          amountMinor: order.payment.amountMinor,
-          currencyCode: order.currencyCode,
-        });
-        return;
-      }
 
       setIsNavigatingToOrder(true);
       router.push(order.trackingUrl);
@@ -1925,6 +1921,12 @@ export function CheckoutForm({
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 Payment method
               </p>
+              {selectedPaymentChoice === "online" ? (
+                <p className="mt-2 rounded-2xl border border-primary-100 bg-primary/5 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                  Your order is sent to the outlet only after Stripe confirms the
+                  payment.
+                </p>
+              ) : null}
               <div className="mt-3 space-y-2.5">
                 {onlinePaymentAvailable ? (
                   <label className="flex cursor-pointer items-center gap-2.5 font-medium">
@@ -1977,8 +1979,8 @@ export function CheckoutForm({
                     setPaymentProcessing(true);
                     clearCart();
                     router.push(
-                      `/pay?order=${encodeURIComponent(
-                        onlinePayment.orderPublicId,
+                      `/pay?payment=${encodeURIComponent(
+                        onlinePayment.paymentId,
                       )}&status=processing`,
                     );
                   }}
@@ -2039,11 +2041,13 @@ export function CheckoutForm({
             {isPreorderCart
               ? createOrder.isPending || createPaymentIntent.isPending
                 ? "Placing preorder..."
-                : "Place preorder"
+                : !noPaymentDue && selectedPaymentChoice === "online"
+                  ? "Continue to secure payment"
+                  : "Place preorder"
               : createOrder.isPending || createPaymentIntent.isPending
                 ? "Placing order..."
                 : !noPaymentDue && selectedPaymentChoice === "online"
-                  ? "Place order and pay"
+                  ? "Continue to secure payment"
                   : "Place order"}
           </Button>
           {submitBlockedReason ? (

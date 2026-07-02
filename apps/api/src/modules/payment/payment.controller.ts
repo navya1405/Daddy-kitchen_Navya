@@ -3,6 +3,9 @@ import type {
   PaymentProvider,
   PaymentRefundDto,
   PaymentRefundRequest,
+  PublicOnlineOrderPaymentIntentRequest,
+  PublicOnlineOrderPaymentParams,
+  PublicOnlineOrderPaymentStatusDto,
   PaymentWebhookProviderParams,
   PublicPaymentIntentDto,
   PublicPaymentIntentRequest,
@@ -18,7 +21,9 @@ import {
 import { sendSuccess } from "@/lib/response.js";
 
 import {
+  createOnlineOrderPaymentIntent,
   createGatewayPaymentIntent,
+  getOnlineOrderPaymentStatus,
   getActivePaymentGateway,
   handlePaymentWebhook,
   refundPayment,
@@ -52,6 +57,43 @@ export async function createPaymentIntentController(
   });
 
   return sendSuccess<PublicPaymentIntentDto>(res, intent, { statusCode: 201 });
+}
+
+export async function createOnlineOrderPaymentIntentController(
+  req: Request,
+  res: Response,
+) {
+  const idempotencyKey = req.header("Idempotency-Key")?.trim();
+
+  if (!idempotencyKey) {
+    throw new ValidationError("Idempotency-Key header is required.", [
+      { path: "Idempotency-Key", message: "Header is required." },
+    ]);
+  }
+
+  const body = requireValidatedBody<PublicOnlineOrderPaymentIntentRequest>(req);
+  const intent = await createOnlineOrderPaymentIntent({
+    market: req.context.market,
+    body,
+    idempotencyKey,
+    userId: req.authorization?.user.id ?? null,
+    authorization: req.authorization,
+  });
+
+  return sendSuccess<PublicPaymentIntentDto>(res, intent, { statusCode: 201 });
+}
+
+export async function getOnlineOrderPaymentStatusController(
+  req: Request,
+  res: Response,
+) {
+  const { paymentId } = requireValidatedParams<PublicOnlineOrderPaymentParams>(req);
+  const status = await getOnlineOrderPaymentStatus({
+    market: req.context.market,
+    paymentId,
+  });
+
+  return sendSuccess<PublicOnlineOrderPaymentStatusDto>(res, status);
 }
 
 export async function paymentWebhookController(req: Request, res: Response) {

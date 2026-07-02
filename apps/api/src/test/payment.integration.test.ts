@@ -8,6 +8,7 @@ process.env.STRIPE_WEBHOOK_SECRET ??= "whsec_payment";
 
 const authorizationMocks = vi.hoisted(() => ({
   readAuthorizationContext: vi.fn(),
+  readAuthorizationContextForUser: vi.fn(),
 }));
 
 const stripeMocks = vi.hoisted(() => ({
@@ -25,6 +26,11 @@ const dbMocks = vi.hoisted(() => ({
   paymentFindUnique: vi.fn(),
   paymentCreate: vi.fn(),
   paymentUpdate: vi.fn(),
+  onlineOrderPaymentIntentFindFirst: vi.fn(),
+  onlineOrderPaymentIntentFindMany: vi.fn(),
+  onlineOrderPaymentIntentFindUnique: vi.fn(),
+  onlineOrderPaymentIntentCreate: vi.fn(),
+  onlineOrderPaymentIntentUpdate: vi.fn(),
   refundCreate: vi.fn(),
   refundUpdate: vi.fn(),
   orderStatusLogCreate: vi.fn(),
@@ -48,6 +54,13 @@ const mockPrisma = vi.hoisted(() => ({
     create: dbMocks.paymentCreate,
     update: dbMocks.paymentUpdate,
   },
+  onlineOrderPaymentIntent: {
+    findFirst: dbMocks.onlineOrderPaymentIntentFindFirst,
+    findMany: dbMocks.onlineOrderPaymentIntentFindMany,
+    findUnique: dbMocks.onlineOrderPaymentIntentFindUnique,
+    create: dbMocks.onlineOrderPaymentIntentCreate,
+    update: dbMocks.onlineOrderPaymentIntentUpdate,
+  },
   refund: {
     create: dbMocks.refundCreate,
     update: dbMocks.refundUpdate,
@@ -67,6 +80,7 @@ const mockPrisma = vi.hoisted(() => ({
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
   readAuthorizationContext: authorizationMocks.readAuthorizationContext,
+  readAuthorizationContextForUser: authorizationMocks.readAuthorizationContextForUser,
 }));
 
 vi.mock("@repo/db", () => ({
@@ -145,6 +159,7 @@ describe("payment integration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authorizationMocks.readAuthorizationContext.mockResolvedValue(null);
+    authorizationMocks.readAuthorizationContextForUser.mockResolvedValue(null);
     stripeMocks.paymentIntentCreate.mockResolvedValue({
       id: "pi_test_1",
       client_secret: "pi_secret_1",
@@ -154,6 +169,11 @@ describe("payment integration", () => {
       status: "succeeded",
     });
     dbMocks.refundCreate.mockResolvedValue({ id: "refund-1" });
+    dbMocks.onlineOrderPaymentIntentFindFirst.mockResolvedValue(null);
+    dbMocks.onlineOrderPaymentIntentFindMany.mockResolvedValue([]);
+    dbMocks.onlineOrderPaymentIntentFindUnique.mockResolvedValue(null);
+    dbMocks.onlineOrderPaymentIntentCreate.mockResolvedValue({});
+    dbMocks.onlineOrderPaymentIntentUpdate.mockResolvedValue({});
     dbMocks.transaction.mockImplementation(async (callback) =>
       callback(mockPrisma),
     );
@@ -225,6 +245,65 @@ describe("payment integration", () => {
       expect.objectContaining({
         where: { id: orderId },
         data: expect.objectContaining({ paidMinor: 1000, balanceDueMinor: 0 }),
+      }),
+    );
+  });
+
+  it("settles an existing order-bound payment when Stripe reconciliation succeeds", async () => {
+    const { reconcilePendingPayments } =
+      await import("@/modules/payment/payment.service.js");
+
+    dbMocks.paymentFindMany.mockResolvedValue([
+      {
+        id: paymentId,
+        gatewayReference: "pi_test_1",
+        createdAt: new Date(Date.now() - 10 * 60 * 1000),
+      },
+    ]);
+    stripeMocks.paymentIntentRetrieve.mockResolvedValue({
+      id: "pi_test_1",
+      status: "succeeded",
+      amount_received: 1000,
+      currency: "gbp",
+      metadata: { paymentId, orderId, market: "UK" },
+      latest_charge: null,
+      payment_method_types: ["card"],
+    });
+    dbMocks.paymentFindUnique.mockResolvedValue({
+      id: paymentId,
+      orderId,
+      status: "pending",
+      amountMinor: 1000,
+      externalReference: null,
+      metadata: null,
+      order: pendingOrder({
+        status: "placed",
+        paidMinor: 0,
+        balanceDueMinor: 1000,
+      }),
+    });
+
+    await reconcilePendingPayments({
+      market: {
+        market: "UK",
+        currency: "GBP",
+        taxMode: "VAT",
+        paymentProvider: "stripe",
+        addressCodeMode: "postcode",
+        locale: "en-GB",
+        timezone: "Europe/London",
+        publicDomain: "uk.example.test",
+        publicUrl: "https://uk.example.test",
+      },
+    });
+
+    expect(dbMocks.orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: orderId },
+        data: expect.objectContaining({
+          paidMinor: 1000,
+          balanceDueMinor: 0,
+        }),
       }),
     );
   });
@@ -411,6 +490,52 @@ describe("payment integration", () => {
         data: expect.objectContaining({ paidMinor: 1000, balanceDueMinor: 0 }),
       }),
     );
+  });
+
+  it("marks an existing order-bound payment failed without cancelling the order", async () => {
+    stripeMocks.constructEvent.mockReturnValue({
+      id: "evt_failed_1",
+      type: "payment_intent.payment_failed",
+      created: 1_700_000_000,
+      data: {
+        object: {
+          id: "pi_test_1",
+          amount: 1000,
+          currency: "gbp",
+          metadata: { paymentId, orderId, market: "UK" },
+          last_payment_error: {
+            code: "card_declined",
+            message: "The card was declined.",
+          },
+        },
+      },
+    });
+    dbMocks.paymentFindUnique.mockResolvedValue({
+      id: paymentId,
+      orderId,
+      status: "pending",
+      amountMinor: 1000,
+      externalReference: null,
+      order: pendingOrder({ status: "placed" }),
+    });
+
+    const response = await (await appRequest())
+      .post("/api/v1/payment/webhook/stripe")
+      .set("stripe-signature", "sig")
+      .set("content-type", "application/json")
+      .send(Buffer.from("{}"));
+
+    expect(response.status).toBe(200);
+    expect(dbMocks.paymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: paymentId },
+        data: expect.objectContaining({
+          status: "failed",
+          failureCode: "card_declined",
+        }),
+      }),
+    );
+    expect(dbMocks.orderUpdate).not.toHaveBeenCalled();
   });
 
   it("ignores duplicate successful webhooks for completed payments", async () => {

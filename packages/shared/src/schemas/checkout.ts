@@ -364,6 +364,10 @@ export const PublicOrderCreateDtoSchema = z.object({
   trackingUrl: z.string(),
 });
 
+export const PublicOnlineOrderPaymentIntentRequestSchema = z.object({
+  order: PublicOrderCreateRequestSchema,
+});
+
 export const PublicGuestTrackedOrderSummaryDtoSchema = z.object({
   publicId: z.string(),
   status: publicCustomerOrderStatusSchema,
@@ -510,6 +514,9 @@ export type PublicCustomerOrderStatus = z.infer<
 >;
 export type PublicOrderCreateRequest = z.infer<
   typeof PublicOrderCreateRequestSchema
+>;
+export type PublicOnlineOrderPaymentIntentRequest = z.infer<
+  typeof PublicOnlineOrderPaymentIntentRequestSchema
 >;
 export type PublicOrderPaymentSummaryDto = z.infer<
   typeof PublicOrderPaymentSummaryDtoSchema

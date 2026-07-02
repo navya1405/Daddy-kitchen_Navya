@@ -17,7 +17,10 @@ import { formatZonedDateOnly, resolveZonedDateTime } from "@/lib/timezone.js";
 
 // Cancelled/refunded orders never contribute to revenue. Mirrors the admin
 // reports/dashboard modules so every surface agrees on what "revenue" means.
-const NON_REVENUE_STATUSES: OrderStatus[] = ["cancelled", "refunded"];
+const NON_REVENUE_STATUSES: OrderStatus[] = [
+  "cancelled",
+  "refunded",
+];
 
 const SHORT_MONTH = [
   "Jan",

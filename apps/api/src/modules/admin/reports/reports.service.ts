@@ -18,7 +18,10 @@ import { formatZonedDateOnly, resolveZonedDateTime } from "@/lib/timezone.js";
 
 // Cancelled/refunded orders never contribute to sales figures. Mirrors the
 // dashboard module so the report and the dashboard agree on what "revenue" is.
-const NON_REVENUE_STATUSES: OrderStatus[] = ["cancelled", "refunded"];
+const NON_REVENUE_STATUSES: OrderStatus[] = [
+  "cancelled",
+  "refunded",
+];
 
 type ReportWindow = {
   outletId: string;

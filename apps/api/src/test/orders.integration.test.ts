@@ -630,6 +630,27 @@ describe("public guest order creation route", () => {
     );
   });
 
+  it("rejects direct online order creation when payment is due", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany
+      .mockResolvedValueOnce([menuItem()])
+      .mockResolvedValueOnce([menuItemSnapshot()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-online-order-1")
+      .send(orderBody({ paymentMethod: "online" }));
+
+    expect(response.status).toBe(422);
+    expect(response.body.data).toEqual(
+      undefined,
+    );
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
+  });
+
   it("creates a delivery order with a serviceable postal code and no coordinates", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(outletMetadata());
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);

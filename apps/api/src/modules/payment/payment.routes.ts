@@ -7,15 +7,19 @@ import {
 } from "@/modules/auth/authz.middleware.js";
 
 import {
+  createOnlineOrderPaymentIntentController,
   createPaymentIntentController,
+  getOnlineOrderPaymentStatusController,
   getPaymentProviderController,
   paymentWebhookController,
   refundPaymentController,
 } from "./payment.controller.js";
 import {
   PaymentRefundRequestSchema,
+  PublicOnlineOrderPaymentIntentRequestSchema,
   PublicPaymentIntentRequestSchema,
   paymentWebhookProviderParamsSchema,
+  publicOnlineOrderPaymentParamsSchema,
 } from "./payment.schemas.js";
 
 export const paymentRouter: ExpressRouter = Router();
@@ -57,6 +61,18 @@ paymentRouter.post(
   "/intent",
   validate({ body: PublicPaymentIntentRequestSchema }),
   createPaymentIntentController,
+);
+
+paymentRouter.post(
+  "/online-order-intent",
+  validate({ body: PublicOnlineOrderPaymentIntentRequestSchema }),
+  createOnlineOrderPaymentIntentController,
+);
+
+paymentRouter.get(
+  "/online-order-intent/:paymentId",
+  validate({ params: publicOnlineOrderPaymentParamsSchema }),
+  getOnlineOrderPaymentStatusController,
 );
 
 /**

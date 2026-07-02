@@ -24,6 +24,33 @@ model Payment {
   @@map("payments")
 }
 
+model OnlineOrderPaymentIntent {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String?       @map("user_id") @db.Uuid
+  orderId           String?       @unique @map("order_id") @db.Uuid
+  market            Market
+  status            PaymentStatus @default(pending)
+  gateway           String
+  amountMinor       Int           @map("amount_minor")
+  currencyCode      String        @map("currency_code")
+  gatewayReference  String?       @map("gateway_reference")
+  clientSecret      String?       @map("client_secret")
+  externalReference String?       @map("external_reference")
+  requestJson       Json          @map("request_json")
+  idempotencyKey    String        @map("idempotency_key")
+  failureCode       String?       @map("failure_code")
+  failureMessage    String?       @map("failure_message")
+  paidAt            DateTime?     @map("paid_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  @@unique([market, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([gatewayReference])
+  @@index([market, status])
+  @@map("online_order_payment_intents")
+}
+
 model Refund {
   id               String       @id @default(uuid()) @db.Uuid
   paymentId        String       @map("payment_id") @db.Uuid

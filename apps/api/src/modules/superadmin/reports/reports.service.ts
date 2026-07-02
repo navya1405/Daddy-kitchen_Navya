@@ -36,7 +36,10 @@ import {
 
 // Cancelled/refunded orders never contribute to revenue. Mirrors the analytics
 // and dashboard modules so every surface agrees on what "revenue" means.
-const NON_REVENUE_STATUSES: OrderStatus[] = ["cancelled", "refunded"];
+const NON_REVENUE_STATUSES: OrderStatus[] = [
+  "cancelled",
+  "refunded",
+];
 
 const PREORDER_MODE_LABELS: Record<SuperAdminSalesReportPreorderMode, string> = {
   advance: "Advance",

@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 
 type PayHubPageProps = {
   searchParams?: Promise<{
-    order?: string;
+    payment?: string;
     status?: "processing" | "failed" | "success";
   }>;
 };
 
 export default async function PayHubPage({ searchParams }: PayHubPageProps) {
   const params = (await searchParams) ?? {};
-  const orderPublicId = params.order?.trim() || null;
+  const paymentId = params.payment?.trim() || null;
   const initialStatus = params.status ?? "processing";
 
   return (
@@ -28,7 +28,7 @@ export default async function PayHubPage({ searchParams }: PayHubPageProps) {
       </div>
 
       <PaymentStatusCard
-        orderPublicId={orderPublicId}
+        paymentId={paymentId}
         initialStatus={initialStatus}
       />
     </div>
