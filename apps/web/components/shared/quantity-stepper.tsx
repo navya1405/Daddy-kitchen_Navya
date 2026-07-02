@@ -4,6 +4,11 @@ import * as React from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  ADD_TAP_BTN_CLASS,
+  ADD_TAP_BTN_LIGHT_CLASS,
+  useAddTapFeedback,
+} from "@/lib/add-tap-feedback";
 
 interface QuantityStepperProps {
   /** Current quantity value */
@@ -72,6 +77,13 @@ export function QuantityStepper({
     }
   };
 
+  const incrementTap = useAddTapFeedback(320);
+
+  const handleIncrementWithTap = () => {
+    incrementTap.trigger();
+    handleIncrement();
+  };
+
   const isAtMin = value <= min;
   const isAtMax = value >= max;
   const showDelete = showDeleteAtOne && value === 1;
@@ -117,10 +129,15 @@ export function QuantityStepper({
         type="button"
         variant="ghost"
         size="icon"
-        className={cn("rounded-full hover:bg-muted", classes.button)}
-        onClick={handleIncrement}
+        className={cn(
+          "rounded-full hover:bg-muted",
+          classes.button,
+          ADD_TAP_BTN_LIGHT_CLASS,
+        )}
+        onClick={handleIncrementWithTap}
         disabled={disabled || isAtMax}
         aria-label="Increase quantity"
+        {...incrementTap.tapProps}
       >
         <Plus className={classes.icon} />
       </Button>
@@ -154,17 +171,24 @@ export function AddToCartButton({
     lg: "h-11 text-base",
   };
 
+  const addTap = useAddTapFeedback();
+
   return (
     <Button
       type="button"
       variant="outline"
       className={cn(
-        "rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground",
+        ADD_TAP_BTN_CLASS,
+        "relative overflow-hidden rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground",
         heightClasses[size],
         className,
       )}
-      onClick={onAdd}
+      onClick={() => {
+        addTap.trigger();
+        onAdd();
+      }}
       disabled={disabled}
+      {...addTap.tapProps}
     >
       <Plus className="mr-1 size-4" />
       Add

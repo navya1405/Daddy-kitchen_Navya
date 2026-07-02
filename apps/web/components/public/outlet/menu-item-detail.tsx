@@ -2,7 +2,7 @@
 
 import { Star } from "lucide-react";
 
-import { MenuItemDetailPanel, menuItemDetailSheetClassName } from "@/components/public/menu-item-detail-panel";
+import { MenuItemDetailPanel, menuItemDetailSheetClassName, menuItemDetailSheetOverlayClassName } from "@/components/public/menu-item-detail-panel";
 import { useCartStore } from "@/stores/cart";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { DEFAULT_CART_MODE, cartModesMatch } from "@/lib/cart-mode";
@@ -57,6 +57,7 @@ export function MenuItemDetail({
       <SheetContent
         side="bottom"
         showCloseButton={false}
+        overlayClassName={menuItemDetailSheetOverlayClassName}
         className={menuItemDetailSheetClassName}
       >
         {item ? (

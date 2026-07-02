@@ -505,4 +505,83 @@ a {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
+
+  /* Add-to-cart tap — minimal spring + soft sheen (respects reduced motion) */
+  .add-tap-btn,
+  .add-tap-btn-light {
+    -webkit-tap-highlight-color: transparent;
+    transform: translateZ(0);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .add-tap-btn:active:not([data-add-tap="active"]),
+    .add-tap-btn-light:active:not([data-add-tap="active"]) {
+      transform: scale(0.96);
+      transition: transform 100ms var(--ease-out);
+    }
+
+    .add-tap-btn[data-add-tap="active"] {
+      animation: add-tap-spring 400ms var(--ease-out) both;
+    }
+
+    .add-tap-btn-light[data-add-tap="active"] {
+      animation: add-tap-spring-light 320ms var(--ease-out) both;
+    }
+
+    .add-tap-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at 50% 50%,
+        rgb(52 211 153 / 0.28) 0%,
+        transparent 68%
+      );
+    }
+
+    .add-tap-btn[data-add-tap="active"]::after {
+      animation: add-tap-sheen 380ms var(--ease-out) both;
+    }
+  }
+
+  @keyframes add-tap-spring {
+    0% {
+      transform: scale(0.94);
+    }
+    52% {
+      transform: scale(1.016);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes add-tap-spring-light {
+    0% {
+      transform: scale(0.94);
+    }
+    60% {
+      transform: scale(1.012);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes add-tap-sheen {
+    0% {
+      opacity: 0;
+      transform: scale(0.72);
+    }
+    28% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.12);
+    }
+  }
 }

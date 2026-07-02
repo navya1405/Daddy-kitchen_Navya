@@ -4,7 +4,7 @@ import { usePublicMenuItem } from "@/hooks/use-public-catalog";
 import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
 import { useCartStore } from "@/stores/cart";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { MenuItemDetailPanel, menuItemDetailSheetClassName } from "@/components/public/menu-item-detail-panel";
+import { MenuItemDetailPanel, menuItemDetailSheetClassName, menuItemDetailSheetOverlayClassName } from "@/components/public/menu-item-detail-panel";
 
 type MenuItemDetailSheetProps = {
   open: boolean;
@@ -103,6 +103,7 @@ export function MenuItemDetailSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
+        overlayClassName={menuItemDetailSheetOverlayClassName}
         className={menuItemDetailSheetClassName}
       >
         {item ? (
