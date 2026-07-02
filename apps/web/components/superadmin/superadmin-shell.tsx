@@ -136,13 +136,6 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
           </p>
           <button
             type="button"
-            disabled
-            className="block w-full px-6 py-2 text-left text-[0.8125rem] text-sidebar-foreground disabled:cursor-not-allowed"
-          >
-            Settings
-          </button>
-          <button
-            type="button"
             disabled={isBusy}
             onClick={handleLogout}
             className="block w-full px-6 py-2 text-left text-[0.8125rem] text-destructive hover:bg-sidebar-accent disabled:opacity-50"
@@ -192,13 +185,7 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
                       <p className="px-3 py-2 text-[0.5625rem] font-medium uppercase tracking-widest text-sidebar-foreground/55">
                         System
                       </p>
-                      <button
-                        type="button"
-                        disabled
-                        className="block w-full rounded-xl px-3 py-2 text-left text-[0.8125rem] text-sidebar-foreground disabled:cursor-not-allowed"
-                      >
-                        Settings
-                      </button>
+
                       <button
                         type="button"
                         disabled={isBusy}

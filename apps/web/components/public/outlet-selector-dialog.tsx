@@ -18,8 +18,12 @@ import { Input } from "@/components/ui/input";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useServiceability } from "@/hooks/use-serviceability";
 import { formatPostalCodeInput } from "@/lib/postal-code";
-import { setSelectedOutlet } from "@/lib/storage/selected-outlet";
+import {
+  getSelectedOutlet,
+  setSelectedOutlet,
+} from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
+import { useCartStore } from "@/stores/cart";
 
 type OutletSelectorDialogProps = {
   open: boolean;
@@ -54,6 +58,10 @@ export function OutletSelectorDialog({
   const handlePick = useCallback(
     (code: string, display?: { name?: string | null; city?: string | null }) => {
       const outlet = outletsQuery.data?.find((entry) => entry.code === code);
+      const previousCode = getSelectedOutlet(runtime.market)?.selectedOutletCode;
+      if (previousCode && previousCode !== code) {
+        useCartStore.getState().clearCart();
+      }
       setSelectedOutlet(code, runtime.market, {
         name: display?.name ?? outlet?.name ?? null,
         city: display?.city ?? outlet?.city ?? null,
