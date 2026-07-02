@@ -237,7 +237,7 @@ export function OutletMenuExperience({
                   menu.
                 </p>
               </div>
-              <Button onClick={resetFilters} className="rounded-full">
+              <Button onClick={resetFilters} className="rounded-full text-primary-foreground">
                 Reset filters
               </Button>
             </CardContent>

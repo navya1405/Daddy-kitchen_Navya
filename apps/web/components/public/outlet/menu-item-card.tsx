@@ -147,7 +147,7 @@ export function MenuItemCard({
                   </Button>
                 </div>
               ) : (
-                <Button size="sm" onClick={handleAdd} className="rounded-full">
+                <Button size="sm" onClick={handleAdd} className="rounded-full text-primary-foreground">
                   <Plus data-icon="inline-start" />
                   Add
                 </Button>

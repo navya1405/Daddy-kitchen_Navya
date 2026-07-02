@@ -221,7 +221,7 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
         </div>
 
         {canProceed ? (
-          <Button asChild className="mt-3 h-12 w-full rounded-2xl text-base">
+          <Button asChild className="mt-3 h-12 w-full rounded-2xl text-base text-primary-foreground">
             <Link
               href={`/outlets/${outletCode}/checkout`}
               onClick={onClose}
@@ -230,7 +230,7 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
             </Link>
           </Button>
         ) : (
-          <Button disabled className="mt-3 h-12 w-full rounded-2xl text-base">
+          <Button disabled className="mt-3 h-12 w-full rounded-2xl text-base text-primary-foreground">
             Go to checkout
           </Button>
         )}

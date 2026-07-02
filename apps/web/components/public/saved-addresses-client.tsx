@@ -778,7 +778,7 @@ function GuestSavedAddresses() {
           mode={editingId ? "edit" : "add"}
         />
         <div className="mt-6 flex flex-wrap gap-2">
-          <Button type="submit" className="rounded-full font-bold">
+          <Button type="submit" className="rounded-full font-bold text-primary-foreground">
             {editingId ? "Save changes" : "Save guest address"}
           </Button>
           {editingId ? (

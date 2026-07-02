@@ -88,7 +88,7 @@ export function PaymentStatusCard({
         </p>
       ) : null}
 
-      <Button asChild className="mt-6 h-11 w-full rounded-2xl">
+      <Button asChild className="mt-6 h-11 w-full rounded-2xl text-primary-foreground">
         <Link href={orderHref}>
           {orderPublicId ? "View order status" : "Back to home"}
         </Link>

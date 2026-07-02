@@ -705,7 +705,7 @@ export default async function OrderConfirmationPage({
       */}
       {/* ── Actions ── */}
       <div className="mt-4 mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button asChild className="h-11 rounded-2xl sm:flex-1">
+        <Button asChild className="h-11 rounded-2xl text-primary-foreground sm:flex-1">
           <Link href={`/outlets/${outlet.code}`}>Back to menu</Link>
         </Button>
         <Button
