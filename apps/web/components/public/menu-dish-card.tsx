@@ -8,6 +8,7 @@ import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { MenuItemDetailSheet } from "@/components/public/menu-item-detail-sheet";
 import type { CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
+import { getMenuItemAnchor } from "@/lib/public-menu-links";
 import { cn } from "@/lib/utils";
 import type { Kitchen, MenuCategory, MenuItem } from "@/lib/public-api";
 
@@ -166,7 +167,10 @@ export function MenuDishCard({
 
   return (
     <>
-      <article className="flex gap-4 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:gap-5 sm:p-5">
+      <article
+        id={getMenuItemAnchor(kitchen.slug, item.slug)}
+        className="scroll-mt-24 flex gap-4 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:gap-5 sm:p-5"
+      >
         <button
           type="button"
           onClick={() => setDetailOpen(true)}

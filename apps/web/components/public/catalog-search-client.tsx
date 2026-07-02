@@ -4,15 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, MapPin, Loader2 } from "lucide-react";
-import type { PublicKitchenDto, PublicOutletMetadataDto } from "@repo/shared";
+import type { PublicMenuItemDto, PublicOutletMetadataDto } from "@repo/shared";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useOutlets } from "@/hooks/use-outlets";
-import { usePublicCatalogSearch } from "@/hooks/use-public-catalog";
+import {
+  usePublicCatalogSearch,
+  usePublicOutletKitchens,
+} from "@/hooks/use-public-catalog";
 import { SearchResultsSkeleton } from "@/components/public/search-results-skeleton";
 import { formatMoney } from "@/lib/money";
+import {
+  buildPublicModeQuery,
+  resolveMenuItemHref,
+} from "@/lib/public-menu-links";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 
@@ -23,6 +30,8 @@ type CatalogSearchClientProps = {
     orderTiming?: "instant" | "pre_order";
     fulfillmentType?: "delivery" | "pickup" | "walk_in";
     date?: string | null;
+    slot?: string | null;
+    preOrderMode?: "advance" | "pay_later" | null;
   };
   initialOutlets: PublicOutletMetadataDto[];
 };
@@ -53,11 +62,19 @@ export function CatalogSearchClient({
   const deferredQuery = useDeferredValue(query);
   const inputRef = useRef<HTMLInputElement>(null);
   const outletsQuery = useOutlets({ initialData: initialOutlets });
+  const kitchensQuery = usePublicOutletKitchens({
+    outletCode,
+    mode: catalogOptions,
+  });
   const searchQuery = usePublicCatalogSearch({
     outletCode,
     query: deferredQuery,
     mode: catalogOptions,
   });
+  const modeQuery = useMemo(
+    () => buildPublicModeQuery(quickMode, catalogOptions),
+    [quickMode, catalogOptions],
+  );
 
   useEffect(() => {
     setOutletCode(
@@ -80,11 +97,24 @@ export function CatalogSearchClient({
   const trimmedQuery = deferredQuery.trim();
   const hasQuery = trimmedQuery.length >= 2;
   const results = hasQuery ? (searchQuery.data ?? []) : [];
-  const kitchenById = new Map<string, PublicKitchenDto>();
+  const kitchenSlugById = kitchensQuery.data?.slugById ?? new Map<string, string>();
+  const kitchenNameById = kitchensQuery.data?.nameById ?? new Map<string, string>();
   const outletCity =
     selectedOutlet?.city ?? selectedOutlet?.address ?? runtime.market;
   const isSearching =
     hasQuery && (searchQuery.isLoading || deferredQuery !== query);
+
+  const resolveItemHref = (item: PublicMenuItemDto) => {
+    if (!selectedOutlet) return null;
+    const kitchenSlug = kitchenSlugById.get(item.kitchenId);
+    if (!kitchenSlug) return null;
+    return resolveMenuItemHref(
+      selectedOutlet.code,
+      kitchenSlug,
+      item.slug,
+      modeQuery,
+    );
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 md:py-8">
@@ -224,79 +254,125 @@ export function CatalogSearchClient({
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((item) => {
-              const kitchen = kitchenById.get(item.kitchenId);
+              const kitchenName =
+                kitchenNameById.get(item.kitchenId) ?? item.categoryName;
+              const itemHref = resolveItemHref(item);
               const isVeg = item.foodType === "veg";
               return (
-                <Card
+                <SearchResultCard
                   key={item.id}
-                  className="group overflow-hidden rounded-2xl border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-                >
-                  <CardContent className="flex gap-3 p-3">
-                    <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.04]">
-                      <Image
-                        src={item.imageUrl ?? "/images/signature-bowl.jpg"}
-                        alt=""
-                        fill
-                        sizes="96px"
-                        loading="lazy"
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <span
-                        className={`absolute left-1.5 top-1.5 flex size-4 items-center justify-center rounded-sm border bg-white ${
-                          isVeg ? "border-emerald-600" : "border-red-600"
-                        }`}
-                        aria-label={isVeg ? "Vegetarian" : "Non-vegetarian"}
-                        title={isVeg ? "Vegetarian" : "Non-vegetarian"}
-                      >
-                        <span
-                          className={`size-1.5 rounded-full ${
-                            isVeg ? "bg-emerald-600" : "bg-red-600"
-                          }`}
-                        />
-                      </span>
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="min-w-0">
-                        <h3 className="truncate text-sm font-bold leading-snug">
-                          {item.name}
-                        </h3>
-                        <p className="line-clamp-2 text-[0.75rem] leading-snug text-muted-foreground">
-                          {item.description || item.categoryName}
-                        </p>
-                      </div>
-                      <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
-                        <div className="min-w-0">
-                          <p className="text-sm font-extrabold tabular-nums">
-                            {formatMoney(
-                              item.priceMinor,
-                              item.currencyCode,
-                              runtime.locale,
-                            )}
-                          </p>
-                          <p className="truncate text-[0.65rem] text-muted-foreground">
-                            {kitchen?.name ?? item.categoryName}
-                          </p>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 shrink-0 rounded-full px-3 text-[0.7rem] font-bold"
-                          asChild
-                        >
-                          <Link href={`/outlets/${selectedOutlet.code}`}>
-                            View
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                  item={item}
+                  itemHref={itemHref}
+                  kitchenName={kitchenName}
+                  isVeg={isVeg}
+                  locale={runtime.locale}
+                  kitchensLoading={kitchensQuery.isLoading}
+                />
               );
             })}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function SearchResultCard(props: {
+  item: PublicMenuItemDto;
+  itemHref: string | null;
+  kitchenName: string;
+  isVeg: boolean;
+  locale: string;
+  kitchensLoading: boolean;
+}) {
+  const { item, itemHref, kitchenName, isVeg, locale, kitchensLoading } = props;
+
+  const content = (
+    <CardContent className="flex gap-3 p-3">
+      <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.04]">
+        <SearchResultImage item={item} isVeg={isVeg} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="min-w-0">
+          <h3 className="truncate text-sm font-bold leading-snug transition-colors group-hover:text-primary">
+            {item.name}
+          </h3>
+          <p className="line-clamp-2 text-[0.75rem] leading-snug text-muted-foreground">
+            {item.description || item.categoryName}
+          </p>
+        </div>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold tabular-nums">
+              {formatMoney(item.priceMinor, item.currencyCode, locale)}
+            </p>
+            <p className="truncate text-[0.65rem] text-muted-foreground">
+              {kitchenName}
+            </p>
+          </div>
+          {itemHref ? (
+            <span className="inline-flex h-7 shrink-0 items-center rounded-full border border-border bg-background px-3 text-[0.7rem] font-bold">
+              View
+            </span>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 shrink-0 rounded-full px-3 text-[0.7rem] font-bold"
+              disabled={kitchensLoading}
+            >
+              {kitchensLoading ? "…" : "View"}
+            </Button>
+          )}
+        </div>
+      </div>
+    </CardContent>
+  );
+
+  return (
+    <Card className="group overflow-hidden rounded-2xl border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+      {itemHref ? (
+        <Link href={itemHref} className="block">
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
+    </Card>
+  );
+}
+
+function SearchResultImage({
+  item,
+  isVeg,
+}: {
+  item: PublicMenuItemDto;
+  isVeg: boolean;
+}) {
+  return (
+    <>
+      <Image
+        src={item.imageUrl ?? "/images/signature-bowl.jpg"}
+        alt=""
+        fill
+        sizes="96px"
+        loading="lazy"
+        className="object-cover transition-transform duration-300 group-hover:scale-105"
+      />
+      <span
+        className={`absolute left-1.5 top-1.5 flex size-4 items-center justify-center rounded-sm border bg-white ${
+          isVeg ? "border-emerald-600" : "border-red-600"
+        }`}
+        aria-label={isVeg ? "Vegetarian" : "Non-vegetarian"}
+        title={isVeg ? "Vegetarian" : "Non-vegetarian"}
+      >
+        <span
+          className={`size-1.5 rounded-full ${
+            isVeg ? "bg-emerald-600" : "bg-red-600"
+          }`}
+        />
+      </span>
+    </>
   );
 }
 

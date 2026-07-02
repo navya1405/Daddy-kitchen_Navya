@@ -97,6 +97,7 @@ export function HomeDishRail({
       <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-visible pb-2 sm:gap-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => {
           const kitchenName = kitchenNameById.get(item.kitchenId) ?? outletName;
+          const itemHref = resolveItemHref(item);
           return (
             <article
               key={item.id}
@@ -104,7 +105,7 @@ export function HomeDishRail({
             >
               <div className="relative">
                 <Link
-                  href={resolveItemHref(item)}
+                  href={itemHref}
                   className="group block aspect-[4/3] overflow-hidden rounded-t-2xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
                   <Image
@@ -141,20 +142,23 @@ export function HomeDishRail({
                 </div>
               </div>
 
-              <div className="px-3 pb-3 pt-6">
+              <Link
+                href={itemHref}
+                className="block px-3 pb-3 pt-6 outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              >
                 <div className="mb-1 flex items-center gap-1.5">
                   <DietaryBadge foodType={item.foodType} />
                   <span className="truncate text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-primary">
                     {kitchenName}
                   </span>
                 </div>
-                <h3 className="line-clamp-1 text-[0.875rem] font-bold leading-snug tracking-[-0.02em] text-primary-800">
+                <h3 className="line-clamp-1 text-[0.875rem] font-bold leading-snug tracking-[-0.02em] text-primary-800 transition-colors hover:text-primary">
                   {item.name}
                 </h3>
                 <p className="mt-1.5 text-[0.9375rem] font-semibold tabular-nums tracking-tight text-primary-800">
                   {formatMoney(item.priceMinor, item.currencyCode, locale)}
                 </p>
-              </div>
+              </Link>
             </article>
           );
         })}
