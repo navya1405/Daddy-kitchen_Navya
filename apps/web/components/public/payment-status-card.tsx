@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { usePublicOnlineOrderPaymentStatus } from "@/hooks/use-public-catalog";
+import { useClearCart } from "@/stores/cart";
 
 const paymentHoldTimeoutMs = 4 * 60 * 1000;
 
@@ -20,6 +21,7 @@ export function PaymentStatusCard({
   initialStatus,
 }: PaymentStatusCardProps) {
   const router = useRouter();
+  const clearCart = useClearCart();
   const paymentStatus = usePublicOnlineOrderPaymentStatus({
     paymentId,
     enabled: initialStatus !== "failed",
@@ -44,19 +46,24 @@ export function PaymentStatusCard({
   const status: PaymentStatusCardProps["initialStatus"] =
     failed ? "failed" : settled ? "success" : "processing";
 
-  // Once the gateway webhook confirms payment, take the customer straight to
-  // their order so they are never left on the holding screen.
+  // Once the gateway webhook confirms payment, clear the cart and take the
+  // customer straight to their order so they are never left on the holding
+  // screen. This is the single reliable "payment confirmed" point — it covers
+  // 3D Secure / redirect payments, where the checkout page never runs its own
+  // clear because Stripe navigated the browser away mid-confirmation.
   useEffect(() => {
     if (status !== "success" || !orderPublicId) {
       return;
     }
+
+    clearCart();
 
     const timer = setTimeout(() => {
       router.push(orderHref);
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [status, orderPublicId, orderHref, router]);
+  }, [status, orderPublicId, orderHref, router, clearCart]);
 
   const copy =
     status === "failed"

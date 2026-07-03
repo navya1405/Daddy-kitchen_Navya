@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 import { QueryProvider } from "@/providers/query-provider";
 import { RuntimeProvider } from "@/providers/runtime-provider";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
+import { Toaster } from "@/components/ui/sonner";
 
 export default async function RootLayout({
   children,
@@ -31,7 +32,10 @@ export default async function RootLayout({
             apiBasePath: runtime.apiBasePath,
           }}
         >
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            {children}
+            <Toaster position="top-center" />
+          </QueryProvider>
         </RuntimeProvider>
       </body>
     </html>

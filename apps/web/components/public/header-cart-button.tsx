@@ -1,6 +1,7 @@
 "use client";
 
 import { ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,16 @@ export function HeaderCartButton({
       )}
       onClick={() => {
         if (itemCount === 0 || !outletCode) {
+          toast("Your cart is empty", {
+            description: "Add items to get started",
+            style: {
+              background: "#2563eb",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "12px",
+            },
+            descriptionClassName: "!text-white/80",
+          });
           return;
         }
         setSheetOpen(true);
