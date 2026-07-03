@@ -31,6 +31,7 @@ import {
   type FetchOutletHomeOptions,
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
+import { resolveMenuItemHref } from "@/lib/public-menu-links";
 import { readSelectedOutletCookie } from "@/lib/storage/selected-outlet-server";
 
 type ShowcaseKitchen = {
@@ -240,10 +241,14 @@ export async function HomePageContent({ searchParams }: HomePageContentProps) {
   });
 
   const resolveItemHref = (item: PublicMenuItemDto) => {
-    const slug = kitchenSlugById.get(item.kitchenId);
-    return slug
-      ? resolveKitchenHref(slug, defaultOutletCode, modeQuery)
-      : seeAllKitchensHref;
+    const kitchenSlug = kitchenSlugById.get(item.kitchenId);
+    if (!kitchenSlug || !defaultOutletCode) return seeAllKitchensHref;
+    return resolveMenuItemHref(
+      defaultOutletCode,
+      kitchenSlug,
+      item.slug,
+      modeQuery,
+    );
   };
   const resolveCategoryHref = (category: PublicHomeCategoryDto) => {
     const base = resolveKitchenHref(

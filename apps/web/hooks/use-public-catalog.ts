@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  PublicCatalogHomeDtoSchema,
   PublicCheckoutQuoteDtoSchema,
   PublicPaymentIntentDtoSchema,
   PublicOnlineOrderPaymentStatusDtoSchema,
@@ -14,6 +15,7 @@ import {
   PublicOrderDetailDtoSchema,
   PublicCartValidationDtoSchema,
   PublicMenuItemDtoSchema,
+  PublicPreorderHomeDtoSchema,
   type PublicOrderDetailDto,
   type PublicCheckoutQuoteDto,
   type PublicCheckoutQuoteRequest,
@@ -39,6 +41,8 @@ type PublicCatalogModeParams = {
   orderTiming?: "instant" | "pre_order";
   fulfillmentType?: "delivery" | "pickup" | "walk_in";
   date?: string | null;
+  slot?: string | null;
+  preOrderMode?: "advance" | "pay_later" | null;
 };
 
 function buildCatalogSearch(params: PublicCatalogModeParams) {
@@ -62,7 +66,65 @@ function buildCatalogSearch(params: PublicCatalogModeParams) {
 function buildPreorderSearch(params: PublicCatalogModeParams) {
   const search = new URLSearchParams();
   if (params.date) search.set("date", params.date);
+  if (params.slot) search.set("slot", params.slot);
+  if (params.preOrderMode) search.set("preOrderMode", params.preOrderMode);
   return search;
+}
+
+export function usePublicOutletKitchens(params: {
+  outletCode: string | null;
+  mode: PublicCatalogModeParams;
+}) {
+  const runtime = useRuntime();
+  const isPreorder = params.mode.orderTiming === "pre_order";
+
+  return useQuery({
+    enabled: Boolean(params.outletCode),
+    queryKey: [
+      "public",
+      "outlet-kitchens",
+      runtime.market,
+      params.outletCode,
+      params.mode.orderTiming ?? "instant",
+      params.mode.fulfillmentType ?? "delivery",
+      params.mode.date ?? "none",
+      params.mode.slot ?? "none",
+      params.mode.preOrderMode ?? "none",
+    ],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async ({ signal }) => {
+      if (isPreorder) {
+        const search = buildPreorderSearch(params.mode);
+        const data = await requestPublicApi({
+          runtime,
+          path: `/preorder/outlets/${encodeURIComponent(params.outletCode!)}/home${search.toString() ? `?${search.toString()}` : ""}`,
+          schema: PublicPreorderHomeDtoSchema,
+          signal,
+        });
+        return {
+          kitchens: data.kitchens,
+          outletName: data.outlet.name,
+        };
+      }
+
+      const search = buildCatalogSearch(params.mode);
+      const data = await requestPublicApi({
+        runtime,
+        path: `/catalog/outlets/${encodeURIComponent(params.outletCode!)}/home?${search.toString()}`,
+        schema: PublicCatalogHomeDtoSchema,
+        signal,
+      });
+      return {
+        kitchens: data.kitchens,
+        outletName: data.outlet.name,
+      };
+    },
+    select: (data) => ({
+      slugById: new Map(data.kitchens.map((kitchen) => [kitchen.id, kitchen.slug])),
+      nameById: new Map(data.kitchens.map((kitchen) => [kitchen.id, kitchen.name])),
+      outletName: data.outletName,
+    }),
+  });
 }
 
 export function usePublicCatalogSearch(params: {
@@ -83,6 +145,8 @@ export function usePublicCatalogSearch(params: {
       params.mode.orderTiming ?? "instant",
       params.mode.fulfillmentType ?? "delivery",
       params.mode.date ?? "none",
+      params.mode.slot ?? "none",
+      params.mode.preOrderMode ?? "none",
       trimmed,
     ],
     staleTime: 60 * 1000,

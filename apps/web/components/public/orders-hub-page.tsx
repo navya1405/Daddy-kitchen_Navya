@@ -172,7 +172,7 @@ function OrderSummaryCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-primary-100 pt-4">
-          <Button asChild size="sm" className="rounded-xl">
+          <Button asChild size="sm" className="rounded-xl text-primary-foreground">
             <Link href={trackingHref}>Track order</Link>
           </Button>
           <Button asChild size="sm" variant="outline" className="rounded-xl">
@@ -311,7 +311,7 @@ export function OrdersHubPage({
               Orders placed as a guest stay guest-only. Place your next order
               while signed in to see it here.
             </p>
-            <Button asChild className="mt-4 rounded-xl">
+            <Button asChild className="mt-4 rounded-xl text-primary-foreground">
               <Link href="/">Browse outlets</Link>
             </Button>
           </div>

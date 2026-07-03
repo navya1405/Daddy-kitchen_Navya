@@ -103,7 +103,7 @@ export function DeliveryPickedUpConfirmScreen({ orderId }: Props) {
           ) : null}
 
           {succeeded ? (
-            <Button asChild className="w-full" size="lg">
+            <Button asChild className="w-full text-primary-foreground" size="lg">
               <a href={dropRouteUrl} target="_blank" rel="noreferrer">
                 <Navigation className="size-4" />
                 Open in Maps

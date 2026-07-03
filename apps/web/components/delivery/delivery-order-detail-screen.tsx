@@ -369,7 +369,7 @@ export function DeliveryOrderDetailScreen({
         ) : null}
 
         {!isAtDrop && !isComplete ? (
-          <Button asChild className="w-full" size="lg">
+          <Button asChild className="w-full text-primary-foreground" size="lg">
             <Link href={`/delivery/orders/${order.id}/picked-up`}>
               <CheckCircle2 className="size-4" />
               Picked Up — Confirm
@@ -377,7 +377,7 @@ export function DeliveryOrderDetailScreen({
           </Button>
         ) : null}
         {isAtDrop ? (
-          <Button asChild className="w-full" size="lg">
+          <Button asChild className="w-full text-primary-foreground" size="lg">
             <Link href={`/delivery/orders/${order.id}/delivered`}>
               <CheckCircle2 className="size-4" />
               Delivered — Confirm

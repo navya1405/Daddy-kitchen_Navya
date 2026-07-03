@@ -4,6 +4,7 @@ import type { PublicCatalogHomeDto, PublicPreorderHomeDto } from "@repo/shared";
 
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
 import { formatMoney } from "@/lib/money";
+import { resolveMenuItemHref } from "@/lib/public-menu-links";
 
 type OutletKitchenListViewProps = {
   home: PublicCatalogHomeDto | PublicPreorderHomeDto;
@@ -28,6 +29,9 @@ export function OutletKitchenListView({
   preorderSummary,
 }: OutletKitchenListViewProps) {
   const featuredItems = "featuredItems" in home ? home.featuredItems : [];
+  const kitchenSlugById = new Map(
+    home.kitchens.map((kitchen) => [kitchen.id, kitchen.slug]),
+  );
   return (
     <div className="min-h-full bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-6">
@@ -145,22 +149,49 @@ export function OutletKitchenListView({
               Featured
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-border bg-background p-3"
-                >
-                  <p className="font-bold leading-snug text-foreground">
-                    {item.name}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                    {item.description ?? item.categoryName}
-                  </p>
-                  <p className="mt-3 text-sm font-black text-primary">
-                    {formatMoney(item.priceMinor, item.currencyCode, locale)}
-                  </p>
-                </div>
-              ))}
+              {featuredItems.map((item) => {
+                const kitchenSlug = kitchenSlugById.get(item.kitchenId);
+                const itemHref =
+                  kitchenSlug != null
+                    ? resolveMenuItemHref(
+                        home.outlet.code,
+                        kitchenSlug,
+                        item.slug,
+                        modeQuery,
+                      )
+                    : null;
+
+                const card = (
+                  <>
+                    <p className="font-bold leading-snug text-foreground">
+                      {item.name}
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                      {item.description ?? item.categoryName}
+                    </p>
+                    <p className="mt-3 text-sm font-black text-primary">
+                      {formatMoney(item.priceMinor, item.currencyCode, locale)}
+                    </p>
+                  </>
+                );
+
+                return itemHref ? (
+                  <Link
+                    key={item.id}
+                    href={itemHref}
+                    className="rounded-xl border border-border bg-background p-3 transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  >
+                    {card}
+                  </Link>
+                ) : (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-border bg-background p-3"
+                  >
+                    {card}
+                  </div>
+                );
+              })}
             </div>
           </section>
         ) : null}

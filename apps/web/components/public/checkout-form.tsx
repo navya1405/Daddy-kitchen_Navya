@@ -569,7 +569,7 @@ export function CheckoutForm({
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
         <p className="text-lg text-muted-foreground">Your cart is empty</p>
-        <Button asChild className="rounded-full bg-primary hover:bg-primary/90">
+        <Button asChild className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
           <Link href={`/outlets/${outletCode}`}>
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             Back to menu
@@ -610,7 +610,7 @@ export function CheckoutForm({
             checkout. Delivery and take away are still available as a guest.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Button asChild className="h-11 rounded-2xl">
+            <Button asChild className="h-11 rounded-2xl text-primary-foreground">
               <Link href={loginHref}>Sign in to continue</Link>
             </Button>
             <Button
@@ -2036,7 +2036,7 @@ export function CheckoutForm({
             aria-describedby={
               submitBlockedReason ? "checkout-submit-requirement" : undefined
             }
-            className="mt-3 h-11 w-full rounded-2xl"
+            className="mt-3 h-11 w-full rounded-2xl text-primary-foreground"
           >
             {isPreorderCart
               ? createOrder.isPending || createPaymentIntent.isPending

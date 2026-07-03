@@ -60,7 +60,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
               ? query.error.message
               : "The order could not be loaded."}
           </p>
-          <Button asChild className="mt-6 rounded-full">
+          <Button asChild className="mt-6 rounded-full text-primary-foreground">
             <Link href="/kds/ready">Back to Ready Handoff</Link>
           </Button>
         </div>

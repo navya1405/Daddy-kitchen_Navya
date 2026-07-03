@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import {
   ArrowUpDown,
@@ -102,6 +102,13 @@ type KitchenDetailViewProps = {
   cartMode: CartMode;
 };
 
+function scrollToMenuItemAnchor(anchorId: string) {
+  const element = document.getElementById(anchorId);
+  if (!element) return false;
+  element.scrollIntoView({ behavior: "smooth", block: "start" });
+  return true;
+}
+
 export function KitchenDetailView({
   outlet,
   kitchen,
@@ -117,6 +124,23 @@ export function KitchenDetailView({
   const [sort, setSort] = useState<SortMode>("default");
 
   const deferredSearch = useDeferredValue(menuSearch);
+
+  useEffect(() => {
+    const scrollFromHash = () => {
+      const anchorId = window.location.hash.replace(/^#/, "");
+      if (!anchorId) return;
+      scrollToMenuItemAnchor(anchorId);
+    };
+
+    scrollFromHash();
+    const retryId = window.setTimeout(scrollFromHash, 100);
+    window.addEventListener("hashchange", scrollFromHash);
+
+    return () => {
+      window.clearTimeout(retryId);
+      window.removeEventListener("hashchange", scrollFromHash);
+    };
+  }, [kitchen]);
 
   const filteredKitchen = useMemo(
     () =>
