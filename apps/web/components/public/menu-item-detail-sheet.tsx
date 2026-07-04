@@ -135,7 +135,7 @@ export function MenuItemDetailSheet({
 
                 {/* Category badges — bottom of image */}
                 <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-2">
-                  <Badge variant="secondary" className="rounded-full shadow-sm">
+                  <Badge className="rounded-full bg-primary text-primary-foreground shadow-sm hover:bg-primary">
                     {kitchen.name}
                   </Badge>
                   <Badge

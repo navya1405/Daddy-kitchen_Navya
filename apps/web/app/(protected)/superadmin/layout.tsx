@@ -41,8 +41,8 @@ export default async function SuperadminLayout({
 
   const adminState = adminStateResult.authState;
 
-  if (!adminState) {
-    redirect("/login");
+  if (!adminState || !adminState.hasSuperAdminAccess) {
+    redirect("/");
   }
 
   return (

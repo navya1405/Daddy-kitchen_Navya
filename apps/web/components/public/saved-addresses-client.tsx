@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type {
   AccountSavedAddressCreateRequest,
   AccountSavedAddressDto,
@@ -247,37 +247,21 @@ function AccountAddressFormFields({
             disabled={disabled}
           />
         </div>
-        <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
-          <div className="space-y-2">
-            <Label htmlFor="account-address-country">Country</Label>
-            <Input
-              id="account-address-country"
-              value={draft.countryCode}
-              onChange={(event) =>
-                onChange({ ...draft, countryCode: event.target.value })
-              }
-              placeholder="IN"
-              autoComplete="country"
-              maxLength={2}
-              disabled={disabled}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="account-address-postal">Postal code</Label>
-            <Input
-              id="account-address-postal"
-              value={draft.postalCode}
-              onChange={(event) =>
-                onChange({
-                  ...draft,
-                  postalCode: formatPostalCodeInput(event.target.value, market),
-                })
-              }
-              placeholder="Postcode or pincode"
-              autoComplete="postal-code"
-              disabled={disabled}
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="account-address-postal">Postal code</Label>
+          <Input
+            id="account-address-postal"
+            value={draft.postalCode}
+            onChange={(event) =>
+              onChange({
+                ...draft,
+                postalCode: formatPostalCodeInput(event.target.value, market),
+              })
+            }
+            placeholder="Postcode or pincode"
+            autoComplete="postal-code"
+            disabled={disabled}
+          />
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="account-address-phone">Phone</Label>
@@ -385,6 +369,7 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
     emptyAccountAddressDraft(market),
   );
   const [editingId, setEditingId] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const addresses = addressesQuery.data?.addresses ?? [];
   const isMutating =
     createAddress.isPending ||
@@ -428,6 +413,7 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
   function startEdit(address: AccountSavedAddressDto) {
     setEditingId(address.id);
     setDraft(addressToDraft(address));
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function setDefault(address: AccountSavedAddressDto) {
@@ -563,8 +549,9 @@ function AccountSavedAddresses({ market }: { market: "UK" | "IN" }) {
       </section>
 
       <form
+        ref={formRef}
         onSubmit={onSubmit}
-        className="mt-8 rounded-2xl border border-primary-200 bg-card p-4 shadow-sm sm:p-5"
+        className="mt-8 scroll-mt-4 rounded-2xl border border-primary-200 bg-card p-4 shadow-sm sm:p-5"
       >
         <AccountAddressFormFields
           draft={draft}
