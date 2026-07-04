@@ -147,7 +147,9 @@ export function BannerForm({
           target="banner"
           label="Desktop banner image"
           previewAlt="Desktop banner preview"
-          description="Upload the main banner image. Use a 16:9 aspect ratio (e.g. 1280×720) so it fits the home carousel without cropping. JPEG, PNG, or WEBP only. Up to 5 MB."
+          aspectRatio={16 / 9}
+          aspectRatioLabel="16:9"
+          description="Upload the main banner image. Use a 16:9 aspect ratio (e.g. 1280×720) so it fits the home carousel without cropping. Images that aren't 16:9 are rejected. JPEG, PNG, or WEBP only. Up to 5 MB."
           selectedFile={selectedImageFile}
           initialUrl={currentImageUrl}
           disabled={isSubmitting}

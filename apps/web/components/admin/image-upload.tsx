@@ -25,9 +25,23 @@ type ImageUploadProps = {
   isUploading?: boolean;
   progress?: number;
   uploadError?: string | null;
+  /**
+   * When set (e.g. 16 / 9), the selected image's natural dimensions are
+   * checked against this ratio and rejected if they fall outside the allowed
+   * tolerance. The preview is also locked to this ratio so the admin sees
+   * exactly how the image will be cropped on the storefront.
+   */
+  aspectRatio?: number;
+  /** Human-readable label for the ratio, e.g. "16:9". Shown in error messages. */
+  aspectRatioLabel?: string;
   onFileChange: (file: File | null) => void;
   onRemoveImage: () => void;
 };
+
+// Allowed deviation from the target aspect ratio (±5%). Small enough that
+// object-cover crops the difference invisibly, lenient enough to avoid
+// frustrating rejections of near-16:9 images.
+const ASPECT_RATIO_TOLERANCE = 0.05;
 
 export function ImageUpload({
   target,
@@ -40,6 +54,8 @@ export function ImageUpload({
   isUploading = false,
   progress = 0,
   uploadError,
+  aspectRatio,
+  aspectRatioLabel,
   onFileChange,
   onRemoveImage,
 }: ImageUploadProps) {
@@ -64,7 +80,7 @@ export function ImageUpload({
     };
   }, [initialUrl, selectedFile]);
 
-  function handleFileList(files: FileList | null) {
+  async function handleFileList(files: FileList | null) {
     const file = files?.[0] ?? null;
 
     if (!file) {
@@ -76,6 +92,19 @@ export function ImageUpload({
     if (nextError) {
       setValidationError(nextError);
       return;
+    }
+
+    if (aspectRatio) {
+      const ratioError = await validateAspectRatio(
+        file,
+        aspectRatio,
+        aspectRatioLabel,
+      );
+
+      if (ratioError) {
+        setValidationError(ratioError);
+        return;
+      }
     }
 
     setValidationError(null);
@@ -109,7 +138,7 @@ export function ImageUpload({
           event.preventDefault();
           setIsDragging(false);
           if (!disabled) {
-            handleFileList(event.dataTransfer.files);
+            void handleFileList(event.dataTransfer.files);
           }
         }}
         className={cn(
@@ -125,13 +154,26 @@ export function ImageUpload({
           className="sr-only"
           disabled={disabled}
           onChange={(event) => {
-            handleFileList(event.target.files);
+            void handleFileList(event.target.files);
             event.currentTarget.value = "";
           }}
         />
 
-        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-warm sm:w-32 md:w-36">
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-4",
+            !aspectRatio && "sm:flex-row sm:items-center",
+          )}
+        >
+          <div
+            className={cn(
+              "flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-warm",
+              aspectRatio
+                ? "w-full sm:max-w-md"
+                : "h-28 w-full sm:w-32 md:w-36",
+            )}
+            style={aspectRatio ? { aspectRatio: String(aspectRatio) } : undefined}
+          >
             {previewUrl ? (
               <img
                 src={previewUrl}
@@ -214,6 +256,48 @@ function validateFile(target: MediaTarget, file: File) {
   }
 
   return null;
+}
+
+async function validateAspectRatio(
+  file: File,
+  aspectRatio: number,
+  aspectRatioLabel?: string,
+) {
+  const ratioName = aspectRatioLabel ?? `${aspectRatio}`;
+  const objectUrl = URL.createObjectURL(file);
+
+  try {
+    const { width, height } = await new Promise<{
+      width: number;
+      height: number;
+    }>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () =>
+        resolve({ width: image.naturalWidth, height: image.naturalHeight });
+      image.onerror = () => reject(new Error("Could not read image"));
+      image.src = objectUrl;
+    });
+
+    if (!width || !height) {
+      return "Could not read this image's dimensions. Please try a different file.";
+    }
+
+    const actualRatio = width / height;
+
+    if (Math.abs(actualRatio - aspectRatio) > ASPECT_RATIO_TOLERANCE) {
+      return `This image is ${width}×${height} (${formatRatio(actualRatio)}). Banners must use a ${ratioName} aspect ratio (e.g. 1280×720). Please upload an image with the correct proportions.`;
+    }
+
+    return null;
+  } catch {
+    return "Could not read this image. Please try a different file.";
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function formatRatio(ratio: number) {
+  return `roughly ${Math.round(ratio * 100) / 100}:1`;
 }
 
 function formatMimeTypes(mimeTypes: string[]) {
