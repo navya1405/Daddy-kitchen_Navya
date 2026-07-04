@@ -1,4 +1,5 @@
 import type { RenderedEmailTemplate } from "@/modules/notifications/notification.types.js";
+import { renderBrandedEmail } from "@/modules/notifications/templates/layout.js";
 
 export type FeedbackReplyEmailPayload = {
   templateKey: string;
@@ -29,22 +30,25 @@ export function renderFeedbackReplyEmail(
     `View your order: ${payload.orderUrl}`,
   ];
 
-  const html = lines
-    .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<br>"))
-    .join("\n");
-
-  return {
-    subject: `${payload.outletName} replied to your review`,
-    text: lines.join("\n"),
-    html,
-  };
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  return renderBrandedEmail(
+    {
+      subject: `${payload.outletName} replied to your review`,
+      sectionLabel: "Review reply",
+      preheader: `${payload.outletName} replied to your review.`,
+      greeting: `Hi ${payload.customerName},`,
+      headline: `${payload.outletName} replied to your review.`,
+      paragraphs: [
+        `Your review: ${payload.rating}/5${
+          payload.reviewText ? ` — ${payload.reviewText}` : ""
+        }`,
+      ],
+      callout: {
+        title: "Their reply",
+        body: payload.replyMessage,
+      },
+      details: [{ label: "Order", value: payload.orderReference }],
+      button: { label: "View your order", url: payload.orderUrl },
+    },
+    lines.join("\n"),
+  );
 }

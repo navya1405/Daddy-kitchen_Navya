@@ -1,6 +1,10 @@
 import type { DeliveryStatus } from "@repo/db";
 
 import type { RenderedEmailTemplate } from "@/modules/notifications/notification.types.js";
+import {
+  type EmailDetail,
+  renderBrandedEmail,
+} from "@/modules/notifications/templates/layout.js";
 import type { OrderEmailPayload } from "@/modules/notifications/templates/order-email.js";
 
 const deliveryCopy: Partial<
@@ -59,22 +63,25 @@ function renderDeliveryEmail(
     `Track your order: ${payload.trackingUrl}`,
   ].filter((line): line is string => line !== null);
 
-  const html = lines
-    .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<br>"))
-    .join("\n");
+  const details: EmailDetail[] = [
+    { label: "Order", value: payload.orderReference },
+    { label: "Outlet", value: payload.outletName },
+    ...(payload.scheduledFor
+      ? [{ label: "Scheduled for", value: payload.scheduledFor }]
+      : []),
+  ];
 
-  return {
-    subject: copy.subject,
-    text: lines.join("\n"),
-    html,
-  };
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  return renderBrandedEmail(
+    {
+      subject: copy.subject,
+      sectionLabel: "Delivery",
+      preheader: copy.headline,
+      greeting: `Hi ${payload.customerName},`,
+      headline: copy.headline,
+      paragraphs: copy.body.split("\n").filter(Boolean),
+      details,
+      button: { label: "Track your order", url: payload.trackingUrl },
+    },
+    lines.join("\n"),
+  );
 }

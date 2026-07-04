@@ -8,6 +8,7 @@
     "build": "tsup",
     "start": "tsx src/server.ts",
     "test:email": "tsx src/scripts/send-test-email.ts",
+    "test:email:all": "tsx src/scripts/send-all-email-previews.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --max-warnings 0",

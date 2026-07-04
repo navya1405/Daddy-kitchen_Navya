@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   startTransition,
   useEffect,
@@ -82,7 +83,11 @@ function validatePasswordStrength(password: string): string | null {
 // `credentials` shows the email/password form for the active mode. The OTP and
 // password-reset surfaces are sub-steps the user is routed into and back out of
 // without leaving the panel.
-type AuthStep = "credentials" | "verify-otp" | "forgot-request" | "forgot-reset";
+type AuthStep =
+  | "credentials"
+  | "verify-otp"
+  | "forgot-request"
+  | "forgot-reset";
 
 type EmailAuthPanelProps = {
   areaLabel: string;
@@ -124,7 +129,11 @@ function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
         onClick={() => setShowPassword((current) => !current)}
         type="button"
       >
-        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        {showPassword ? (
+          <EyeOff className="size-4" />
+        ) : (
+          <Eye className="size-4" />
+        )}
       </button>
     </div>
   );
@@ -183,9 +192,14 @@ export function EmailAuthPanel({
   }, [otpDeadline]);
 
   const otpSecondsLeft =
-    otpDeadline === null ? 0 : Math.max(0, Math.ceil((otpDeadline - now) / 1000));
+    otpDeadline === null
+      ? 0
+      : Math.max(0, Math.ceil((otpDeadline - now) / 1000));
   const otpExpired = otpDeadline !== null && otpSecondsLeft === 0;
-  const resendSecondsLeft = Math.max(0, Math.ceil((resendAvailableAt - now) / 1000));
+  const resendSecondsLeft = Math.max(
+    0,
+    Math.ceil((resendAvailableAt - now) / 1000),
+  );
 
   // Call right after a code is (re)sent: restart the expiry countdown and the
   // resend cooldown from now.
@@ -290,13 +304,21 @@ export function EmailAuthPanel({
       return;
     }
 
-    await beginEmailVerification(signUpForm.email);
+    // Acknowledge the account was created, then carry the user into email
+    // verification with a message that makes clear signup succeeded (rather
+    // than silently swapping to a code-entry screen).
+    toast.success("Account created. Check your email to verify it.");
+    await beginEmailVerification(
+      signUpForm.email,
+      "Account created! We sent a verification code to your email to finish setting up your account.",
+    );
     setIsBusy(false);
   }
 
   // Sends an `email-verification` OTP and switches to the OTP entry step. Used
-  // both after an unverified sign-in and from the resend button.
-  async function beginEmailVerification(email: string) {
+  // both after an unverified sign-in and from the resend button. Callers can
+  // override the notice (e.g. sign-up shows an "account created" confirmation).
+  async function beginEmailVerification(email: string, noticeText?: string) {
     setPendingEmail(email);
     setStep("verify-otp");
 
@@ -311,7 +333,7 @@ export function EmailAuthPanel({
     }
 
     startOtpCountdown();
-    setNotice("We sent a verification code to your email.");
+    setNotice(noticeText ?? "We sent a verification code to your email.");
   }
 
   async function handleVerifyOtp(event: FormEvent<HTMLFormElement>) {
@@ -332,6 +354,7 @@ export function EmailAuthPanel({
 
     // verifyEmail creates the session on success.
     clearOtpCountdown();
+    toast.success("Welcome to Daddy's Kitchen!");
     redirectAfterAuth();
     setIsBusy(false);
   }
@@ -482,7 +505,9 @@ export function EmailAuthPanel({
           <form className="grid gap-5" onSubmit={handleVerifyOtp}>
             <p className="text-sm text-muted-foreground">
               Enter the 6-digit code we sent to{" "}
-              <span className="font-medium text-foreground">{pendingEmail}</span>
+              <span className="font-medium text-foreground">
+                {pendingEmail}
+              </span>
               .
             </p>
 
@@ -526,7 +551,8 @@ export function EmailAuthPanel({
         ) : step === "forgot-request" ? (
           <form className="grid gap-5" onSubmit={handleForgotRequest}>
             <p className="text-sm text-muted-foreground">
-              Enter your email and we&apos;ll send a code to reset your password.
+              Enter your email and we&apos;ll send a code to reset your
+              password.
             </p>
 
             <label className="grid gap-2 text-sm">
@@ -560,7 +586,9 @@ export function EmailAuthPanel({
           <form className="grid gap-5" onSubmit={handleResetPassword}>
             <p className="text-sm text-muted-foreground">
               Enter the code we sent to{" "}
-              <span className="font-medium text-foreground">{pendingEmail}</span>{" "}
+              <span className="font-medium text-foreground">
+                {pendingEmail}
+              </span>{" "}
               and choose a new password.
             </p>
 
@@ -860,11 +888,7 @@ function PasswordRequirements({ password }: { password: string }) {
               met ? "text-emerald-600" : "text-muted-foreground",
             )}
           >
-            {met ? (
-              <Check className="size-3.5" />
-            ) : (
-              <X className="size-3.5" />
-            )}
+            {met ? <Check className="size-3.5" /> : <X className="size-3.5" />}
             {rule.label}
           </li>
         );

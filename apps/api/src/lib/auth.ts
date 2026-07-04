@@ -5,7 +5,10 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 
-import { notifyAuthOtp } from "@/modules/notifications/notification-events.js";
+import {
+  notifyAuthOtp,
+  notifyWelcomeEmail,
+} from "@/modules/notifications/notification-events.js";
 
 function collectTrustedOrigins() {
   const env = readEnv();
@@ -47,6 +50,23 @@ export const auth = betterAuth({
     // Create a session as soon as the sign-up OTP is verified so the user lands
     // signed in on the callback URL instead of being bounced back to sign in.
     autoSignInAfterVerification: true,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Fire a "welcome to Daddy's Kitchen" email the moment the account row
+        // is created (alongside the sign-up verification OTP). notifyWelcomeEmail
+        // is idempotent per user id and swallows its own failures, so a mail
+        // problem can never fail account creation.
+        after: async (user) => {
+          await notifyWelcomeEmail({
+            userId: user.id,
+            email: user.email,
+            name: user.name ?? null,
+          });
+        },
+      },
+    },
   },
   hooks: {
     // On password sign-in and password-reset requests, surface a distinct

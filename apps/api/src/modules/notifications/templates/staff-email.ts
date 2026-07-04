@@ -1,6 +1,10 @@
 import type { MembershipRole } from "@repo/db";
 
 import type { RenderedEmailTemplate } from "@/modules/notifications/notification.types.js";
+import {
+  type EmailDetail,
+  renderBrandedEmail,
+} from "@/modules/notifications/templates/layout.js";
 
 export type StaffEmailPayload = {
   templateKey: string;
@@ -65,26 +69,28 @@ function renderStaffEmail(
     `Market: ${payload.market}`,
   ].filter((line): line is string => line !== null);
 
-  const html = lines
-    .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<br>"))
-    .join("\n");
+  const details: EmailDetail[] = [
+    { label: "Role", value: label(payload.role) },
+    ...(payload.outletName
+      ? [{ label: "Outlet", value: payload.outletName }]
+      : []),
+    { label: "Market", value: payload.market },
+  ];
 
-  return {
-    subject: copy.subject,
-    text: lines.join("\n"),
-    html,
-  };
+  return renderBrandedEmail(
+    {
+      subject: copy.subject,
+      sectionLabel: "Staff access",
+      preheader: copy.headline,
+      greeting: `Hi ${payload.userName},`,
+      headline: copy.headline,
+      paragraphs: [copy.body],
+      details,
+    },
+    lines.join("\n"),
+  );
 }
 
 function label(value: string) {
   return value.replaceAll("_", " ");
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }

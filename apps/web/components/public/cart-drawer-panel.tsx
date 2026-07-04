@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
+
+import { useAuth } from "@/hooks/use-auth";
 
 import {
   CartItemsEditor,
@@ -54,6 +57,26 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
   const subtotalMinor = useCartSubtotalMinor();
   const cartMode = normalizeCartMode(useCartMode());
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [signInPromptOpen, setSignInPromptOpen] = useState(false);
+  const router = useRouter();
+  const { isAuthenticated, isPending: authPending } = useAuth();
+
+  const checkoutHref = `/outlets/${outletCode}/checkout`;
+
+  // Guests get a soft nudge to sign in before checking out; authenticated
+  // users (and users whose session is still loading) go straight through.
+  const proceedToCheckout = () => {
+    onClose();
+    router.push(checkoutHref);
+  };
+
+  const handleCheckoutClick = () => {
+    if (!authPending && !isAuthenticated) {
+      setSignInPromptOpen(true);
+      return;
+    }
+    proceedToCheckout();
+  };
 
   const requestItems = useMemo(
     () =>
@@ -142,7 +165,8 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
       Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode));
   const modeLabel = cartModeLabel(cartMode);
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
-  const displayedSubtotalMinor = validation.data?.subtotalMinor ?? subtotalMinor;
+  const displayedSubtotalMinor =
+    validation.data?.subtotalMinor ?? subtotalMinor;
 
   return (
     <>
@@ -220,20 +244,13 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
           </span>
         </div>
 
-        {canProceed ? (
-          <Button asChild className="mt-3 h-12 w-full rounded-2xl text-base text-primary-foreground">
-            <Link
-              href={`/outlets/${outletCode}/checkout`}
-              onClick={onClose}
-            >
-              Go to checkout
-            </Link>
-          </Button>
-        ) : (
-          <Button disabled className="mt-3 h-12 w-full rounded-2xl text-base text-primary-foreground">
-            Go to checkout
-          </Button>
-        )}
+        <Button
+          onClick={handleCheckoutClick}
+          disabled={!canProceed}
+          className="mt-3 h-12 w-full rounded-2xl text-base text-primary-foreground"
+        >
+          Go to checkout
+        </Button>
 
         <button
           type="button"
@@ -247,6 +264,41 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
           Prices and availability are rechecked at checkout.
         </p>
       </div>
+
+      <Dialog open={signInPromptOpen} onOpenChange={setSignInPromptOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Unlock member perks 🎉</DialogTitle>
+            <DialogDescription>
+              Sign in to grab exclusive offers, save on this order and earn
+              rewards every time you eat.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button
+              asChild
+              className="h-11 w-full rounded-2xl text-base text-primary-foreground"
+            >
+              <Link
+                href={`/login?callbackURL=${encodeURIComponent(checkoutHref)}`}
+                onClick={onClose}
+              >
+                Sign in
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 w-full rounded-2xl text-base"
+              onClick={() => {
+                setSignInPromptOpen(false);
+                proceedToCheckout();
+              }}
+            >
+              Continue as guest
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
         <DialogContent>

@@ -584,7 +584,9 @@ describe("notification events", () => {
     expect(call.idempotencyKey).toBeUndefined();
     expect(call.text).toContain("Code: 123456");
     expect(call.text).toContain("expires in 5 minutes");
-    expect(call.html).toContain("Code: 123456");
+    // HTML now renders the OTP inside a branded code block rather than a
+    // "Code: <otp>" line, so assert on the code value itself.
+    expect(call.html).toContain("123456");
   });
 
   it("routes password reset OTP to the reset template", async () => {
@@ -674,6 +676,80 @@ describe("notification events", () => {
       notificationMocks.logNotificationWorkflowFailed,
     ).toHaveBeenCalledWith(
       expect.objectContaining({ templateKey: "auth.verification_otp" }),
+      expect.any(Error),
+    );
+  });
+
+  it("sends a welcome email keyed on the user id on account creation", async () => {
+    configMocks.readEnv.mockReturnValue({
+      PUBLIC_APP_URL: "https://app.example.com",
+    });
+
+    const { notifyWelcomeEmail } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyWelcomeEmail({
+      userId: "user-42",
+      email: "new@example.com",
+      name: "Amina Khan",
+    });
+
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledTimes(1);
+
+    const call = notificationMocks.sendEmailNotification.mock.calls[0]![0];
+    expect(call).toMatchObject({
+      to: "new@example.com",
+      templateKey: "auth.welcome",
+      subject: "Welcome to Daddy's Kitchen!",
+      idempotencyKey: "auth.welcome:user-42",
+      userId: "user-42",
+    });
+    expect(call.text).toContain("Hi Amina Khan,");
+    expect(call.text).toContain("Welcome to Daddy's Kitchen!");
+    expect(call.text).toContain("https://app.example.com");
+  });
+
+  it("greets a nameless account and omits the app link when unset", async () => {
+    configMocks.readEnv.mockReturnValue({});
+
+    const { notifyWelcomeEmail } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyWelcomeEmail({
+      userId: "user-43",
+      email: "anon@example.com",
+      name: null,
+    });
+
+    const call = notificationMocks.sendEmailNotification.mock.calls[0]![0];
+    expect(call.text).toContain("Hi there,");
+    expect(call.text).not.toContain("Start exploring:");
+  });
+
+  it("does not throw when the welcome email send fails", async () => {
+    configMocks.readEnv.mockReturnValue({});
+    notificationMocks.sendEmailNotification.mockRejectedValue(
+      new Error("SMTP down"),
+    );
+
+    const { notifyWelcomeEmail } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await expect(
+      notifyWelcomeEmail({
+        userId: "user-44",
+        email: "new@example.com",
+        name: "Sam",
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(
+      notificationMocks.logNotificationWorkflowFailed,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ templateKey: "auth.welcome" }),
       expect.any(Error),
     );
   });

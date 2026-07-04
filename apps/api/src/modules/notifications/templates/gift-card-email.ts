@@ -1,4 +1,9 @@
 import type { RenderedEmailTemplate } from "@/modules/notifications/notification.types.js";
+import {
+  type EmailDetail,
+  type EmailHighlight,
+  renderBrandedEmail,
+} from "@/modules/notifications/templates/layout.js";
 
 export type GiftCardEmailPayload = {
   templateKey: string;
@@ -59,22 +64,33 @@ function renderGiftCardEmail(
     payload.expiresAt ? `Expires: ${payload.expiresAt}` : null,
   ].filter((line): line is string => line !== null);
 
-  const html = lines
-    .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<br>"))
-    .join("\n");
+  const highlight: EmailHighlight | undefined = payload.code
+    ? { label: "Gift card code", value: payload.code }
+    : undefined;
 
-  return {
-    subject: copy.subject,
-    text: lines.join("\n"),
-    html,
-  };
-}
+  const details: EmailDetail[] = [
+    ...(payload.value ? [{ label: "Value", value: payload.value }] : []),
+    ...(payload.amount ? [{ label: "Amount used", value: payload.amount }] : []),
+    ...(payload.balance
+      ? [{ label: "Remaining balance", value: payload.balance }]
+      : []),
+    ...(payload.outletName
+      ? [{ label: "Outlet", value: payload.outletName }]
+      : []),
+    ...(payload.expiresAt ? [{ label: "Expires", value: payload.expiresAt }] : []),
+  ];
 
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  return renderBrandedEmail(
+    {
+      subject: copy.subject,
+      sectionLabel: "Gift card",
+      preheader: copy.headline,
+      greeting: `Hi ${payload.recipientName},`,
+      headline: copy.headline,
+      paragraphs: [copy.body],
+      highlight,
+      details,
+    },
+    lines.join("\n"),
+  );
 }

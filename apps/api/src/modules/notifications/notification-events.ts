@@ -45,6 +45,7 @@ import { renderDeliveryStatusEmail } from "@/modules/notifications/templates/del
 import {
   renderEmailVerificationOtpEmail,
   renderPasswordResetOtpEmail,
+  renderWelcomeEmail,
 } from "@/modules/notifications/templates/auth-email.js";
 
 type NotifyOrderInput = {
@@ -120,6 +121,12 @@ type NotifyAuthOtpInput = {
   email: string;
   otp: string;
   type: AuthOtpType;
+};
+
+type NotifyWelcomeInput = {
+  userId: string;
+  email: string;
+  name: string | null;
 };
 
 // Must match `expiresIn` (seconds) configured on the emailOTP plugin in
@@ -433,6 +440,38 @@ export async function notifyAuthOtp(input: NotifyAuthOtpInput) {
         templateKey: template.templateKey,
         idempotencyKey: null,
       },
+      error,
+    );
+  }
+}
+
+// Sent once when a customer account is first created (Better Auth
+// `databaseHooks.user.create.after`). Keyed on the user id so a retried hook
+// never sends a second welcome. Failures are logged, never surfaced, so a mail
+// hiccup can't fail account creation.
+export async function notifyWelcomeEmail(input: NotifyWelcomeInput) {
+  const templateKey = "auth.welcome";
+
+  try {
+    const env = readEnv();
+    const rendered = renderWelcomeEmail({
+      templateKey,
+      name: input.name,
+      appUrl: env.PUBLIC_APP_URL ?? null,
+    });
+
+    await sendEmailNotification({
+      to: input.email,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      templateKey,
+      idempotencyKey: `${templateKey}:${input.userId}`,
+      userId: input.userId,
+    });
+  } catch (error) {
+    logNotificationWorkflowFailed(
+      { templateKey, idempotencyKey: input.userId },
       error,
     );
   }
