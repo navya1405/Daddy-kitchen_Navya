@@ -70,6 +70,8 @@ type MenuItem = {
   description: string | null;
   priceMinor: number;
   currency: string;
+  /** false = temporarily out of stock: shown greyed-out and non-orderable. */
+  isAvailable: boolean;
   /** Public dish photo (catalog / CDN). */
   imageUrl: string;
   foodType?: MenuItemFoodType;
@@ -435,6 +437,7 @@ function toMenuItem(item: PublicMenuItemDto): MenuItem {
     description: item.description,
     priceMinor: item.priceMinor,
     currency: item.currencyCode,
+    isAvailable: item.isAvailable,
     imageUrl: item.imageUrl ?? FALLBACK_DISH_IMAGE,
     foodType: mapFoodType(item.foodType),
     dietaryTags: item.dietaryTags,

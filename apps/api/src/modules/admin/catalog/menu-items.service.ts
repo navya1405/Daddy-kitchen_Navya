@@ -229,7 +229,12 @@ export async function updateAdminMenuItemStatus(
 
   const updated = await prisma.menuItem.update({
     where: { id: menuItemId },
-    data: { isActive: input.isActive },
+    data: {
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+      ...(input.isAvailable !== undefined
+        ? { isAvailable: input.isAvailable }
+        : {}),
+    },
     include: { category: true },
   });
 

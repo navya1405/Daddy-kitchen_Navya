@@ -164,12 +164,17 @@ export function MenuDishCard({
   const priceLabel = formatMoney(item.priceMinor, item.currency, locale);
   const [detailOpen, setDetailOpen] = useState(false);
   const selectedPreOrderSlotItem = findSelectedPreOrderSlotItem(item, cartMode);
+  const unavailable = !item.isAvailable;
 
   return (
     <>
       <article
         id={getMenuItemAnchor(kitchen.slug, item.slug)}
-        className="scroll-mt-24 flex gap-4 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:gap-5 sm:p-5"
+        aria-disabled={unavailable || undefined}
+        className={cn(
+          "scroll-mt-24 flex gap-4 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:gap-5 sm:p-5",
+          unavailable && "opacity-60",
+        )}
       >
         <button
           type="button"
@@ -193,9 +198,14 @@ export function MenuDishCard({
               <p className="text-base font-semibold tabular-nums tracking-tight text-primary">
                 {priceLabel}
               </p>
-              {item.offerLabel ? (
+              {item.offerLabel && !unavailable ? (
                 <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
                   {item.offerLabel}
+                </span>
+              ) : null}
+              {unavailable ? (
+                <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground ring-1 ring-inset ring-border">
+                  Currently unavailable
                 </span>
               ) : null}
             </div>
@@ -240,6 +250,7 @@ export function MenuDishCard({
                   kitchenId={kitchen.id}
                   kitchenName={kitchen.name}
                   cartMode={cartMode}
+                  unavailable={unavailable}
                   variant="outline"
                   size="lg"
                   label="ADD"

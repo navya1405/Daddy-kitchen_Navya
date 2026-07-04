@@ -359,6 +359,8 @@ export const PublicMenuItemDtoSchema = z.object({
   foodType: menuItemFoodTypeSchema,
   allergens: z.array(z.string()),
   dietaryTags: z.array(z.string()),
+  // false = shown greyed-out and non-orderable (temporarily out of stock).
+  isAvailable: z.boolean(),
   isDeliveryAvailable: z.boolean(),
   isPickupAvailable: z.boolean(),
   isWalkInAvailable: z.boolean(),
@@ -1016,9 +1018,17 @@ export const AdminUpdateMenuItemPriceSchema = z.object({
   priceMinor: z.number().int().min(0).max(10_000_000),
 });
 
-export const AdminUpdateMenuItemStatusSchema = z.object({
-  isActive: z.boolean(),
-});
+export const AdminUpdateMenuItemStatusSchema = z
+  .object({
+    // Whether the item appears on the customer menu at all.
+    isActive: z.boolean().optional(),
+    // Whether the (active) item is orderable, or shown greyed-out / out of stock.
+    isAvailable: z.boolean().optional(),
+  })
+  .refine(
+    (value) => value.isActive !== undefined || value.isAvailable !== undefined,
+    { message: "Provide isActive and/or isAvailable." },
+  );
 
 export const menuItemIdParamsSchema = z.object({
   id: z.string().uuid(),

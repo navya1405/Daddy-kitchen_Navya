@@ -121,6 +121,7 @@ describe("public catalog routes", () => {
       foodType: "veg",
       allergens: ["milk"],
       dietaryTags: ["spicy"],
+      isAvailable: true,
       isDeliveryAvailable: true,
       isPickupAvailable: false,
       isWalkInAvailable: true,
@@ -159,7 +160,6 @@ describe("public catalog routes", () => {
         },
         category: { isActive: true },
         isActive: true,
-        isAvailable: true,
       },
       include: {
         category: true,
@@ -193,6 +193,7 @@ describe("public catalog routes", () => {
         foodType: "veg",
         allergens: ["milk"],
         dietaryTags: ["spicy"],
+        isAvailable: true,
         isDeliveryAvailable: true,
         isPickupAvailable: false,
         isWalkInAvailable: true,

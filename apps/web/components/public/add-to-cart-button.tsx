@@ -38,6 +38,8 @@ type AddToCartButtonProps = {
   /** Visible button label (screen reader still gets full context from `name`). */
   label?: string;
   showIcon?: boolean;
+  /** Item is temporarily out of stock: render a disabled, non-orderable button. */
+  unavailable?: boolean;
   className?: string;
 };
 
@@ -57,6 +59,7 @@ export function AddToCartButton({
   cartMode = DEFAULT_CART_MODE,
   label = "Add to cart",
   showIcon = true,
+  unavailable = false,
   className,
 }: AddToCartButtonProps) {
   const addItem = useCartStore((s) => s.addItem);
@@ -95,6 +98,21 @@ export function AddToCartButton({
       kitchenId,
       kitchenName,
     });
+  }
+
+  if (unavailable) {
+    return (
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        disabled
+        aria-label={`${name} is currently unavailable`}
+        className={cn("shadow-none", className)}
+      >
+        Unavailable
+      </Button>
+    );
   }
 
   if (quantity > 0) {

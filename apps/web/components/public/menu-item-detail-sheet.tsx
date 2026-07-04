@@ -38,6 +38,7 @@ type MenuItemDetailSheetProps = {
     imageUrl: string;
     priceMinor: number;
     currency: string;
+    isAvailable?: boolean;
     foodType?: "veg" | "non-veg" | "egg";
     dietaryTags?: string[];
     offerLabel?: string;
@@ -97,6 +98,10 @@ export function MenuItemDetailSheet({
   const displayFoodType = detail?.foodType ?? item?.foodType;
   const displayTags = detail?.dietaryTags ?? item?.dietaryTags ?? [];
   const displayCategoryName = detail?.categoryName ?? category.name;
+  // Prefer the freshly fetched detail; fall back to the list item's flag.
+  const unavailable = detail
+    ? !detail.isAvailable
+    : item?.isAvailable === false;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -215,7 +220,24 @@ export function MenuItemDetailSheet({
                     </p>
                   </div>
 
-                  {quantity > 0 ? (
+                  {unavailable ? (
+                    <AddToCartButton
+                      outletCode={outletCode}
+                      outletName={outletName}
+                      menuItemId={item.id}
+                      preOrderSlotId={preOrderSlotId}
+                      preOrderSlotItemId={preOrderSlotItemId}
+                      name={displayName}
+                      priceMinor={displayPriceMinor}
+                      currency={displayCurrency}
+                      kitchenId={kitchen.id}
+                      kitchenName={kitchen.name}
+                      cartMode={cartMode}
+                      unavailable
+                      size="lg"
+                      className="rounded-full"
+                    />
+                  ) : quantity > 0 ? (
                     <div className="flex items-center gap-2 rounded-full border border-border bg-background p-1">
                       <Button
                         variant="ghost"

@@ -272,6 +272,11 @@ function publicMenuItemWhere(filters: {
   foodType?: PublicListMenuItemsQuery["foodType"];
   dietaryTag?: string;
   search?: string;
+  // When true, keep items whose `isAvailable` is false so they can be shown
+  // greyed-out and non-orderable in browsing surfaces. They are still filtered
+  // by `isActive`, so admin-removed items stay hidden. Never pass this on the
+  // cart-validation path — order placement must reject unavailable items.
+  includeUnavailable?: boolean;
 }): Prisma.MenuItemWhereInput {
   const andFilters: Prisma.MenuItemWhereInput[] = [];
   const date = parseCatalogDate(filters.query.date);
@@ -347,7 +352,7 @@ function publicMenuItemWhere(filters: {
     ),
     category: { isActive: true },
     isActive: true,
-    isAvailable: true,
+    ...(filters.includeUnavailable ? {} : { isAvailable: true }),
     kitchenId: filters.kitchenId,
     categoryId: filters.categoryId,
     foodType: filters.foodType,
@@ -360,17 +365,32 @@ function publicMenuItemWhere(filters: {
 function publicMenuItemsOrderBy(
   sort: PublicMenuItemSort | undefined,
 ): Prisma.MenuItemOrderByWithRelationInput[] {
+  // Unavailable items are shown greyed-out, so always sink them below orderable
+  // items regardless of the chosen sort.
+  const available: Prisma.MenuItemOrderByWithRelationInput = {
+    isAvailable: "desc",
+  };
   switch (sort) {
     case "price_asc":
-      return [{ priceMinor: "asc" }, { sortOrder: "asc" }, { name: "asc" }];
+      return [
+        available,
+        { priceMinor: "asc" },
+        { sortOrder: "asc" },
+        { name: "asc" },
+      ];
     case "price_desc":
-      return [{ priceMinor: "desc" }, { sortOrder: "asc" }, { name: "asc" }];
+      return [
+        available,
+        { priceMinor: "desc" },
+        { sortOrder: "asc" },
+        { name: "asc" },
+      ];
     case "name_asc":
-      return [{ name: "asc" }];
+      return [available, { name: "asc" }];
     case "name_desc":
-      return [{ name: "desc" }];
+      return [available, { name: "desc" }];
     default:
-      return [{ sortOrder: "asc" }, { name: "asc" }];
+      return [available, { sortOrder: "asc" }, { name: "asc" }];
   }
 }
 
@@ -481,7 +501,12 @@ async function countPublicKitchenContents(
     prisma.menuItem.groupBy({
       by: ["kitchenId"],
       where: {
-        ...publicMenuItemWhere({ market, outletId, query }),
+        ...publicMenuItemWhere({
+          market,
+          outletId,
+          query,
+          includeUnavailable: true,
+        }),
         kitchenId: { in: kitchenIds },
       },
       _count: { _all: true },
@@ -492,7 +517,12 @@ async function countPublicKitchenContents(
         kitchenId: { in: kitchenIds },
         isActive: true,
         menuItems: {
-          some: publicMenuItemWhere({ market, outletId, query }),
+          some: publicMenuItemWhere({
+            market,
+            outletId,
+            query,
+            includeUnavailable: true,
+          }),
         },
       },
       _count: { _all: true },
@@ -566,7 +596,13 @@ async function countPublicCategoryMenuItems(
   const counts = await prisma.menuItem.groupBy({
     by: ["categoryId"],
     where: {
-      ...publicMenuItemWhere({ market, outletId, query, kitchenId }),
+      ...publicMenuItemWhere({
+        market,
+        outletId,
+        query,
+        kitchenId,
+        includeUnavailable: true,
+      }),
       categoryId: { in: categoryIds },
     },
     _count: { _all: true },
@@ -594,6 +630,7 @@ function toPublicMenuItemDto(
     foodType: menuItem.foodType,
     allergens: menuItem.allergens,
     dietaryTags: menuItem.dietaryTags,
+    isAvailable: menuItem.isAvailable,
     isDeliveryAvailable: menuItem.isDeliveryAvailable,
     isPickupAvailable: menuItem.isPickupAvailable,
     isWalkInAvailable: menuItem.isWalkInAvailable,
@@ -776,7 +813,7 @@ async function requirePublicMenuItem(
       kitchen: publicBaseKitchenWhere(market, outletId, params.kitchenId),
       category: { isActive: true },
       isActive: true,
-      isAvailable: true,
+      // Unavailable items still render (greyed-out) on the detail page.
     },
     include: {
       category: true,
@@ -833,7 +870,13 @@ export async function listPublicCategories(
       kitchenId,
       isActive: true,
       menuItems: {
-        some: publicMenuItemWhere({ market, outletId, query, kitchenId }),
+        some: publicMenuItemWhere({
+          market,
+          outletId,
+          query,
+          kitchenId,
+          includeUnavailable: true,
+        }),
       },
     },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -881,7 +924,12 @@ export async function listPublicCategoriesForOutlet(
       kitchenId: { in: allowedKitchenIds },
       isActive: true,
       menuItems: {
-        some: publicMenuItemWhere({ market, outletId, query }),
+        some: publicMenuItemWhere({
+          market,
+          outletId,
+          query,
+          includeUnavailable: true,
+        }),
       },
     },
     orderBy: [{ kitchenId: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
@@ -923,6 +971,7 @@ export async function listPublicMenuItems(
       foodType: query.foodType,
       dietaryTag: query.dietaryTag,
       search: query.search,
+      includeUnavailable: true,
     }),
     include: {
       category: true,

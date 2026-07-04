@@ -416,7 +416,7 @@ export function MenuManager({ market }: MenuManagerProps) {
                                 onToggleStatus={() =>
                                   updateMenuItemStatus.mutate({
                                     id: item.id,
-                                    data: { isActive: !item.isActive },
+                                    data: { isAvailable: !item.isAvailable },
                                   })
                                 }
                                 isMutating={
@@ -669,25 +669,14 @@ function MenuItemRow({
       </TableCell>
       <TableCell>{formatMoney(item.priceMinor, currency, locale)}</TableCell>
       <TableCell>
-        <button
-          type="button"
-          onClick={onToggleStatus}
-          disabled={isMutating}
-          className="cursor-pointer"
-          aria-label={item.isActive ? "Deactivate item" : "Activate item"}
-        >
-          <Badge
-            variant="outline"
-            className={cn(
-              "border-transparent",
-              item.isActive
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-rose-100 text-rose-700",
-            )}
-          >
-            {item.isActive ? "Active" : "Inactive"}
-          </Badge>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <AvailabilityToggle
+            item={item}
+            onToggleStatus={onToggleStatus}
+            isMutating={isMutating}
+          />
+          {!item.isActive ? <InactiveBadge /> : null}
+        </div>
       </TableCell>
       <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
         {item.allergens.length > 0 ? item.allergens.join(", ") : "—"}
@@ -761,25 +750,12 @@ function MenuItemCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onToggleStatus}
-          disabled={isMutating}
-          className="cursor-pointer"
-          aria-label={item.isActive ? "Deactivate item" : "Activate item"}
-        >
-          <Badge
-            variant="outline"
-            className={cn(
-              "border-transparent",
-              item.isActive
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-rose-100 text-rose-700",
-            )}
-          >
-            {item.isActive ? "Active" : "Inactive"}
-          </Badge>
-        </button>
+        <AvailabilityToggle
+          item={item}
+          onToggleStatus={onToggleStatus}
+          isMutating={isMutating}
+        />
+        {!item.isActive ? <InactiveBadge /> : null}
         <PreOrderBadges item={item} />
         {item.allergens.length > 0 && (
           <p className="min-w-0 truncate text-xs text-muted-foreground">
@@ -816,6 +792,54 @@ function MenuItemCard({
         </Button>
       </div>
     </li>
+  );
+}
+
+// Quick toggle for the customer-facing availability flag (in stock vs greyed-out
+// and non-orderable). The active/inactive flag is managed in the edit form.
+function AvailabilityToggle({
+  item,
+  onToggleStatus,
+  isMutating,
+}: {
+  item: MenuItemDto;
+  onToggleStatus: () => void;
+  isMutating: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggleStatus}
+      disabled={isMutating}
+      className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+      aria-label={
+        item.isAvailable ? "Mark item unavailable" : "Mark item available"
+      }
+    >
+      <Badge
+        variant="outline"
+        className={cn(
+          "border-transparent",
+          item.isAvailable
+            ? "bg-emerald-100 text-emerald-700"
+            : "bg-amber-100 text-amber-800",
+        )}
+      >
+        {item.isAvailable ? "Available" : "Unavailable"}
+      </Badge>
+    </button>
+  );
+}
+
+// Surfaced alongside availability so admins still see items hidden from the menu.
+function InactiveBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="border-transparent bg-muted text-muted-foreground"
+    >
+      Inactive
+    </Badge>
   );
 }
 

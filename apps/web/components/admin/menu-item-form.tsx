@@ -14,6 +14,7 @@ import type {
 } from "@repo/shared";
 
 import { ImageUpload } from "@/components/admin/image-upload";
+import { InfoTooltip } from "@/components/shared/info-tooltip";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -283,7 +284,13 @@ export function MenuItemForm({
             name="isActive"
             render={({ field }) => (
               <FormItem className="flex flex-col justify-end">
-                <FormLabel className="mb-1">Active</FormLabel>
+                <FormLabel className="mb-1 flex items-center gap-1.5">
+                  Active
+                  <InfoTooltip
+                    label="What does Active do?"
+                    text="Active controls whether the item appears on the customer menu at all. Turn it off to fully hide the item (e.g. discontinued or not ready). Inactive items are removed from the menu, not greyed out."
+                  />
+                </FormLabel>
                 <FormControl>
                   <div className="flex h-9 items-center">
                     <Switch
@@ -300,7 +307,13 @@ export function MenuItemForm({
             name="isAvailable"
             render={({ field }) => (
               <FormItem className="flex flex-col justify-end">
-                <FormLabel className="mb-1">Available</FormLabel>
+                <FormLabel className="mb-1 flex items-center gap-1.5">
+                  Available
+                  <InfoTooltip
+                    label="What does Available do?"
+                    text="Available controls stock. When off, the item stays visible on the menu but is shown greyed-out and can't be ordered (temporarily out of stock). Only applies while the item is Active."
+                  />
+                </FormLabel>
                 <FormControl>
                   <div className="flex h-9 items-center">
                     <Switch
