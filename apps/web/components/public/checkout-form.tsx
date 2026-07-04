@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import {
+  AlertCircle,
   ArrowLeft,
+  Check,
   ChevronDown,
   Gift,
   Heart,
@@ -72,7 +74,7 @@ const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey
   ? loadStripe(stripePublishableKey)
   : null;
-const collapsedSavedOfferCount = 2;
+const collapsedSavedOfferCount = 1;
 
 type CheckoutFormProps = {
   outletCode: string;
@@ -81,15 +83,9 @@ type CheckoutFormProps = {
   market: Market;
 };
 
-function formatSavedAddress(address: AccountSavedAddressDto) {
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.locality,
-    address.city,
-    address.state,
-    address.postalCode,
-  ]
+/** Short single-line summary for the compact address picker rows. */
+function formatSavedAddressLine(address: AccountSavedAddressDto) {
+  return [address.addressLine1, address.city, address.postalCode]
     .filter(Boolean)
     .join(", ");
 }
@@ -133,6 +129,81 @@ function getPublicApiFieldError(
   return error.message.toLowerCase().includes(fallbackNeedle)
     ? error.message
     : null;
+}
+
+/** Field slots we can point the customer at when order placement fails. */
+type SubmitFieldErrors = Partial<
+  Record<
+    "name" | "phone" | "email" | "address" | "items" | "couponCode" | "giftCardCode",
+    string
+  >
+>;
+
+type ParsedSubmitError = {
+  /** Headline shown in the error banner near the submit button. */
+  message: string;
+  /** Per-field messages so we can annotate the offending inputs. */
+  fieldErrors: SubmitFieldErrors;
+  /** The server re-priced the cart and it no longer matches — refresh the quote. */
+  needsRequote: boolean;
+  /** Idempotency / in-flight conflict — retrying blindly is unsafe. */
+  isConflict: boolean;
+};
+
+/**
+ * Turns an order-create / payment-intent failure into something actionable:
+ * a headline, per-field messages mapped from the API's `details[].path`, and
+ * flags for the two states that need special handling (stale quote, conflict).
+ */
+function parseSubmitError(error: unknown): ParsedSubmitError | null {
+  if (!error) return null;
+
+  if (!(error instanceof PublicApiError)) {
+    return {
+      message:
+        "We could not reach the server to place this order. Check your connection and try again.",
+      fieldErrors: {},
+      needsRequote: false,
+      isConflict: false,
+    };
+  }
+
+  const fieldErrors: SubmitFieldErrors = {};
+  let needsRequote = false;
+
+  for (const detail of error.details ?? []) {
+    const path = typeof detail.path === "string" ? detail.path : "";
+    const message = typeof detail.message === "string" ? detail.message : "";
+    if (!path) continue;
+
+    if (path === "customer.name") fieldErrors.name ??= message;
+    else if (path === "customer.phone") fieldErrors.phone ??= message;
+    else if (path === "customer.email") fieldErrors.email ??= message;
+    else if (path === "couponCode") fieldErrors.couponCode ??= message;
+    else if (path === "giftCardCode") fieldErrors.giftCardCode ??= message;
+    else if (
+      path === "savedAddressId" ||
+      path === "postalCode" ||
+      path.startsWith("deliveryAddress")
+    ) {
+      fieldErrors.address ??= message;
+    } else if (path.startsWith("items.")) {
+      fieldErrors.items ??= message;
+      needsRequote = true;
+    } else if (path === "checkout") {
+      needsRequote = true;
+    }
+  }
+
+  const isConflict = error.code === "CONFLICT" || error.status === 409;
+
+  const message = needsRequote
+    ? "Your cart changed since we last priced it. We've refreshed the total — review it and place the order again."
+    : isConflict
+      ? "This order is already being placed. Check your orders before trying again."
+      : error.message || "We could not place this order. Please try again.";
+
+  return { message, fieldErrors, needsRequote, isConflict };
 }
 
 export function CheckoutForm({
@@ -509,6 +580,63 @@ export function CheckoutForm({
   const createOrder = usePublicOrderCreate();
   const createPaymentIntent = usePublicOnlineOrderPaymentIntentCreate();
 
+  // The live error object from whichever placement step failed. React Query
+  // keeps this reference stable until the next mutate/reset, so it is a safe
+  // effect dependency (unlike the freshly-parsed object below).
+  const submitErrorSource = createOrder.isError
+    ? createOrder.error
+    : createPaymentIntent.isError
+      ? createPaymentIntent.error
+      : null;
+  const submitError = useMemo(
+    () => parseSubmitError(submitErrorSource),
+    [submitErrorSource],
+  );
+  // Field errors that don't already render next to their own input (name,
+  // phone, email, coupon, gift card do) — surface these in the banner instead.
+  const submitFieldSummaries = useMemo(
+    () =>
+      (
+        [
+          submitError?.fieldErrors.address
+            ? { label: "Delivery address", message: submitError.fieldErrors.address }
+            : null,
+          submitError?.fieldErrors.items
+            ? { label: "Items", message: submitError.fieldErrors.items }
+            : null,
+        ] as Array<{ label: string; message: string } | null>
+      ).filter((entry): entry is { label: string; message: string } =>
+        Boolean(entry),
+      ),
+    [submitError?.fieldErrors.address, submitError?.fieldErrors.items],
+  );
+  const submitErrorRef = useRef<HTMLDivElement | null>(null);
+  const refetchQuote = quote.refetch;
+
+  // When the server re-priced the cart mid-placement, pull a fresh quote so the
+  // displayed total matches what the customer will actually be charged.
+  useEffect(() => {
+    if (submitError?.needsRequote) {
+      refetchQuote();
+    }
+  }, [submitError?.needsRequote, refetchQuote]);
+
+  // On a failed placement, bring the error into view and focus it — otherwise a
+  // customer who tapped the bottom CTA on mobile never sees why nothing happened.
+  useEffect(() => {
+    if (!submitErrorSource) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      submitErrorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      submitErrorRef.current?.focus({ preventScroll: true });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [submitErrorSource]);
+
   const quoteDonationOption = quote.data?.donationOption ?? null;
 
   useEffect(() => {
@@ -684,31 +812,66 @@ export function CheckoutForm({
   const quoteBlockedByAppliedCode = Boolean(
     couponQuoteError || giftCardQuoteError,
   );
-  const submitBlockedReason = (() => {
+  // `warning` tone = a genuine blocker the customer must resolve; `muted` tone =
+  // a transient "still working" state that needs no attention.
+  const submitBlock = ((): {
+    message: string;
+    tone: "muted" | "warning";
+  } | null => {
     if (quoteRefreshing)
-      return "Refreshing your checkout total before placement.";
+      return {
+        message: "Refreshing your checkout total before placement.",
+        tone: "muted",
+      };
     if (!quoteReady) {
       if (quoteBlockedByAppliedCode) {
-        return "Remove or correct the invalid promo or gift card code before placing the order.";
+        return {
+          message:
+            "Remove or correct the invalid promo or gift card code before placing the order.",
+          tone: "warning",
+        };
       }
       if (fulfillmentType === "delivery" && deliveryAreaBlocked) {
-        return "This delivery address is outside the selected outlet's delivery area.";
+        return {
+          message:
+            "This delivery address is outside the selected outlet's delivery area.",
+          tone: "warning",
+        };
       }
       if (quote.data && !quote.data.totals.maximumOrderMet) {
-        return "Order total exceeds the maximum allowed. Reduce item quantities to continue.";
+        return {
+          message:
+            "Order total exceeds the maximum allowed. Reduce item quantities to continue.",
+          tone: "warning",
+        };
       }
-      return "Wait for your checkout total to update before placing the order.";
+      return {
+        message: "Wait for your checkout total to update before placing the order.",
+        tone: "muted",
+      };
     }
-    if (!customerNameComplete) return "Enter your name to place this order.";
+    if (!customerNameComplete)
+      return { message: "Enter your name to place this order.", tone: "warning" };
     if (!customerPhoneComplete)
-      return "Enter a valid phone number to place this order.";
+      return {
+        message: "Enter a valid phone number to place this order.",
+        tone: "warning",
+      };
     if (!customerEmailComplete)
-      return "Enter a valid email address to place this order.";
+      return {
+        message: "Enter a valid email address to place this order.",
+        tone: "warning",
+      };
     if (!deliveryComplete) {
-      return "Choose a saved address or enter a delivery address to place this order.";
+      return {
+        message:
+          "Choose a saved address or enter a delivery address to place this order.",
+        tone: "warning",
+      };
     }
     return null;
   })();
+  const submitBlockedReason = submitBlock?.message ?? null;
   const handoffPaymentMethod: PublicOrderCreateRequest["paymentMethod"] =
     fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
   const displayedSubtotalMinor =
@@ -758,6 +921,7 @@ export function CheckoutForm({
     displayedDiscountMinor === 0;
   const couponErrorMessage =
     couponQuoteError ??
+    submitError?.fieldErrors.couponCode ??
     (couponRejected
       ? `${appliedCouponCode} could not be applied to this cart.`
       : null);
@@ -767,6 +931,7 @@ export function CheckoutForm({
     displayedGiftCardMinor === 0;
   const giftCardErrorMessage =
     giftCardQuoteError ??
+    submitError?.fieldErrors.giftCardCode ??
     (giftCardRejected ? "This gift card could not be redeemed." : null);
   const maskCode = (code: string) =>
     code.length <= 4 ? code : `••••${code.slice(-4)}`;
@@ -940,14 +1105,7 @@ export function CheckoutForm({
           </div>
         )}
         {isAuthenticated && !couponAccepted && availableCoupons.length ? (
-          <div className="space-y-2 rounded-3xl border border-primary-100/80 bg-background/70 p-3 shadow-xs backdrop-blur-sm">
-            <p className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              <TicketPercent
-                className="size-4 text-primary"
-                aria-hidden="true"
-              />
-              Your coupons
-            </p>
+          <div className="divide-y divide-primary-100/70">
             {visibleCoupons.map((promo) => (
               <button
                 key={promo.id}
@@ -956,14 +1114,15 @@ export function CheckoutForm({
                   setCouponCodeInput(promo.code);
                   setAppliedCouponCode(promo.code);
                 }}
-                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-card px-4 py-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-sm"
+                className="group flex w-full items-center justify-between gap-3 py-2.5 text-left transition"
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
-                    <TicketPercent className="size-5" aria-hidden="true" />
-                  </span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <TicketPercent
+                    className="size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-foreground">
+                    <span className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">
                       {promo.name}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -987,18 +1146,16 @@ export function CheckoutForm({
               </button>
             ))}
             {hiddenCouponCount > 0 ? (
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 onClick={() => setCouponsExpanded((current) => !current)}
-                className="h-auto rounded-full border border-primary-100 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                className="w-full py-2 text-left text-xs font-semibold text-primary hover:underline"
                 aria-expanded={couponsExpanded}
               >
                 {couponsExpanded
                   ? "Show less"
                   : `View all (+${hiddenCouponCount} more)`}
-              </Button>
+              </button>
             ) : null}
           </div>
         ) : null}
@@ -1124,11 +1281,7 @@ export function CheckoutForm({
           Any remaining gift card balance stays on the card for later.
         </p>
         {isAuthenticated && availableGiftCards.length ? (
-          <div className="space-y-2 rounded-3xl border border-primary-100/80 bg-background/70 p-3 shadow-xs backdrop-blur-sm">
-            <p className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              <Gift className="size-4 text-primary" aria-hidden="true" />
-              Your gift cards
-            </p>
+          <div className="divide-y divide-primary-100/70">
             {visibleGiftCards.map((card) => (
               <button
                 key={card.id}
@@ -1137,14 +1290,15 @@ export function CheckoutForm({
                   setGiftCardCodeInput("");
                   setAppliedGiftCardCodes((current) => [...current, card.code]);
                 }}
-                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100 bg-card px-4 py-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-sm"
+                className="group flex w-full items-center justify-between gap-3 py-2.5 text-left transition"
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Gift className="size-5" aria-hidden="true" />
-                  </span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Gift
+                    className="size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span className="min-w-0">
-                    <span className="block font-semibold text-foreground">
+                    <span className="block text-sm font-semibold text-foreground group-hover:text-primary">
                       {formatMoney(
                         card.currentBalanceMinor,
                         card.currencyCode,
@@ -1166,18 +1320,16 @@ export function CheckoutForm({
               </button>
             ))}
             {hiddenGiftCardCount > 0 ? (
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 onClick={() => setGiftCardsExpanded((current) => !current)}
-                className="h-auto rounded-full border border-primary-100 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                className="w-full py-2 text-left text-xs font-semibold text-primary hover:underline"
                 aria-expanded={giftCardsExpanded}
               >
                 {giftCardsExpanded
                   ? "Show less"
                   : `View all (+${hiddenGiftCardCount} more)`}
-              </Button>
+              </button>
             ) : null}
           </div>
         ) : null}
@@ -1413,9 +1565,27 @@ export function CheckoutForm({
         </section>
 
         {quote.isError && !quoteBlockedByAppliedCode ? (
-          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            We could not update your checkout total right now. Please check your
-            details and try again.
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            <AlertCircle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p>
+                We could not update your checkout total right now. Please check
+                your details and try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetchQuote()}
+                className="mt-1 font-semibold underline underline-offset-2"
+              >
+                Retry
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -1504,7 +1674,20 @@ export function CheckoutForm({
                 onChange={(event) => setCustomerName(event.target.value)}
                 placeholder="Your full name"
                 autoComplete="name"
+                aria-invalid={Boolean(submitError?.fieldErrors.name)}
+                aria-describedby={
+                  submitError?.fieldErrors.name ? "customerName-error" : undefined
+                }
               />
+              {submitError?.fieldErrors.name ? (
+                <p
+                  id="customerName-error"
+                  aria-live="polite"
+                  className="text-xs font-medium text-destructive"
+                >
+                  {submitError.fieldErrors.name}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="customerPhone">Phone</Label>
@@ -1516,18 +1699,24 @@ export function CheckoutForm({
                 onChange={(event) => setCustomerPhone(event.target.value)}
                 placeholder="Mobile number"
                 autoComplete="tel"
-                aria-invalid={customerPhoneInvalid}
+                aria-invalid={
+                  customerPhoneInvalid ||
+                  Boolean(submitError?.fieldErrors.phone)
+                }
                 aria-describedby={
-                  customerPhoneInvalid ? "customerPhone-error" : undefined
+                  customerPhoneInvalid || submitError?.fieldErrors.phone
+                    ? "customerPhone-error"
+                    : undefined
                 }
               />
-              {customerPhoneInvalid ? (
+              {customerPhoneInvalid || submitError?.fieldErrors.phone ? (
                 <p
                   id="customerPhone-error"
                   aria-live="polite"
                   className="text-xs font-medium text-destructive"
                 >
-                  Enter a valid phone number (7–15 digits, e.g. 07911 123456).
+                  {submitError?.fieldErrors.phone ??
+                    "Enter a valid phone number (7–15 digits, e.g. 07911 123456)."}
                 </p>
               ) : null}
             </div>
@@ -1540,7 +1729,22 @@ export function CheckoutForm({
                 onChange={(event) => setCustomerEmail(event.target.value)}
                 placeholder="you@example.com"
                 autoComplete="email"
+                aria-invalid={Boolean(submitError?.fieldErrors.email)}
+                aria-describedby={
+                  submitError?.fieldErrors.email
+                    ? "customerEmail-error"
+                    : undefined
+                }
               />
+              {submitError?.fieldErrors.email ? (
+                <p
+                  id="customerEmail-error"
+                  aria-live="polite"
+                  className="text-xs font-medium text-destructive"
+                >
+                  {submitError.fieldErrors.email}
+                </p>
+              ) : null}
             </div>
           </div>
         </section>
@@ -1585,7 +1789,9 @@ export function CheckoutForm({
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                              {address.label}
+                              <span className="min-w-0 break-words">
+                                {address.label}
+                              </span>
                               {address.isDefault ? (
                                 <Badge
                                   variant="outline"
@@ -1594,13 +1800,15 @@ export function CheckoutForm({
                                   Default
                                 </Badge>
                               ) : null}
+                              {selected && deliveryAreaServiceable ? (
+                                <span className="inline-flex items-center gap-1 text-[0.7rem] font-medium text-emerald-700">
+                                  <Check className="size-3.5" aria-hidden="true" />
+                                  In delivery area
+                                </span>
+                              ) : null}
                             </span>
-                            <span className="mt-1 block text-muted-foreground">
-                              {formatSavedAddress(address)}
-                            </span>
-                            <span className="mt-1 block text-xs text-muted-foreground">
-                              {address.recipientName}
-                              {address.phone ? ` · ${address.phone}` : ""}
+                            <span className="mt-0.5 block break-words text-xs text-muted-foreground">
+                              {formatSavedAddressLine(address)}
                             </span>
                           </span>
                         </label>
@@ -1623,13 +1831,6 @@ export function CheckoutForm({
                     No saved addresses yet. Enter a delivery address below.
                   </div>
                 )}
-              </div>
-            ) : null}
-
-            {selectedSavedAddress ? (
-              <div className="mt-4 rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
-                Using {selectedSavedAddress.label} for this delivery. Tap “Add a
-                new address” to type a different address.
               </div>
             ) : null}
 
@@ -1702,35 +1903,32 @@ export function CheckoutForm({
             ) : null}
 
             <div className="mt-4 space-y-3">
-              {deliveryAreaChecked ? (
-                <div
-                  className={`rounded-2xl border p-4 text-sm ${
-                    deliveryAreaBlocked
-                      ? "border-destructive/30 bg-destructive/5 text-destructive"
-                      : deliveryAreaServiceable
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                        : "border-primary-100 bg-primary/5 text-muted-foreground"
-                  }`}
-                >
+              {deliveryAreaBlocked ? (
+                <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
                   <p className="font-semibold">
-                    {deliveryAreaBlocked
-                      ? "Delivery unavailable for this address"
-                      : deliveryAreaServiceable
-                        ? "Delivery area confirmed"
-                        : "Checking delivery area"}
+                    Delivery unavailable for this address
                   </p>
                   <p className="mt-1">
-                    {deliveryAreaBlocked
-                      ? "This postal code is not serviceable from the selected outlet. Try another address or switch to pickup."
-                      : deliveryAreaServiceable
-                        ? "Your postal code is within this outlet's delivery coverage."
-                        : "We'll confirm delivery coverage from your postal code before you place the order."}
+                    This postal code is not serviceable from the selected
+                    outlet. Try another address or switch to pickup.
                   </p>
                 </div>
+              ) : deliveryAreaChecked && deliveryAreaServiceable ? (
+                selectedSavedAddressId === null ? (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                    <Check className="size-3.5" aria-hidden="true" />
+                    In delivery area
+                  </p>
+                ) : null
+              ) : deliveryAreaChecked ? (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
+                  Checking delivery area…
+                </p>
               ) : (
-                <div className="rounded-2xl border border-primary-100 bg-primary/5 p-4 text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Enter a postal code to confirm delivery coverage.
-                </div>
+                </p>
               )}
 
               {selectedSavedAddressId === null ? (
@@ -1970,12 +2168,6 @@ export function CheckoutForm({
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 Payment method
               </p>
-              {selectedPaymentChoice === "online" ? (
-                <p className="mt-2 rounded-2xl border border-primary-100 bg-primary/5 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                  Your order is sent to the outlet only after Stripe confirms the
-                  payment.
-                </p>
-              ) : null}
               <div className="mt-3 space-y-2.5">
                 {onlinePaymentAvailable ? (
                   <label className="flex cursor-pointer items-center gap-2.5 font-medium">
@@ -2045,11 +2237,65 @@ export function CheckoutForm({
             </div>
           ) : null}
 
-          {createOrder.isError || createPaymentIntent.isError ? (
-            <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-              {createOrder.error?.message ||
-                createPaymentIntent.error?.message ||
-                "We could not place this order. Please retry."}
+          {submitError ? (
+            <div
+              ref={submitErrorRef}
+              tabIndex={-1}
+              role="alert"
+              className="mt-5 scroll-mt-28 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive outline-none"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 space-y-2">
+                  <p className="font-semibold">{submitError.message}</p>
+                  {submitFieldSummaries.length ? (
+                    <ul className="list-disc space-y-1 pl-4 text-xs">
+                      {submitFieldSummaries.map((item) => (
+                        <li key={item.label}>
+                          <span className="font-medium">{item.label}:</span>{" "}
+                          {item.message}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {submitError.isConflict ? (
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Link href="/orders">View my orders</Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={placeOrder}
+                      disabled={
+                        !canSubmitOrder ||
+                        createOrder.isPending ||
+                        createPaymentIntent.isPending
+                      }
+                      className="rounded-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <RefreshCw
+                        className={`mr-1.5 size-3.5 ${
+                          createOrder.isPending || createPaymentIntent.isPending
+                            ? "animate-spin"
+                            : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                      Try again
+                    </Button>
+                  )}
+                </div>
+              </div>
             </div>
           ) : null}
 
@@ -2068,9 +2314,11 @@ export function CheckoutForm({
               update your checkout total.
             </p>
           ) : quote.data?.warnings.length ? (
-            <p className="mt-3 text-center text-xs font-medium text-muted-foreground">
-              {quote.data.warnings[0]}
-            </p>
+            <div className="mt-3 space-y-1 text-center text-xs font-medium text-muted-foreground">
+              {quote.data.warnings.map((warning) => (
+                <p key={warning}>{warning}</p>
+              ))}
+            </div>
           ) : null}
 
           <Button
@@ -2099,13 +2347,20 @@ export function CheckoutForm({
                   ? "Continue to secure payment"
                   : "Place order"}
           </Button>
-          {submitBlockedReason ? (
+          {submitBlock ? (
             <p
               id="checkout-submit-requirement"
               aria-live="polite"
-              className="mt-2 text-center text-xs font-medium text-muted-foreground"
+              className={`mt-2 flex items-center justify-center gap-1.5 text-center text-xs font-medium ${
+                submitBlock.tone === "warning"
+                  ? "text-amber-700"
+                  : "text-muted-foreground"
+              }`}
             >
-              {submitBlockedReason}
+              {submitBlock.tone === "warning" ? (
+                <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+              ) : null}
+              {submitBlock.message}
             </p>
           ) : null}
         </section>
