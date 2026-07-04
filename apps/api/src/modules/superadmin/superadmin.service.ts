@@ -391,9 +391,12 @@ export async function listUsers(): Promise<BasicUserDto[]> {
 export async function searchUsers(
   query: AdminUserSearchQuery,
 ): Promise<AdminUserSearchResponseDto> {
-  const where: Prisma.UserWhereInput = query.search
-    ? { email: { contains: query.search, mode: "insensitive" } }
-    : {};
+  const where: Prisma.UserWhereInput = {
+    emailVerified: true,
+    ...(query.search
+      ? { email: { contains: query.search, mode: "insensitive" } }
+      : {}),
+  };
 
   const [total, rows] = await prisma.$transaction([
     prisma.user.count({ where }),
