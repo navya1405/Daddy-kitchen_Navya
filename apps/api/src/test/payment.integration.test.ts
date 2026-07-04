@@ -150,6 +150,52 @@ function completedGatewayPayment(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const menuItemId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+function onlineOrderRequest(overrides: Record<string, unknown> = {}) {
+  return {
+    outletCode: "VIZAG-01",
+    orderTiming: "instant",
+    fulfillmentType: "delivery",
+    customer: {
+      name: "Guest Customer",
+      phone: "+919999999999",
+      email: "guest@example.com",
+    },
+    deliveryAddress: {
+      line1: "10 Beach Road",
+      city: "Visakhapatnam",
+      postalCode: "530001",
+      instructions: "Ring the bell",
+    },
+    latitude: 17.6869,
+    longitude: 83.2186,
+    items: [{ menuItemId, quantity: 2 }],
+    paymentMethod: "online",
+    ...overrides,
+  };
+}
+
+function failedOnlineIntent(overrides: Record<string, unknown> = {}) {
+  return {
+    id: paymentId,
+    userId: null,
+    orderId: null,
+    market: "UK",
+    status: "failed",
+    gateway: "stripe",
+    amountMinor: 2000,
+    currencyCode: "GBP",
+    gatewayReference: "pi_test_1",
+    clientSecret: "pi_secret_1",
+    failureCode: "card_declined",
+    failureMessage: "The card was declined.",
+    requestJson: onlineOrderRequest(),
+    idempotencyKey: "idem-online-1",
+    ...overrides,
+  };
+}
+
 async function appRequest() {
   const { createApp } = await import("@/app.js");
   return request(createApp());
@@ -659,6 +705,87 @@ describe("payment integration", () => {
           balanceAfterMinor: 600,
         }),
       }),
+    );
+  });
+
+  it("returns handoff fallback details for a failed online-order payment intent", async () => {
+    dbMocks.onlineOrderPaymentIntentFindFirst.mockResolvedValue(
+      failedOnlineIntent(),
+    );
+
+    const response = await (await appRequest()).get(
+      `/api/v1/payment/online-order-intent/${paymentId}`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({
+      paymentId,
+      status: "failed",
+      orderPublicId: null,
+      failureMessage: "The card was declined.",
+      amountMinor: 2000,
+      currencyCode: "GBP",
+      handoffMethod: "cod",
+    });
+  });
+
+  it("offers pay-at-pickup handoff for a failed pickup online payment", async () => {
+    dbMocks.onlineOrderPaymentIntentFindFirst.mockResolvedValue(
+      failedOnlineIntent({
+        requestJson: onlineOrderRequest({
+          fulfillmentType: "pickup",
+          deliveryAddress: undefined,
+          latitude: undefined,
+          longitude: undefined,
+        }),
+      }),
+    );
+
+    const response = await (await appRequest()).get(
+      `/api/v1/payment/online-order-intent/${paymentId}`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.handoffMethod).toBe("pay_at_pickup");
+  });
+
+  it("requires an Idempotency-Key to retry an online payment", async () => {
+    const response = await (await appRequest()).post(
+      `/api/v1/payment/online-order-intent/${paymentId}/retry`,
+    );
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(dbMocks.onlineOrderPaymentIntentFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects retrying an online payment that already produced an order", async () => {
+    dbMocks.onlineOrderPaymentIntentFindFirst.mockResolvedValue(
+      failedOnlineIntent({ status: "completed", orderId }),
+    );
+
+    const response = await (await appRequest())
+      .post(`/api/v1/payment/online-order-intent/${paymentId}/retry`)
+      .set("Idempotency-Key", "retry-1");
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.message).toBe(
+      "This payment has already been completed.",
+    );
+  });
+
+  it("rejects a handoff fallback once the intent already produced an order", async () => {
+    dbMocks.onlineOrderPaymentIntentFindFirst.mockResolvedValue(
+      failedOnlineIntent({ status: "completed", orderId }),
+    );
+
+    const response = await (await appRequest()).post(
+      `/api/v1/payment/online-order-intent/${paymentId}/place-as-handoff`,
+    );
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.message).toBe(
+      "This payment has already been completed.",
     );
   });
 

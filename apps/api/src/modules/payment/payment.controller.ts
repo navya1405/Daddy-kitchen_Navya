@@ -7,6 +7,7 @@ import type {
   PublicOnlineOrderPaymentParams,
   PublicOnlineOrderPaymentStatusDto,
   PaymentWebhookProviderParams,
+  PublicOrderCreateDto,
   PublicPaymentIntentDto,
   PublicPaymentIntentRequest,
 } from "@repo/shared";
@@ -19,6 +20,7 @@ import {
   requireValidatedParams,
 } from "@/lib/request.js";
 import { sendSuccess } from "@/lib/response.js";
+import { createGuestTrackingCookie } from "@/modules/orders/orders.service.js";
 
 import {
   createOnlineOrderPaymentIntent,
@@ -26,7 +28,9 @@ import {
   getOnlineOrderPaymentStatus,
   getActivePaymentGateway,
   handlePaymentWebhook,
+  placeOnlineOrderAsHandoff,
   refundPayment,
+  retryOnlineOrderPayment,
 } from "./payment.service.js";
 
 export function getPaymentProviderController(req: Request, res: Response) {
@@ -94,6 +98,50 @@ export async function getOnlineOrderPaymentStatusController(
   });
 
   return sendSuccess<PublicOnlineOrderPaymentStatusDto>(res, status);
+}
+
+export async function retryOnlineOrderPaymentController(
+  req: Request,
+  res: Response,
+) {
+  const idempotencyKey = req.header("Idempotency-Key")?.trim();
+
+  if (!idempotencyKey) {
+    throw new ValidationError("Idempotency-Key header is required.", [
+      { path: "Idempotency-Key", message: "Header is required." },
+    ]);
+  }
+
+  const { paymentId } =
+    requireValidatedParams<PublicOnlineOrderPaymentParams>(req);
+  const intent = await retryOnlineOrderPayment({
+    market: req.context.market,
+    paymentId,
+    idempotencyKey,
+  });
+
+  return sendSuccess<PublicPaymentIntentDto>(res, intent, { statusCode: 201 });
+}
+
+export async function placeOnlineOrderAsHandoffController(
+  req: Request,
+  res: Response,
+) {
+  const { paymentId } =
+    requireValidatedParams<PublicOnlineOrderPaymentParams>(req);
+  const { order, isGuest } = await placeOnlineOrderAsHandoff({
+    market: req.context.market,
+    paymentId,
+  });
+
+  // Guest orders need the tracking cookie so the customer can follow the order,
+  // mirroring the direct guest checkout path.
+  if (isGuest && !req.authorization) {
+    const cookie = createGuestTrackingCookie(order.publicId);
+    res.cookie(cookie.name, cookie.value, cookie.options);
+  }
+
+  return sendSuccess<PublicOrderCreateDto>(res, order, { statusCode: 201 });
 }
 
 export async function paymentWebhookController(req: Request, res: Response) {

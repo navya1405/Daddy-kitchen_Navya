@@ -112,6 +112,14 @@ export const PublicOnlineOrderPaymentStatusDtoSchema = z.object({
   status: paymentStatusSchema.extract(["pending", "completed", "failed"]),
   orderPublicId: z.string().nullable(),
   failureMessage: z.string().nullable(),
+  // Amount and currency of the online payment, surfaced so a failed-payment
+  // retry can render the Stripe panel without a separate lookup.
+  amountMinor: z.number().int().nonnegative(),
+  currencyCode: z.string().trim().length(3),
+  // Handoff payment the customer can fall back to if the online payment fails
+  // (`cod` for delivery, `pay_at_pickup` for pickup). Null once an order exists
+  // or when no handoff fallback applies to this order.
+  handoffMethod: z.enum(["cod", "pay_at_pickup"]).nullable(),
 });
 
 export const publicOnlineOrderPaymentParamsSchema = z.object({

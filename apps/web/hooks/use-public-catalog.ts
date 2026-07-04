@@ -404,3 +404,44 @@ export function usePublicOnlineOrderPaymentStatus(params: {
       query.state.data?.status === "pending" ? 2500 : false,
   });
 }
+
+// Re-attempt a failed online payment. Returns a fresh intent (new paymentId +
+// clientSecret) built from the original checkout snapshot.
+export function usePublicOnlineOrderPaymentRetry() {
+  const runtime = useRuntime();
+
+  return useMutation<
+    PublicPaymentIntentDto,
+    Error,
+    { paymentId: string; idempotencyKey: string }
+  >({
+    mutationFn: ({ paymentId, idempotencyKey }) =>
+      requestPublicApi({
+        runtime,
+        path: `/payment/online-order-intent/${encodeURIComponent(
+          paymentId,
+        )}/retry`,
+        schema: PublicPaymentIntentDtoSchema,
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+  });
+}
+
+// Abandon a failed online payment and place the order as a handoff payment
+// (cash on delivery / pay at pickup) instead.
+export function usePublicOnlineOrderPlaceAsHandoff() {
+  const runtime = useRuntime();
+
+  return useMutation<PublicOrderCreateDto, Error, { paymentId: string }>({
+    mutationFn: ({ paymentId }) =>
+      requestPublicApi({
+        runtime,
+        path: `/payment/online-order-intent/${encodeURIComponent(
+          paymentId,
+        )}/place-as-handoff`,
+        schema: PublicOrderCreateDtoSchema,
+        method: "POST",
+      }),
+  });
+}

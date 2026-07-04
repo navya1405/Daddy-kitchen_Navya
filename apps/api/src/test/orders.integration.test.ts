@@ -582,6 +582,8 @@ describe("public guest order creation route", () => {
         balanceDueMinor: 4080,
         minimumOrderMinor: 500,
         minimumOrderMet: true,
+        maximumOrderMinor: 5000000,
+        maximumOrderMet: true,
       },
       payment: {
         method: "cod",
@@ -1145,6 +1147,8 @@ describe("public guest order creation route", () => {
           balanceDueMinor: 4080,
           minimumOrderMinor: 500,
           minimumOrderMet: true,
+          maximumOrderMinor: 5000000,
+          maximumOrderMet: true,
         },
         payment: {
           method: "cod",

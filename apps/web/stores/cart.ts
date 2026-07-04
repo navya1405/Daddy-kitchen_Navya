@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { MAX_ITEM_QUANTITY } from "@repo/shared";
 
 import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
 
@@ -96,9 +97,11 @@ export const useCartStore = create<CartStore>()(
             (i) => i.menuItemId === input.menuItemId,
           );
           if (existing) {
+            // Clamp to the shared per-item ceiling so repeated "+" taps can't
+            // push a single line item past the abuse limit.
             const updated: CartItem = {
               ...existing,
-              quantity: existing.quantity + qty,
+              quantity: Math.min(existing.quantity + qty, MAX_ITEM_QUANTITY),
             };
             return {
               items: state.items.map((i) =>
@@ -143,8 +146,11 @@ export const useCartStore = create<CartStore>()(
               lastAddedItem: reconcileLastAdded(items, state.lastAddedItem),
             };
           }
+          const clampedQuantity = Math.min(quantity, MAX_ITEM_QUANTITY);
           const items = state.items.map((i) =>
-            i.menuItemId === menuItemId ? { ...i, quantity } : i,
+            i.menuItemId === menuItemId
+              ? { ...i, quantity: clampedQuantity }
+              : i,
           );
           return {
             items,

@@ -21,6 +21,9 @@ type PricingTotalsInput = {
   deliveryFeeMinor: number;
   minimumOrderMinor: number;
   minimumOrderMet: boolean;
+  // Anti-abuse order-value ceiling. Optional: when omitted no cap is applied
+  // (the checkout quote always supplies the market-specific value).
+  maximumOrderMinor?: number;
   donationMinor?: number;
   couponCode?: string;
   userId?: string | null;
@@ -556,6 +559,9 @@ export async function calculatePricingTotals(
       donationMinor,
   );
 
+  const maximumOrderMinor = input.maximumOrderMinor ?? Number.MAX_SAFE_INTEGER;
+  const maximumOrderMet = totalMinor <= maximumOrderMinor;
+
   return {
     totals: {
       subtotalMinor: input.subtotalMinor,
@@ -569,6 +575,8 @@ export async function calculatePricingTotals(
       balanceDueMinor: totalMinor,
       minimumOrderMinor: input.minimumOrderMinor,
       minimumOrderMet: input.minimumOrderMet,
+      maximumOrderMinor,
+      maximumOrderMet,
     },
     adjustments: snapshots.map(
       ({

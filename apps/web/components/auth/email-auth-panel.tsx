@@ -3,12 +3,14 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Check,
   Eye,
   EyeOff,
   KeyRound,
   LogOut,
   MailCheck,
   UserPlus,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -45,6 +47,36 @@ function formatCountdown(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+// Password strength rules enforced client-side on sign-up and password reset.
+// Each rule carries the copy we surface to the user so the requirements list
+// and the submit-time error message stay in sync.
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_RULES = [
+  {
+    label: `At least ${PASSWORD_MIN_LENGTH} characters`,
+    test: (value: string) => value.length >= PASSWORD_MIN_LENGTH,
+  },
+  {
+    label: "One capital letter",
+    test: (value: string) => /[A-Z]/.test(value),
+  },
+  {
+    label: "One special character",
+    test: (value: string) => /[^A-Za-z0-9]/.test(value),
+  },
+] as const;
+
+// Returns a user-facing error message when the password fails any rule, or
+// null when it satisfies all of them.
+function validatePasswordStrength(password: string): string | null {
+  const unmet = PASSWORD_RULES.filter((rule) => !rule.test(password));
+  if (unmet.length === 0) {
+    return null;
+  }
+  const requirements = unmet.map((rule) => rule.label.toLowerCase()).join(", ");
+  return `Password must contain ${requirements}.`;
 }
 
 // `credentials` shows the email/password form for the active mode. The OTP and
@@ -230,6 +262,12 @@ export function EmailAuthPanel({
     event.preventDefault();
     resetMessages();
 
+    const strengthError = validatePasswordStrength(signUpForm.password);
+    if (strengthError) {
+      setError(strengthError);
+      return;
+    }
+
     if (signUpForm.password !== signUpForm.confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -372,8 +410,15 @@ export function EmailAuthPanel({
 
   async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setIsBusy(true);
     resetMessages();
+
+    const strengthError = validatePasswordStrength(resetPassword);
+    if (strengthError) {
+      setError(strengthError);
+      return;
+    }
+
+    setIsBusy(true);
 
     const { error: resetError } = await authClient.emailOtp.resetPassword({
       email: pendingEmail,
@@ -539,6 +584,7 @@ export function EmailAuthPanel({
                 value={resetPassword}
                 onChange={(event) => setResetPassword(event.target.value)}
               />
+              <PasswordRequirements password={resetPassword} />
             </label>
 
             <OtpCountdown secondsLeft={otpSecondsLeft} expired={otpExpired} />
@@ -698,6 +744,7 @@ export function EmailAuthPanel({
                       }))
                     }
                   />
+                  <PasswordRequirements password={signUpForm.password} />
                 </label>
 
                 <label className="grid gap-2 text-sm">
@@ -791,6 +838,38 @@ function ResendButton({
     >
       {waiting ? `Resend code in ${secondsLeft}s` : "Resend code"}
     </button>
+  );
+}
+
+// Live checklist that reflects which strength rules the typed password meets.
+// Only rendered once the user starts typing so an empty field stays clean.
+function PasswordRequirements({ password }: { password: string }) {
+  if (password.length === 0) {
+    return null;
+  }
+
+  return (
+    <ul className="grid gap-1 text-xs">
+      {PASSWORD_RULES.map((rule) => {
+        const met = rule.test(password);
+        return (
+          <li
+            key={rule.label}
+            className={cn(
+              "flex items-center gap-2",
+              met ? "text-emerald-600" : "text-muted-foreground",
+            )}
+          >
+            {met ? (
+              <Check className="size-3.5" />
+            ) : (
+              <X className="size-3.5" />
+            )}
+            {rule.label}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

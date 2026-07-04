@@ -43,6 +43,11 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
   },
+  emailVerification: {
+    // Create a session as soon as the sign-up OTP is verified so the user lands
+    // signed in on the callback URL instead of being bounced back to sign in.
+    autoSignInAfterVerification: true,
+  },
   hooks: {
     // On password sign-in and password-reset requests, surface a distinct
     // `USER_NOT_FOUND` code when no (non-deleted) account exists for the email.

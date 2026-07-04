@@ -223,6 +223,8 @@ describe("public checkout quote route", () => {
       balanceDueMinor: 4080,
       minimumOrderMinor: 500,
       minimumOrderMet: true,
+      maximumOrderMinor: 5000000,
+      maximumOrderMet: true,
     });
     expect(response.body.data.serviceability).toEqual({
       serviceable: true,
@@ -470,6 +472,8 @@ describe("public checkout quote route", () => {
       balanceDueMinor: 1080,
       minimumOrderMinor: 0,
       minimumOrderMet: true,
+      maximumOrderMinor: 5000000,
+      maximumOrderMet: true,
     });
     expect(dbMocks.outletFindMany).not.toHaveBeenCalled();
     expect(response.body.data.canPlaceOrder).toBe(true);

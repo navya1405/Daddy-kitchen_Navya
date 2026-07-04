@@ -12,7 +12,9 @@ import {
   getOnlineOrderPaymentStatusController,
   getPaymentProviderController,
   paymentWebhookController,
+  placeOnlineOrderAsHandoffController,
   refundPaymentController,
+  retryOnlineOrderPaymentController,
 } from "./payment.controller.js";
 import {
   PaymentRefundRequestSchema,
@@ -73,6 +75,18 @@ paymentRouter.get(
   "/online-order-intent/:paymentId",
   validate({ params: publicOnlineOrderPaymentParamsSchema }),
   getOnlineOrderPaymentStatusController,
+);
+
+paymentRouter.post(
+  "/online-order-intent/:paymentId/retry",
+  validate({ params: publicOnlineOrderPaymentParamsSchema }),
+  retryOnlineOrderPaymentController,
+);
+
+paymentRouter.post(
+  "/online-order-intent/:paymentId/place-as-handoff",
+  validate({ params: publicOnlineOrderPaymentParamsSchema }),
+  placeOnlineOrderAsHandoffController,
 );
 
 /**

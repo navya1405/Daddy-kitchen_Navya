@@ -14,6 +14,30 @@ const checkoutFulfillmentDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date in YYYY-MM-DD format.");
 
+// Maximum order total (in minor currency units) allowed per order, keyed by
+// market. This is an anti-abuse ceiling — not a business/zone setting — so it
+// lives as an application constant. Values are currency-specific: £500 for the
+// UK and ~₹50,000 for IN. The check is applied to the order total on the
+// backend quote and enforced again at order creation.
+export const MAX_ORDER_TOTAL_MINOR: Record<"UK" | "IN", number> = {
+  UK: 50_000,
+  IN: 5_000_000,
+};
+
+export function maxOrderTotalMinorForMarket(market: string): number {
+  return MAX_ORDER_TOTAL_MINOR[market as "UK" | "IN"] ?? MAX_ORDER_TOTAL_MINOR.UK;
+}
+
+// Phone numbers may be entered with common separators (spaces, hyphens,
+// parentheses, dots) and an optional leading "+". Once those are stripped we
+// require 7–15 digits, which covers UK and IN formats while rejecting letters
+// and clearly incomplete numbers. Shared so the web form and the API agree.
+export const PHONE_NUMBER_REGEX = /^\+?\d{7,15}$/;
+
+export function isValidPhoneNumber(value: string): boolean {
+  return PHONE_NUMBER_REGEX.test(value.replace(/[\s().-]/g, ""));
+}
+
 const deliveryAddressSchema = z.object({
   line1: z.string().trim().min(3).max(160),
   line2: z
@@ -56,7 +80,11 @@ const quoteDeliveryAddressSchema = z.object({
 
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(6).max(32),
+  phone: z
+    .string()
+    .trim()
+    .max(32)
+    .refine(isValidPhoneNumber, { message: "Enter a valid phone number." }),
   email: z.string().trim().email().max(160),
 });
 
@@ -192,6 +220,10 @@ export const PublicCheckoutTotalsDtoSchema = z.object({
   balanceDueMinor: z.number().int().nonnegative(),
   minimumOrderMinor: z.number().int().nonnegative(),
   minimumOrderMet: z.boolean(),
+  // Anti-abuse order-value ceiling. `maximumOrderMet` is true when the order
+  // total is at or below `maximumOrderMinor`; when false the order is blocked.
+  maximumOrderMinor: z.number().int().nonnegative(),
+  maximumOrderMet: z.boolean(),
 });
 
 export const PublicCheckoutAdjustmentDtoSchema = z.object({

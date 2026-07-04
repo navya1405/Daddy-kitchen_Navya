@@ -524,10 +524,15 @@ export const PublicPreorderKitchenMenuDtoSchema = z.object({
   eligibleSlots: z.array(PublicPreOrderSlotDtoSchema),
 });
 
+// Per-item quantity ceiling. Kept deliberately low to blunt the spam/abuse
+// vector where a single line item (e.g. 99×) inflates an order to hundreds of
+// pounds. Shared so the cart UI, the checkout quote, and order creation agree.
+export const MAX_ITEM_QUANTITY = 20;
+
 export const PublicCartValidateItemSchema = z.object({
   menuItemId: z.string().uuid(),
   preOrderSlotItemId: z.string().uuid().optional(),
-  quantity: z.number().int().min(1).max(99),
+  quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
   note: z
     .string()
     .trim()

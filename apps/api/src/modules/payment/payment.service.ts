@@ -6,6 +6,8 @@ import type {
   PublicOnlineOrderPaymentStatusDto,
   PaymentRefundDto,
   PaymentRefundRequest,
+  PublicOrderCreateDto,
+  PublicOrderCreateRequest,
   PublicPaymentIntentDto,
   PublicPaymentIntentRequest,
 } from "@repo/shared";
@@ -272,7 +274,9 @@ async function applyOnlineOrderPaymentEvent(
     return true;
   }
 
-  if (intent.status === "completed" && intent.orderId) return true;
+  // An order already linked to this intent (online-confirmed or placed via the
+  // handoff fallback) means the work is done. Bail before creating a duplicate.
+  if (intent.orderId) return true;
 
   const created = await createOrderFromOnlinePayment(intent, event);
   await prisma.onlineOrderPaymentIntent.update({
@@ -411,12 +415,118 @@ export async function getOnlineOrderPaymentStatus(input: {
       })
     : null;
 
+  // Offer a handoff fallback only while no order exists yet. Derived from the
+  // stored checkout snapshot's fulfillment type.
+  const parsedOrder = PublicOrderCreateRequestSchema.safeParse(
+    intent.requestJson,
+  );
+  const handoffMethod =
+    !order && parsedOrder.success
+      ? handoffMethodForFulfillment(parsedOrder.data.fulfillmentType)
+      : null;
+
   return {
     paymentId: intent.id,
     status: intent.status === "refunded" ? "completed" : intent.status,
     orderPublicId: order?.publicId ?? null,
     failureMessage: intent.failureMessage,
+    amountMinor: intent.amountMinor,
+    currencyCode: intent.currencyCode,
+    handoffMethod,
   };
+}
+
+// Handoff payment method for a given fulfillment type. Mirrors the checkout
+// form rule (`cod` for delivery, `pay_at_pickup` for pickup). Isolated here so
+// that when an outlet-level payment policy lands, only this resolver changes.
+function handoffMethodForFulfillment(
+  fulfillmentType: PublicOrderCreateRequest["fulfillmentType"],
+): "cod" | "pay_at_pickup" {
+  return fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
+}
+
+// Re-attempt a failed online payment. Reuses the stored checkout snapshot and
+// creates a fresh intent (re-quoted, so price/availability drift is caught).
+export async function retryOnlineOrderPayment(input: {
+  market: MarketRuntimeConfig;
+  paymentId: string;
+  idempotencyKey: string;
+}): Promise<PublicPaymentIntentDto> {
+  const intent = await prisma.onlineOrderPaymentIntent.findFirst({
+    where: { id: input.paymentId, market: input.market.market as Market },
+  });
+
+  if (!intent) throw new NotFoundError("Payment intent not found.");
+
+  if (intent.orderId || intent.status === "completed") {
+    throw new ValidationError("This payment has already been completed.", [
+      { path: "paymentId", message: "Payment already completed." },
+    ]);
+  }
+
+  const order = PublicOrderCreateRequestSchema.parse(intent.requestJson);
+  const authorization = intent.userId
+    ? await readAuthorizationContextForUser(intent.userId, intent.market)
+    : null;
+
+  return createOnlineOrderPaymentIntent({
+    market: input.market,
+    body: { order },
+    idempotencyKey: input.idempotencyKey,
+    userId: intent.userId,
+    authorization,
+  });
+}
+
+// Abandon a failed online payment and place the order as a handoff payment
+// (cash on delivery / pay at pickup) instead. Idempotent per intent.
+export async function placeOnlineOrderAsHandoff(input: {
+  market: MarketRuntimeConfig;
+  paymentId: string;
+}): Promise<{ order: PublicOrderCreateDto; isGuest: boolean }> {
+  const intent = await prisma.onlineOrderPaymentIntent.findFirst({
+    where: { id: input.paymentId, market: input.market.market as Market },
+  });
+
+  if (!intent) throw new NotFoundError("Payment intent not found.");
+
+  if (intent.orderId || intent.status === "completed") {
+    throw new ValidationError("This payment has already been completed.", [
+      { path: "paymentId", message: "Payment already completed." },
+    ]);
+  }
+
+  const snapshot = PublicOrderCreateRequestSchema.parse(intent.requestJson);
+  const body: PublicOrderCreateRequest = {
+    ...snapshot,
+    paymentMethod: handoffMethodForFulfillment(snapshot.fulfillmentType),
+  };
+  const authorization = intent.userId
+    ? await readAuthorizationContextForUser(intent.userId, intent.market)
+    : null;
+
+  const order = await createCustomerOrder({
+    market: intent.market,
+    body,
+    idempotencyKey: `online-fallback:${intent.id}:handoff`,
+    authorization,
+  });
+
+  // Link the handoff order to the intent so a late online-success webhook
+  // cannot create a second order for the same checkout.
+  const created = await prisma.order.findUnique({
+    where: { publicId: order.publicId },
+    select: { id: true },
+  });
+
+  if (created) {
+    await prisma.onlineOrderPaymentIntent.updateMany({
+      where: { id: intent.id, orderId: null },
+      data: { orderId: created.id },
+    });
+  }
+
+  return { order, isGuest: !intent.userId };
 }
 
 export async function createGatewayPaymentIntent(input: {

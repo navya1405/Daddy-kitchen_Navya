@@ -17,6 +17,7 @@ import {
   TicketPercent,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isValidPhoneNumber } from "@repo/shared";
 import type {
   AccountSavedAddressDto,
   CustomerPromoCodeDto,
@@ -401,7 +402,11 @@ export function CheckoutForm({
     Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode);
 
   const customerNameComplete = customerName.trim().length >= 2;
-  const customerPhoneComplete = customerPhone.trim().length >= 6;
+  const customerPhoneComplete = isValidPhoneNumber(customerPhone.trim());
+  // Only surface the phone format error once the user has typed something, so an
+  // empty field stays neutral rather than nagging on first render.
+  const customerPhoneInvalid =
+    customerPhone.trim().length > 0 && !customerPhoneComplete;
   const customerEmailComplete = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
     customerEmail.trim(),
   );
@@ -689,11 +694,14 @@ export function CheckoutForm({
       if (fulfillmentType === "delivery" && deliveryAreaBlocked) {
         return "This delivery address is outside the selected outlet's delivery area.";
       }
+      if (quote.data && !quote.data.totals.maximumOrderMet) {
+        return "Order total exceeds the maximum allowed. Reduce item quantities to continue.";
+      }
       return "Wait for your checkout total to update before placing the order.";
     }
     if (!customerNameComplete) return "Enter your name to place this order.";
     if (!customerPhoneComplete)
-      return "Enter a phone number to place this order.";
+      return "Enter a valid phone number to place this order.";
     if (!customerEmailComplete)
       return "Enter a valid email address to place this order.";
     if (!deliveryComplete) {
@@ -1342,6 +1350,20 @@ export function CheckoutForm({
     }
   }
 
+  // Switching payment method must discard any online intent that was already
+  // created, otherwise the Stripe panel stays mounted and "Place order" stays
+  // disabled, trapping the customer on online payment.
+  function selectPaymentChoice(choice: "online" | "handoff") {
+    setPaymentChoice(choice);
+
+    if (onlinePayment) {
+      setOnlinePayment(null);
+      setPaymentProcessing(false);
+      setIdempotencyKey(crypto.randomUUID());
+      createPaymentIntent.reset();
+    }
+  }
+
   return (
     <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="space-y-4">
@@ -1488,11 +1510,26 @@ export function CheckoutForm({
               <Label htmlFor="customerPhone">Phone</Label>
               <Input
                 id="customerPhone"
+                type="tel"
+                inputMode="tel"
                 value={customerPhone}
                 onChange={(event) => setCustomerPhone(event.target.value)}
                 placeholder="Mobile number"
                 autoComplete="tel"
+                aria-invalid={customerPhoneInvalid}
+                aria-describedby={
+                  customerPhoneInvalid ? "customerPhone-error" : undefined
+                }
               />
+              {customerPhoneInvalid ? (
+                <p
+                  id="customerPhone-error"
+                  aria-live="polite"
+                  className="text-xs font-medium text-destructive"
+                >
+                  Enter a valid phone number (7–15 digits, e.g. 07911 123456).
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="customerEmail">Email</Label>
@@ -1907,6 +1944,18 @@ export function CheckoutForm({
             </div>
           ) : null}
 
+          {quote.data && !quote.data.totals.maximumOrderMet ? (
+            <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              This order exceeds the maximum allowed total of{" "}
+              {formatMoney(
+                quote.data.totals.maximumOrderMinor,
+                currency,
+                locale,
+              )}
+              . Reduce item quantities to continue.
+            </div>
+          ) : null}
+
           {noPaymentDue ? (
             <div className="mt-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
               <p className="font-semibold">No payment needed</p>
@@ -1934,7 +1983,7 @@ export function CheckoutForm({
                       type="radio"
                       name="paymentChoice"
                       checked={selectedPaymentChoice === "online"}
-                      onChange={() => setPaymentChoice("online")}
+                      onChange={() => selectPaymentChoice("online")}
                       className="size-4 border-primary-100 accent-primary"
                     />
                     Pay online now
@@ -1946,7 +1995,7 @@ export function CheckoutForm({
                     type="radio"
                     name="paymentChoice"
                     checked={selectedPaymentChoice === "handoff"}
-                    onChange={() => setPaymentChoice("handoff")}
+                    onChange={() => selectPaymentChoice("handoff")}
                     className="size-4 border-primary-100 accent-primary"
                   />
                   {fulfillmentType === "delivery"

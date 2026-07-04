@@ -1,10 +1,11 @@
 import { prisma, type Market } from "@repo/db";
-import type {
-  PublicCartValidatedLineDto,
-  PublicCheckoutQuoteDto,
-  PublicCheckoutPreOrderDto,
-  PublicCheckoutQuoteRequest,
-  PublicServiceabilityResultDto,
+import {
+  maxOrderTotalMinorForMarket,
+  type PublicCartValidatedLineDto,
+  type PublicCheckoutQuoteDto,
+  type PublicCheckoutPreOrderDto,
+  type PublicCheckoutQuoteRequest,
+  type PublicServiceabilityResultDto,
 } from "@repo/shared";
 
 import { validatePublicCart } from "@/modules/catalog/catalog.service.js";
@@ -301,6 +302,7 @@ export async function quoteCheckoutForOrder(
   const minimumOrderMinor = deliveryQuote?.minimumOrderMinor ?? 0;
   const subtotalMinor = cart.subtotalMinor;
   const minimumOrderMet = subtotalMinor >= minimumOrderMinor;
+  const maximumOrderMinor = maxOrderTotalMinorForMarket(market);
   const [pricing, donationOption] = await Promise.all([
     calculatePricingTotals({
       market,
@@ -314,6 +316,7 @@ export async function quoteCheckoutForOrder(
       deliveryFeeMinor,
       minimumOrderMinor,
       minimumOrderMet,
+      maximumOrderMinor,
       donationMinor: body.donationMinor,
       couponCode: body.couponCode,
       userId: options.userId,
@@ -371,6 +374,12 @@ export async function quoteCheckoutForOrder(
     warnings.push("Cart subtotal is below the current minimum order.");
   }
 
+  if (!totals.maximumOrderMet) {
+    warnings.push(
+      "Order total exceeds the maximum allowed per order. Reduce item quantities to continue.",
+    );
+  }
+
   return {
     outlet: cart.outlet,
     currencyCode: cart.currencyCode,
@@ -391,6 +400,7 @@ export async function quoteCheckoutForOrder(
     canPlaceOrder:
       cart.unavailableItems.length === 0 &&
       minimumOrderMet &&
+      totals.maximumOrderMet &&
       (body.orderTiming !== "pre_order" || preOrder !== null) &&
       (body.fulfillmentType === "pickup" ||
         serviceability?.serviceable === true),

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { MAX_ITEM_QUANTITY } from "@repo/shared";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -12,7 +13,7 @@ interface QuantityStepperProps {
   onChange: (value: number) => void;
   /** Minimum value (default: 0) */
   min?: number;
-  /** Maximum value (default: 99) */
+  /** Maximum value (default: MAX_ITEM_QUANTITY) */
   max?: number;
   /** Size variant */
   size?: "sm" | "md" | "lg";
@@ -52,7 +53,7 @@ export function QuantityStepper({
   value,
   onChange,
   min = 0,
-  max = 99,
+  max = MAX_ITEM_QUANTITY,
   size = "md",
   showDeleteAtOne = false,
   disabled = false,
