@@ -22,6 +22,7 @@ import {
   type FeedbackReplyEmailPayload,
 } from "@/modules/notifications/templates/feedback-email.js";
 import {
+  renderOrderCancelledEmail,
   renderOrderPlacedEmail,
   renderOrderStatusEmail,
   renderPreorderCancelledEmail,
@@ -62,6 +63,9 @@ type NotifyPreorderCancelledInput = NotifyOrderInput & {
 type NotifyOrderStatusChangedInput = NotifyOrderInput & {
   previousStatus: OrderStatus;
   nextStatus: OrderStatus;
+  cancellationReason?: string | null;
+  /** Minor units queued for refund on cancellation (0/absent = not charged). */
+  refundEligibleMinor?: number | null;
 };
 
 type NotifyDeliveryStatusChangedInput = NotifyOrderInput & {
@@ -236,9 +240,27 @@ export async function notifyOrderStatusChanged(
     return;
   }
 
-  await sendOrderNotification(input, templateKey, async (payload) =>
-    renderOrderStatusEmail(input.nextStatus, payload),
-  );
+  await sendOrderNotification(input, templateKey, async (payload) => {
+    if (input.nextStatus !== "cancelled") {
+      return renderOrderStatusEmail(input.nextStatus, payload);
+    }
+
+    const runtime = resolveMarketRuntimeConfig(input.market, readEnv());
+    const refundAmount =
+      input.refundEligibleMinor && input.refundEligibleMinor > 0
+        ? formatMoney(
+            input.refundEligibleMinor,
+            payload.currencyCode,
+            runtime.locale,
+          )
+        : null;
+
+    return renderOrderCancelledEmail({
+      ...payload,
+      cancellationReason: input.cancellationReason ?? null,
+      refundAmount,
+    });
+  });
 }
 
 export async function notifyDeliveryStatusChanged(
@@ -801,6 +823,7 @@ function toOrderEmailPayload(
       ? formatDateTime(order.scheduledFor, runtime.locale, runtime.timezone)
       : null,
     total: formatMoney(order.totalMinor, order.currencyCode, runtime.locale),
+    currencyCode: order.currencyCode,
     paymentStatus: paymentStatusLabel(order),
     trackingUrl: `${runtime.publicUrl}/orders/${order.publicId}`,
   };

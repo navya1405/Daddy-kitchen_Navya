@@ -40,6 +40,7 @@ type AccountOrderDetailRow = Prisma.OrderGetPayload<{
       include: { refunds: { orderBy: { createdAt: "asc" } } };
     };
     deliveryAssignment: { select: { estimatedDeliveryMinutes: true } };
+    statusLogs: { orderBy: { createdAt: "desc" }; take: 10 };
     preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
@@ -78,6 +79,31 @@ function decimalToNumber(
 ): number | null {
   if (value == null) return null;
   return typeof value === "number" ? value : value.toNumber();
+}
+
+function cancellationReasonFromStatusLogs(
+  statusLogs: AccountOrderDetailRow["statusLogs"],
+): string | null {
+  const cancellationLog = statusLogs.find(
+    (event) => event.status === "cancelled",
+  );
+
+  if (!cancellationLog) {
+    return null;
+  }
+
+  const metadata = cancellationLog.metadata;
+  if (
+    metadata &&
+    typeof metadata === "object" &&
+    !Array.isArray(metadata) &&
+    "cancellationReason" in metadata &&
+    typeof metadata.cancellationReason === "string"
+  ) {
+    return metadata.cancellationReason;
+  }
+
+  return cancellationLog.note?.split(" — ")[0]?.trim() || null;
 }
 
 function toAccountOrderSummary(
@@ -139,6 +165,10 @@ function toAccountOrderDetail(
     },
     payment: toPaymentSummary(row.payments[0], row),
     refunds: toOrderRefundSummary(row),
+    cancellationReason:
+      row.status === "cancelled"
+        ? cancellationReasonFromStatusLogs(row.statusLogs)
+        : null,
     prepEtaMinutes: row.prepEtaMinutes,
     deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
@@ -532,6 +562,7 @@ export async function getAccountOrder(
         include: { refunds: { orderBy: { createdAt: "asc" } } },
       },
       deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
+      statusLogs: { orderBy: { createdAt: "desc" }, take: 10 },
       preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });

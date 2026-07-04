@@ -14,10 +14,13 @@ export type OrderEmailPayload = {
   fulfillmentType: string;
   scheduledFor: string | null;
   total: string;
+  currencyCode: string;
   paymentStatus: string;
   trackingUrl: string;
   cancellationReason?: string | null;
   refundStatus?: string | null;
+  /** Formatted refund amount (e.g. "£41.03") when a refund is being issued. */
+  refundAmount?: string | null;
 };
 
 const statusCopy: Partial<
@@ -31,7 +34,7 @@ const statusCopy: Partial<
   cancelled: {
     subject: "Your order has been cancelled",
     headline: "Your order has been cancelled.",
-    body: "The outlet has cancelled this order. Check your order page for the latest details.",
+    body: "The outlet has cancelled this order. If you were charged, any refund will be processed automatically.",
   },
   preparing: {
     subject: "Your order is being prepared",
@@ -80,6 +83,85 @@ export function renderPreorderCancelledEmail(
     headline: "Your preorder has been cancelled.",
     body: ["We've recorded your preorder cancellation.", ...details].join("\n"),
   });
+}
+
+export function renderOrderCancelledEmail(
+  payload: OrderEmailPayload,
+): RenderedEmailTemplate {
+  const reason = payload.cancellationReason?.trim() || null;
+  const refundAmount = payload.refundAmount?.trim() || null;
+
+  // Refund copy: an explicit amount means we've queued a refund to the original
+  // payment method; its absence means the customer was never charged online.
+  const refundBody = refundAmount
+    ? `We're refunding ${refundAmount} to your original payment method. Refunds usually appear within 5–10 business days, depending on your bank.`
+    : "You haven't been charged for this order, so there's nothing to refund.";
+
+  const intro =
+    "The outlet has cancelled this order. We're sorry for the inconvenience.";
+
+  const lines = [
+    `Hi ${payload.customerName},`,
+    "",
+    "Your order has been cancelled.",
+    intro,
+    refundBody,
+    reason ? `Cancellation reason: ${reason}` : null,
+    "",
+    `Order: ${payload.orderReference}`,
+    `Outlet: ${payload.outletName}`,
+    `Fulfilment: ${payload.fulfillmentType}`,
+    payload.scheduledFor ? `Scheduled for: ${payload.scheduledFor}` : null,
+    `Total: ${payload.total}`,
+    `Payment: ${payload.paymentStatus}`,
+    "",
+    `View order details: ${payload.trackingUrl}`,
+  ].filter((line): line is string => line !== null);
+
+  const details: EmailDetail[] = [
+    { label: "Order", value: payload.orderReference },
+    { label: "Outlet", value: payload.outletName },
+    { label: "Fulfilment", value: payload.fulfillmentType },
+    ...(payload.scheduledFor
+      ? [{ label: "Scheduled for", value: payload.scheduledFor }]
+      : []),
+    { label: "Total", value: payload.total },
+    { label: "Payment", value: payload.paymentStatus },
+  ];
+
+  const callouts = [
+    {
+      title: refundAmount ? `Refund of ${refundAmount}` : "No charge",
+      body: refundBody,
+      tone: "success" as const,
+    },
+    ...(reason
+      ? [
+          {
+            title: "Cancellation reason",
+            body: reason,
+            tone: "neutral" as const,
+          },
+        ]
+      : []),
+  ];
+
+  return renderBrandedEmail(
+    {
+      subject: "Your order has been cancelled",
+      sectionLabel: "Order cancelled",
+      preheader: refundAmount
+        ? `We're refunding ${refundAmount} to your original payment method.`
+        : "Your order has been cancelled.",
+      greeting: `Hi ${payload.customerName},`,
+      headline: "Your order has been cancelled.",
+      paragraphs: [intro],
+      details,
+      button: { label: "View order details", url: payload.trackingUrl },
+      callouts,
+    },
+    lines.join("\n"),
+  );
 }
 
 export function renderOrderStatusEmail(

@@ -222,15 +222,15 @@ export function OrdersHubPage({
         <div className="relative z-10 max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/12 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-primary-foreground">
             <ReceiptText className="size-3.5" />
-            {signedIn ? "Account history" : "Order tracking"}
+            {signedIn ? "Order history" : "Order tracking"}
           </div>
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             Your orders
           </h1>
           <p className="text-sm leading-6 text-primary-foreground/90 sm:text-base">
             {signedIn
-              ? "Only orders placed while signed in appear in this account history."
-              : "Sign in for permanent order history, or use the original guest tracking link for guest orders."}
+              ? "Track live progress and revisit everything you've ordered, all in one place."
+              : "Sign in to keep every order in one place, or track a guest order from the link in your confirmation."}
           </p>
           {!signedIn ? (
             <div className="flex flex-wrap gap-2 pt-2">
@@ -280,12 +280,10 @@ export function OrdersHubPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              {signedIn ? "Signed-in orders" : "Guest-tracked orders"}
+              {signedIn ? "Order history" : "Guest orders"}
             </p>
             <h2 className="mt-1 text-xl font-extrabold text-primary-950">
-              {signedIn
-                ? "Account order history"
-                : "Recent orders on this browser"}
+              {signedIn ? "All your orders" : "Recent orders on this device"}
             </h2>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary-100 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-900">
@@ -305,11 +303,11 @@ export function OrdersHubPage({
           <div className="rounded-3xl border border-primary-100 bg-card p-6 text-center shadow-sm">
             <Clock className="mx-auto size-8 text-primary" />
             <h3 className="mt-3 text-lg font-extrabold text-primary-950">
-              No signed-in orders yet
+              No orders yet
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              Orders placed as a guest stay guest-only. Place your next order
-              while signed in to see it here.
+              When you place an order, it'll show up here so you can track it
+              and reorder in a tap.
             </p>
             <Button asChild className="mt-4 rounded-xl text-primary-foreground">
               <Link href="/">Browse outlets</Link>
@@ -319,12 +317,11 @@ export function OrdersHubPage({
           <div className="rounded-3xl border border-primary-100 bg-card p-6 text-center shadow-sm">
             <Clock className="mx-auto size-8 text-primary" />
             <h3 className="mt-3 text-lg font-extrabold text-primary-950">
-              No guest-tracked orders found
+              No recent orders on this device
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              Guest orders are tracked from the original order link and the
-              browser cookie set during checkout. Sign in before checkout for
-              account history.
+              Guest orders show here for a short while on the device you ordered
+              from. Sign in before checkout to keep every order in one place.
             </p>
           </div>
         )}
@@ -332,8 +329,8 @@ export function OrdersHubPage({
 
       {!signedIn && guestTrackedOrders.length > 0 ? (
         <p className="mt-4 rounded-2xl border border-primary-100 bg-primary-50/60 px-4 py-3 text-sm text-muted-foreground">
-          These guest orders are shown only because this browser still has valid
-          tracking cookies. They are not merged into account history.
+          These guest orders show only on this device and won't be added to an
+          account. Sign in before checkout to keep them permanently.
         </p>
       ) : null}
     </div>

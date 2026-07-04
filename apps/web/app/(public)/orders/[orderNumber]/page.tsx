@@ -14,6 +14,7 @@ import {
   UtensilsCrossed,
   Wallet,
   RefreshCcw,
+  XCircle,
 } from "lucide-react";
 
 import { OrderFeedbackSection } from "@/components/public/order-feedback-section";
@@ -230,6 +231,7 @@ export default async function OrderConfirmationPage({
     ? `${order.deliveryEtaMinutes} min`
     : null;
   const preOrder = order.preOrder;
+  const cancellationReason = order.cancellationReason;
   const refundSummary = orderDetails.refunds;
   const showRefunds = refundSummary.lines.length > 0;
   const preOrderSchedule = preOrder
@@ -356,6 +358,16 @@ export default async function OrderConfirmationPage({
               expects your order to be ready in about {prepEta}. Delivery timing,
               if applicable, is shown separately.
             </p>
+          </div>
+        ) : null}
+
+        {order.status === "cancelled" && cancellationReason ? (
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/80 px-3.5 py-3">
+            <XCircle className="mt-0.5 size-4 shrink-0 text-red-700" />
+            <div className="min-w-0 text-xs leading-5 text-red-900">
+              <p className="font-semibold">Cancellation reason</p>
+              <p className="mt-0.5 break-words">{cancellationReason}</p>
+            </div>
           </div>
         ) : null}
 

@@ -491,6 +491,7 @@ export const PublicOrderDetailDtoSchema = z.object({
   }),
   payment: PublicOrderPaymentSummaryDtoSchema.nullable(),
   refunds: OrderRefundSummaryDtoSchema,
+  cancellationReason: z.string().nullable(),
   prepEtaMinutes: z.number().int().positive().nullable(),
   deliveryEtaMinutes: z.number().int().positive().nullable(),
   adjustments: z.array(PublicCheckoutAdjustmentDtoSchema),

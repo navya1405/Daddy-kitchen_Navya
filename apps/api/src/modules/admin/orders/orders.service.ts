@@ -18,6 +18,7 @@ import { resolveAdminOutletId } from "@/modules/admin/catalog/helpers.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import { listDeliveryStaffAvailability } from "@/modules/delivery/delivery.service.js";
 import { setKdsDeliveryAssignment } from "@/modules/kds/kds.service.js";
+import { notifyOrderStatusChanged } from "@/modules/notifications/notification-events.js";
 import {
   createOrderRefundRequests,
   getOrderRefundPreview,
@@ -447,6 +448,7 @@ export async function cancelAdminOrder(input: {
           source: "admin_orders",
           action: "cancel",
           previousStatus: order.status,
+          cancellationReason: input.body.reason,
           refundEligibleMinor,
         },
       },
@@ -494,6 +496,16 @@ export async function cancelAdminOrder(input: {
     input.market,
     input.orderId,
   );
+
+  void notifyOrderStatusChanged({
+    market: input.market,
+    orderId: order.id,
+    previousStatus: order.status,
+    nextStatus: "cancelled",
+    cancellationReason: input.body.reason,
+    refundEligibleMinor,
+  });
+
   return toDetailDto(refreshed);
 }
 

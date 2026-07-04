@@ -21,6 +21,7 @@ import {
 } from "@/modules/notifications/templates/gift-card-email.js";
 import {
   type OrderEmailPayload,
+  renderOrderCancelledEmail,
   renderOrderPlacedEmail,
   renderOrderStatusEmail,
   renderPreorderCancelledEmail,
@@ -71,10 +72,12 @@ const orderPayload: OrderEmailPayload = {
   fulfillmentType: "Delivery",
   scheduledFor: "Today, 7:30 PM",
   total: "₹842.00",
+  currencyCode: "INR",
   paymentStatus: "Paid",
   trackingUrl: "https://app.daddyskitchen.example/orders/DK-10432",
   cancellationReason: "Outlet closed early",
   refundStatus: "Refund initiated",
+  refundAmount: "₹842.00",
 };
 
 const paymentPayload: PaymentEmailPayload = {
@@ -148,6 +151,11 @@ function buildPreviews(): Array<{ label: string; email: RenderedEmailTemplate }>
 
   // Order
   add("order.placed", renderOrderPlacedEmail(orderPayload));
+  add("order.cancelled_custom", renderOrderCancelledEmail(orderPayload));
+  add(
+    "order.cancelled_uncharged",
+    renderOrderCancelledEmail({ ...orderPayload, refundAmount: null }),
+  );
   add("order.preorder_cancelled", renderPreorderCancelledEmail(orderPayload));
   for (const status of orderStatuses) {
     add(`order.${status}`, renderOrderStatusEmail(status, orderPayload));

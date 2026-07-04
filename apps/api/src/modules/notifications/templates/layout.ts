@@ -42,8 +42,15 @@ export type EmailHighlight = {
   caption?: string;
 };
 
+/** Visual tone for a callout strip. */
+export type EmailCalloutTone = "info" | "success" | "danger" | "neutral";
+
 /** A tinted, left-bordered strip for asides ("didn't request this?", etc). */
-export type EmailCallout = { title?: string; body: string };
+export type EmailCallout = {
+  title?: string;
+  body: string;
+  tone?: EmailCalloutTone;
+};
 
 export type BrandedEmailContent = {
   subject: string;
@@ -60,6 +67,8 @@ export type BrandedEmailContent = {
   details?: EmailDetail[];
   button?: EmailButton;
   callout?: EmailCallout;
+  /** Additional callout strips rendered after {@link callout}, in order. */
+  callouts?: EmailCallout[];
   /** Sign-off paragraphs shown after the primary content. */
   closing?: string[];
 };
@@ -138,16 +147,27 @@ function renderButton(button: EmailButton): string {
     </table>`;
 }
 
+const CALLOUT_TONES: Record<
+  EmailCalloutTone,
+  { bg: string; border: string; title: string }
+> = {
+  info: { bg: BRAND.accentTint, border: "#bfdbfe", title: BRAND.primaryDark },
+  success: { bg: "#ecfdf5", border: "#a7f3d0", title: "#047857" },
+  danger: { bg: "#fef2f2", border: "#fecaca", title: "#b91c1c" },
+  neutral: { bg: BRAND.footerBg, border: BRAND.border, title: BRAND.muted },
+};
+
 function renderCallout(callout: EmailCallout): string {
+  const tone = CALLOUT_TONES[callout.tone ?? "info"];
   const title = callout.title
-    ? `<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${BRAND.primaryDark};font-weight:700;margin-bottom:6px;">${escapeHtml(
+    ? `<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${tone.title};font-weight:700;margin-bottom:6px;">${escapeHtml(
         callout.title,
       )}</div>`
     : "";
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
       <tr>
-        <td style="background:${BRAND.accentTint};border-left:3px solid ${BRAND.primary};border-radius:6px;padding:14px 16px;">
+        <td style="background:${tone.bg};border:1px solid ${tone.border};border-radius:10px;padding:16px 18px;">
           ${title}
           <div style="font-size:14px;line-height:1.5;color:${BRAND.ink};">${escapeHtml(
             callout.body,
@@ -191,7 +211,12 @@ export function renderBrandedEmail(
       ? renderDetails(content.details)
       : "";
   const button = content.button ? renderButton(content.button) : "";
-  const callout = content.callout ? renderCallout(content.callout) : "";
+  const callout = [
+    ...(content.callout ? [content.callout] : []),
+    ...(content.callouts ?? []),
+  ]
+    .map(renderCallout)
+    .join("");
   const closing = (content.closing ?? [])
     .map((line) => paragraph(line, BRAND.muted))
     .join("");

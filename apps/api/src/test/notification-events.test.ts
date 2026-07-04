@@ -177,6 +177,41 @@ describe("notification events", () => {
     );
   });
 
+  it("includes the cancellation reason in customer cancellation emails", async () => {
+    dbMocks.orderFindFirst.mockResolvedValue(orderRow());
+
+    const { notifyOrderStatusChanged } =
+      await import("@/modules/notifications/notification-events.js");
+
+    await notifyOrderStatusChanged({
+      market: "UK",
+      orderId: "order-1",
+      previousStatus: "confirmed",
+      nextStatus: "cancelled",
+      cancellationReason: "The outlet closed early.",
+      refundEligibleMinor: 1299,
+    });
+
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateKey: "order.cancelled",
+        subject: "Your order has been cancelled",
+        text: expect.stringContaining(
+          "Cancellation reason: The outlet closed early.",
+        ),
+        html: expect.stringContaining("Cancellation reason"),
+      }),
+    );
+
+    const cancelCall = notificationMocks.sendEmailNotification.mock.calls.find(
+      ([arg]) => arg.templateKey === "order.cancelled",
+    );
+    // Refund amount is formatted from the eligible minor units and surfaced in
+    // both the plain-text and HTML bodies.
+    expect(cancelCall?.[0].text).toContain("£12.99");
+    expect(cancelCall?.[0].html).toContain("Refund of £12.99");
+  });
+
   it("sends delivery assignment emails", async () => {
     dbMocks.orderFindFirst.mockResolvedValue({
       ...orderRow(),

@@ -61,6 +61,7 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
     deliveryAssignment: {
       select: { estimatedDeliveryMinutes: true };
     };
+    statusLogs: { orderBy: { createdAt: "desc" }; take: 10 };
     preOrder: { include: { slot: { select: { slotTime: true } } } };
   };
 }>;
@@ -381,6 +382,31 @@ export function toPaymentSummary(
   };
 }
 
+function cancellationReasonFromStatusLogs(
+  statusLogs: PublicOrderRow["statusLogs"],
+): string | null {
+  const cancellationLog = statusLogs.find(
+    (event) => event.status === "cancelled",
+  );
+
+  if (!cancellationLog) {
+    return null;
+  }
+
+  const metadata = cancellationLog.metadata;
+  if (
+    metadata &&
+    typeof metadata === "object" &&
+    !Array.isArray(metadata) &&
+    "cancellationReason" in metadata &&
+    typeof metadata.cancellationReason === "string"
+  ) {
+    return metadata.cancellationReason;
+  }
+
+  return cancellationLog.note?.split(" — ")[0]?.trim() || null;
+}
+
 function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
   return {
     publicId: row.publicId,
@@ -418,6 +444,10 @@ function toPublicOrderDetail(row: PublicOrderRow): PublicOrderDetailDto {
     },
     payment: toPaymentSummary(row.payments[0], row),
     refunds: toOrderRefundSummary(row),
+    cancellationReason:
+      row.status === "cancelled"
+        ? cancellationReasonFromStatusLogs(row.statusLogs)
+        : null,
     prepEtaMinutes: row.prepEtaMinutes,
     deliveryEtaMinutes: row.deliveryAssignment?.estimatedDeliveryMinutes ?? null,
     adjustments: row.adjustments.map((adjustment) => ({
@@ -1245,6 +1275,7 @@ export async function getPublicOrderDetail(input: {
         include: { refunds: { orderBy: { createdAt: "asc" } } },
       },
       deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
+      statusLogs: { orderBy: { createdAt: "desc" }, take: 10 },
       preOrder: { include: { slot: { select: { slotTime: true } } } },
     },
   });

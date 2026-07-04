@@ -131,6 +131,7 @@ type OrderDetails = {
     prepEtaMinutes: number | null;
     deliveryEtaMinutes: number | null;
     createdAt: string;
+    cancellationReason: string | null;
     preOrder: PublicOrderDetailDto["preOrder"];
   };
   refunds: PublicOrderDetailDto["refunds"];
@@ -704,6 +705,7 @@ export async function fetchOrderDetails(
       prepEtaMinutes: order.prepEtaMinutes,
       deliveryEtaMinutes: order.deliveryEtaMinutes,
       createdAt: order.placedAt,
+      cancellationReason: order.cancellationReason,
       preOrder: order.preOrder,
     },
     refunds: order.refunds,
