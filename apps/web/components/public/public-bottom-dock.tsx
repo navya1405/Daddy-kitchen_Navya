@@ -11,6 +11,10 @@ import { useEtaMs } from "@/lib/use-eta-countdown";
 import { useCartItems, useCartSheetOpen } from "@/stores/cart";
 import { useLiveOrder } from "@/stores/public-orders";
 import { cn } from "@/lib/utils";
+import {
+  publicBottomDockInsetClass,
+  publicBottomDockTrackClass,
+} from "@/lib/public-dock-layout";
 
 type PublicBottomDockProps = {
   locale: string;
@@ -38,19 +42,21 @@ export function PublicBottomDock({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-0 isolate z-[100000] flex flex-col-reverse items-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0 sm:px-4",
+        "pointer-events-none fixed inset-x-0 bottom-0 isolate z-[100000] flex flex-col-reverse items-center pt-0",
+        publicBottomDockInsetClass,
+        "pb-[max(0.5rem,env(safe-area-inset-bottom))]",
         showFloatingCart ? "gap-2" : "gap-0",
       )}
     >
       {/* The cart drawer owns the bottom of the screen while open; the nav would
           otherwise paint over its checkout CTA (higher stacking context). */}
       {sheetOpen ? null : (
-        <div className="pointer-events-auto w-full max-w-6xl">
+        <div className={cn("pointer-events-auto", publicBottomDockTrackClass)}>
           <PublicBottomNav roleNavTargets={roleNavTargets} />
         </div>
       )}
       {showFloatingCart ? (
-        <div className="pointer-events-auto w-full max-w-6xl">
+        <div className={cn("pointer-events-auto", publicBottomDockTrackClass)}>
           <CartBottomSheet locale={locale} />
         </div>
       ) : null}

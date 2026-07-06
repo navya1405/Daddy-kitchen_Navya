@@ -73,7 +73,10 @@ export function HomeDishRail({
 
   return (
     <section className="mt-7 sm:mt-8" aria-labelledby="home-dish-rail-heading">
-      <div className="mb-4 flex items-end justify-between gap-4 sm:mb-5">
+      <div
+        data-home-reveal
+        className="mb-4 flex items-end justify-between gap-4 sm:mb-5"
+      >
         <div className="min-w-0 space-y-1">
           <h2
             id="home-dish-rail-heading"
@@ -94,13 +97,17 @@ export function HomeDishRail({
         </Link>
       </div>
 
-      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-visible pb-2 sm:gap-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        data-home-stagger
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-visible pb-2 sm:gap-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {items.map((item) => {
           const kitchenName = kitchenNameById.get(item.kitchenId) ?? outletName;
           const itemHref = resolveItemHref(item);
           return (
             <article
               key={item.id}
+              data-home-stagger-item
               className="w-[10.5rem] flex-none snap-start overflow-visible rounded-2xl border border-primary-100 bg-card shadow-sm transition hover:shadow-md sm:w-[12rem]"
             >
               <div className="relative">

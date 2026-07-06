@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus, ShoppingCart } from "lucide-react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 
 import {
@@ -20,6 +21,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import {
+  ADD_TAP_BTN_CLASS,
+  ADD_TAP_BTN_LIGHT_CLASS,
+  useAddTapFeedback,
+} from "@/lib/add-tap-feedback";
 
 type AddToCartButtonProps = {
   outletCode: string;
@@ -36,7 +42,7 @@ type AddToCartButtonProps = {
   size?: "sm" | "default" | "lg";
   cartMode?: CartMode;
   /** Visible button label (screen reader still gets full context from `name`). */
-  label?: string;
+  label?: ReactNode;
   showIcon?: boolean;
   /** Item is temporarily out of stock: render a disabled, non-orderable button. */
   unavailable?: boolean;
@@ -68,6 +74,8 @@ export function AddToCartButton({
   const currentOutletCode = useCartStore((s) => s.outletCode);
   const currentMode = useCartStore((s) => s.mode);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+  const addTap = useAddTapFeedback();
+  const incrementTap = useAddTapFeedback(320);
 
   // Quantity already in the cart for this exact item, but only when the cart's
   // outlet + fulfillment context matches this button's. A mismatch means adding
@@ -98,6 +106,20 @@ export function AddToCartButton({
       kitchenId,
       kitchenName,
     });
+  }
+
+  function handleAdd() {
+    if (hasConflict) {
+      setConfirmReplaceOpen(true);
+      return;
+    }
+    addTap.trigger();
+    addCurrentItem();
+  }
+
+  function handleIncrement() {
+    incrementTap.trigger();
+    addCurrentItem();
   }
 
   if (unavailable) {
@@ -143,9 +165,13 @@ export function AddToCartButton({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-full max-w-12 rounded-l-none rounded-r-lg hover:bg-muted"
+          className={cn(
+            "size-full max-w-12 rounded-l-none rounded-r-lg hover:bg-muted",
+            ADD_TAP_BTN_LIGHT_CLASS,
+          )}
           aria-label={`Add one more ${name}`}
-          onClick={addCurrentItem}
+          onClick={handleIncrement}
+          {...incrementTap.tapProps}
         >
           <Plus className={stepIcon} aria-hidden />
         </Button>
@@ -158,15 +184,14 @@ export function AddToCartButton({
       <Button
         variant={variant}
         size={size}
-        className={cn("shadow-none", className)}
+        className={cn(
+          ADD_TAP_BTN_CLASS,
+          "relative overflow-hidden shadow-none",
+          className,
+        )}
         aria-label={`Add ${name} to cart`}
-        onClick={() => {
-          if (hasConflict) {
-            setConfirmReplaceOpen(true);
-            return;
-          }
-          addCurrentItem();
-        }}
+        onClick={handleAdd}
+        {...addTap.tapProps}
       >
         {showIcon ? <ShoppingCart className="size-4" aria-hidden /> : null}
         {label}
@@ -187,6 +212,7 @@ export function AddToCartButton({
             </Button>
             <Button
               onClick={() => {
+                addTap.trigger();
                 addCurrentItem();
                 setConfirmReplaceOpen(false);
               }}

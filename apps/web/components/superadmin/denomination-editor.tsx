@@ -17,7 +17,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getErrorMessage } from "@/lib/error";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { formatMoney } from "@/lib/money";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+} from "@/lib/form-validation";
 import { useUpdateSuperAdminDenominationConfig } from "@/hooks/superadmin/promotions/use-superadmin-promotions";
 
 type Props = {
@@ -31,38 +37,59 @@ export function DenominationEditor({ market, config }: Props) {
   const [amounts, setAmounts] = useState<number[]>(config?.amountsMinor ?? []);
   const [isActive, setIsActive] = useState(config?.isActive ?? true);
   const [newAmount, setNewAmount] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const updateMutation = useUpdateSuperAdminDenominationConfig(market);
 
   function addAmount() {
     const parsed = Number(newAmount);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError("Enter a positive amount.");
+    const nextErrors: Record<string, string | undefined> = {
+      newAmount: !Number.isFinite(parsed) || parsed <= 0
+        ? "Enter a positive amount."
+        : undefined,
+    };
+    if (nextErrors.newAmount) {
+      setFieldErrors(nextErrors);
       return;
     }
     const minor = Math.round(parsed * 100);
     if (amounts.includes(minor)) {
-      setError("That amount already exists.");
+      setFieldErrors({ newAmount: "That amount already exists." });
+      return;
+    }
+    if (amounts.length >= FIELD_LIMITS.giftCardDenominations) {
+      setFieldErrors({
+        amounts: `You can add up to ${FIELD_LIMITS.giftCardDenominations} denominations.`,
+      });
       return;
     }
     setAmounts([...amounts, minor].sort((a, b) => a - b));
     setNewAmount("");
-    setError(null);
+    setFieldErrors((prev) => clearFieldError(prev, "newAmount"));
   }
 
   function removeAmount(value: number) {
     setAmounts(amounts.filter((amount) => amount !== value));
+    setFieldErrors((prev) => clearFieldError(prev, "amounts"));
   }
 
   async function handleSave() {
-    setError(null);
+    setSubmitError(null);
     setSuccess(false);
-    if (amounts.length === 0) {
-      setError("Add at least one denomination.");
-      return;
-    }
+    const nextErrors: Record<string, string | undefined> = {
+      amounts:
+        amounts.length === 0
+          ? "Add at least one denomination."
+          : amounts.length > FIELD_LIMITS.giftCardDenominations
+            ? `You can add up to ${FIELD_LIMITS.giftCardDenominations} denominations.`
+            : undefined,
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors)) return;
     try {
       await updateMutation.mutateAsync({
         currencyCode: currency,
@@ -75,7 +102,7 @@ export function DenominationEditor({ market, config }: Props) {
         mutationError,
         "Could not save denominations.",
       );
-      setError(message);
+      setSubmitError(message);
       toast.error(message);
     }
   }
@@ -99,9 +126,9 @@ export function DenominationEditor({ market, config }: Props) {
         </div>
       </header>
 
-      {error ? (
+      {submitError ? (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{submitError}</AlertDescription>
         </Alert>
       ) : null}
       {success ? (
@@ -133,6 +160,7 @@ export function DenominationEditor({ market, config }: Props) {
           ))
         )}
       </div>
+      <FieldError message={fieldErrors.amounts} />
 
       <div className="flex items-end gap-2">
         <div className="flex-1 space-y-2">
@@ -143,9 +171,15 @@ export function DenominationEditor({ market, config }: Props) {
             min="0.01"
             step="0.01"
             value={newAmount}
-            onChange={(event) => setNewAmount(event.target.value)}
+            onChange={(event) => {
+              setNewAmount(event.target.value);
+              setFieldErrors((prev) => clearFieldError(prev, "newAmount"));
+            }}
             placeholder={`e.g. 25`}
+            aria-invalid={Boolean(fieldErrors.newAmount)}
+            className={fieldErrorInputClass(Boolean(fieldErrors.newAmount))}
           />
+          <FieldError message={fieldErrors.newAmount} />
         </div>
         <Button
           type="button"

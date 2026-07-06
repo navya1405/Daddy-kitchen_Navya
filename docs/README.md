@@ -20,6 +20,7 @@ Keep docs lean. One fact, one home.
 - `order-operations-core-plan.md` - phase 1 KDS, counter, and delivery-handoff backend API plan
 - `public-homepage-performance-plan.md` - current diagnosis and fix plan for slow public homepage/catalogue loads
 - `location-serviceability-implementation-plan.md` - planned GPS, map-pin, postal-code, and delivery-zone serviceability rollout
+- `payment-method-policy-plan.md` - planned outlet-level payment method toggles and checkout/API enforcement
 - Backend docs include dev-only Swagger/OpenAPI notes for `apps/api`
 - `./not/infra.md` - deployment, Docker, env strategy, and operational scripts
 

@@ -143,7 +143,6 @@ export function HomeEntry({
   return (
     <>
       {quickMode === "pre-order" ? (
-        <>
           <PreorderHero
             selectedDate={selectedPreorderDate}
             selectedSlot={selectedSlotDto}
@@ -151,43 +150,49 @@ export function HomeEntry({
             orderHref={orderHref}
             onOrderRequest={hydrated ? handleOrderRequest : undefined}
             onEditSlot={() => setScheduleDialogOpen(true)}
-            variant="merged"
+            embedded
           />
-
-        </>
-      ) : quickMode === "take-away" ? (
-        <section className="flex w-full flex-col gap-4 bg-primary px-4 py-7 text-primary-foreground sm:px-6 sm:py-9 md:px-8 md:py-10">
-          <p className="text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] sm:text-[0.9375rem]">
-            In-store pickup
-          </p>
-          <p className="max-w-md text-sm font-medium leading-relaxed text-primary-foreground/85">
-            Order ahead, skip the queue, and collect hot from the counter — best
-            when you&rsquo;re at or near the store.
-          </p>
-          {hydrated ? (
-            <Button
-              type="button"
-              onClick={handleOrderRequest}
-              className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
+        ) : quickMode === "take-away" ? (
+          <div className="flex w-full flex-col gap-4 text-primary-foreground">
+            <p
+              data-hero-copy
+              className="text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] sm:text-[0.9375rem]"
             >
-              <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden />
-              Browse kitchens
-            </Button>
-          ) : (
-            <Button
-              asChild
-              className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
+              In-store pickup
+            </p>
+            <p
+              data-hero-copy
+              className="max-w-md text-sm font-medium leading-relaxed text-primary-foreground/85"
             >
-              <Link href={orderHref}>
-                <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden />
-                Browse kitchens
-              </Link>
-            </Button>
-          )}
-        </section>
-      ) : (
-        <HomeHero quickMode={quickMode} variant="merged" banners={banners} />
-      )}
+              Order ahead, skip the queue, and collect hot from the counter —
+              best when you&rsquo;re at or near the store.
+            </p>
+            <div data-hero-copy>
+              {hydrated ? (
+                <Button
+                  type="button"
+                  onClick={handleOrderRequest}
+                  className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
+                >
+                  <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden />
+                  Browse kitchens
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  className="h-11 w-full rounded-full border-0 bg-white px-6 text-[0.6875rem] font-bold uppercase tracking-wide text-primary shadow-sm hover:bg-white/90 sm:w-auto sm:min-w-[12rem] sm:self-start"
+                >
+                  <Link href={orderHref}>
+                    <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden />
+                    Browse kitchens
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <HomeHero quickMode={quickMode} embedded banners={banners} />
+        )}
 
       <PreorderScheduleDialog
         open={scheduleDialogOpen}

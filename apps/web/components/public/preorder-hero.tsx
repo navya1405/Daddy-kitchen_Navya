@@ -18,6 +18,7 @@ type PreorderHeroProps = {
   onOrderRequest?: () => void;
   onEditSlot: () => void;
   variant?: "standalone" | "merged";
+  embedded?: boolean;
 };
 
 function formatHeroDate(value: string) {
@@ -36,51 +37,55 @@ export function PreorderHero({
   onOrderRequest,
   onEditSlot,
   variant = "merged",
+  embedded = false,
 }: PreorderHeroProps) {
-  const merged = variant === "merged";
+  const merged = variant === "merged" || embedded;
   const hasSlot = Boolean(selectedDate && selectedSlot);
   const modeLabel = preOrderMode === "pay_later" ? "Pay later" : "Pay on order";
 
-  return (
-    <section
-      className={cn(
-        "relative flex w-full flex-col overflow-hidden bg-primary",
-        merged
-          ? "rounded-b-2xl md:rounded-b-[1.25rem]"
-          : "rounded-2xl md:rounded-[1.25rem]",
-      )}
-    >
-      <div
-        className={cn(
-          "flex w-full flex-col gap-6 py-7 sm:gap-7 sm:py-9 md:py-10",
-          merged ? "px-3 sm:px-4 md:px-4" : "px-4 sm:px-6 md:px-8",
-        )}
-      >
-        <header className="space-y-3 sm:space-y-3.5">
-          <p className="text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] text-primary-foreground sm:text-[0.9375rem]">
-            Your prep window
-          </p>
-          <div className="flex flex-wrap items-end gap-3 sm:gap-4">
-            <h1
-              className={cn(
-                heroBannerFont.className,
-                "max-w-[22ch] text-[1.75rem] font-extrabold uppercase leading-[0.92] tracking-[0.04em] text-primary-foreground sm:text-[2.2rem] md:text-[2.65rem]",
-              )}
-            >
-              Plan ahead
-            </h1>
-            <span className="inline-flex items-center rounded-full border border-white/40 bg-white/15 px-3 py-1.5 text-[0.6875rem] font-bold uppercase leading-none tracking-[0.18em] text-primary-foreground sm:px-3.5 sm:py-2 sm:text-[0.75rem]">
-              Cook-to-order
-            </span>
-          </div>
-          <p className="max-w-md text-[0.8125rem] font-medium leading-relaxed text-primary-foreground/85 sm:text-sm">
-            Pick a window and we line up the kitchens cooking for it — no queue,
-            no guesswork.
-          </p>
-          <div className="h-0.5 max-w-xs rounded-full bg-gradient-to-r from-white/70 via-white/25 to-transparent" />
-        </header>
+  const heroBody = (
+    <>
+      <header className="space-y-3 sm:space-y-3.5">
+        <p
+          data-hero-copy
+          className="text-[0.8125rem] font-semibold italic leading-none tracking-[0.06em] text-primary-foreground sm:text-[0.9375rem]"
+        >
+          Your prep window
+        </p>
+        <div className="flex flex-wrap items-end gap-3 sm:gap-4">
+          <h1
+            data-hero-copy
+            className={cn(
+              heroBannerFont.className,
+              "max-w-[22ch] text-[1.75rem] font-extrabold uppercase leading-[0.92] tracking-[0.04em] text-primary-foreground sm:text-[2.2rem] md:text-[2.65rem]",
+            )}
+          >
+            Plan ahead
+          </h1>
+          <span
+            data-hero-copy
+            className="inline-flex items-center rounded-full border border-white/40 bg-white/15 px-3 py-1.5 text-[0.6875rem] font-bold uppercase leading-none tracking-[0.18em] text-primary-foreground sm:px-3.5 sm:py-2 sm:text-[0.75rem]"
+          >
+            Cook-to-order
+          </span>
+        </div>
+        <p
+          data-hero-copy
+          className="max-w-md text-[0.8125rem] font-medium leading-relaxed text-primary-foreground/85 sm:text-sm"
+        >
+          Pick a window and we line up the kitchens cooking for it — no queue,
+          no guesswork.
+        </p>
+        <div
+          data-hero-copy
+          className="h-0.5 max-w-xs rounded-full bg-gradient-to-r from-white/70 via-white/25 to-transparent"
+        />
+      </header>
 
-        <article className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-center md:justify-between md:gap-8">
+      <article
+        data-hero-copy
+        className="flex flex-col gap-5 rounded-3xl border border-white/75 bg-white p-5 shadow-md sm:p-6 md:flex-row md:items-center md:justify-between md:gap-8"
+      >
           <div className="min-w-0 flex-1">
             <p className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">
               {hasSlot ? "Your slot" : "No slot yet"}
@@ -170,6 +175,31 @@ export function PreorderHero({
             )}
           </div>
         </article>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="flex w-full flex-col gap-6 sm:gap-7">{heroBody}</div>
+    );
+  }
+
+  return (
+    <section
+      className={cn(
+        "relative flex w-full flex-col overflow-hidden bg-primary",
+        merged
+          ? "rounded-b-2xl md:rounded-b-[1.25rem]"
+          : "rounded-2xl md:rounded-[1.25rem]",
+      )}
+    >
+      <div
+        className={cn(
+          "flex w-full flex-col gap-6 py-7 sm:gap-7 sm:py-9 md:py-10",
+          merged ? "px-3 sm:px-4 md:px-4" : "px-4 sm:px-6 md:px-8",
+        )}
+      >
+        {heroBody}
       </div>
     </section>
   );

@@ -17,21 +17,23 @@ export function HomeCategoryStrip({
   }
 
   return (
-    <section
-      className="mt-7 sm:mt-8"
-      aria-labelledby="home-category-strip-heading"
-    >
+    <section className="mt-7 sm:mt-8" aria-labelledby="home-category-strip-heading">
       <h2
         id="home-category-strip-heading"
+        data-home-reveal
         className="mb-4 text-[1.125rem] font-extrabold leading-tight tracking-[-0.03em] text-primary-800 sm:mb-5 sm:text-[1.25rem]"
       >
         What&apos;s on your mind?
       </h2>
 
-      <div className="flex gap-4 overflow-x-auto pb-2 sm:gap-5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        data-home-stagger
+        className="flex gap-4 overflow-x-auto pb-2 sm:gap-5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {categories.map((category) => (
           <Link
             key={category.id}
+            data-home-stagger-item
             href={resolveCategoryHref(category)}
             className="group flex w-[4.5rem] flex-none flex-col items-center gap-2 text-center outline-none sm:w-20"
           >

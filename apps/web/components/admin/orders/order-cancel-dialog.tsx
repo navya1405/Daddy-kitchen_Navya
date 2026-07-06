@@ -7,6 +7,7 @@ import type { AdminOrderDetailDto, Market } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -24,6 +25,11 @@ import {
   useCancelAdminOrder,
 } from "@/hooks/admin/orders/use-orders";
 import { getErrorMessage } from "@/lib/error";
+import {
+  FIELD_LIMITS,
+  validateOptionalMax,
+  validateTextField,
+} from "@/lib/form-validation";
 import { formatMoney } from "@/lib/money";
 
 type OrderCancelDialogProps = {
@@ -44,7 +50,11 @@ export function OrderCancelDialog({
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [refundConfirmed, setRefundConfirmed] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    reason?: string;
+    notes?: string;
+    refundConfirmed?: string;
+  }>({});
   const cancelMutation = useCancelAdminOrder(market);
   const previewQuery = useAdminOrderRefundPreview(market, order?.id ?? null, open);
   const locale = marketDefaults[market].locale;
@@ -54,23 +64,32 @@ export function OrderCancelDialog({
       setReason("");
       setNotes("");
       setRefundConfirmed(false);
-      setLocalError(null);
+      setFieldErrors({});
     }
   }, [open]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLocalError(null);
 
     if (!order) return;
-    if (!reason.trim()) {
-      setLocalError("A cancellation reason is required.");
-      return;
-    }
+
+    const nextErrors: {
+      reason?: string;
+      notes?: string;
+      refundConfirmed?: string;
+    } = {
+      reason: validateTextField(reason, {
+        required: "A cancellation reason is required.",
+        max: FIELD_LIMITS.cancelReason,
+      }),
+      notes: validateOptionalMax(notes, FIELD_LIMITS.cancelNotes),
+    };
     if ((previewQuery.data?.refundableMinor ?? 0) > 0 && !refundConfirmed) {
-      setLocalError("Confirm the queued refund before cancelling this order.");
-      return;
+      nextErrors.refundConfirmed =
+        "Confirm the queued refund before cancelling this order.";
     }
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     try {
       await cancelMutation.mutateAsync({
@@ -87,7 +106,9 @@ export function OrderCancelDialog({
     }
   }
 
-  const submitError = localError;
+  const submitError = cancelMutation.error
+    ? getErrorMessage(cancelMutation.error, "Couldn't cancel the order.")
+    : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -174,38 +195,70 @@ export function OrderCancelDialog({
           </div>
 
           {(previewQuery.data?.refundableMinor ?? 0) > 0 ? (
-            <label className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
-              <Checkbox
-                checked={refundConfirmed}
-                onCheckedChange={(checked) => setRefundConfirmed(checked === true)}
-              />
-              <span>
-                I understand this cancellation will queue refunds for eligible
-                completed payments. Gateway settlement may complete later.
-              </span>
-            </label>
+            <div className="space-y-2">
+              <label className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
+                <Checkbox
+                  checked={refundConfirmed}
+                  onCheckedChange={(checked) => {
+                    setRefundConfirmed(checked === true);
+                    setFieldErrors((current) => ({
+                      ...current,
+                      refundConfirmed: undefined,
+                    }));
+                  }}
+                />
+                <span>
+                  I understand this cancellation will queue refunds for eligible
+                  completed payments. Gateway settlement may complete later.
+                </span>
+              </label>
+              <FieldError message={fieldErrors.refundConfirmed} />
+            </div>
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="cancel-reason">Reason</Label>
+            <Label
+              htmlFor="cancel-reason"
+              className={fieldErrors.reason ? "text-destructive" : undefined}
+            >
+              Reason
+            </Label>
             <Textarea
               id="cancel-reason"
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setFieldErrors((current) => ({ ...current, reason: undefined }));
+              }}
               rows={2}
               placeholder="Why is this order being cancelled?"
-              required
+              maxLength={FIELD_LIMITS.cancelReason}
+              aria-invalid={Boolean(fieldErrors.reason)}
+              className={fieldErrorInputClass(Boolean(fieldErrors.reason))}
             />
+            <FieldError message={fieldErrors.reason} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="cancel-notes">Internal notes</Label>
+            <Label
+              htmlFor="cancel-notes"
+              className={fieldErrors.notes ? "text-destructive" : undefined}
+            >
+              Internal notes
+            </Label>
             <Textarea
               id="cancel-notes"
               value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                setFieldErrors((current) => ({ ...current, notes: undefined }));
+              }}
               rows={2}
               placeholder="Optional notes for the audit trail"
+              maxLength={FIELD_LIMITS.cancelNotes}
+              aria-invalid={Boolean(fieldErrors.notes)}
+              className={fieldErrorInputClass(Boolean(fieldErrors.notes))}
             />
+            <FieldError message={fieldErrors.notes} />
           </div>
 
           <DialogFooter>

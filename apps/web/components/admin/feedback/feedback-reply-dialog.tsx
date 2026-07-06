@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import type { AdminFeedbackListItemDto, Market } from "@repo/shared";
 
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useReplyToAdminFeedback } from "@/hooks/admin/feedback/use-feedback";
 import { getErrorMessage } from "@/lib/error";
+import { FIELD_LIMITS, validateTextField } from "@/lib/form-validation";
 import { cn } from "@/lib/utils";
 
 type FeedbackReplyDialogProps = {
@@ -38,25 +40,29 @@ export function FeedbackReplyDialog({
   onOpenChange,
 }: FeedbackReplyDialogProps) {
   const [message, setMessage] = useState("");
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [messageError, setMessageError] = useState<string | undefined>();
   const replyMutation = useReplyToAdminFeedback(market);
 
   useEffect(() => {
     if (open) {
       setMessage("");
-      setLocalError(null);
+      setMessageError(undefined);
     }
   }, [open]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLocalError(null);
 
     if (!feedback) return;
-    if (!message.trim()) {
-      setLocalError("Enter a reply message.");
+    const messageValidation = validateTextField(message, {
+      required: "Enter a reply message.",
+      max: FIELD_LIMITS.feedbackMessage,
+    });
+    if (messageValidation) {
+      setMessageError(messageValidation);
       return;
     }
+    setMessageError(undefined);
 
     try {
       await replyMutation.mutateAsync({
@@ -69,7 +75,9 @@ export function FeedbackReplyDialog({
     }
   }
 
-  const submitError = localError;
+  const submitError = replyMutation.error
+    ? getErrorMessage(replyMutation.error, "Couldn't send the reply.")
+    : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -151,15 +159,26 @@ export function FeedbackReplyDialog({
             ) : null}
 
             <div className="space-y-2">
-              <Label htmlFor="reply-message">Reply</Label>
+              <Label
+                htmlFor="reply-message"
+                className={messageError ? "text-destructive" : undefined}
+              >
+                Reply
+              </Label>
               <Textarea
                 id="reply-message"
                 value={message}
-                onChange={(event) => setMessage(event.target.value)}
+                onChange={(event) => {
+                  setMessage(event.target.value);
+                  setMessageError(undefined);
+                }}
                 rows={4}
                 placeholder="Write a response to this customer…"
-                required
+                maxLength={FIELD_LIMITS.feedbackMessage}
+                aria-invalid={Boolean(messageError)}
+                className={fieldErrorInputClass(Boolean(messageError))}
               />
+              <FieldError message={messageError} />
             </div>
 
             <DialogFooter>

@@ -13,7 +13,7 @@ export const PUBLIC_QUICK_TAB_OPTIONS: {
 }[] = [
   { quick: "delivery", label: "DELIVERY" },
   { quick: "pre-order", label: "PRE ORDER" },
-  { quick: "take-away", label: "PICKUP" },
+  { quick: "take-away", label: "TAKE AWAY" },
 ];
 
 export function parsePublicQuickMode(

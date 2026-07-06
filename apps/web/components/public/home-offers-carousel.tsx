@@ -19,7 +19,10 @@ export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
 
   return (
     <section className="mt-8 sm:mt-9" aria-labelledby="home-offers-heading">
-      <div className="mb-4 flex flex-col gap-1.5 sm:mb-5">
+      <div
+        data-home-reveal
+        className="mb-4 flex flex-col gap-1.5 sm:mb-5"
+      >
         <h2
           id="home-offers-heading"
           className="bg-gradient-to-r from-stone-900 via-primary-900 to-stone-700 bg-clip-text text-[1.125rem] font-extrabold leading-tight tracking-[-0.03em] text-transparent sm:text-[1.25rem]"
@@ -32,7 +35,10 @@ export function HomeOffersCarousel({ offers }: HomeOffersCarouselProps) {
       </div>
 
       <div className="relative">
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-visible pb-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          data-home-stagger
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-visible pb-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {offers.map((offer) => (
             <OfferImageCard key={offer.id} offer={offer} />
           ))}
@@ -56,11 +62,15 @@ function OfferImageCard({ offer }: { offer: HomeOfferImage }) {
   );
 
   if (!offer.linkUrl) {
-    return <article className="snap-start">{card}</article>;
+    return (
+      <article data-home-stagger-item className="snap-start">
+        {card}
+      </article>
+    );
   }
 
   return (
-    <article className="snap-start">
+    <article data-home-stagger-item className="snap-start">
       <Link href={offer.linkUrl} aria-label={offer.altText ?? "View offer"}>
         {card}
       </Link>

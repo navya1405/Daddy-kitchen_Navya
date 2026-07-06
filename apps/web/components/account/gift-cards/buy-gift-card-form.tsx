@@ -14,20 +14,26 @@ import {
   StripePaymentPanel,
   stripeElementsOptions,
 } from "@/components/public/stripe-payment-panel";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { usePurchaseGiftCard } from "@/hooks/account/use-account-promotions";
 import { formatMoney } from "@/lib/money";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+  validateEmail,
+  validateOptionalMax,
+} from "@/lib/form-validation";
 import { cn } from "@/lib/utils";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey
   ? loadStripe(stripePublishableKey)
   : null;
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type BuyGiftCardFormProps = {
   market: Market;
@@ -55,10 +61,12 @@ export function BuyGiftCardForm({
     recipientEmail: string;
   } | null>(null);
   const [sent, setSent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   const { currencyCode } = denominations;
-  const emailValid = emailPattern.test(recipientEmail.trim());
-  const canSubmit = amountMinor !== null && emailValid && !purchase.isPending;
+  const canSubmit = !purchase.isPending;
 
   function resetForAnother() {
     setIntent(null);
@@ -71,19 +79,32 @@ export function BuyGiftCardForm({
   }
 
   async function handleSubmit() {
-    if (amountMinor === null || !emailValid || purchase.isPending) return;
+    if (purchase.isPending) return;
+
+    const nextErrors: Record<string, string | undefined> = {
+      amount: amountMinor === null ? "Select a gift card amount." : undefined,
+      recipientEmail: validateEmail(recipientEmail),
+      message: validateOptionalMax(message, FIELD_LIMITS.giftCardMessage),
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors) || amountMinor === null) return;
 
     const trimmedMessage = message.trim();
+    const selectedAmount = amountMinor;
     try {
       const dto = await purchase.mutateAsync({
         idempotencyKey,
         body: {
-          amountMinor,
+          amountMinor: selectedAmount,
           recipientEmail: recipientEmail.trim(),
           message: trimmedMessage ? trimmedMessage : undefined,
         },
       });
-      setIntent({ dto, amountMinor, recipientEmail: recipientEmail.trim() });
+      setIntent({
+        dto,
+        amountMinor: selectedAmount,
+        recipientEmail: recipientEmail.trim(),
+      });
     } catch {
       // Mutation owns the rendered error state; keep the key so the user can retry.
     }
@@ -180,13 +201,19 @@ export function BuyGiftCardForm({
               <button
                 key={amount}
                 type="button"
-                onClick={() => setAmountMinor(amount)}
+                onClick={() => {
+                  setAmountMinor(amount);
+                  setFieldErrors((prev) => clearFieldError(prev, "amount"));
+                }}
                 aria-pressed={selected}
                 className={cn(
                   "rounded-2xl border px-4 py-2.5 text-sm font-semibold transition",
                   selected
                     ? "border-primary bg-primary/5 text-primary"
                     : "border-primary-100 bg-background hover:border-primary/50",
+                  fieldErrors.amount && !selected
+                    ? "border-destructive/50"
+                    : "",
                 )}
               >
                 {formatMoney(amount, currencyCode, locale)}
@@ -194,6 +221,7 @@ export function BuyGiftCardForm({
             );
           })}
         </div>
+        <FieldError message={fieldErrors.amount} />
       </div>
 
       <div className="mt-5 space-y-2">
@@ -204,13 +232,22 @@ export function BuyGiftCardForm({
             id="recipientEmail"
             type="email"
             value={recipientEmail}
-            onChange={(event) => setRecipientEmail(event.target.value)}
+            onChange={(event) => {
+              setRecipientEmail(event.target.value);
+              setFieldErrors((prev) => clearFieldError(prev, "recipientEmail"));
+            }}
             placeholder="friend@example.com"
             autoComplete="email"
             spellCheck={false}
-            className="pl-9"
+            maxLength={FIELD_LIMITS.email}
+            aria-invalid={Boolean(fieldErrors.recipientEmail)}
+            className={cn(
+              "pl-9",
+              fieldErrorInputClass(Boolean(fieldErrors.recipientEmail)),
+            )}
           />
         </div>
+        <FieldError message={fieldErrors.recipientEmail} />
         <p className="text-xs text-muted-foreground">
           They must already have an account — the card is added straight to it.
           Use your own email to top up your balance.
@@ -222,16 +259,23 @@ export function BuyGiftCardForm({
         <Textarea
           id="giftMessage"
           value={message}
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => {
+            setMessage(event.target.value);
+            setFieldErrors((prev) => clearFieldError(prev, "message"));
+          }}
           placeholder="Happy birthday! Enjoy a treat on me."
           rows={3}
-          maxLength={500}
+          maxLength={FIELD_LIMITS.giftCardMessage}
+          aria-invalid={Boolean(fieldErrors.message)}
+          className={fieldErrorInputClass(Boolean(fieldErrors.message))}
         />
+        <FieldError message={fieldErrors.message} />
       </div>
 
       {purchase.isError ? (
         <p
           aria-live="polite"
+          role="alert"
           className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
         >
           {purchase.error.message}

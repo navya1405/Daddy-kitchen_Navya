@@ -10,6 +10,7 @@ import type { BrandDto, Market } from "@repo/shared";
 
 import { ImageUpload } from "@/components/admin/image-upload";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,12 @@ import {
   deleteAdminMediaAsset,
   deleteAdminMediaAssetByUrl,
 } from "@/services/admin/media.service";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+  validateName,
+} from "@/lib/form-validation";
 
 type BrandManagerProps = {
   market: Market;
@@ -88,14 +95,23 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
   const [description, setDescription] = useState(brand.description ?? "");
   const [selectedLogoFile, setSelectedLogoFile] = useState<File | null>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   const logoUpload = useMediaUpload("brand_logo", market);
   const updateBrand = useUpdateAdminBrand(market);
   const currentLogoUrl = removeLogo ? null : brand.logoUrl;
 
   async function handleSave() {
-    setError(null);
+    const nextErrors: Record<string, string | undefined> = {
+      name: validateName(name),
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors)) return;
+
+    setSubmitError(null);
     logoUpload.clearError();
 
     let uploadedLogo: Awaited<ReturnType<typeof logoUpload.upload>> | null =
@@ -136,7 +152,7 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
       }
 
       const message = getErrorMessage(saveError, "Couldn't save brand.");
-      setError(message);
+      setSubmitError(message);
       toast.error(message);
     }
   }
@@ -157,11 +173,11 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
         </Badge>
       </div>
 
-      {(error || logoUpload.error) && (
+      {(submitError || logoUpload.error) && (
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
           <AlertTitle>Couldn&apos;t save brand</AlertTitle>
-          <AlertDescription>{error ?? logoUpload.error}</AlertDescription>
+          <AlertDescription>{submitError ?? logoUpload.error}</AlertDescription>
         </Alert>
       )}
 
@@ -192,8 +208,15 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
           <Input
             value={name}
             disabled={isBusy}
-            onChange={(event) => setName(event.target.value)}
+            maxLength={FIELD_LIMITS.brandName}
+            onChange={(event) => {
+              setName(event.target.value);
+              setFieldErrors((prev) => clearFieldError(prev, "name"));
+            }}
+            aria-invalid={Boolean(fieldErrors.name)}
+            className={fieldErrorInputClass(Boolean(fieldErrors.name))}
           />
+          <FieldError message={fieldErrors.name} />
         </label>
         <label className="space-y-1 text-sm font-medium text-foreground">
           <span>Description</span>
@@ -207,10 +230,7 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
       </div>
 
       <div className="flex justify-end">
-        <Button
-          onClick={handleSave}
-          disabled={isBusy || name.trim().length < 2}
-        >
+        <Button onClick={handleSave} disabled={isBusy}>
           {isBusy ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (

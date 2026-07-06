@@ -6,6 +6,7 @@ import { Loader2, X } from "lucide-react";
 import type { AdminUserSearchItemDto, Market } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  clearFieldError,
+  FIELD_LIMITS,
+  hasFieldErrors,
+  validateOptionalMax,
+} from "@/lib/form-validation";
 
 export type ComplimentaryGiftCardPayload = {
   amountMinor: number;
@@ -58,7 +65,9 @@ export function ComplimentaryGiftCardForm({
   const [currencyCode, setCurrencyCode] = useState<string>(defaultCurrency);
   const [note, setNote] = useState("");
   const [outletId, setOutletId] = useState("");
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   const [recipientSearch, setRecipientSearch] = useState("");
   const [recipientResults, setRecipientResults] = useState<
@@ -114,7 +123,7 @@ export function ComplimentaryGiftCardForm({
     setSelectedRecipient(user);
     setRecipientResults([]);
     setRecipientSearch("");
-    setLocalError(null);
+    setFieldErrors((prev) => clearFieldError(prev, "recipient"));
   }
 
   function clearRecipient() {
@@ -125,16 +134,19 @@ export function ComplimentaryGiftCardForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLocalError(null);
     const amountNumber = Number(amount);
-    if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
-      setLocalError("Enter a positive amount.");
-      return;
-    }
-    if (!selectedRecipient) {
-      setLocalError("Search and select a recipient account.");
-      return;
-    }
+    const nextErrors: Record<string, string | undefined> = {
+      amount:
+        !Number.isFinite(amountNumber) || amountNumber <= 0
+          ? "Enter a positive amount."
+          : undefined,
+      recipient: !selectedRecipient
+        ? "Search and select a recipient account."
+        : undefined,
+      note: validateOptionalMax(note, FIELD_LIMITS.giftCardNote),
+    };
+    setFieldErrors(nextErrors);
+    if (hasFieldErrors(nextErrors) || !selectedRecipient) return;
 
     const payload: ComplimentaryGiftCardPayload = {
       amountMinor: Math.round(amountNumber * 100),
@@ -150,11 +162,11 @@ export function ComplimentaryGiftCardForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {(localError || submitError) && (
+      {submitError ? (
         <Alert variant="destructive">
-          <AlertDescription>{localError ?? submitError}</AlertDescription>
+          <AlertDescription>{submitError}</AlertDescription>
         </Alert>
-      )}
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -165,9 +177,14 @@ export function ComplimentaryGiftCardForm({
             min="0.01"
             step="0.01"
             value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            required
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setFieldErrors((prev) => clearFieldError(prev, "amount"));
+            }}
+            aria-invalid={Boolean(fieldErrors.amount)}
+            className={fieldErrorInputClass(Boolean(fieldErrors.amount))}
           />
+          <FieldError message={fieldErrors.amount} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="gc-currency">Currency</Label>
@@ -210,9 +227,14 @@ export function ComplimentaryGiftCardForm({
                 id="gc-recipient"
                 ref={inputRef}
                 value={recipientSearch}
-                onChange={(event) => setRecipientSearch(event.target.value)}
+                onChange={(event) => {
+                  setRecipientSearch(event.target.value);
+                  setFieldErrors((prev) => clearFieldError(prev, "recipient"));
+                }}
                 placeholder="Search by email"
                 autoComplete="off"
+                aria-invalid={Boolean(fieldErrors.recipient)}
+                className={fieldErrorInputClass(Boolean(fieldErrors.recipient))}
               />
               {recipientLoading ? (
                 <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -248,6 +270,8 @@ export function ComplimentaryGiftCardForm({
           )}
           {recipientError ? (
             <p className="text-xs text-destructive">{recipientError}</p>
+          ) : fieldErrors.recipient ? (
+            <FieldError message={fieldErrors.recipient} />
           ) : (
             <p className="text-xs text-muted-foreground">
               Gift cards are issued to a registered account.
@@ -284,10 +308,17 @@ export function ComplimentaryGiftCardForm({
           <Textarea
             id="gc-note"
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => {
+              setNote(event.target.value);
+              setFieldErrors((prev) => clearFieldError(prev, "note"));
+            }}
             rows={2}
             placeholder="Optional internal note"
+            maxLength={FIELD_LIMITS.giftCardNote}
+            aria-invalid={Boolean(fieldErrors.note)}
+            className={fieldErrorInputClass(Boolean(fieldErrors.note))}
           />
+          <FieldError message={fieldErrors.note} />
         </div>
       </div>
 
