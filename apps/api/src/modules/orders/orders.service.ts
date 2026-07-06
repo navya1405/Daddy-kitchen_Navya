@@ -33,6 +33,7 @@ import {
 } from "@/modules/payment/refunds.service.js";
 import { assertCouponUsageAvailableForOrder } from "@/modules/pricing/pricing.service.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
+import { assertPaymentMethodAllowed } from "@/modules/payment/payment-policy.js";
 
 const idempotencyTtlHours = 24;
 const guestTrackingCookieDays = 7;
@@ -1013,6 +1014,13 @@ export async function createCustomerOrder(input: {
       ...quote.warnings.map((message) => ({ path: "checkout", message })),
     ]);
   }
+
+  assertPaymentMethodAllowed({
+    settings: quote.outlet.paymentSettings,
+    method: body.paymentMethod,
+    fulfillmentType: body.fulfillmentType,
+    isGuest: !authorization,
+  });
 
   if (
     body.paymentMethod === "online" &&

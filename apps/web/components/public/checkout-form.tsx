@@ -19,7 +19,7 @@ import {
   TicketPercent,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isValidPhoneNumber } from "@repo/shared";
+import { isOutletPaymentMethodAllowed, isValidPhoneNumber } from "@repo/shared";
 import type {
   AccountSavedAddressDto,
   CustomerPromoCodeDto,
@@ -797,12 +797,41 @@ export function CheckoutForm({
     deliveryPinStatus,
     deliveryRequestHasCoordinates,
   );
-  const onlinePaymentAvailable = market === "UK" && Boolean(stripePromise);
-  const selectedPaymentChoice = onlinePaymentAvailable
-    ? paymentChoice
+  // Outlet payment policy (per auth state + fulfillment) rides along on the
+  // quote. Until it loads we don't pre-emptively hide methods; the submit
+  // button stays gated on `quoteReady` regardless.
+  const outletPaymentSettings = quote.data?.outlet.paymentSettings ?? null;
+  const isGuestCustomer = !isAuthenticated;
+  const handoffPaymentMethod: PublicOrderCreateRequest["paymentMethod"] =
+    fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
+  const onlineAllowedByPolicy =
+    !outletPaymentSettings ||
+    isOutletPaymentMethodAllowed({
+      settings: outletPaymentSettings,
+      method: "online",
+      fulfillmentType,
+      isGuest: isGuestCustomer,
+    });
+  const handoffAllowedByPolicy =
+    !outletPaymentSettings ||
+    isOutletPaymentMethodAllowed({
+      settings: outletPaymentSettings,
+      method: handoffPaymentMethod,
+      fulfillmentType,
+      isGuest: isGuestCustomer,
+    });
+  const onlinePaymentAvailable =
+    market === "UK" && Boolean(stripePromise) && onlineAllowedByPolicy;
+  const handoffPaymentAvailable = handoffAllowedByPolicy;
+  const anyPaymentMethodAvailable =
+    onlinePaymentAvailable || handoffPaymentAvailable;
+  // Respect the customer's choice when both are offered; otherwise fall back to
+  // whichever single method the policy still allows.
+  const selectedPaymentChoice: "online" | "handoff" = onlinePaymentAvailable
+    ? handoffPaymentAvailable
+      ? paymentChoice
+      : "online"
     : "handoff";
-  const canSubmitOrder =
-    quoteReady && !quoteRefreshing && contactComplete && deliveryComplete;
   const couponQuoteError = appliedCouponCode
     ? getPublicApiFieldError(quote.error, "couponCode", "coupon")
     : null;
@@ -872,8 +901,6 @@ export function CheckoutForm({
     return null;
   })();
   const submitBlockedReason = submitBlock?.message ?? null;
-  const handoffPaymentMethod: PublicOrderCreateRequest["paymentMethod"] =
-    fulfillmentType === "delivery" ? "cod" : "pay_at_pickup";
   const displayedSubtotalMinor =
     quote.data?.totals.subtotalMinor ?? cartSubtotalMinor;
   const displayedDeliveryFeeMinor = quote.data?.totals.deliveryFeeMinor ?? 0;
@@ -900,6 +927,16 @@ export function CheckoutForm({
   // settle the order as a handoff so no online intent is created.
   const noPaymentDue =
     quoteReady && displayedBalanceDueMinor <= 0 && displayedPayNowMinor <= 0;
+  // Payment is due but the outlet policy leaves no usable method for this
+  // customer/fulfillment — placement must be blocked with a clear message.
+  const noPaymentMethodAvailable =
+    quoteReady && !noPaymentDue && !anyPaymentMethodAvailable;
+  const canSubmitOrder =
+    quoteReady &&
+    !quoteRefreshing &&
+    contactComplete &&
+    deliveryComplete &&
+    !noPaymentMethodAvailable;
   const paymentMethod: PublicOrderCreateRequest["paymentMethod"] = noPaymentDue
     ? handoffPaymentMethod
     : selectedPaymentChoice === "online"
@@ -2163,6 +2200,14 @@ export function CheckoutForm({
                   : "Nothing is due for this order. Just place your order."}
               </p>
             </div>
+          ) : noPaymentMethodAvailable ? (
+            <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="font-semibold">No payment method available</p>
+              <p className="mt-1 text-amber-800">
+                This outlet has no payment method available for this checkout.
+                Please contact the store.
+              </p>
+            </div>
           ) : (
             <div className="mt-5 text-sm">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -2182,18 +2227,20 @@ export function CheckoutForm({
                   </label>
                 ) : null}
 
-                <label className="flex cursor-pointer items-center gap-2.5 font-medium">
-                  <input
-                    type="radio"
-                    name="paymentChoice"
-                    checked={selectedPaymentChoice === "handoff"}
-                    onChange={() => selectPaymentChoice("handoff")}
-                    className="size-4 border-primary-100 accent-primary"
-                  />
-                  {fulfillmentType === "delivery"
-                    ? "Cash on delivery"
-                    : "Pay at pickup"}
-                </label>
+                {handoffPaymentAvailable ? (
+                  <label className="flex cursor-pointer items-center gap-2.5 font-medium">
+                    <input
+                      type="radio"
+                      name="paymentChoice"
+                      checked={selectedPaymentChoice === "handoff"}
+                      onChange={() => selectPaymentChoice("handoff")}
+                      className="size-4 border-primary-100 accent-primary"
+                    />
+                    {fulfillmentType === "delivery"
+                      ? "Cash on delivery"
+                      : "Pay at pickup"}
+                  </label>
+                ) : null}
               </div>
             </div>
           )}

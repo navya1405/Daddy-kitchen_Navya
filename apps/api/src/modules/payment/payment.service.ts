@@ -36,6 +36,7 @@ import {
   orderRequestWithSavedAddress,
   resolveSavedAddressForOrder,
 } from "@/modules/orders/orders.service.js";
+import { assertPaymentMethodAllowed } from "@/modules/payment/payment-policy.js";
 
 import { resolvePaymentGateway } from "./gateways/resolve-gateway.js";
 import type { PaymentGateway } from "./gateways/gateway.types.js";
@@ -329,6 +330,13 @@ export async function createOnlineOrderPaymentIntent(input: {
       ...quote.warnings.map((message) => ({ path: "order", message })),
     ]);
   }
+
+  assertPaymentMethodAllowed({
+    settings: quote.outlet.paymentSettings,
+    method: "online",
+    fulfillmentType: body.order.fulfillmentType,
+    isGuest: !authorization,
+  });
 
   const amountMinor = paymentAmountMinorForQuote(quote);
 

@@ -45,6 +45,7 @@ model Outlet {
   longitude               Decimal?             @db.Decimal(9, 6)
   defaultDeliveryRadiusKm Decimal?             @map("default_delivery_radius_km") @db.Decimal(6, 2)
   operatingHours          Json?                @map("operating_hours")
+  paymentSettings         Json?                @map("payment_settings")
   isActive                Boolean              @default(true) @map("is_active")
   createdAt               DateTime             @default(now()) @map("created_at")
   updatedAt               DateTime             @updatedAt @map("updated_at")

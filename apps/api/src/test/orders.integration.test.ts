@@ -131,7 +131,10 @@ function decimal(value: number) {
   return { toNumber: () => value };
 }
 
-function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
+function outletMetadata(
+  zoneOverrides: Record<string, unknown> = {},
+  outletOverrides: Record<string, unknown> = {},
+) {
   return {
     id: outletId,
     code: "VIZAG-01",
@@ -145,6 +148,11 @@ function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
     longitude: decimal(83.2185),
     defaultDeliveryRadiusKm: decimal(5),
     operatingHours: null,
+    paymentSettings: {
+      online: { enabled: true, guestsEnabled: true },
+      cod: { enabled: true, guestsEnabled: true },
+      payAtPickup: { enabled: true, guestsEnabled: true },
+    },
     deliveryZones: [
       {
         id: zoneId,
@@ -161,6 +169,7 @@ function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
         ...zoneOverrides,
       },
     ],
+    ...outletOverrides,
   };
 }
 
@@ -630,6 +639,34 @@ describe("public guest order creation route", () => {
         select: { id: true, publicId: true },
       }),
     );
+  });
+
+  it("rejects guest COD when the outlet policy disables guest COD", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(
+      outletMetadata({}, {
+        paymentSettings: {
+          online: { enabled: true, guestsEnabled: true },
+          cod: { enabled: true, guestsEnabled: false },
+          payAtPickup: { enabled: true, guestsEnabled: true },
+        },
+      }),
+    );
+    dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
+    dbMocks.menuItemFindMany.mockResolvedValueOnce([menuItem()]);
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/orders")
+      .set("x-dk-market", "IN")
+      .set("Idempotency-Key", "guest-cod-disabled")
+      .send(orderBody());
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.message).toBe(
+      "Selected payment method is not available for this checkout.",
+    );
+    expect(dbMocks.orderCreate).not.toHaveBeenCalled();
   });
 
   it("rejects direct online order creation when payment is due", async () => {

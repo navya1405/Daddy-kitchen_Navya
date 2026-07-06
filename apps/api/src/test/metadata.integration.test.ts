@@ -54,6 +54,7 @@ describe("metadata routes", () => {
         longitude: { toNumber: () => 77.5946 },
         defaultDeliveryRadiusKm: { toNumber: () => 7.5 },
         operatingHours: { monday: ["09:00-22:00"] },
+        paymentSettings: null,
         deliveryZones: [
           {
             id: "44444444-4444-4444-4444-444444444444",
@@ -97,6 +98,7 @@ describe("metadata routes", () => {
         longitude: true,
         defaultDeliveryRadiusKm: true,
         operatingHours: true,
+        paymentSettings: true,
         deliveryZones: {
           where: { isActive: true },
           orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -132,6 +134,11 @@ describe("metadata routes", () => {
           defaultDeliveryRadiusKm: 7.5,
           operatingHours: {
             monday: ["09:00-22:00"],
+          },
+          paymentSettings: {
+            online: { enabled: true, guestsEnabled: true },
+            cod: { enabled: false, guestsEnabled: false },
+            payAtPickup: { enabled: false, guestsEnabled: false },
           },
           deliveryZones: [
             {
@@ -182,6 +189,9 @@ describe("metadata routes", () => {
       longitude: { toNumber: () => 77.5946 },
       defaultDeliveryRadiusKm: { toNumber: () => 7.5 },
       operatingHours: { monday: ["09:00-22:00"] },
+      paymentSettings: {
+        online: { enabled: true, guestsEnabled: false },
+      },
       deliveryZones: [],
     });
 
@@ -210,6 +220,7 @@ describe("metadata routes", () => {
         longitude: true,
         defaultDeliveryRadiusKm: true,
         operatingHours: true,
+        paymentSettings: true,
         deliveryZones: {
           where: { isActive: true },
           orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -244,6 +255,11 @@ describe("metadata routes", () => {
         defaultDeliveryRadiusKm: 7.5,
         operatingHours: {
           monday: ["09:00-22:00"],
+        },
+        paymentSettings: {
+          online: { enabled: true, guestsEnabled: false },
+          cod: { enabled: false, guestsEnabled: false },
+          payAtPickup: { enabled: false, guestsEnabled: false },
         },
         deliveryZones: [],
       },

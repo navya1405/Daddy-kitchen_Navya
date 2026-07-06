@@ -1,4 +1,7 @@
-import type { PublicOutletMetadataDto } from "@repo/shared";
+import {
+  normalizeOutletPaymentSettings,
+  type PublicOutletMetadataDto,
+} from "@repo/shared";
 
 type DecimalLike = {
   toNumber(): number;
@@ -31,6 +34,7 @@ type OutletMetadataRecord = {
   longitude: DecimalLike | null;
   defaultDeliveryRadiusKm: DecimalLike | null;
   operatingHours: unknown | null;
+  paymentSettings: unknown | null;
   deliveryZones: DeliveryZoneRecord[];
 };
 
@@ -68,6 +72,7 @@ export function toPublicOutletMetadataDto(
     longitude: outlet.longitude?.toNumber() ?? null,
     defaultDeliveryRadiusKm: outlet.defaultDeliveryRadiusKm?.toNumber() ?? null,
     operatingHours: outlet.operatingHours,
+    paymentSettings: normalizeOutletPaymentSettings(outlet.paymentSettings),
     deliveryZones: outlet.deliveryZones.map(toDeliveryZoneDto),
   };
 }

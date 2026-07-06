@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { PublicOutletMetadataDtoSchema } from "./metadata";
+import { OutletPaymentSettingsSchema } from "./organization";
 
 export const kitchenStatusSchema = z.enum(["open", "closed", "pre_order_only"]);
 export type KitchenStatus = z.infer<typeof kitchenStatusSchema>;
@@ -619,6 +620,7 @@ export const PublicCartValidationDtoSchema = z.object({
     id: z.string().uuid(),
     code: z.string(),
     name: z.string(),
+    paymentSettings: OutletPaymentSettingsSchema,
   }),
   currencyCode: z.string(),
   lines: z.array(PublicCartValidatedLineDtoSchema),
