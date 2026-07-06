@@ -154,50 +154,43 @@ export function MenuDishCard({
           </div>
         </button>
 
-        <div className="flex w-[148px] shrink-0 flex-col items-stretch sm:w-[168px]">
-          {/* Spacer reserves room for half the button below the image; inner relative aligns bottom-0 to image. */}
-          <div className="w-full pb-6 sm:pb-7">
-            <div className="relative w-full">
-              <button
-                type="button"
-                onClick={() => setDetailOpen(true)}
-                className="aspect-[5/4] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.06] sm:aspect-[4/3]"
-              >
-                <Image
-                  src={item.imageUrl}
-                  alt=""
-                  width={336}
-                  height={252}
-                  loading="lazy"
-                  sizes="(max-width: 640px) 148px, 168px"
-                  className="size-full object-cover"
-                />
-              </button>
-              <div className="absolute bottom-0 left-1/2 z-[2] w-[calc(100%-0.75rem)] max-w-[9.5rem] -translate-x-1/2 translate-y-1/2 sm:max-w-[10.5rem]">
-                <AddToCartButton
-                  outletCode={outletCode}
-                  outletName={outletName}
-                  menuItemId={item.id}
-                  preOrderSlotId={selectedPreOrderSlotItem?.slotId ?? null}
-                  preOrderSlotItemId={selectedPreOrderSlotItem?.id ?? null}
-                  name={item.name}
-                  priceMinor={item.priceMinor}
-                  currency={item.currency}
-                  kitchenId={kitchen.id}
-                  kitchenName={kitchen.name}
-                  cartMode={cartMode}
-                  variant="outline"
-                  size="lg"
-                  label="ADD"
-                  showIcon={false}
-                  className={cn(
-                    "w-full rounded-lg border-border bg-card px-0 text-[0.8125rem] font-bold uppercase tracking-wide shadow-sm",
-                    "text-emerald-700 hover:border-border hover:bg-card hover:text-emerald-800",
-                  )}
-                />
-              </div>
-            </div>
-          </div>
+        <div className="flex w-[148px] shrink-0 flex-col items-stretch gap-2 sm:w-[168px]">
+          <button
+            type="button"
+            onClick={() => setDetailOpen(true)}
+            className="aspect-[5/4] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-black/[0.06] sm:aspect-[4/3]"
+          >
+            <Image
+              src={item.imageUrl}
+              alt=""
+              width={336}
+              height={252}
+              loading="lazy"
+              sizes="(max-width: 640px) 148px, 168px"
+              className="size-full object-cover"
+            />
+          </button>
+          <AddToCartButton
+            outletCode={outletCode}
+            outletName={outletName}
+            menuItemId={item.id}
+            preOrderSlotId={selectedPreOrderSlotItem?.slotId ?? null}
+            preOrderSlotItemId={selectedPreOrderSlotItem?.id ?? null}
+            name={item.name}
+            priceMinor={item.priceMinor}
+            currency={item.currency}
+            kitchenId={kitchen.id}
+            kitchenName={kitchen.name}
+            cartMode={cartMode}
+            variant="outline"
+            size="lg"
+            label="ADD"
+            showIcon={false}
+            className={cn(
+              "w-full rounded-lg border-border bg-card px-0 text-[0.8125rem] font-bold uppercase tracking-wide shadow-sm",
+              "text-emerald-700 hover:border-border hover:bg-card hover:text-emerald-800",
+            )}
+          />
         </div>
       </article>
 

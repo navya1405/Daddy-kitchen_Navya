@@ -17,11 +17,11 @@ import {
 } from "@/lib/public-quick-mode";
 
 export const FULFILLMENT_MOTION = {
-  indicatorDuration: 0.68,
-  indicatorEase: "power3.inOut",
-  copyDuration: 0.46,
-  copyStagger: 0.06,
-  copyDrift: 14,
+  indicatorDuration: 0.72,
+  indicatorEase: "power4.inOut",
+  copyDuration: 0.42,
+  copyStagger: 0.05,
+  copyDrift: 12,
   copyEase: "power3.out",
 } as const;
 
@@ -169,10 +169,41 @@ export function HomeFulfillmentMotionProvider({
       pendingEnterDirectionRef.current = modeDirection(from, target);
       currentModeRef.current = target;
       updateTabLabels(target);
-      positionIndicator(target, true);
+
+      const indicator = indicatorRef.current;
+      const metrics = measureIndicator(target);
+
+      if (
+        hasMountedRef.current &&
+        !prefersReducedMotion() &&
+        indicator &&
+        metrics
+      ) {
+        isIndicatorAnimatingRef.current = true;
+        gsap.to(indicator, {
+          x: metrics.x,
+          width: metrics.width,
+          height: metrics.height,
+          duration: FULFILLMENT_MOTION.indicatorDuration,
+          ease: FULFILLMENT_MOTION.indicatorEase,
+          overwrite: "auto",
+          force3D: true,
+          onComplete: () => {
+            isIndicatorAnimatingRef.current = false;
+            onSwap();
+          },
+          onInterrupt: () => {
+            isIndicatorAnimatingRef.current = false;
+            onSwap();
+          },
+        });
+        return;
+      }
+
+      positionIndicator(target, false);
       onSwap();
     },
-    [positionIndicator, updateTabLabels],
+    [measureIndicator, positionIndicator, updateTabLabels],
   );
 
   const consumeEnterDirection = useCallback(() => {

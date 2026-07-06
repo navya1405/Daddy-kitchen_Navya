@@ -37,7 +37,7 @@ export function PublicQuickTabsSearch() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [pendingQuick, setPendingQuick] = useState<PublicQuickMode | null>(
     null,
   );
@@ -196,9 +196,8 @@ export function PublicQuickTabsSearch() {
               aria-selected={active}
               aria-label={opt.label}
               onClick={() => setQuick(opt.quick)}
-              disabled={isPending}
               className={cn(
-                "relative z-[1] flex min-h-[5rem] min-w-0 flex-1 items-center justify-center rounded-t-lg px-1.5 py-4 text-center tracking-[0.02em] disabled:opacity-70 sm:min-h-[5.25rem] sm:px-2 sm:py-5",
+                "relative z-[1] flex min-h-[5rem] min-w-0 flex-1 items-center justify-center rounded-t-lg px-1.5 py-4 text-center tracking-[0.02em] sm:min-h-[5.25rem] sm:px-2 sm:py-5",
                 "whitespace-nowrap text-[clamp(1.125rem,3.8vw,1.625rem)] leading-none sm:text-[clamp(1.25rem,2.2vw,1.75rem)]",
                 active
                   ? "text-primary-foreground"

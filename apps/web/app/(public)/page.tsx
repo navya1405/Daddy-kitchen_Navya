@@ -1,23 +1,22 @@
 import { Suspense } from "react";
 
+import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
 import { HomePageContent } from "@/components/public/home-page-content";
-import { HomePageSkeleton } from "@/components/public/home-page-skeleton";
+import { HomePageMotion } from "@/components/public/home-page-motion";
+import type { HomeSearchParams } from "@/lib/home-page-data";
 
 type PublicHomePageProps = {
-  searchParams: Promise<{
-    quick?: string;
-    mode?: string;
-    orderTiming?: string;
-    date?: string;
-    slot?: string;
-    preOrderMode?: string;
-  }>;
+  searchParams: Promise<HomeSearchParams>;
 };
 
 export default function PublicHomePage({ searchParams }: PublicHomePageProps) {
   return (
-    <Suspense fallback={<HomePageSkeleton />}>
-      <HomePageContent searchParams={searchParams} />
-    </Suspense>
+    <HomePageMotion>
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-3 sm:px-6">
+        <HomeDiscoverShell>
+          <HomePageContent searchParams={searchParams} />
+        </HomeDiscoverShell>
+      </div>
+    </HomePageMotion>
   );
 }

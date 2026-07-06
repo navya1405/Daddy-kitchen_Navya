@@ -16,14 +16,17 @@ export const publicBottomDockTrackWidthClass =
 /** Must sit above `PublicBottomDock` (`z-[100000]`). */
 export const publicAboveDockLayerClass = "z-[100010]";
 
-/** Tab bar + dock padding + safe area — bottom offset for sheets above the nav. */
+/** Full-width bottom sheet for menu item detail (slides up from bottom). */
 export const menuItemDetailSheetClassName = cn(
   publicAboveDockLayerClass,
-  "!left-1/2 !right-auto -translate-x-1/2",
-  publicBottomDockTrackWidthClass,
-  "!bottom-[calc(4.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))]",
-  "flex max-h-[min(calc(100dvh-5.5rem-env(safe-area-inset-bottom,0px)),min(78dvh,680px))] flex-col overflow-hidden",
-  "rounded-2xl border border-border bg-card p-0 shadow-lg",
+  "!inset-x-0 !left-0 !right-0 !translate-x-0",
+  "!bottom-0",
+  "flex max-h-[min(92dvh,820px)] flex-col overflow-hidden",
+  "rounded-t-[1.75rem] border-0 bg-card p-0",
+  "shadow-[0_-12px_48px_rgba(15,23,42,0.14)]",
 );
 
-export const menuItemDetailSheetOverlayClassName = publicAboveDockLayerClass;
+export const menuItemDetailSheetOverlayClassName = cn(
+  publicAboveDockLayerClass,
+  "bg-black/45 supports-backdrop-filter:backdrop-blur-[2px]",
+);

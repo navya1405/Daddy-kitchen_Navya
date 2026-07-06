@@ -1,15 +1,18 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { AlertCircle, Minus, Plus, X } from "lucide-react";
-
-import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import {
-  DietaryBadge,
-  normalizeDietaryKind,
-} from "@/components/shared/dietary-badge";
+  AlertCircle,
+  CircleHelp,
+  Flame,
+  Minus,
+  Plus,
+  TrendingUp,
+  X,
+} from "lucide-react";
+
 import { MenuItemDetailSkeleton } from "@/components/public/menu-item-detail-skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,22 +20,25 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { CartMode } from "@/lib/cart-mode";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  DietaryBadge,
+  normalizeDietaryKind,
+} from "@/components/shared/dietary-badge";
 import { formatMoney } from "@/lib/money";
 import {
   menuItemDetailSheetClassName,
   menuItemDetailSheetOverlayClassName,
 } from "@/lib/public-dock-layout";
-import {
-  ADD_TAP_BTN_LIGHT_CLASS,
-  useAddTapFeedback,
-} from "@/lib/add-tap-feedback";
+import { useAddTapFeedback } from "@/lib/add-tap-feedback";
 import { cn } from "@/lib/utils";
 
 export {
   menuItemDetailSheetClassName,
   menuItemDetailSheetOverlayClassName,
 };
+
+const COOKING_REQUEST_MAX = 100;
 
 export type MenuItemDetailPanelProps = {
   displayName: string;
@@ -50,168 +56,81 @@ export type MenuItemDetailPanelProps = {
   isLoading?: boolean;
   loadError?: boolean;
   quantity: number;
-  outletCode: string;
-  outletName: string;
-  menuItemId: string;
-  preOrderSlotId?: string | null;
-  preOrderSlotItemId?: string | null;
-  kitchenId: string;
-  cartMode: CartMode;
-  onDecrement: () => void;
-  onIncrement: () => void;
+  cartItemNote?: string | null;
+  onAddToCart: (input: {
+    quantity: number;
+    note: string | null;
+  }) => void;
+  onClose?: () => void;
   meta?: ReactNode;
 };
 
-function DetailDescription({ text }: { text: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const long = text.length > 120;
-
-  return (
-    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-      <span
-        className={cn(
-          "text-pretty",
-          !expanded && long && "line-clamp-4",
-        )}
-      >
-        {text}
-      </span>
-      {long ? (
-        <>
-          {" "}
-          <button
-            type="button"
-            className="font-semibold text-foreground underline-offset-2 hover:underline"
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded ? "less" : "more"}
-          </button>
-        </>
-      ) : null}
-    </p>
-  );
+function isSpicyTag(tag: string) {
+  return /spicy|hot|chilli|chili/i.test(tag);
 }
 
-function PurchaseRail({
-  priceLabel,
-  lineTotal,
+function BottomActionBar({
   quantity,
+  priceLabel,
+  lineTotalLabel,
   displayName,
-  outletCode,
-  outletName,
-  menuItemId,
-  preOrderSlotId,
-  preOrderSlotItemId,
-  displayPriceMinor,
-  displayCurrency,
-  kitchenId,
-  kitchenName,
-  cartMode,
-  onDecrement,
-  onIncrement,
+  onQuantityChange,
+  onAdd,
 }: {
-  priceLabel: string;
-  lineTotal: string | null;
   quantity: number;
+  priceLabel: string;
+  lineTotalLabel: string;
   displayName: string;
-  outletCode: string;
-  outletName: string;
-  menuItemId: string;
-  preOrderSlotId: string | null;
-  preOrderSlotItemId: string | null;
-  displayPriceMinor: number;
-  displayCurrency: string;
-  kitchenId: string;
-  kitchenName: string;
-  cartMode: CartMode;
-  onDecrement: () => void;
-  onIncrement: () => void;
+  onQuantityChange: (next: number) => void;
+  onAdd: () => void;
 }) {
-  const showTotal = quantity > 0 && lineTotal;
-  const incrementTap = useAddTapFeedback(320);
-
-  const handleIncrement = () => {
-    incrementTap.trigger();
-    onIncrement();
-  };
+  const addTap = useAddTapFeedback(320);
 
   return (
-    <aside
-      className={cn(
-        "sticky top-0 flex w-[9rem] shrink-0 flex-col self-start sm:w-[10rem]",
-        "rounded-xl border border-border/70 bg-gradient-to-b from-muted/40 to-card p-2.5",
-      )}
-    >
-      <div className="flex min-h-[3rem] flex-col items-center justify-center text-center">
-        <span className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          {showTotal ? "Total" : "Price"}
-        </span>
-        <p className="mt-1 text-lg font-bold tabular-nums leading-none tracking-tight text-primary">
-          {showTotal ? lineTotal : priceLabel}
-        </p>
-        {quantity > 1 ? (
-          <p className="mt-1 text-[0.6875rem] font-medium tabular-nums text-muted-foreground">
-            {priceLabel} each
-          </p>
-        ) : null}
-      </div>
-
-      <div className="my-2 h-px w-full bg-border/70" aria-hidden />
-
-      {quantity > 0 ? (
-        <div className="flex h-9 w-full items-stretch overflow-hidden rounded-lg bg-emerald-600 text-white">
+    <div className="shrink-0 border-t border-border bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+      <div className="flex items-center gap-3">
+        <div className="flex h-12 shrink-0 items-stretch overflow-hidden rounded-xl border-2 border-primary bg-card">
           <Button
             type="button"
             variant="ghost"
-            className="h-full min-w-10 flex-1 rounded-none px-0 text-white hover:bg-white/15 hover:text-white"
-            aria-label={`Remove one ${displayName}`}
-            onClick={onDecrement}
+            className="h-full min-w-11 rounded-none px-0 text-primary hover:bg-primary/5 hover:text-primary"
+            aria-label={`Decrease ${displayName} quantity`}
+            onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+            disabled={quantity <= 1}
           >
             <Minus className="size-4 stroke-[2.5]" aria-hidden />
           </Button>
-          <span className="flex min-w-[1.75rem] items-center justify-center border-x border-white/15 text-sm font-bold tabular-nums">
+          <span className="flex min-w-[2.25rem] items-center justify-center border-x border-primary/20 text-base font-bold tabular-nums text-foreground">
             {quantity}
           </span>
           <Button
             type="button"
             variant="ghost"
-            className={cn(
-              "h-full min-w-10 flex-1 rounded-none px-0 text-white hover:bg-white/15 hover:text-white",
-              ADD_TAP_BTN_LIGHT_CLASS,
-            )}
-            aria-label={`Add one ${displayName}`}
-            onClick={handleIncrement}
-            {...incrementTap.tapProps}
+            className="h-full min-w-11 rounded-none px-0 text-primary hover:bg-primary/5 hover:text-primary"
+            aria-label={`Increase ${displayName} quantity`}
+            onClick={() => onQuantityChange(quantity + 1)}
           >
             <Plus className="size-4 stroke-[2.5]" aria-hidden />
           </Button>
         </div>
-      ) : (
-        <AddToCartButton
-          outletCode={outletCode}
-          outletName={outletName}
-          menuItemId={menuItemId}
-          preOrderSlotId={preOrderSlotId}
-          preOrderSlotItemId={preOrderSlotItemId}
-          name={displayName}
-          priceMinor={displayPriceMinor}
-          currency={displayCurrency}
-          kitchenId={kitchenId}
-          kitchenName={kitchenName}
-          cartMode={cartMode}
-          variant="outline"
-          size="lg"
-          showIcon={false}
-          label="ADD"
+
+        <Button
+          type="button"
           className={cn(
-            "h-9 w-full rounded-lg border-2 border-emerald-600 bg-card px-0",
-            "text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-emerald-700",
-            "transition-colors hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800",
-            "active:scale-[0.98]",
+            "h-12 min-w-0 flex-1 rounded-xl bg-primary px-4 text-[0.9375rem] font-bold text-primary-foreground shadow-sm",
+            "hover:bg-primary/90 active:scale-[0.99]",
           )}
-        />
-      )}
-    </aside>
+          aria-label={`Add ${quantity} ${displayName} to cart`}
+          onClick={() => {
+            addTap.trigger();
+            onAdd();
+          }}
+          {...addTap.tapProps}
+        >
+          Add item · {lineTotalLabel || priceLabel}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -231,23 +150,38 @@ export function MenuItemDetailPanel({
   isLoading,
   loadError,
   quantity,
-  outletCode,
-  outletName,
-  menuItemId,
-  preOrderSlotId = null,
-  preOrderSlotItemId = null,
-  kitchenId,
-  cartMode,
-  onDecrement,
-  onIncrement,
+  cartItemNote = null,
+  onAddToCart,
+  onClose,
   meta,
 }: MenuItemDetailPanelProps) {
   const priceLabel = formatMoney(displayPriceMinor, displayCurrency, locale);
   const dietaryKind = normalizeDietaryKind(displayFoodType);
-  const lineTotal =
-    quantity > 0
-      ? formatMoney(displayPriceMinor * quantity, displayCurrency, locale)
-      : null;
+  const spicyTags = displayTags.filter(isSpicyTag);
+  const otherTags = displayTags.filter((tag) => !isSpicyTag(tag));
+  const showReorderTag = Boolean(offerLabel) || otherTags.length > 0;
+
+  const [localQty, setLocalQty] = useState(Math.max(quantity, 1));
+  const [cookingRequest, setCookingRequest] = useState(cartItemNote ?? "");
+
+  useEffect(() => {
+    setLocalQty(Math.max(quantity, 1));
+    setCookingRequest(cartItemNote ?? "");
+  }, [displayName, quantity, cartItemNote]);
+
+  const lineTotalLabel = formatMoney(
+    displayPriceMinor * localQty,
+    displayCurrency,
+    locale,
+  );
+
+  function handleAdd() {
+    onAddToCart({
+      quantity: localQty,
+      note: cookingRequest.trim() || null,
+    });
+    onClose?.();
+  }
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
@@ -257,9 +191,9 @@ export function MenuItemDetailPanel({
       <SheetClose asChild>
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           size="icon-sm"
-          className="absolute right-3 top-3 z-10 size-8 rounded-full border-0 bg-card/95 shadow-md backdrop-blur-sm hover:bg-card sm:right-4 sm:top-4"
+          className="absolute right-3 top-3 z-20 size-9 rounded-full border-border bg-card shadow-sm hover:bg-muted sm:right-4 sm:top-4"
           aria-label="Close"
         >
           <X className="size-4" aria-hidden />
@@ -267,117 +201,125 @@ export function MenuItemDetailPanel({
       </SheetClose>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {/* Wide hero image */}
-        <div className="relative w-full shrink-0 overflow-hidden rounded-t-2xl bg-muted">
-          <div className="relative aspect-[16/10] max-h-[min(44vh,280px)] w-full sm:max-h-[min(48vh,320px)]">
-            {displayImage ? (
-              <Image
-                src={displayImage}
-                alt=""
-                fill
-                priority
-                sizes="(max-width: 640px) calc(100vw - 1.5rem), (max-width: 1152px) calc(100vw - 2rem), 1152px"
-                className="object-cover"
-              />
-            ) : (
-              <div
-                className="absolute inset-0 bg-gradient-to-br from-muted via-background to-primary/5"
-                aria-hidden
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="flex gap-3.5 p-4 sm:gap-5 sm:p-5">
-          {/* Left — item info */}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {dietaryKind ? <DietaryBadge kind={dietaryKind} /> : null}
-              <span
-                className="inline-flex max-w-full items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-[0.08em] text-primary-900"
-                title={`Category · ${displayCategoryName}`}
-              >
-                <span className="truncate">{displayCategoryName}</span>
-              </span>
+        <div className="px-4 pb-4 pt-5 sm:px-5 sm:pb-5 sm:pt-6">
+          <div className="w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-black/[0.04] sm:rounded-xl">
+            <div className="relative aspect-video w-full">
+              {displayImage ? (
+                <Image
+                  src={displayImage}
+                  alt=""
+                  fill
+                  priority
+                  sizes="(max-width: 639px) 100vw, min(720px, 100vw)"
+                  className="object-cover"
+                />
+              ) : (
+                <div
+                  className="absolute inset-0 bg-gradient-to-br from-muted via-background to-primary/5"
+                  aria-hidden
+                />
+              )}
             </div>
+          </div>
 
-            <h2 className="mt-2 text-[1.0625rem] font-extrabold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-lg">
+          <div className="mt-3 flex items-center gap-2.5">
+            {dietaryKind ? (
+              <DietaryBadge kind={dietaryKind} className="shrink-0" />
+            ) : null}
+            <h2 className="min-w-0 flex-1 text-[1.25rem] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[1.375rem]">
               {displayName}
             </h2>
-
-            <p className="mt-1 text-xs font-medium text-muted-foreground">
-              {kitchenName}
-            </p>
-
-            {offerLabel ? (
-              <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                {offerLabel}
-              </span>
-            ) : null}
-
-            <DetailDescription text={displayDescription} />
-
-            {displayTags.length > 0 ? (
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {displayTags.map((tag) => (
-                  <li
-                    key={tag}
-                    className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem] font-medium text-foreground/75"
-                  >
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            {isLoading ? (
-              <div className="mt-4">
-                <MenuItemDetailSkeleton compact />
-              </div>
-            ) : null}
-
-            {loadError ? (
-              <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
-                <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                Could not load full details — showing menu info.
-              </p>
-            ) : null}
-
-            {allergens.length > 0 ? (
-              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                <span className="font-semibold text-foreground/80">Allergens</span>
-                {" · "}
-                {allergens.join(", ")}
-              </p>
-            ) : null}
-
-            {meta ? (
-              <div className="mt-4 border-t border-dashed border-border pt-3 text-xs text-muted-foreground">
-                {meta}
-              </div>
-            ) : null}
           </div>
 
-          <PurchaseRail
-            priceLabel={priceLabel}
-            lineTotal={lineTotal}
-            quantity={quantity}
-            displayName={displayName}
-            outletCode={outletCode}
-            outletName={outletName}
-            menuItemId={menuItemId}
-            preOrderSlotId={preOrderSlotId}
-            preOrderSlotItemId={preOrderSlotItemId}
-            displayPriceMinor={displayPriceMinor}
-            displayCurrency={displayCurrency}
-            kitchenId={kitchenId}
-            kitchenName={kitchenName}
-            cartMode={cartMode}
-            onDecrement={onDecrement}
-            onIncrement={onIncrement}
-          />
+          {spicyTags.length > 0 ? (
+            <div className="mt-2 flex items-center gap-1 text-sm font-semibold text-red-600">
+              <Flame className="size-4 fill-red-500 text-red-500" aria-hidden />
+              Spicy
+            </div>
+          ) : null}
+
+          {showReorderTag ? (
+            <div className="mt-2.5 flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+              <TrendingUp className="size-4" aria-hidden />
+              <span>{offerLabel ?? otherTags[0] ?? "Highly reordered"}</span>
+            </div>
+          ) : null}
+
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {displayDescription}
+          </p>
+
+          {meta ? (
+            <div className="mt-3 text-xs font-medium text-muted-foreground">
+              {meta}
+            </div>
+          ) : null}
+
+          {isLoading ? (
+            <div className="mt-4">
+              <MenuItemDetailSkeleton compact />
+            </div>
+          ) : null}
+
+          {loadError ? (
+            <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              Could not load full details — showing menu info.
+            </p>
+          ) : null}
+
+          {allergens.length > 0 ? (
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-foreground/80">Allergens</span>
+              {" · "}
+              {allergens.join(", ")}
+            </p>
+          ) : null}
         </div>
+
+        <section className="border-t border-border bg-muted/35 px-4 py-4 sm:px-5 sm:py-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[0.9375rem] font-bold text-foreground">
+              Add a cooking request{" "}
+              <span className="font-medium text-muted-foreground">(optional)</span>
+            </h3>
+            <CircleHelp
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          </div>
+
+          <div className="relative mt-3">
+            <Textarea
+              value={cookingRequest}
+              onChange={(event) =>
+                setCookingRequest(
+                  event.target.value.slice(0, COOKING_REQUEST_MAX),
+                )
+              }
+              placeholder="e.g. Don't make it too spicy"
+              rows={3}
+              className="min-h-[5.5rem] resize-none rounded-xl border-border bg-card pr-12 text-sm shadow-none"
+            />
+            <span className="pointer-events-none absolute bottom-2.5 right-3 text-xs tabular-nums text-muted-foreground">
+              {COOKING_REQUEST_MAX - cookingRequest.length}
+            </span>
+          </div>
+
+          <p className="mt-2 text-xs text-muted-foreground">
+            {displayCategoryName} · {kitchenName}
+          </p>
+        </section>
       </div>
+
+      <BottomActionBar
+        quantity={localQty}
+        priceLabel={priceLabel}
+        lineTotalLabel={lineTotalLabel}
+        displayName={displayName}
+        onQuantityChange={setLocalQty}
+        onAdd={handleAdd}
+      />
     </div>
   );
 }

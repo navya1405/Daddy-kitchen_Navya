@@ -38,6 +38,7 @@ type CartActions = {
   ) => void;
   removeItem: (menuItemId: string) => void;
   updateQuantity: (menuItemId: string, quantity: number) => void;
+  updateItemNote: (menuItemId: string, note: string | null) => void;
   clearCart: () => void;
   setSheetOpen: (open: boolean) => void;
 };
@@ -151,6 +152,14 @@ export const useCartStore = create<CartStore>()(
             lastAddedItem: reconcileLastAdded(items, state.lastAddedItem),
           };
         });
+      },
+
+      updateItemNote: (menuItemId, note) => {
+        set((state) => ({
+          items: state.items.map((i) =>
+            i.menuItemId === menuItemId ? { ...i, note: note || null } : i,
+          ),
+        }));
       },
 
       clearCart: () => {

@@ -4,7 +4,11 @@ import { usePublicMenuItem } from "@/hooks/use-public-catalog";
 import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
 import { useCartStore } from "@/stores/cart";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { MenuItemDetailPanel, menuItemDetailSheetClassName, menuItemDetailSheetOverlayClassName } from "@/components/public/menu-item-detail-panel";
+import {
+  MenuItemDetailPanel,
+  menuItemDetailSheetClassName,
+  menuItemDetailSheetOverlayClassName,
+} from "@/components/public/menu-item-detail-panel";
 
 type MenuItemDetailSheetProps = {
   open: boolean;
@@ -54,6 +58,7 @@ export function MenuItemDetailSheet({
   const cartOutletCode = useCartStore((s) => s.outletCode);
   const currentMode = useCartStore((s) => s.mode);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const updateItemNote = useCartStore((s) => s.updateItemNote);
 
   const detailQuery = usePublicMenuItem({
     outletCode,
@@ -62,13 +67,15 @@ export function MenuItemDetailSheet({
     enabled: open,
   });
 
-  const quantity =
+  const cartItem =
     item &&
     cartOutletCode === outletCode &&
     cartModesMatch(currentMode, cartMode)
-      ? (items.find((cartItem) => cartItem.menuItemId === item.id)?.quantity ??
-        0)
-      : 0;
+      ? items.find((entry) => entry.menuItemId === item.id)
+      : undefined;
+
+  const quantity = cartItem?.quantity ?? 0;
+  const cartItemNote = cartItem?.note ?? null;
 
   const detail = detailQuery.data;
   const displayName = detail?.name ?? item?.name ?? "";
@@ -84,18 +91,33 @@ export function MenuItemDetailSheet({
   const displayCategoryName = detail?.categoryName ?? category.name;
   const allergens = detail?.allergens ?? [];
 
-  function addOne() {
+  function handleAddToCart({
+    quantity: nextQuantity,
+    note,
+  }: {
+    quantity: number;
+    note: string | null;
+  }) {
     if (!item) return;
-    addItem(outletCode, outletName, cartMode, {
-      menuItemId: item.id,
-      preOrderSlotId,
-      preOrderSlotItemId,
-      name: displayName,
-      priceMinor: displayPriceMinor,
-      currency: displayCurrency,
-      kitchenId: kitchen.id,
-      kitchenName: kitchen.name,
-    });
+
+    if (quantity === 0) {
+      addItem(outletCode, outletName, cartMode, {
+        menuItemId: item.id,
+        preOrderSlotId,
+        preOrderSlotItemId,
+        name: displayName,
+        priceMinor: displayPriceMinor,
+        currency: displayCurrency,
+        kitchenId: kitchen.id,
+        kitchenName: kitchen.name,
+        note,
+        quantity: nextQuantity,
+      });
+      return;
+    }
+
+    updateQuantity(item.id, nextQuantity);
+    updateItemNote(item.id, note);
   }
 
   return (
@@ -123,15 +145,9 @@ export function MenuItemDetailSheet({
             isLoading={detailQuery.isPending}
             loadError={detailQuery.isError}
             quantity={quantity}
-            outletCode={outletCode}
-            outletName={outletName}
-            menuItemId={item.id}
-            preOrderSlotId={preOrderSlotId}
-            preOrderSlotItemId={preOrderSlotItemId}
-            kitchenId={kitchen.id}
-            cartMode={cartMode}
-            onDecrement={() => updateQuantity(item.id, quantity - 1)}
-            onIncrement={addOne}
+            cartItemNote={cartItemNote}
+            onAddToCart={handleAddToCart}
+            onClose={() => onOpenChange(false)}
           />
         ) : null}
       </SheetContent>

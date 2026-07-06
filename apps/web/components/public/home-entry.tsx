@@ -11,7 +11,6 @@ import type {
 } from "@/lib/public-api";
 
 import { Button } from "@/components/ui/button";
-import { HomeFulfillmentHeroShell } from "@/components/public/home-fulfillment-hero-shell";
 import { HomeHero } from "@/components/public/home-hero";
 import { PreorderHero } from "@/components/public/preorder-hero";
 import { PreorderScheduleDialog } from "@/components/public/preorder-schedule-dialog";
@@ -143,8 +142,7 @@ export function HomeEntry({
 
   return (
     <>
-      <HomeFulfillmentHeroShell>
-        {quickMode === "pre-order" ? (
+      {quickMode === "pre-order" ? (
           <PreorderHero
             selectedDate={selectedPreorderDate}
             selectedSlot={selectedSlotDto}
@@ -195,7 +193,6 @@ export function HomeEntry({
         ) : (
           <HomeHero quickMode={quickMode} embedded banners={banners} />
         )}
-      </HomeFulfillmentHeroShell>
 
       <PreorderScheduleDialog
         open={scheduleDialogOpen}
