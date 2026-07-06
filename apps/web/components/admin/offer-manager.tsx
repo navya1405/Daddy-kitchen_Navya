@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import type { AdminOfferDto, Market } from "@repo/shared";
 
@@ -34,6 +35,7 @@ import {
   useUpdateAdminOffer,
 } from "@/hooks/admin/offer/use-offers";
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import {
   deleteAdminMediaAsset,
@@ -95,11 +97,12 @@ export function OfferManager({ market }: OfferManagerProps) {
             imageUrl = uploadedAsset.cdnUrl;
           } catch (error) {
             setEditState({ mode: "edit", offer: draftOffer });
-            setFormError(
+            const message =
               error instanceof Error
                 ? `${error.message} The offer draft was created. You can retry the image upload from here.`
-                : "The offer draft was created, but the image upload failed. You can retry it from here.",
-            );
+                : "The offer draft was created, but the image upload failed. You can retry it from here.";
+            setFormError(message);
+            toast.error(message);
             return;
           }
         }
@@ -160,20 +163,24 @@ export function OfferManager({ market }: OfferManagerProps) {
       setFormError(null);
       setEditState(null);
     } catch (error) {
-      setFormError(
-        error instanceof Error ? error.message : "Couldn't save the offer.",
-      );
+      const message = getErrorMessage(error, "Couldn't save the offer.");
+      setFormError(message);
+      toast.error(message);
     }
   }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
-    const imageUrl = deleteTarget.imageUrl;
-    if (!isDraftOfferImageUrl(imageUrl)) {
-      await deleteMediaUrlIfPresent(market, imageUrl);
+    try {
+      const imageUrl = deleteTarget.imageUrl;
+      if (!isDraftOfferImageUrl(imageUrl)) {
+        await deleteMediaUrlIfPresent(market, imageUrl);
+      }
+      await deleteOffer.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't delete the offer."));
     }
-    await deleteOffer.mutateAsync(deleteTarget.id);
-    setDeleteTarget(null);
   }
 
   return (

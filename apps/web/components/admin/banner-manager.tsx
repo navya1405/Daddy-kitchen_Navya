@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -38,6 +39,7 @@ import {
   useUpdateAdminBanner,
 } from "@/hooks/admin/banner/use-banners";
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import {
   deleteAdminMediaAsset,
@@ -103,11 +105,12 @@ export function BannerManager({ market }: BannerManagerProps) {
             imageUrl = uploadedAsset.cdnUrl;
           } catch (error) {
             setEditState({ mode: "edit", banner: draftBanner });
-            setFormError(
+            const message =
               error instanceof Error
                 ? `${error.message} The banner draft was created. You can retry the image upload from here.`
-                : "The banner draft was created, but the image upload failed. You can retry it from here.",
-            );
+                : "The banner draft was created, but the image upload failed. You can retry it from here.";
+            setFormError(message);
+            toast.error(message);
             return;
           }
         }
@@ -170,16 +173,20 @@ export function BannerManager({ market }: BannerManagerProps) {
       setFormError(null);
       setEditState(null);
     } catch (error) {
-      setFormError(
-        error instanceof Error ? error.message : "Couldn't save the banner.",
-      );
+      const message = getErrorMessage(error, "Couldn't save the banner.");
+      setFormError(message);
+      toast.error(message);
     }
   }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
-    await deleteBanner.mutateAsync(deleteTarget.id);
-    setDeleteTarget(null);
+    try {
+      await deleteBanner.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't delete the banner."));
+    }
   }
 
   return (

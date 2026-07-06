@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -57,6 +58,7 @@ import {
   type DepositFormState,
   type SlotBookingStatus,
 } from "@/lib/preorder";
+import { getErrorMessage } from "@/lib/error";
 import { useAdminKitchens } from "@/hooks/admin/catalog/use-kitchens";
 import { useAdminMenuItems } from "@/hooks/admin/catalog/use-menu-items";
 import {
@@ -219,6 +221,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
       setError(
         caught instanceof Error ? caught.message : "Couldn't save slot.",
       );
+      toast.error(getErrorMessage(caught, "Couldn't save slot."));
     }
   }
 
@@ -233,6 +236,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
       setError(
         caught instanceof Error ? caught.message : "Couldn't update slot.",
       );
+      toast.error(getErrorMessage(caught, "Couldn't update slot."));
     }
   }
 
@@ -257,6 +261,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
       setError(
         caught instanceof Error ? caught.message : "Couldn't add slot item.",
       );
+      toast.error(getErrorMessage(caught, "Couldn't add slot item."));
     }
   }
 
@@ -276,6 +281,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
       setError(
         caught instanceof Error ? caught.message : "Couldn't update item.",
       );
+      toast.error(getErrorMessage(caught, "Couldn't update item."));
     }
   }
 
@@ -397,6 +403,12 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
                                 ? caught.message
                                 : "Couldn't deactivate slot.",
                             );
+                            toast.error(
+                              getErrorMessage(
+                                caught,
+                                "Couldn't deactivate slot.",
+                              ),
+                            );
                           })
                       }
                     />
@@ -431,6 +443,9 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
                       caught instanceof Error
                         ? caught.message
                         : "Couldn't deactivate item.",
+                    );
+                    toast.error(
+                      getErrorMessage(caught, "Couldn't deactivate item."),
                     );
                   })
               }

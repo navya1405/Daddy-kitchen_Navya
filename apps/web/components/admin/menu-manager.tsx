@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -50,6 +51,7 @@ import {
   useUpdateAdminMenuItemStatus,
 } from "@/hooks/admin/catalog/use-menu-items";
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
@@ -238,27 +240,48 @@ export function MenuManager({ market }: MenuManagerProps) {
       setFormError(null);
       setEditState(null);
     } catch (error) {
-      setFormError(
-        error instanceof Error ? error.message : "Couldn't save the menu item.",
-      );
+      const message = getErrorMessage(error, "Couldn't save the menu item.");
+      setFormError(message);
+      toast.error(message);
     }
+  }
+
+  function handleToggleStatus(
+    item: MenuItemDto,
+    data: { isActive: boolean } | { isAvailable: boolean },
+  ) {
+    updateMenuItemStatus.mutate(
+      { id: item.id, data },
+      {
+        onError: (error) =>
+          toast.error(getErrorMessage(error, "Couldn't update the item.")),
+      },
+    );
   }
 
   async function handleQuickPrice(newPriceMajor: string) {
     if (!priceEdit) return;
     const cleaned = newPriceMajor.trim();
     if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return;
-    await updateMenuItemPrice.mutateAsync({
-      id: priceEdit.id,
-      data: { priceMinor: Math.round(Number.parseFloat(cleaned) * 100) },
-    });
-    setPriceEdit(null);
+    try {
+      await updateMenuItemPrice.mutateAsync({
+        id: priceEdit.id,
+        data: { priceMinor: Math.round(Number.parseFloat(cleaned) * 100) },
+      });
+      setPriceEdit(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't update the price."));
+    }
   }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
-    await deleteMenuItem.mutateAsync(deleteTarget.id);
-    setDeleteTarget(null);
+    try {
+      await deleteMenuItem.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't delete the menu item."));
+    }
   }
 
   return (
@@ -414,9 +437,8 @@ export function MenuManager({ market }: MenuManagerProps) {
                                 onPriceEdit={() => setPriceEdit(item)}
                                 onDelete={() => setDeleteTarget(item)}
                                 onToggleStatus={() =>
-                                  updateMenuItemStatus.mutate({
-                                    id: item.id,
-                                    data: { isAvailable: !item.isAvailable },
+                                  handleToggleStatus(item, {
+                                    isAvailable: !item.isAvailable,
                                   })
                                 }
                                 isMutating={
@@ -448,9 +470,8 @@ export function MenuManager({ market }: MenuManagerProps) {
                             onPriceEdit={() => setPriceEdit(item)}
                             onDelete={() => setDeleteTarget(item)}
                             onToggleStatus={() =>
-                              updateMenuItemStatus.mutate({
-                                id: item.id,
-                                data: { isActive: !item.isActive },
+                              handleToggleStatus(item, {
+                                isActive: !item.isActive,
                               })
                             }
                             isMutating={
@@ -481,7 +502,7 @@ export function MenuManager({ market }: MenuManagerProps) {
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editState?.mode === "edit" ? "Edit Menu Item" : "Add Menu Item"}

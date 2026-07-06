@@ -11,6 +11,7 @@ import {
   Search,
   Store,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import type {
   AdminStaffRole,
@@ -60,6 +61,7 @@ import {
 } from "@/hooks/admin/staff/use-staff-role-actions";
 import { useAdminStaffRoleAssignments } from "@/hooks/admin/staff/use-staff-role-assignments";
 import { useAdminStaffUsers } from "@/hooks/admin/staff/use-staff-users";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 
 type RoleOption = {
@@ -317,6 +319,7 @@ function AssignRoleDialog({
       setError(
         err instanceof Error ? err.message : "Couldn't assign the role.",
       );
+      toast.error(getErrorMessage(err, "Couldn't assign the role."));
     }
   }
 
@@ -593,6 +596,7 @@ function ChangeRoleDialog({
       setError(
         err instanceof Error ? err.message : "Couldn't update the role.",
       );
+      toast.error(getErrorMessage(err, "Couldn't update the role."));
     }
   }
 
@@ -674,6 +678,7 @@ function DeactivateDialog({
       setError(
         err instanceof Error ? err.message : "Couldn't deactivate the role.",
       );
+      toast.error(getErrorMessage(err, "Couldn't deactivate the role."));
     }
   }
 

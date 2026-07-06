@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDeferredValue, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import {
   Plus,
   PencilLine,
@@ -78,6 +79,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 
 type AdminUsersManagerProps = {
@@ -390,7 +392,16 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
                                     `Revoke portal access for ${user.name}?`,
                                   )
                                 ) {
-                                  deactivateMutation.mutate(user.id);
+                                  deactivateMutation.mutate(user.id, {
+                                    onError: (error) => {
+                                      toast.error(
+                                        getErrorMessage(
+                                          error,
+                                          "Could not deactivate admin user.",
+                                        ),
+                                      );
+                                    },
+                                  });
                                 }
                               }}
                             >
@@ -464,7 +475,13 @@ function MobileAdminUserCard({
           disabled={!user.isActive || deactivateMutation.isPending}
           onClick={() => {
             if (confirm(`Revoke portal access for ${user.name}?`)) {
-              deactivateMutation.mutate(user.id);
+              deactivateMutation.mutate(user.id, {
+                onError: (error) => {
+                  toast.error(
+                    getErrorMessage(error, "Could not deactivate admin user."),
+                  );
+                },
+              });
             }
           }}
         >
@@ -601,13 +618,12 @@ function CreateAdminUserDialog({
         form.reset();
       },
       onError: (error) => {
+        const message = getErrorMessage(error, "Could not add admin user.");
         form.setError("email", {
           type: "manual",
-          message:
-            error instanceof Error
-              ? error.message
-              : "Could not add admin user.",
+          message,
         });
+        toast.error(message);
       },
     });
   }
@@ -779,13 +795,12 @@ function EditAdminUserDialog({
           setOpen(false);
         },
         onError: (error) => {
+          const message = getErrorMessage(error, "Could not update admin user.");
           form.setError("role", {
             type: "manual",
-            message:
-              error instanceof Error
-                ? error.message
-                : "Could not update admin user.",
+            message,
           });
+          toast.error(message);
         },
       },
     );

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -50,6 +51,7 @@ import {
   useIssueAdminComplimentaryGiftCard,
 } from "@/hooks/admin/promotions/use-gift-cards";
 import { searchAdminUsers } from "@/services/admin/users.service";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -124,9 +126,9 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
       setIssueOpen(false);
       setSelectedId(created.id);
     } catch (error) {
-      setIssueError(
-        error instanceof Error ? error.message : "Could not issue gift card.",
-      );
+      const message = getErrorMessage(error, "Could not issue gift card.");
+      setIssueError(message);
+      toast.error(message);
     }
   }
 

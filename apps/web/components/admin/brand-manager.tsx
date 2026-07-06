@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertCircle, Loader2, Save } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -19,6 +20,7 @@ import {
   useUpdateAdminBrand,
 } from "@/hooks/admin/brand/use-brands";
 import { useMediaUpload } from "@/hooks/admin/media/use-media-upload";
+import { getErrorMessage } from "@/lib/error";
 import {
   deleteAdminMediaAsset,
   deleteAdminMediaAssetByUrl,
@@ -133,9 +135,9 @@ function BrandCard({ brand, market }: { brand: BrandDto; market: Market }) {
         await deleteMediaAssetIfPresent(market, uploadedLogo.id);
       }
 
-      setError(
-        saveError instanceof Error ? saveError.message : "Couldn't save brand.",
-      );
+      const message = getErrorMessage(saveError, "Couldn't save brand.");
+      setError(message);
+      toast.error(message);
     }
   }
 

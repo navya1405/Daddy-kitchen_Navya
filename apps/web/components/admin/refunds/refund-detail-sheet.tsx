@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "sonner";
 import type { Market } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
@@ -19,6 +20,7 @@ import {
   useAdminRefundDetail,
   useRetryAdminRefund,
 } from "@/hooks/admin/refunds/use-refunds";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 
 type RefundDetailSheetProps = {
@@ -39,7 +41,11 @@ export function RefundDetailSheet({
 
   async function handleRetry() {
     if (!refund) return;
-    await retryMutation.mutateAsync(refund.id);
+    try {
+      await retryMutation.mutateAsync(refund.id);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't retry the refund."));
+    }
   }
 
   return (

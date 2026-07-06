@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, PowerOff } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -51,6 +52,7 @@ import {
   useDeactivateAdminPromoCode,
   useUpdateAdminPromoCode,
 } from "@/hooks/admin/promotions/use-promo-codes";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -153,16 +155,20 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
       }
       setEditState(null);
     } catch (error) {
-      setFormError(
-        error instanceof Error ? error.message : "Could not save promo code.",
-      );
+      const message = getErrorMessage(error, "Could not save promo code.");
+      setFormError(message);
+      toast.error(message);
     }
   }
 
   async function handleDeactivate() {
     if (!confirmDeactivate) return;
-    await deactivateMutation.mutateAsync(confirmDeactivate.id);
-    setConfirmDeactivate(null);
+    try {
+      await deactivateMutation.mutateAsync(confirmDeactivate.id);
+      setConfirmDeactivate(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't deactivate the promo code."));
+    }
   }
 
   return (

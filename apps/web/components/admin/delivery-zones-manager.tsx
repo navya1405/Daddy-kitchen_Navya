@@ -2,6 +2,7 @@
 
 import { MapPin, Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import type {
   AdminCreateDeliveryZoneInput,
   AdminDeliveryZoneDto,
@@ -46,6 +47,7 @@ import {
   useUpdateAdminDeliveryZone,
 } from "@/hooks/admin/use-delivery-zones";
 import { useServiceability } from "@/hooks/use-serviceability";
+import { getErrorMessage } from "@/lib/error";
 import {
   formatPostalCodeInput,
   formatPostalCodeListInput,
@@ -135,6 +137,8 @@ export function DeliveryZonesManager({
         setName("");
         setRadiusKm("");
       },
+      onError: (error) =>
+        toast.error(getErrorMessage(error, "Couldn't create the delivery zone.")),
     });
   }
 
@@ -161,6 +165,10 @@ export function DeliveryZonesManager({
           setBulkCodes("");
           setLastBulkSkipped(result.skippedCodes);
         },
+        onError: (error) =>
+          toast.error(
+            getErrorMessage(error, "Couldn't import the postal codes."),
+          ),
       },
     );
   }
@@ -259,12 +267,33 @@ export function DeliveryZonesManager({
                         deleteZone.isPending && deleteZone.variables === zone.id
                       }
                       onToggle={() =>
-                        updateZone.mutate({
-                          id: zone.id,
-                          data: { isActive: !zone.isActive },
+                        updateZone.mutate(
+                          {
+                            id: zone.id,
+                            data: { isActive: !zone.isActive },
+                          },
+                          {
+                            onError: (error) =>
+                              toast.error(
+                                getErrorMessage(
+                                  error,
+                                  "Couldn't update the delivery zone.",
+                                ),
+                              ),
+                          },
+                        )
+                      }
+                      onDelete={() =>
+                        deleteZone.mutate(zone.id, {
+                          onError: (error) =>
+                            toast.error(
+                              getErrorMessage(
+                                error,
+                                "Couldn't delete the delivery zone.",
+                              ),
+                            ),
                         })
                       }
-                      onDelete={() => deleteZone.mutate(zone.id)}
                     />
                   ))}
                 </TableBody>

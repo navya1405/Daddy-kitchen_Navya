@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, PowerOff } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -69,6 +70,7 @@ import {
   useUpdateSuperAdminPromoCode,
 } from "@/hooks/superadmin/promotions/use-superadmin-promotions";
 import { searchSuperAdminUsers } from "@/services/superadmin/users.service";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -189,16 +191,20 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
       }
       setPromoEdit(null);
     } catch (error) {
-      setPromoError(
-        error instanceof Error ? error.message : "Could not save promo code.",
-      );
+      const message = getErrorMessage(error, "Could not save promo code.");
+      setPromoError(message);
+      toast.error(message);
     }
   }
 
   async function handleDeactivate() {
     if (!confirmDeactivate) return;
-    await deactivateMutation.mutateAsync(confirmDeactivate.id);
-    setConfirmDeactivate(null);
+    try {
+      await deactivateMutation.mutateAsync(confirmDeactivate.id);
+      setConfirmDeactivate(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not deactivate promo code."));
+    }
   }
 
   async function handleIssueGiftCard(payload: ComplimentaryGiftCardPayload) {
@@ -214,9 +220,9 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
       setIssueOpen(false);
       setSelectedGiftCardId(created.id);
     } catch (error) {
-      setIssueError(
-        error instanceof Error ? error.message : "Could not issue gift card.",
-      );
+      const message = getErrorMessage(error, "Could not issue gift card.");
+      setIssueError(message);
+      toast.error(message);
     }
   }
 

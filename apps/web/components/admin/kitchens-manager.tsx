@@ -1,6 +1,7 @@
 "use client";
 
 import { ChefHat } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -33,6 +34,7 @@ import {
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { useUpdateAdminKitchenStatus } from "@/hooks/admin/catalog/use-kitchen-mutations";
 import { useAdminKitchens } from "@/hooks/admin/catalog/use-kitchens";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 
 type KitchensManagerProps = {
@@ -149,10 +151,21 @@ export function KitchensManager({ market }: KitchensManagerProps) {
                     key={kitchen.id}
                     kitchen={kitchen}
                     onStatusChange={(status) =>
-                      updateStatus.mutate({
-                        id: kitchen.id,
-                        data: { status },
-                      })
+                      updateStatus.mutate(
+                        {
+                          id: kitchen.id,
+                          data: { status },
+                        },
+                        {
+                          onError: (error) =>
+                            toast.error(
+                              getErrorMessage(
+                                error,
+                                "Couldn't update the kitchen status.",
+                              ),
+                            ),
+                        },
+                      )
                     }
                     isUpdating={
                       updateStatus.isPending &&

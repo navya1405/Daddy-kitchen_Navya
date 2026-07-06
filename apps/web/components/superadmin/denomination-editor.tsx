@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
+import { toast } from "sonner";
 
 import type {
   Market,
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 import { useUpdateSuperAdminDenominationConfig } from "@/hooks/superadmin/promotions/use-superadmin-promotions";
 
@@ -69,11 +71,12 @@ export function DenominationEditor({ market, config }: Props) {
       });
       setSuccess(true);
     } catch (mutationError) {
-      setError(
-        mutationError instanceof Error
-          ? mutationError.message
-          : "Could not save denominations.",
+      const message = getErrorMessage(
+        mutationError,
+        "Could not save denominations.",
       );
+      setError(message);
+      toast.error(message);
     }
   }
 

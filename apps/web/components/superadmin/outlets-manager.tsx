@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useDeferredValue, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
+import { toast } from "sonner";
 import {
   Building2,
   MapPin,
@@ -87,6 +88,7 @@ import { Badge } from "@/components/ui/badge";
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { cn } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/error";
 import { formatPostalCodeInput } from "@/lib/postal-code";
 
 type OutletsManagerProps = {
@@ -484,7 +486,16 @@ export function OutletsManager({ market }: OutletsManagerProps) {
                                     `Are you sure you want to delete ${outlet.name}?`,
                                   )
                                 ) {
-                                  deleteMutation.mutate(outlet.id);
+                                  deleteMutation.mutate(outlet.id, {
+                                    onError: (error) => {
+                                      toast.error(
+                                        getErrorMessage(
+                                          error,
+                                          "Could not delete outlet.",
+                                        ),
+                                      );
+                                    },
+                                  });
                                 }
                               }}
                             >
@@ -573,7 +584,13 @@ function MobileOutletCard({
           title={`Delete ${outlet.name}`}
           onClick={() => {
             if (confirm(`Are you sure you want to delete ${outlet.name}?`)) {
-              deleteMutation.mutate(outlet.id);
+              deleteMutation.mutate(outlet.id, {
+                onError: (error) => {
+                  toast.error(
+                    getErrorMessage(error, "Could not delete outlet."),
+                  );
+                },
+              });
             }
           }}
         >
@@ -978,6 +995,9 @@ function CreateOutletDialog({ market }: { market: Market }) {
         setOpen(false);
         form.reset(createDefaultOutletFormValues());
       },
+      onError: (error) => {
+        toast.error(getErrorMessage(error, "Could not create outlet."));
+      },
     });
   }
 
@@ -1061,6 +1081,9 @@ function EditOutletDialog({
       {
         onSuccess: () => {
           setOpen(false);
+        },
+        onError: (error) => {
+          toast.error(getErrorMessage(error, "Could not update outlet."));
         },
       },
     );
@@ -1164,6 +1187,9 @@ function GrantAccessDialog({
           form.reset();
           setUserQuery("");
         },
+        onError: (error) => {
+          toast.error(getErrorMessage(error, "Could not grant outlet access."));
+        },
       },
     );
   }
@@ -1252,7 +1278,16 @@ function GrantAccessDialog({
                               `Remove ${admin.name}'s access to ${outlet.name}?`,
                             )
                           ) {
-                            deactivateMutation.mutate(admin.id);
+                            deactivateMutation.mutate(admin.id, {
+                              onError: (error) => {
+                                toast.error(
+                                  getErrorMessage(
+                                    error,
+                                    "Could not remove admin access.",
+                                  ),
+                                );
+                              },
+                            });
                           }
                         }}
                       >

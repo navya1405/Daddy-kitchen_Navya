@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Pencil, Plus, PowerOff } from "lucide-react";
+import { toast } from "sonner";
 
 import type {
   AdminPromoCodeDto,
@@ -41,6 +42,7 @@ import {
   useSuperAdminClubOffers,
   useUpdateSuperAdminClubOffer,
 } from "@/hooks/superadmin/club/use-superadmin-club";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -118,16 +120,20 @@ export function SuperAdminClubOffersOverview({ market }: Props) {
       }
       setOfferEdit(null);
     } catch (error) {
-      setOfferError(
-        error instanceof Error ? error.message : "Could not save club offer.",
-      );
+      const message = getErrorMessage(error, "Could not save club offer.");
+      setOfferError(message);
+      toast.error(message);
     }
   }
 
   async function handleDeactivate() {
     if (!confirmDeactivate) return;
-    await deactivateMutation.mutateAsync(confirmDeactivate.id);
-    setConfirmDeactivate(null);
+    try {
+      await deactivateMutation.mutateAsync(confirmDeactivate.id);
+      setConfirmDeactivate(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not deactivate club offer."));
+    }
   }
 
   return (

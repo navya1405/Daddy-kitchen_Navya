@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
+import { toast } from "sonner";
 
 import type { AdminFeedbackListItemDto, Market } from "@repo/shared";
 
@@ -18,6 +19,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useReplyToAdminFeedback } from "@/hooks/admin/feedback/use-feedback";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 
 type FeedbackReplyDialogProps = {
@@ -62,16 +64,12 @@ export function FeedbackReplyDialog({
         data: { message: message.trim() },
       });
       onOpenChange(false);
-    } catch {
-      // Surfaced below via the mutation error.
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't send the reply."));
     }
   }
 
-  const submitError =
-    localError ??
-    (replyMutation.error instanceof Error
-      ? replyMutation.error.message
-      : null);
+  const submitError = localError;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

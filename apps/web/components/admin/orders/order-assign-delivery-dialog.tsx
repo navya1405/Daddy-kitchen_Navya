@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import type { AdminOrderDetailDto, Market } from "@repo/shared";
 
@@ -27,6 +28,7 @@ import {
   useAdminOrderDeliveryPartners,
   useAssignAdminOrderDelivery,
 } from "@/hooks/admin/orders/use-orders";
+import { getErrorMessage } from "@/lib/error";
 
 type OrderAssignDeliveryDialogProps = {
   market: Market;
@@ -78,16 +80,12 @@ export function OrderAssignDeliveryDialog({
       });
       onOpenChange(false);
       onAssigned?.();
-    } catch {
-      // Surfaced below via the mutation error.
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't assign the delivery partner."));
     }
   }
 
-  const submitError =
-    localError ??
-    (assignMutation.error instanceof Error
-      ? assignMutation.error.message
-      : null);
+  const submitError = localError;
   const partners = partnersQuery.data ?? [];
 
   return (

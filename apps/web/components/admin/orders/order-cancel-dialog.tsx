@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import type { AdminOrderDetailDto, Market } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
@@ -22,6 +23,7 @@ import {
   useAdminOrderRefundPreview,
   useCancelAdminOrder,
 } from "@/hooks/admin/orders/use-orders";
+import { getErrorMessage } from "@/lib/error";
 import { formatMoney } from "@/lib/money";
 
 type OrderCancelDialogProps = {
@@ -80,16 +82,12 @@ export function OrderCancelDialog({
       });
       onOpenChange(false);
       onCancelled?.();
-    } catch {
-      // Surfaced below via the mutation error.
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't cancel the order."));
     }
   }
 
-  const submitError =
-    localError ??
-    (cancelMutation.error instanceof Error
-      ? cancelMutation.error.message
-      : null);
+  const submitError = localError;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

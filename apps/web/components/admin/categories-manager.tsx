@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
@@ -20,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { getErrorMessage } from "@/lib/error";
 import {
   useAdminKitchenCategories,
   useCreateAdminKitchenCategory,
@@ -56,36 +58,44 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
     const description = values.description.trim()
       ? values.description.trim()
       : null;
-    if (editing?.mode === "create") {
-      await createCategory.mutateAsync({
-        kitchenId: kitchen.id,
-        data: {
-          name: values.name,
-          description,
-          sortOrder: values.sortOrder,
-        },
-      });
-    } else if (editing?.mode === "edit") {
-      await updateCategory.mutateAsync({
-        kitchenId: kitchen.id,
-        categoryId: editing.category.id,
-        data: {
-          name: values.name,
-          description,
-          sortOrder: values.sortOrder,
-        },
-      });
+    try {
+      if (editing?.mode === "create") {
+        await createCategory.mutateAsync({
+          kitchenId: kitchen.id,
+          data: {
+            name: values.name,
+            description,
+            sortOrder: values.sortOrder,
+          },
+        });
+      } else if (editing?.mode === "edit") {
+        await updateCategory.mutateAsync({
+          kitchenId: kitchen.id,
+          categoryId: editing.category.id,
+          data: {
+            name: values.name,
+            description,
+            sortOrder: values.sortOrder,
+          },
+        });
+      }
+      setEditing(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't save the category."));
     }
-    setEditing(null);
   }
 
   async function handleDelete() {
     if (!confirmDelete) return;
-    await deleteCategory.mutateAsync({
-      kitchenId: kitchen.id,
-      categoryId: confirmDelete.id,
-    });
-    setConfirmDelete(null);
+    try {
+      await deleteCategory.mutateAsync({
+        kitchenId: kitchen.id,
+        categoryId: confirmDelete.id,
+      });
+      setConfirmDelete(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't delete the category."));
+    }
   }
 
   return (

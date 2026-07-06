@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CalendarPlus, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import type {
   AdminPreOrderTemplateDto,
@@ -51,6 +52,7 @@ import {
   useUpdateAdminPreOrderTemplate,
   useUpdateAdminPreOrderTemplateItem,
 } from "@/hooks/admin/preorder/use-preorder-templates";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 
 const emptyItemForm: TemplateItemFormState = {
@@ -129,9 +131,9 @@ export function TemplateManager({ market }: { market: Market }) {
       }
       resetForm();
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Couldn't save template.",
-      );
+      const message = getErrorMessage(caught, "Couldn't save template.");
+      setError(message);
+      toast.error(message);
     }
   }
 
@@ -152,20 +154,29 @@ export function TemplateManager({ market }: { market: Market }) {
       });
       setItemForm(emptyItemForm);
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Couldn't add item.",
-      );
+      const message = getErrorMessage(caught, "Couldn't add item.");
+      setError(message);
+      toast.error(message);
     }
   }
 
   function reportError(fallback: string) {
-    return (caught: unknown) =>
-      setError(caught instanceof Error ? caught.message : fallback);
+    return (caught: unknown) => {
+      const message = getErrorMessage(caught, fallback);
+      setError(message);
+      toast.error(message);
+    };
   }
 
   function handlePublish(input: AdminPublishPreOrderTemplateInput) {
     if (!selectedTemplate) return;
-    publish.mutate({ templateId: selectedTemplate.id, data: input });
+    publish.mutate(
+      { templateId: selectedTemplate.id, data: input },
+      {
+        onError: (error) =>
+          toast.error(getErrorMessage(error, "Couldn't publish template.")),
+      },
+    );
   }
 
   if (kitchensQuery.isPending) {

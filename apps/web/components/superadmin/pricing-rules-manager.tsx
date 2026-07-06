@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import type {
   AdminCreatePricingRuleInput,
   AdminPricingRuleDto,
@@ -52,6 +53,7 @@ import {
   useSuperadminPricingRules,
   useUpdateSuperadminPricingRule,
 } from "@/hooks/superadmin/pricing/use-pricing-rules";
+import { getErrorMessage } from "@/lib/error";
 
 type PricingRulesManagerProps = {
   market: Market;
@@ -164,8 +166,12 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
         : {}),
     };
 
-    await createRule.mutateAsync(input);
-    resetForm();
+    try {
+      await createRule.mutateAsync(input);
+      resetForm();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not create pricing rule."));
+    }
   }
 
   const submitDisabled =
@@ -472,15 +478,21 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
         onClose={() => setToggleTarget(null)}
         onConfirm={async () => {
           if (!toggleTarget) return;
-          if (toggleTarget.mode === "deactivate") {
-            await deactivateRule.mutateAsync(toggleTarget.rule.id);
-          } else {
-            await updateRule.mutateAsync({
-              id: toggleTarget.rule.id,
-              data: { isActive: true },
-            });
+          try {
+            if (toggleTarget.mode === "deactivate") {
+              await deactivateRule.mutateAsync(toggleTarget.rule.id);
+            } else {
+              await updateRule.mutateAsync({
+                id: toggleTarget.rule.id,
+                data: { isActive: true },
+              });
+            }
+            setToggleTarget(null);
+          } catch (error) {
+            toast.error(
+              getErrorMessage(error, "Could not update the pricing rule."),
+            );
           }
-          setToggleTarget(null);
         }}
         isPending={deactivateRule.isPending || updateRule.isPending}
         errorMessage={
@@ -497,8 +509,14 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
         onClose={() => setEditTarget(null)}
         onSubmit={async (data) => {
           if (!editTarget) return;
-          await updateRule.mutateAsync({ id: editTarget.id, data });
-          setEditTarget(null);
+          try {
+            await updateRule.mutateAsync({ id: editTarget.id, data });
+            setEditTarget(null);
+          } catch (error) {
+            toast.error(
+              getErrorMessage(error, "Could not update the pricing rule."),
+            );
+          }
         }}
         isPending={updateRule.isPending}
         errorMessage={updateRule.isError ? updateRule.error.message : null}

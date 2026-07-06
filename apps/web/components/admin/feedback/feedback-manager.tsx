@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Star } from "lucide-react";
+import { toast } from "sonner";
 
 import type {
   AdminFeedbackListItemDto,
@@ -38,6 +39,7 @@ import {
   useAdminFeedback,
   useSetAdminFeedbackHidden,
 } from "@/hooks/admin/feedback/use-feedback";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 
 type FeedbackManagerProps = {
@@ -322,7 +324,13 @@ export function FeedbackManager({ market }: FeedbackManagerProps) {
               id: visibilityTarget.id,
               hidden: visibilityTarget.status !== "hidden",
             },
-            { onSuccess: () => setVisibilityTarget(null) },
+            {
+              onSuccess: () => setVisibilityTarget(null),
+              onError: (error) =>
+                toast.error(
+                  getErrorMessage(error, "Couldn't update review visibility."),
+                ),
+            },
           );
         }}
       />
