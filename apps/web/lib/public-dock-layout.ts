@@ -16,17 +16,23 @@ export const publicBottomDockTrackWidthClass =
 /** Must sit above `PublicBottomDock` (`z-[100000]`). */
 export const publicAboveDockLayerClass = "z-[100010]";
 
-/** Full-width bottom sheet for menu item detail (slides up from bottom). */
-export const menuItemDetailSheetClassName = cn(
+/**
+ * Drag-to-dismiss bottom drawer (vaul) for the menu item detail. Full-width on
+ * phones, centred and capped at ~480px on larger screens so the hero image
+ * doesn't blow up. Trailing `!` (Tailwind v4 important) overrides vaul's
+ * built-in bottom-direction defaults (mt-24, max-h-[80vh], rounded-t-xl,
+ * border-t).
+ */
+export const menuItemDetailDrawerClassName = cn(
   publicAboveDockLayerClass,
-  "!inset-x-0 !left-0 !right-0 !translate-x-0",
-  "!bottom-0",
-  "flex max-h-[min(92dvh,820px)] flex-col overflow-hidden",
-  "rounded-t-[1.75rem] border-0 bg-card p-0",
+  "mx-auto w-full max-w-[30rem]",
+  "mt-0! max-h-[85dvh]!",
+  "rounded-t-[1.75rem]! border-0! bg-card p-0",
   "shadow-[0_-12px_48px_rgba(15,23,42,0.14)]",
+  "overflow-hidden",
 );
 
-export const menuItemDetailSheetOverlayClassName = cn(
+export const menuItemDetailDrawerOverlayClassName = cn(
   publicAboveDockLayerClass,
   "bg-black/45 supports-backdrop-filter:backdrop-blur-[2px]",
 );

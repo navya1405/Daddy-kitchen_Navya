@@ -29,57 +29,72 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
       return;
     }
 
-    root.dataset.motion = "pending";
+    let ctx: gsap.Context | undefined;
+    let raf1 = 0;
+    let raf2 = 0;
 
-    const ctx = gsap.context(() => {
-      root.querySelectorAll("[data-home-reveal]").forEach((section) => {
-        gsap.fromTo(
-          section,
-          { opacity: 0, y: REVEAL_Y },
-          {
-            opacity: 1,
-            y: 0,
-            duration: REVEAL_DURATION,
-            ease: REVEAL_EASE,
-            scrollTrigger: {
-              trigger: section,
-              start: "top 89%",
-              once: true,
+    // Reveal targets live inside streamed <Suspense> boundaries that React
+    // hydrates selectively — after this parent effect fires. Writing GSAP's
+    // inline styles onto them before they hydrate makes the server HTML (no
+    // style) mismatch the mutated DOM. Wait two frames so hydration finishes
+    // first; CSS keeps the targets hidden until then, so there's no flash.
+    const start = () => {
+      ctx = gsap.context(() => {
+        root.querySelectorAll("[data-home-reveal]").forEach((section) => {
+          gsap.fromTo(
+            section,
+            { opacity: 0, y: REVEAL_Y },
+            {
+              opacity: 1,
+              y: 0,
+              duration: REVEAL_DURATION,
+              ease: REVEAL_EASE,
+              scrollTrigger: {
+                trigger: section,
+                start: "top 89%",
+                once: true,
+              },
             },
-          },
-        );
-      });
+          );
+        });
 
-      root.querySelectorAll("[data-home-stagger]").forEach((container) => {
-        const items = gsap.utils.toArray<HTMLElement>(
-          container.querySelectorAll("[data-home-stagger-item]"),
-        );
-        if (items.length === 0) return;
+        root.querySelectorAll("[data-home-stagger]").forEach((container) => {
+          const items = gsap.utils.toArray<HTMLElement>(
+            container.querySelectorAll("[data-home-stagger-item]"),
+          );
+          if (items.length === 0) return;
 
-        gsap.fromTo(
-          items,
-          { opacity: 0, y: 18 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.88,
-            stagger: STAGGER,
-            ease: REVEAL_EASE,
-            scrollTrigger: {
-              trigger: container,
-              start: "top 87%",
-              once: true,
+          gsap.fromTo(
+            items,
+            { opacity: 0, y: 18 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.88,
+              stagger: STAGGER,
+              ease: REVEAL_EASE,
+              scrollTrigger: {
+                trigger: container,
+                start: "top 87%",
+                once: true,
+              },
             },
-          },
-        );
-      });
-    }, root);
+          );
+        });
+      }, root);
 
-    root.dataset.motion = "ready";
-    ScrollTrigger.refresh();
+      root.dataset.motion = "ready";
+      ScrollTrigger.refresh();
+    };
+
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(start);
+    });
 
     return () => {
-      ctx.revert();
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      ctx?.revert();
     };
   }, []);
 

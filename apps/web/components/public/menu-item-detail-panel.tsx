@@ -16,27 +16,18 @@ import {
 import { MenuItemDetailSkeleton } from "@/components/public/menu-item-detail-skeleton";
 import { Button } from "@/components/ui/button";
 import {
-  SheetClose,
-  SheetDescription,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  DrawerClose,
+  DrawerDescription,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Textarea } from "@/components/ui/textarea";
 import {
   DietaryBadge,
   normalizeDietaryKind,
 } from "@/components/shared/dietary-badge";
 import { formatMoney } from "@/lib/money";
-import {
-  menuItemDetailSheetClassName,
-  menuItemDetailSheetOverlayClassName,
-} from "@/lib/public-dock-layout";
 import { useAddTapFeedback } from "@/lib/add-tap-feedback";
 import { cn } from "@/lib/utils";
-
-export {
-  menuItemDetailSheetClassName,
-  menuItemDetailSheetOverlayClassName,
-};
 
 const COOKING_REQUEST_MAX = 100;
 
@@ -187,44 +178,47 @@ export function MenuItemDetailPanel({
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
-      <SheetTitle className="sr-only">{displayName}</SheetTitle>
-      <SheetDescription className="sr-only">{displayDescription}</SheetDescription>
+      <DrawerTitle className="sr-only">{displayName}</DrawerTitle>
+      <DrawerDescription className="sr-only">
+        {displayDescription}
+      </DrawerDescription>
 
-      <SheetClose asChild>
+      {/* Grabber is the primary dismiss affordance; this X is a subtle,
+          secondary control for desktop / accessibility. */}
+      <DrawerClose asChild>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon-sm"
-          className="absolute right-3 top-3 z-20 size-9 rounded-full border-border bg-card shadow-sm hover:bg-muted sm:right-4 sm:top-4"
+          className="absolute right-3 top-3 z-20 size-8 rounded-full bg-black/30 text-white shadow-sm hover:bg-black/45 hover:text-white sm:right-4 sm:top-4"
           aria-label="Close"
         >
           <X className="size-4" aria-hidden />
         </Button>
-      </SheetClose>
+      </DrawerClose>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="px-4 pb-4 pt-5 sm:px-5 sm:pb-5 sm:pt-6">
-          <div className="w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-black/[0.04] sm:rounded-xl">
-            <div className="relative aspect-video w-full">
-              {displayImage ? (
-                <Image
-                  src={displayImage}
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width: 639px) 100vw, min(720px, 100vw)"
-                  className="object-cover"
-                />
-              ) : (
-                <div
-                  className="absolute inset-0 bg-gradient-to-br from-muted via-background to-primary/5"
-                  aria-hidden
-                />
-              )}
-            </div>
-          </div>
+        {/* Full-bleed hero image — spans the drawer's full width. */}
+        <div className="relative aspect-video w-full bg-muted">
+          {displayImage ? (
+            <Image
+              src={displayImage}
+              alt=""
+              fill
+              priority
+              sizes="(max-width: 639px) 100vw, min(720px, 100vw)"
+              className="object-cover"
+            />
+          ) : (
+            <div
+              className="absolute inset-0 bg-gradient-to-br from-muted via-background to-primary/5"
+              aria-hidden
+            />
+          )}
+        </div>
 
-          <div className="mt-3 flex items-center gap-2.5">
+        <div className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5 sm:pt-5">
+          <div className="flex items-center gap-2.5">
             {dietaryKind ? (
               <DietaryBadge kind={dietaryKind} className="shrink-0" />
             ) : null}

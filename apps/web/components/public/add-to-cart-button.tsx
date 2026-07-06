@@ -47,6 +47,12 @@ type AddToCartButtonProps = {
   /** Item is temporarily out of stock: render a disabled, non-orderable button. */
   unavailable?: boolean;
   className?: string;
+  /**
+   * Classes for the quantity stepper container (the +/- control shown once the
+   * item is in the cart). Falls back to `className` when omitted. Useful when
+   * the add trigger is a compact chip that shouldn't constrain the stepper.
+   */
+  stepperClassName?: string;
 };
 
 export function AddToCartButton({
@@ -67,6 +73,7 @@ export function AddToCartButton({
   showIcon = true,
   unavailable = false,
   className,
+  stepperClassName,
 }: AddToCartButtonProps) {
   const addItem = useCartStore((s) => s.addItem);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
@@ -145,7 +152,7 @@ export function AddToCartButton({
         className={cn(
           "inline-flex items-center justify-between rounded-lg border border-border bg-card shadow-none",
           stepHeight,
-          className,
+          stepperClassName ?? className,
         )}
       >
         <Button

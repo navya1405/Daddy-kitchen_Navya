@@ -2,13 +2,13 @@
 
 import { Star } from "lucide-react";
 
-import {
-  MenuItemDetailPanel,
-  menuItemDetailSheetClassName,
-  menuItemDetailSheetOverlayClassName,
-} from "@/components/public/menu-item-detail-panel";
+import { MenuItemDetailPanel } from "@/components/public/menu-item-detail-panel";
 import { useCartStore } from "@/stores/cart";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import {
+  menuItemDetailDrawerClassName,
+  menuItemDetailDrawerOverlayClassName,
+} from "@/lib/public-dock-layout";
 import { DEFAULT_CART_MODE, cartModesMatch } from "@/lib/cart-mode";
 
 import type { EnrichedMenuItem } from "./types";
@@ -75,12 +75,10 @@ export function MenuItemDetail({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
-        overlayClassName={menuItemDetailSheetOverlayClassName}
-        className={menuItemDetailSheetClassName}
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent
+        overlayClassName={menuItemDetailDrawerOverlayClassName}
+        className={menuItemDetailDrawerClassName}
       >
         {item ? (
           <MenuItemDetailPanel
@@ -119,7 +117,7 @@ export function MenuItemDetail({
             }
           />
         ) : null}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }

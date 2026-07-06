@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import type { PublicMenuItemDto } from "@repo/shared";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
@@ -124,9 +124,10 @@ export function HomeDishRail({
                   />
                 </Link>
 
-                {/* Full-width add control centred over the image / body edge,
-                    matching the kitchen menu cards and the reference design. */}
-                <div className="absolute -bottom-[1.125rem] left-1/2 z-10 w-[calc(100%-1.5rem)] -translate-x-1/2">
+                {/* Plain white "+" control straddling the image's bottom-right
+                    edge. Expands into a quantity stepper once the item is in the
+                    cart. */}
+                <div className="absolute -bottom-4 right-3 z-10">
                   <AddToCartButton
                     outletCode={outletCode}
                     outletName={outletName}
@@ -138,12 +139,22 @@ export function HomeDishRail({
                     kitchenName={kitchenName}
                     cartMode={cartMode}
                     variant="outline"
-                    size="default"
-                    label="ADD"
+                    size="sm"
                     showIcon={false}
+                    label={
+                      <Plus
+                        className="size-5 text-emerald-600"
+                        strokeWidth={3}
+                        aria-hidden
+                      />
+                    }
                     className={cn(
-                      "h-9 w-full rounded-lg border-border bg-card text-[0.8125rem] font-bold uppercase tracking-wide shadow-sm",
-                      "text-emerald-700 hover:border-border hover:bg-card hover:text-emerald-800",
+                      "size-9 rounded-full !bg-white p-0 ring-1 ring-black/10 border-0 shadow-[0_1px_3px_rgba(16,24,40,0.12),0_4px_10px_-4px_rgba(16,24,40,0.18)]",
+                      "transition-transform hover:!bg-white",
+                    )}
+                    stepperClassName={cn(
+                      "h-9 w-[7.5rem] rounded-full !bg-white border-0 ring-1 ring-emerald-600/25 shadow-[0_1px_3px_rgba(16,24,40,0.12),0_4px_10px_-4px_rgba(16,24,40,0.18)]",
+                      "[&_button]:text-emerald-600 [&_button:first-child]:rounded-l-full [&_button:last-child]:rounded-r-full [&_button:hover]:bg-emerald-50 [&_button:hover]:text-emerald-700 [&_span]:font-extrabold [&_span]:text-emerald-700",
                     )}
                   />
                 </div>
@@ -151,7 +162,7 @@ export function HomeDishRail({
 
               <Link
                 href={itemHref}
-                className="block px-3 pb-3 pt-6 outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="block px-3 pb-3 pt-5 outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
                 <div className="mb-1 flex items-center gap-1.5">
                   <DietaryBadge foodType={item.foodType} />

@@ -3,12 +3,12 @@
 import { usePublicMenuItem } from "@/hooks/use-public-catalog";
 import { cartModesMatch, type CartMode } from "@/lib/cart-mode";
 import { useCartStore } from "@/stores/cart";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { MenuItemDetailPanel } from "@/components/public/menu-item-detail-panel";
 import {
-  MenuItemDetailPanel,
-  menuItemDetailSheetClassName,
-  menuItemDetailSheetOverlayClassName,
-} from "@/components/public/menu-item-detail-panel";
+  menuItemDetailDrawerClassName,
+  menuItemDetailDrawerOverlayClassName,
+} from "@/lib/public-dock-layout";
 
 type MenuItemDetailSheetProps = {
   open: boolean;
@@ -126,11 +126,10 @@ export function MenuItemDetailSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        showCloseButton={false}
-        overlayClassName={menuItemDetailSheetOverlayClassName}
-        className={menuItemDetailSheetClassName}
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent
+        overlayClassName={menuItemDetailDrawerOverlayClassName}
+        className={menuItemDetailDrawerClassName}
       >
         {item ? (
           <MenuItemDetailPanel
@@ -155,7 +154,7 @@ export function MenuItemDetailSheet({
             onClose={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
