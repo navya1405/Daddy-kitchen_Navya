@@ -21,6 +21,98 @@ const optionalNullableTrimmedString = (max: number) =>
 
 const optionalNullableNumber = z.number().finite().nullable().optional();
 
+export const OutletPaymentMethodSettingsSchema = z.object({
+  enabled: z.boolean(),
+  guestsEnabled: z.boolean(),
+});
+
+export const OutletPaymentSettingsSchema = z.object({
+  online: OutletPaymentMethodSettingsSchema,
+  cod: OutletPaymentMethodSettingsSchema,
+  payAtPickup: OutletPaymentMethodSettingsSchema,
+});
+
+export const AdminUpdateOutletPaymentSettingsSchema =
+  OutletPaymentSettingsSchema;
+
+const PartialOutletPaymentMethodSettingsSchema =
+  OutletPaymentMethodSettingsSchema.partial();
+
+export const defaultOutletPaymentSettings = {
+  online: { enabled: true, guestsEnabled: true },
+  cod: { enabled: false, guestsEnabled: false },
+  payAtPickup: { enabled: false, guestsEnabled: false },
+} as const satisfies OutletPaymentSettings;
+
+function normalizePaymentMethodSettings(
+  defaults: OutletPaymentMethodSettings,
+  value: unknown,
+): OutletPaymentMethodSettings {
+  const parsed = PartialOutletPaymentMethodSettingsSchema.safeParse(value);
+  const merged = parsed.success ? { ...defaults, ...parsed.data } : defaults;
+
+  return {
+    enabled: merged.enabled,
+    guestsEnabled: merged.enabled && merged.guestsEnabled,
+  };
+}
+
+export function normalizeOutletPaymentSettings(
+  value: unknown,
+): OutletPaymentSettings {
+  const input = value && typeof value === "object" ? value : {};
+
+  return {
+    online: normalizePaymentMethodSettings(
+      defaultOutletPaymentSettings.online,
+      "online" in input ? input.online : undefined,
+    ),
+    cod: normalizePaymentMethodSettings(
+      defaultOutletPaymentSettings.cod,
+      "cod" in input ? input.cod : undefined,
+    ),
+    payAtPickup: normalizePaymentMethodSettings(
+      defaultOutletPaymentSettings.payAtPickup,
+      "payAtPickup" in input ? input.payAtPickup : undefined,
+    ),
+  };
+}
+
+export type OutletPaymentMethodKey = "online" | "cod" | "pay_at_pickup";
+
+/**
+ * Single source of truth for whether a payment method may be used for a given
+ * checkout context. Shared so the API enforces and the checkout UI shows the
+ * exact same rules. Assumes `settings` is normalized (see
+ * {@link normalizeOutletPaymentSettings}), but re-checks `enabled` before
+ * `guestsEnabled` so a stored guest-enabled-but-method-disabled combo is safe.
+ */
+export function isOutletPaymentMethodAllowed(input: {
+  settings: OutletPaymentSettings;
+  method: OutletPaymentMethodKey;
+  fulfillmentType: "delivery" | "pickup" | "walk_in";
+  isGuest: boolean;
+}): boolean {
+  if (input.fulfillmentType === "delivery" && input.method === "pay_at_pickup") {
+    return false;
+  }
+
+  if (input.fulfillmentType === "pickup" && input.method === "cod") {
+    return false;
+  }
+
+  const methodSettings =
+    input.method === "pay_at_pickup"
+      ? input.settings.payAtPickup
+      : input.settings[input.method];
+
+  if (!methodSettings.enabled) {
+    return false;
+  }
+
+  return !input.isGuest || methodSettings.guestsEnabled;
+}
+
 export const AdminDeliveryZoneTypeSchema = z.enum([
   "postal_code",
   "radius",
@@ -65,11 +157,23 @@ export const AdminGrantOutletAccessSchema = z.object({
 export const adminCreateOutletSchema = AdminCreateOutletSchema;
 export const adminUpdateOutletSchema = AdminUpdateOutletSchema;
 export const adminGrantOutletAccessSchema = AdminGrantOutletAccessSchema;
+export const outletPaymentMethodSettingsSchema =
+  OutletPaymentMethodSettingsSchema;
+export const outletPaymentSettingsSchema = OutletPaymentSettingsSchema;
+export const adminUpdateOutletPaymentSettingsSchema =
+  AdminUpdateOutletPaymentSettingsSchema;
 
 export type AdminCreateOutletInput = z.infer<typeof AdminCreateOutletSchema>;
 export type AdminUpdateOutletInput = z.infer<typeof AdminUpdateOutletSchema>;
 export type AdminGrantOutletAccessInput = z.infer<
   typeof AdminGrantOutletAccessSchema
+>;
+export type OutletPaymentMethodSettings = z.infer<
+  typeof OutletPaymentMethodSettingsSchema
+>;
+export type OutletPaymentSettings = z.infer<typeof OutletPaymentSettingsSchema>;
+export type AdminUpdateOutletPaymentSettingsInput = z.infer<
+  typeof AdminUpdateOutletPaymentSettingsSchema
 >;
 
 export const OutletDtoSchema = z.object({

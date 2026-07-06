@@ -332,6 +332,11 @@ describe("public catalog routes", () => {
           longitude: 83.2185,
           defaultDeliveryRadiusKm: 5,
           operatingHours: null,
+          paymentSettings: {
+            online: { enabled: true, guestsEnabled: true },
+            cod: { enabled: false, guestsEnabled: false },
+            payAtPickup: { enabled: false, guestsEnabled: false },
+          },
           deliveryZones: [],
         },
         kitchens: [
@@ -581,6 +586,11 @@ describe("public catalog routes", () => {
           id: "33333333-3333-4333-8333-333333333333",
           code: "VIZAG-01",
           name: "Vizag Outlet",
+          paymentSettings: {
+            online: { enabled: true, guestsEnabled: true },
+            cod: { enabled: false, guestsEnabled: false },
+            payAtPickup: { enabled: false, guestsEnabled: false },
+          },
         },
         currencyCode: "INR",
         lines: [
@@ -891,6 +901,11 @@ describe("public catalog routes", () => {
           id: "33333333-3333-4333-8333-333333333333",
           code: "VIZAG-01",
           name: "Vizag Outlet",
+          paymentSettings: {
+            online: { enabled: true, guestsEnabled: true },
+            cod: { enabled: false, guestsEnabled: false },
+            payAtPickup: { enabled: false, guestsEnabled: false },
+          },
         },
         currencyCode: "INR",
         lines: [],

@@ -20,9 +20,10 @@ const publicOutletMetadataArgs = {
     timezone: true,
     latitude: true,
     longitude: true,
-    defaultDeliveryRadiusKm: true,
-    operatingHours: true,
-    deliveryZones: {
+      defaultDeliveryRadiusKm: true,
+      operatingHours: true,
+      paymentSettings: true,
+      deliveryZones: {
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       select: {

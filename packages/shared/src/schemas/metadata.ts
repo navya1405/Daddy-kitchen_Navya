@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { OutletPaymentSettingsSchema } from "./organization";
+
 const marketSchema = z.enum(["UK", "IN"]);
 const publicOutletCodeSchema = z
   .string()
@@ -37,6 +39,7 @@ export const PublicOutletMetadataDtoSchema = z.object({
   longitude: z.number().finite().nullable(),
   defaultDeliveryRadiusKm: z.number().finite().nullable(),
   operatingHours: z.unknown().nullable(),
+  paymentSettings: OutletPaymentSettingsSchema,
   deliveryZones: z.array(PublicDeliveryZoneDtoSchema),
 });
 

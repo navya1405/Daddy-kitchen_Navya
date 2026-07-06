@@ -82,9 +82,10 @@ const publicOutletMetadataArgs = {
     timezone: true,
     latitude: true,
     longitude: true,
-    defaultDeliveryRadiusKm: true,
-    operatingHours: true,
-    deliveryZones: {
+      defaultDeliveryRadiusKm: true,
+      operatingHours: true,
+      paymentSettings: true,
+      deliveryZones: {
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       select: {
@@ -1400,6 +1401,7 @@ export async function validatePublicCart(
       id: outlet.id,
       code: outlet.code,
       name: outlet.name,
+      paymentSettings: outlet.paymentSettings,
     },
     currencyCode: lines[0]?.currencyCode ?? marketCurrencyCode(market),
     lines,
