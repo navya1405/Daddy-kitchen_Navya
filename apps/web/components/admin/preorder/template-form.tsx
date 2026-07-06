@@ -51,49 +51,59 @@ export function TemplateForm({
             onChange={(mode) => setForm({ ...form, mode })}
           />
         </div>
-        <DepositFields
-          value={form.deposit}
-          onChange={(deposit) => setForm({ ...form, deposit })}
-        />
-        <TextField
-          label="Advance capacity"
-          type="number"
-          value={form.advanceCapacity}
-          onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
-        />
-        <TextField
-          label="Pay-later capacity"
-          type="number"
-          value={form.payLaterCapacity}
-          onChange={(payLaterCapacity) =>
-            setForm({ ...form, payLaterCapacity })
-          }
-        />
-        <TextField
-          label="Booking cutoff (hours before)"
-          type="number"
-          value={form.bookingCutoffHoursBefore}
-          onChange={(bookingCutoffHoursBefore) =>
-            setForm({ ...form, bookingCutoffHoursBefore })
-          }
-        />
-        <TextField
-          label="Amendment cutoff (hours before)"
-          type="number"
-          value={form.amendmentCutoffHoursBefore}
-          onChange={(amendmentCutoffHoursBefore) =>
-            setForm({ ...form, amendmentCutoffHoursBefore })
-          }
-        />
-        <TextField
-          label="Cancellation window (hours)"
-          type="number"
-          value={form.cancellationWindowHours}
-          onChange={(cancellationWindowHours) =>
-            setForm({ ...form, cancellationWindowHours })
-          }
-        />
       </div>
+      <details className="rounded-2xl border border-border bg-muted/30 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-foreground">
+          Advanced settings
+          <span className="ml-2 font-normal text-muted-foreground">
+            deposit, capacity, cutoffs
+          </span>
+        </summary>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <DepositFields
+            value={form.deposit}
+            onChange={(deposit) => setForm({ ...form, deposit })}
+          />
+          <TextField
+            label="Advance capacity"
+            type="number"
+            value={form.advanceCapacity}
+            onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
+          />
+          <TextField
+            label="Pay-later capacity"
+            type="number"
+            value={form.payLaterCapacity}
+            onChange={(payLaterCapacity) =>
+              setForm({ ...form, payLaterCapacity })
+            }
+          />
+          <TextField
+            label="Booking cutoff (hours before)"
+            type="number"
+            value={form.bookingCutoffHoursBefore}
+            onChange={(bookingCutoffHoursBefore) =>
+              setForm({ ...form, bookingCutoffHoursBefore })
+            }
+          />
+          <TextField
+            label="Amendment cutoff (hours before)"
+            type="number"
+            value={form.amendmentCutoffHoursBefore}
+            onChange={(amendmentCutoffHoursBefore) =>
+              setForm({ ...form, amendmentCutoffHoursBefore })
+            }
+          />
+          <TextField
+            label="Cancellation window (hours)"
+            type="number"
+            value={form.cancellationWindowHours}
+            onChange={(cancellationWindowHours) =>
+              setForm({ ...form, cancellationWindowHours })
+            }
+          />
+        </div>
+      </details>
       <label className="flex items-center gap-2 text-sm">
         <Switch
           checked={form.isActive}

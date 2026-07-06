@@ -520,43 +520,53 @@ function SlotForm({
           value={form.slotTime}
           onChange={(slotTime) => setForm({ ...form, slotTime })}
         />
-        <TextField
-          label="Order cutoff"
-          type="datetime-local"
-          value={form.orderCutoffAt}
-          onChange={(orderCutoffAt) => setForm({ ...form, orderCutoffAt })}
-        />
-        <TextField
-          label="Amendment cutoff"
-          type="datetime-local"
-          value={form.amendmentCutoffAt}
-          onChange={(amendmentCutoffAt) =>
-            setForm({ ...form, amendmentCutoffAt })
-          }
-        />
-        <TextField
-          label="Cancellation window hours"
-          type="number"
-          value={form.cancellationWindowHours}
-          onChange={(cancellationWindowHours) =>
-            setForm({ ...form, cancellationWindowHours })
-          }
-        />
-        <TextField
-          label="Advance capacity"
-          type="number"
-          value={form.advanceCapacity}
-          onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
-        />
-        <TextField
-          label="Pay-later capacity"
-          type="number"
-          value={form.payLaterCapacity}
-          onChange={(payLaterCapacity) =>
-            setForm({ ...form, payLaterCapacity })
-          }
-        />
       </div>
+      <details className="rounded-2xl border border-border bg-muted/30 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-foreground">
+          Advanced slot overrides
+          <span className="ml-2 font-normal text-muted-foreground">
+            cutoffs and capacities
+          </span>
+        </summary>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <TextField
+            label="Order cutoff"
+            type="datetime-local"
+            value={form.orderCutoffAt}
+            onChange={(orderCutoffAt) => setForm({ ...form, orderCutoffAt })}
+          />
+          <TextField
+            label="Amendment cutoff"
+            type="datetime-local"
+            value={form.amendmentCutoffAt}
+            onChange={(amendmentCutoffAt) =>
+              setForm({ ...form, amendmentCutoffAt })
+            }
+          />
+          <TextField
+            label="Cancellation window hours"
+            type="number"
+            value={form.cancellationWindowHours}
+            onChange={(cancellationWindowHours) =>
+              setForm({ ...form, cancellationWindowHours })
+            }
+          />
+          <TextField
+            label="Advance capacity"
+            type="number"
+            value={form.advanceCapacity}
+            onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
+          />
+          <TextField
+            label="Pay-later capacity"
+            type="number"
+            value={form.payLaterCapacity}
+            onChange={(payLaterCapacity) =>
+              setForm({ ...form, payLaterCapacity })
+            }
+          />
+        </div>
+      </details>
       <label className="flex items-center gap-2 text-sm">
         <Switch
           checked={form.isActive}
@@ -868,4 +878,3 @@ function SlotItemsCard({
     </Card>
   );
 }
-
