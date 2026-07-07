@@ -286,7 +286,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
   }
 
   if (kitchensQuery.isPending) {
-    return <AdminLoadingSkeleton />;
+    return <AdminLoadingSkeleton variant="form" rows={4} />;
   }
 
   if (kitchensQuery.isError) {

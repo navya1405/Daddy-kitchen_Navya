@@ -1,9 +1,9 @@
-import { TableSkeleton } from "@/components/shared/skeletons/table-skeleton";
+import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
 
 export default function SuperadminLoading() {
   return (
     <div className="p-6">
-      <TableSkeleton rows={6} columns={4} />
+      <AdminLoadingSkeleton withHeader withStats rows={6} />
     </div>
   );
 }

@@ -220,7 +220,7 @@ export function DeliveryZonesManager({
           </CardHeader>
           <CardContent className="p-0">
             {zonesQuery.isPending ? (
-              <AdminLoadingSkeleton variant="grid" />
+              <AdminLoadingSkeleton className="p-4" rows={4} />
             ) : zonesQuery.isError ? (
               <div className="p-6">
                 <PageStatusPanel

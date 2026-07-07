@@ -57,7 +57,7 @@ export function BrandManager({ market }: BrandManagerProps) {
       </header>
 
       {brandsQuery.isPending ? (
-        <AdminLoadingSkeleton />
+        <AdminLoadingSkeleton variant="cards" rows={4} />
       ) : brandsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load brands"

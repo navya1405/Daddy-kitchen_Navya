@@ -151,7 +151,7 @@ export function PaymentSettingsManager({
       </header>
 
       {settingsQuery.isPending ? (
-        <AdminLoadingSkeleton variant="grid" />
+        <AdminLoadingSkeleton variant="form" rows={4} />
       ) : settingsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load payment settings"

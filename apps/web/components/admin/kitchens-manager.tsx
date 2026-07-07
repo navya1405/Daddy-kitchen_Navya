@@ -109,7 +109,7 @@ export function KitchensManager({ market }: KitchensManagerProps) {
         </CardHeader>
         <CardContent className="p-0">
           {kitchensQuery.isPending ? (
-            <AdminLoadingSkeleton variant="grid" />
+            <AdminLoadingSkeleton className="p-4" rows={4} />
           ) : kitchensQuery.isError ? (
             <div className="p-6">
               <PageStatusPanel
