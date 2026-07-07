@@ -173,7 +173,7 @@ function OrderSummaryCard({
 
         <div className="flex flex-wrap items-center gap-2 border-t border-primary-100 pt-4">
           <Button asChild size="sm" className="rounded-xl text-primary-foreground">
-            <Link href={trackingHref}>Track order</Link>
+            <Link href={trackingHref}>{isActive ? "Track order" : "View order"}</Link>
           </Button>
           <Button asChild size="sm" variant="outline" className="rounded-xl">
             <Link href={`/outlets/${order.outlet.code}`}>Order again</Link>
