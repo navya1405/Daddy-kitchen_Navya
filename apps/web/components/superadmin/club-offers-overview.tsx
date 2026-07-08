@@ -11,7 +11,8 @@ import type {
 } from "@repo/shared";
 import { marketDefaults } from "@repo/shared";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import {
   ClubOfferForm,
   type ClubOfferFormPayload,
@@ -52,6 +53,104 @@ type OfferEditState =
   | { mode: "create" }
   | { mode: "edit"; offer: AdminPromoCodeDto }
   | null;
+
+function ClubOffersTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-hidden rounded-md border border-border bg-card"
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Code</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Tag</TableHead>
+            <TableHead>Discount</TableHead>
+            <TableHead>Audience</TableHead>
+            <TableHead>Redemptions</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-8" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Tag</TableHead>
+                <TableHead>Discount</TableHead>
+                <TableHead>Audience</TableHead>
+                <TableHead>Redemptions</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-3 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-8" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
 
 function formatDiscount(offer: AdminPromoCodeDto, locale: string) {
   const currency = marketDefaults[offer.market ?? "UK"].currency;
@@ -170,7 +269,7 @@ export function SuperAdminClubOffersOverview({ market }: Props) {
       </div>
 
       {offersQuery.isPending ? (
-        <AdminLoadingSkeleton />
+        <ClubOffersTableShimmer />
       ) : offersQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load club offers"

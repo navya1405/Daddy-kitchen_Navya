@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -154,11 +153,11 @@ export function KdsCollectBalanceDialog({
           ) : null}
         </div>
 
-        <DialogFooter className="flex-row justify-end gap-2 border-t border-[#EDE4D8] bg-muted/20 px-6 py-4">
+        <div className="grid grid-cols-2 gap-3 border-t border-[#EDE4D8] bg-muted/20 px-6 py-4">
           <Button
             type="button"
             variant="outline"
-            className="rounded-xl font-semibold"
+            className="h-11 w-full rounded-xl font-semibold"
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
@@ -166,17 +165,24 @@ export function KdsCollectBalanceDialog({
           </Button>
           <Button
             type="button"
-            className="rounded-xl bg-sky-500 font-bold text-white hover:bg-sky-600"
+            className="h-11 w-full rounded-xl bg-sky-500 px-3 text-sm font-bold text-white hover:bg-sky-600"
             disabled={pending}
             onClick={submit}
+            aria-label={
+              pending
+                ? "Processing payment"
+                : handoverAfter
+                  ? `Charge ${amountLabel} and hand over`
+                  : `Charge ${amountLabel}`
+            }
           >
             {pending
               ? "Processing…"
               : handoverAfter
-                ? `Charge ${amountLabel} & hand over`
+                ? "Charge & hand over"
                 : `Charge ${amountLabel}`}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

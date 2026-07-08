@@ -26,6 +26,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
+const AUTH_INPUT_CLASS =
+  "h-12 rounded-[var(--radius-control)] text-base md:text-sm";
+const AUTH_MESSAGE_CLASS =
+  "rounded-[var(--radius-control)] border px-4 py-3 text-sm";
 
 type SimpleLoginFieldErrors = {
   email?: string;
@@ -40,14 +46,11 @@ type SimpleLoginProps = {
   description: string;
 };
 
-export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
+export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input
+    <Input
       {...props}
-      className={cn(
-        "h-12 w-full border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-outline-strong",
-        props.className,
-      )}
+      className={cn(AUTH_INPUT_CLASS, className)}
     />
   );
 }
@@ -104,7 +107,7 @@ export function SimpleLogin({
   }
 
   return (
-    <Card className="px-6 py-8 md:px-10 md:py-10 lg:px-14 lg:py-14">
+    <Card className="rounded-[var(--radius-overlay)] border border-border bg-card px-6 py-8 shadow-sm md:px-10 md:py-10 lg:px-14 lg:py-14">
       <CardHeader className="gap-4">
         <div className="flex flex-wrap gap-3">
           <Badge>{areaLabel}</Badge>
@@ -187,7 +190,12 @@ export function SimpleLogin({
           </label>
 
           {formError ? (
-            <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            <div
+              className={cn(
+                AUTH_MESSAGE_CLASS,
+                "border-destructive/40 bg-destructive/5 text-destructive",
+              )}
+            >
               {formError}
             </div>
           ) : null}

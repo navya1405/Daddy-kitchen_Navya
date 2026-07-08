@@ -15,8 +15,10 @@ import { cn } from "@/lib/utils";
 
 import type { KdsOrderCardDto } from "@repo/shared";
 
+import { KdsOrderItemsList } from "@/components/kds/kds-order-items-list";
+
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
-import { KdsOrderCardsSkeleton } from "@/components/kds/kds-order-cards-skeleton";
+import { KdsOrderCardsSkeleton, KDS_INCOMING_CARDS_GRID } from "@/components/kds/kds-order-cards-skeleton";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 import {
@@ -42,10 +44,6 @@ const FULFILLMENT_OPTIONS: FulfillmentFilter[] = ["delivery", "pickup"];
 
 function formatOrderRef(ref: string) {
   return ref.startsWith("#") ? ref : `#${ref}`;
-}
-
-function itemSummary(items: KdsOrderCardDto["items"]) {
-  return items.map((line) => `${line.quantity}× ${line.name}`).join(" · ");
 }
 
 function minutesSince(iso: string) {
@@ -254,8 +252,10 @@ export function KdsIncomingScreen() {
           </div>
         ) : null}
 
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-4">
-          {query.isLoading ? <KdsOrderCardsSkeleton count={3} /> : null}
+        <div className={cn("mt-4", KDS_INCOMING_CARDS_GRID)}>
+          {query.isLoading ? (
+            <KdsOrderCardsSkeleton count={3} layout="grid" />
+          ) : null}
 
           {!query.isLoading
             ? orders.map((order) => (
@@ -281,7 +281,7 @@ export function KdsIncomingScreen() {
             : null}
 
           {!query.isLoading && !query.isError && orders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="col-span-full text-sm text-muted-foreground">
               No incoming orders right now.
             </p>
           ) : null}
@@ -324,8 +324,8 @@ export function KdsIncomingScreen() {
               <div className="rounded-xl bg-[#F3EBDC] px-4 py-2 text-sm font-semibold">
                 {formatOrderRef(acceptTarget.displayReference)} · {acceptTarget.customerName}
               </div>
-              <div className="rounded-xl bg-[#F5EFE3] px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-                {itemSummary(acceptTarget.items)}
+              <div className="rounded-xl bg-[#F5EFE3] px-4 py-3">
+                <KdsOrderItemsList items={acceptTarget.items} variant="compact" />
               </div>
 
               <div className="grid gap-3">
@@ -403,8 +403,8 @@ export function KdsIncomingScreen() {
               <div className="rounded-xl bg-[#F3EBDC] px-4 py-2 text-sm font-semibold">
                 {formatOrderRef(rejectTarget.displayReference)}
               </div>
-              <div className="rounded-xl bg-[#F5EFE3] px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-                {itemSummary(rejectTarget.items)}
+              <div className="rounded-xl bg-[#F5EFE3] px-4 py-3">
+                <KdsOrderItemsList items={rejectTarget.items} variant="compact" />
               </div>
 
               <div className="grid gap-3">
@@ -483,6 +483,8 @@ export function KdsIncomingScreen() {
   );
 }
 
+const INCOMING_CARD_MAX_ITEMS = 3;
+
 function IncomingCard({
   order,
   isAccepting,
@@ -495,47 +497,86 @@ function IncomingCard({
   onCantFulfil: () => void;
 }) {
   const receivedMinutesAgo = minutesSince(order.placedAt);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const hasMoreItems = order.items.length > INCOMING_CARD_MAX_ITEMS;
 
   return (
-    <article className="min-w-[260px] max-w-[300px] flex-1 rounded-2xl border-2 border-sky-600/40 bg-white p-4 shadow-sm">
-      <header className="flex flex-wrap items-center gap-2">
-        <span className="text-lg font-bold">
-          {formatOrderRef(order.displayReference)}
-        </span>
-      </header>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <TimingPill timing={order.timing} />
-        <ChannelPill channel={order.fulfillmentType} />
-      </div>
-      <ul className="mt-4 space-y-2 text-sm">
-        {order.items.map((line) => (
-          <li key={line.id}>
-            <span className="font-semibold">{line.quantity}x</span> {line.name}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Received {receivedMinutesAgo}m ago · {order.customerName}
-      </p>
-      <div className="mt-6 grid gap-2">
-        <Button
-          className="w-full rounded-xl py-6 text-base font-semibold"
-          size="lg"
-          type="button"
-          onClick={onAccept}
-          disabled={isAccepting}
-        >
-          {isAccepting ? "Accepting…" : "Accept"}
-        </Button>
-        <Button
-          className="w-full rounded-xl border-foreground py-6 text-base font-semibold"
-          variant="outline"
-          type="button"
-          onClick={onCantFulfil}
-        >
-          Can&apos;t Fulfil
-        </Button>
-      </div>
-    </article>
+    <>
+      <article className="flex h-[292px] w-full flex-col rounded-2xl border-2 border-sky-600/40 bg-white p-4 shadow-sm">
+        <header className="shrink-0">
+          <span className="text-base font-bold sm:text-lg">
+            {formatOrderRef(order.displayReference)}
+          </span>
+        </header>
+        <div className="mt-2 flex shrink-0 flex-wrap gap-2">
+          <TimingPill timing={order.timing} />
+          <ChannelPill channel={order.fulfillmentType} />
+        </div>
+        <div className="mt-3 h-[92px] shrink-0 overflow-hidden">
+          <KdsOrderItemsList
+            items={order.items}
+            variant="compact"
+            maxVisible={INCOMING_CARD_MAX_ITEMS}
+            clampItemNames
+            showOverflowHint={false}
+          />
+          {hasMoreItems ? (
+            <button
+              type="button"
+              className="mt-1.5 text-xs font-semibold text-primary underline-offset-2 hover:underline"
+              onClick={() => setItemsOpen(true)}
+            >
+              View more
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-auto shrink-0">
+          <p className="truncate text-xs text-muted-foreground">
+            Received {receivedMinutesAgo}m ago · {order.customerName}
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Button
+              className="h-11 rounded-xl px-2 text-xs font-semibold sm:px-3 sm:text-sm"
+              size="lg"
+              type="button"
+              onClick={onAccept}
+              disabled={isAccepting}
+            >
+              {isAccepting ? "Accepting…" : "Accept"}
+            </Button>
+            <Button
+              className="h-11 rounded-xl px-2 text-xs font-semibold sm:px-3 sm:text-sm"
+              variant="outline"
+              type="button"
+              onClick={onCantFulfil}
+            >
+              Can&apos;t Fulfil
+            </Button>
+          </div>
+        </div>
+      </article>
+
+      <Dialog open={itemsOpen} onOpenChange={setItemsOpen}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto border-none p-4 sm:max-w-md sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">
+              {formatOrderRef(order.displayReference)}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div className="flex flex-wrap gap-2">
+              <TimingPill timing={order.timing} />
+              <ChannelPill channel={order.fulfillmentType} />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Received {receivedMinutesAgo}m ago · {order.customerName}
+            </p>
+            <div className="rounded-xl bg-[#F5EFE3] px-4 py-3">
+              <KdsOrderItemsList items={order.items} variant="detailed" />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

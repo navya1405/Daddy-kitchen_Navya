@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   MailCheck,
+  Info,
   UserPlus,
   X,
 } from "lucide-react";
@@ -35,6 +36,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
+const AUTH_INPUT_CLASS =
+  "h-12 rounded-[var(--radius-control)] text-base md:text-sm";
+const AUTH_MESSAGE_CLASS =
+  "rounded-[var(--radius-control)] border px-4 py-3 text-sm";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -99,16 +106,14 @@ type EmailAuthPanelProps = {
   description: string;
   authenticatedTitle: string;
   authenticatedDescription: string;
+  compact?: boolean;
 };
 
-function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
+function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input
+    <Input
       {...props}
-      className={cn(
-        "h-12 w-full border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-outline-strong",
-        props.className,
-      )}
+      className={cn(AUTH_INPUT_CLASS, className)}
     />
   );
 }
@@ -125,7 +130,7 @@ function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
       />
       <button
         aria-label={showPassword ? "Hide password" : "Show password"}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-[var(--radius-control)] text-muted-foreground transition-colors hover:text-foreground"
         onClick={() => setShowPassword((current) => !current)}
         type="button"
       >
@@ -149,6 +154,7 @@ export function EmailAuthPanel({
   description,
   authenticatedTitle,
   authenticatedDescription,
+  compact = false,
 }: EmailAuthPanelProps) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
@@ -180,6 +186,7 @@ export function EmailAuthPanel({
   });
   const [forgotEmail, setForgotEmail] = useState("");
   const [resetPassword, setResetPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
 
   // Tick once a second only while a code is live, so the countdown stays
   // accurate without a permanent timer.
@@ -408,7 +415,9 @@ export function EmailAuthPanel({
     setPendingEmail(forgotEmail);
     setStep("forgot-reset");
     startOtpCountdown();
-    setNotice("We sent a password reset code to your email.");
+    setNotice(
+      `We sent a password reset code to ${forgotEmail}. Enter it below with your new password.`,
+    );
     setIsBusy(false);
   }
 
@@ -427,7 +436,9 @@ export function EmailAuthPanel({
     }
 
     startOtpCountdown();
-    setNotice("We sent a new password reset code to your email.");
+    setNotice(
+      `We sent a new password reset code to ${pendingEmail}. Enter it below with your new password.`,
+    );
     setIsBusy(false);
   }
 
@@ -438,6 +449,11 @@ export function EmailAuthPanel({
     const strengthError = validatePasswordStrength(resetPassword);
     if (strengthError) {
       setError(strengthError);
+      return;
+    }
+
+    if (resetPassword !== resetConfirmPassword) {
+      setError("Passwords do not match.");
       return;
     }
 
@@ -460,6 +476,7 @@ export function EmailAuthPanel({
     setStep("credentials");
     setOtp("");
     setResetPassword("");
+    setResetConfirmPassword("");
     setSignInForm((current) => ({ ...current, email: pendingEmail }));
     setNotice("Your password has been reset. Please sign in.");
     setIsBusy(false);
@@ -470,28 +487,54 @@ export function EmailAuthPanel({
     clearOtpCountdown();
     setStep("credentials");
     setOtp("");
+    setResetPassword("");
+    setResetConfirmPassword("");
   }
 
+  const formGap = compact ? "gap-4" : "gap-5";
+
   return (
-    <Card className="px-6 py-8 md:px-10 md:py-10 lg:px-14 lg:py-14">
-      <CardHeader className="gap-4">
-        <div className="flex flex-wrap gap-2">
-          {areaLabel && <Badge>{areaLabel}</Badge>}
-          {marketLabel && <Badge variant="secondary">{marketLabel}</Badge>}
-        </div>
-        <CardTitle className="max-w-3xl text-5xl leading-[0.92] md:text-6xl">
+    <Card
+      className={cn(
+        "rounded-[var(--radius-overlay)] border border-border bg-card shadow-sm",
+        compact
+          ? "max-h-[90vh] overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 sm:py-6 [&_input]:h-11"
+          : "px-6 py-8 md:px-10 md:py-10 lg:px-14 lg:py-14",
+      )}
+    >
+      <CardHeader className={cn(compact ? "gap-2" : "gap-4")}>
+        {!compact ? (
+          <div className="flex flex-wrap gap-2">
+            {areaLabel && <Badge>{areaLabel}</Badge>}
+            {marketLabel && <Badge variant="secondary">{marketLabel}</Badge>}
+          </div>
+        ) : null}
+        <CardTitle
+          className={cn(
+            compact
+              ? "max-w-3xl text-3xl leading-tight sm:text-4xl"
+              : "max-w-3xl text-5xl leading-[0.92] md:text-6xl",
+          )}
+        >
           {signedIn ? authenticatedTitle : title}
         </CardTitle>
-        <CardDescription>
-          {signedIn ? authenticatedDescription : description}
-        </CardDescription>
+        {!compact ? (
+          <CardDescription>
+            {signedIn ? authenticatedDescription : description}
+          </CardDescription>
+        ) : null}
       </CardHeader>
 
-      <CardContent className="grid gap-6">
+      <CardContent className={cn("grid", compact ? "gap-4" : "gap-6")}>
         {signedIn ? (
           <div className="grid gap-4">
             {error ? (
-              <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              <div
+                className={cn(
+                  AUTH_MESSAGE_CLASS,
+                  "border-destructive/40 bg-destructive/5 text-destructive",
+                )}
+              >
                 {error}
               </div>
             ) : null}
@@ -502,7 +545,7 @@ export function EmailAuthPanel({
             </Button>
           </div>
         ) : step === "verify-otp" ? (
-          <form className="grid gap-5" onSubmit={handleVerifyOtp}>
+          <form className={cn("grid", formGap)} onSubmit={handleVerifyOtp}>
             <p className="text-sm text-muted-foreground">
               Enter the 6-digit code we sent to{" "}
               <span className="font-medium text-foreground">
@@ -549,7 +592,7 @@ export function EmailAuthPanel({
             </div>
           </form>
         ) : step === "forgot-request" ? (
-          <form className="grid gap-5" onSubmit={handleForgotRequest}>
+          <form className={cn("grid", formGap)} onSubmit={handleForgotRequest}>
             <p className="text-sm text-muted-foreground">
               Enter your email and we&apos;ll send a code to reset your
               password.
@@ -583,14 +626,18 @@ export function EmailAuthPanel({
             </button>
           </form>
         ) : step === "forgot-reset" ? (
-          <form className="grid gap-5" onSubmit={handleResetPassword}>
-            <p className="text-sm text-muted-foreground">
-              Enter the code we sent to{" "}
-              <span className="font-medium text-foreground">
-                {pendingEmail}
-              </span>{" "}
-              and choose a new password.
-            </p>
+          <form className={cn("grid", formGap)} onSubmit={handleResetPassword}>
+            {notice ? (
+              <Notice>{notice}</Notice>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Enter the code we sent to{" "}
+                <span className="font-medium text-foreground">
+                  {pendingEmail}
+                </span>{" "}
+                and choose a new password.
+              </p>
+            )}
 
             <label className="grid gap-2 text-sm">
               <span className="editorial-label">Reset code</span>
@@ -615,9 +662,20 @@ export function EmailAuthPanel({
               <PasswordRequirements password={resetPassword} />
             </label>
 
+            <label className="grid gap-2 text-sm">
+              <span className="editorial-label">Confirm password</span>
+              <PasswordInput
+                autoComplete="new-password"
+                placeholder="Re-enter your new password"
+                value={resetConfirmPassword}
+                onChange={(event) =>
+                  setResetConfirmPassword(event.target.value)
+                }
+              />
+            </label>
+
             <OtpCountdown secondsLeft={otpSecondsLeft} expired={otpExpired} />
 
-            {notice ? <Notice>{notice}</Notice> : null}
             {error ? <ErrorBox>{error}</ErrorBox> : null}
 
             <Button disabled={isBusy || otpExpired} type="submit">
@@ -642,33 +700,35 @@ export function EmailAuthPanel({
           </form>
         ) : (
           <>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                size="sm"
-                type="button"
-                variant={mode === "sign-in" ? "default" : "outline"}
-                asChild
-              >
-                <Link href="/login">
-                  <ArrowRight className="size-4" />
-                  Sign in
-                </Link>
-              </Button>
-              <Button
-                size="sm"
-                type="button"
-                variant={mode === "sign-up" ? "default" : "outline"}
-                asChild
-              >
-                <Link href="/signup">
-                  <UserPlus className="size-4" />
-                  Create account
-                </Link>
-              </Button>
-            </div>
+            {!compact ? (
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  size="sm"
+                  type="button"
+                  variant={mode === "sign-in" ? "default" : "outline"}
+                  asChild
+                >
+                  <Link href="/login">
+                    <ArrowRight className="size-4" />
+                    Sign in
+                  </Link>
+                </Button>
+                <Button
+                  size="sm"
+                  type="button"
+                  variant={mode === "sign-up" ? "default" : "outline"}
+                  asChild
+                >
+                  <Link href="/signup">
+                    <UserPlus className="size-4" />
+                    Create account
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
 
             {mode === "sign-in" ? (
-              <form className="grid gap-5" onSubmit={handleSignIn}>
+              <form className={cn("grid", formGap)} onSubmit={handleSignIn}>
                 <label className="grid gap-2 text-sm">
                   <span className="editorial-label">Email</span>
                   <TextInput
@@ -727,7 +787,7 @@ export function EmailAuthPanel({
                 )}
               </form>
             ) : (
-              <form className="grid gap-5" onSubmit={handleSignUp}>
+              <form className={cn("grid", formGap)} onSubmit={handleSignUp}>
                 <label className="grid gap-2 text-sm">
                   <span className="editorial-label">Name</span>
                   <TextInput
@@ -799,6 +859,32 @@ export function EmailAuthPanel({
                 </Button>
               </form>
             )}
+
+            {compact ? (
+              <p className="text-center text-sm text-muted-foreground">
+                {mode === "sign-in" ? (
+                  <>
+                    No account?{" "}
+                    <Link
+                      href="/signup"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Create one
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{" "}
+                    <Link
+                      href="/login"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Sign in
+                    </Link>
+                  </>
+                )}
+              </p>
+            ) : null}
           </>
         )}
       </CardContent>
@@ -824,7 +910,12 @@ export function EmailAuthPanel({
 
 function ErrorBox({ children }: { children: ReactNode }) {
   return (
-    <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+    <div
+      className={cn(
+        AUTH_MESSAGE_CLASS,
+        "border-destructive/40 bg-destructive/5 text-destructive",
+      )}
+    >
       {children}
     </div>
   );
@@ -899,8 +990,12 @@ function PasswordRequirements({ password }: { password: string }) {
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <div className="border border-outline-strong/40 bg-muted px-4 py-3 text-sm text-muted-foreground">
-      {children}
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-[var(--radius-control)] border border-primary-200 bg-primary-50 px-4 py-3.5 text-sm leading-relaxed text-primary-950"
+    >
+      <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

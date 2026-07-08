@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 
 import { PublicFooter } from "@/components/public/layout/public-footer";
-import { PUBLIC_PRIMARY_NAV } from "@/lib/public-nav";
+import { isPublicAuthEntryPath, PUBLIC_PRIMARY_NAV } from "@/lib/public-nav";
 
 /** Floating bottom-dock clearance — keeps the dock from overlapping content. */
 const DOCK_CLEARANCE =
@@ -19,6 +19,9 @@ const NO_FOOTER_PATHS = ["/orders"];
 
 export function PublicFooterGate() {
   const pathname = usePathname() ?? "/";
+  if (isPublicAuthEntryPath(pathname)) {
+    return null;
+  }
   const showFooter =
     PUBLIC_PRIMARY_NAV.some((item) => item.match(pathname)) &&
     !NO_FOOTER_PATHS.some((p) => pathname.startsWith(p));

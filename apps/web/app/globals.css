@@ -67,6 +67,11 @@
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.5rem;
   --radius-full: 9999px;
+  /* Canonical aliases for components */
+  --radius: var(--radius-lg);
+  --radius-control: var(--radius-lg);
+  --radius-surface: var(--radius-xl);
+  --radius-overlay: var(--radius-2xl);
 
   /* Shadow scale - subtle and refined */
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
@@ -295,8 +300,12 @@ html {
   }
 }
 
+html {
+  height: 100%;
+}
+
 body {
-  min-height: 100vh;
+  min-height: 100%;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
@@ -345,6 +354,28 @@ a {
 
   [data-slot="button"][data-variant="default"] svg {
     color: currentColor;
+  }
+
+  /* Unified surface radius for primitives */
+  [data-slot="card"] {
+    border-radius: var(--radius-surface);
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"][data-side="left"],
+  [data-slot="sheet-content"][data-side="right"] {
+    border-radius: var(--radius-overlay);
+  }
+
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"],
+  [data-slot="alert"] {
+    border-radius: var(--radius-control);
+  }
+
+  [data-slot="button"]:not([data-size="xs"]):not([data-size="icon-xs"]) {
+    border-radius: var(--radius-control);
   }
 
   /* All headings use the same font, differentiated by weight */
@@ -436,7 +467,7 @@ a {
   .card-elevated {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-surface);
     box-shadow: var(--shadow-sm);
   }
 
@@ -504,6 +535,17 @@ a {
   .focus-ring:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+  }
+
+  /* Auth login/signup — catch bordered panels without explicit radius */
+  .auth-entry-surface
+    :is(div, section, article, aside, form):where(
+      [class*="border-border"],
+      [class*="border-input"],
+      [class*="border-destructive"],
+      [class*="border-outline"]
+    ) {
+    border-radius: var(--radius-control);
   }
 
   /* Add-to-cart tap — minimal spring + soft sheen (respects reduced motion) */

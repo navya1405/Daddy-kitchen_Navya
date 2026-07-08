@@ -8,9 +8,9 @@ import type {
   KdsOrderCardDto,
 } from "@repo/shared";
 
+import { KdsOrderItemsList } from "@/components/kds/kds-order-items-list";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { TableSkeleton } from "@/components/shared/skeletons/table-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
 import {
   Dialog,
   DialogContent,
@@ -49,20 +49,16 @@ function fmtDuration(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-function itemsSummary(items: KdsOrderCardDto["items"]) {
-  return items.map((line) => `${line.quantity}x ${line.name}`).join(" / ");
+function vehicleLabel(vehicle: DeliveryStaffAvailabilityDto["vehicle"]) {
+  if (!vehicle?.type) return "Vehicle not set";
+  const type = vehicle.type.replace(/_/g, " ");
+  return vehicle.registration ? `${type} · ${vehicle.registration}` : type;
 }
 
 function assignmentLabel(count: number) {
   if (count === 0) return "Free now";
   if (count === 1) return "1 active order";
   return `${count} active orders`;
-}
-
-function vehicleLabel(vehicle: DeliveryStaffAvailabilityDto["vehicle"]) {
-  if (!vehicle?.type) return "Vehicle not set";
-  const type = vehicle.type.replace(/_/g, " ");
-  return vehicle.registration ? `${type} / ${vehicle.registration}` : type;
 }
 
 export function KdsReadyScreen() {
@@ -198,7 +194,7 @@ export function KdsReadyScreen() {
 
         {query.isLoading ? (
           <div className="mt-8">
-            <TableSkeleton rows={6} columns={5} />
+            <KdsReadyTableShimmer />
           </div>
         ) : (
         <div className="mt-8 overflow-x-auto rounded-2xl border border-[#E5DAC8]">
@@ -235,8 +231,12 @@ export function KdsReadyScreen() {
                   <td className="px-4 py-3 font-bold">
                     {formatOrderRef(row.displayReference)}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {itemsSummary(row.items)}
+                  <td className="max-w-xs px-4 py-3 align-top">
+                    <KdsOrderItemsList
+                      items={row.items}
+                      variant="compact"
+                      maxVisible={4}
+                    />
                   </td>
                   <td className="px-4 py-3 capitalize">
                     {row.fulfillmentType}
@@ -359,7 +359,7 @@ export function KdsReadyScreen() {
                               {rider.name}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {rider.staffCode} / {vehicleLabel(rider.vehicle)}
+                              {rider.staffCode} · {vehicleLabel(rider.vehicle)}
                             </p>
                           </div>
                           <span
@@ -390,10 +390,7 @@ export function KdsReadyScreen() {
                     </div>
                   ) : null}
                   {deliveryStaffQuery.isLoading ? (
-                    <div className="space-y-2 px-3 py-2">
-                      <Skeleton className="h-12 w-full rounded-xl" />
-                      <Skeleton className="h-12 w-full rounded-xl" />
-                    </div>
+                    <DeliveryStaffListShimmer />
                   ) : null}
                 </div>
                 {assignmentError ? (
@@ -418,5 +415,102 @@ export function KdsReadyScreen() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function DeliveryStaffListShimmer() {
+  return (
+    <div className="space-y-2 px-3 py-2" aria-hidden>
+      {Array.from({ length: 2 }, (_, index) => (
+        <div
+          key={index}
+          className="rounded-xl border border-border bg-card p-3"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1.5">
+              <Shimmer className="h-4 w-28" />
+              <Shimmer className="h-3 w-36" />
+            </div>
+            <Shimmer className="h-6 w-16 rounded-full" />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Shimmer className="h-3 w-24" />
+            <Shimmer className="h-3 w-32" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function KdsReadyTableShimmer() {
+  const headers = [
+    "",
+    "Order ID",
+    "Items",
+    "Fulfilment",
+    "Accepted",
+    "Ready",
+    "Elapsed",
+    "Rider",
+    "Actions",
+  ];
+
+  return (
+    <div
+      className="overflow-x-auto rounded-2xl border border-[#E5DAC8]"
+      aria-hidden
+    >
+      <table className="min-w-[900px] w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="bg-[#EDE4D4]">
+            {headers.map((head) => (
+              <th
+                key={`h-${head || "chk"}`}
+                className="px-4 py-3 text-xs font-bold uppercase tracking-[0.12em]"
+              >
+                {head}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: 6 }, (_, index) => (
+            <tr
+              key={index}
+              className={index % 2 === 0 ? "bg-[#FFF9F3]" : "bg-[#FDF5EC]"}
+            >
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-12" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-20" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-32" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-16" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-14" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-14" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-12" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-4 w-20" />
+              </td>
+              <td className="px-4 py-3">
+                <Shimmer className="h-8 w-24 rounded-full" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

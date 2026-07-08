@@ -9,7 +9,7 @@ import {
   type OutletPaymentSettings,
 } from "@repo/shared";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +64,40 @@ const METHOD_CARDS: ReadonlyArray<MethodCardConfig> = [
     icon: HandCoins,
   },
 ];
+
+function PaymentSettingsCardsShimmer() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {METHOD_CARDS.map((config) => (
+        <Card key={config.key}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Shimmer className="size-4 rounded-md" />
+              <Shimmer className="h-5 w-32" />
+            </CardTitle>
+            <Shimmer className="h-3 w-full max-w-sm" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1.5">
+                <Shimmer className="h-4 w-36" />
+                <Shimmer className="h-3 w-48" />
+              </div>
+              <Shimmer className="h-6 w-11 rounded-full" />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1.5">
+                <Shimmer className="h-4 w-32" />
+                <Shimmer className="h-3 w-44" />
+              </div>
+              <Shimmer className="h-6 w-11 rounded-full" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 /** Deep clone so edits never mutate the cached query object. */
 function cloneSettings(settings: OutletPaymentSettings): OutletPaymentSettings {
@@ -151,7 +185,7 @@ export function PaymentSettingsManager({
       </header>
 
       {settingsQuery.isPending ? (
-        <AdminLoadingSkeleton variant="form" rows={4} />
+        <PaymentSettingsCardsShimmer />
       ) : settingsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load payment settings"

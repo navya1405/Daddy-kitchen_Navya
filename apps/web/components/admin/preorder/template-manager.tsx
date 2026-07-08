@@ -11,7 +11,8 @@ import type {
   Market,
 } from "@repo/shared";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack } from "@/components/shared/skeletons/shimmer-table";
 import { PublishDialog } from "@/components/admin/preorder/publish-dialog";
 import { TemplateForm } from "@/components/admin/preorder/template-form";
 import {
@@ -180,7 +181,7 @@ export function TemplateManager({ market }: { market: Market }) {
   }
 
   if (kitchensQuery.isPending) {
-    return <AdminLoadingSkeleton />;
+    return <TemplateKitchensShimmer />;
   }
 
   if (kitchensQuery.isError) {
@@ -198,15 +199,15 @@ export function TemplateManager({ market }: { market: Market }) {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex h-full min-h-0 flex-col gap-4">
       {error ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div className="shrink-0 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-4">
+      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-stretch">
+        <div className="space-y-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-gutter:stable]">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Filters</CardTitle>
@@ -258,7 +259,7 @@ export function TemplateManager({ market }: { market: Market }) {
             </CardHeader>
             <CardContent>
               {templatesQuery.isPending ? (
-                <AdminLoadingSkeleton />
+                <TemplatesListShimmer />
               ) : templates.length === 0 ? (
                 <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                   No templates yet. Create one to get started.
@@ -320,8 +321,8 @@ export function TemplateManager({ market }: { market: Market }) {
           ) : null}
         </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <Card className="lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden">
+          <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-3">
             <CardTitle className="text-base">
               {editingId ? "Edit template" : "Create template"}
             </CardTitle>
@@ -331,7 +332,7 @@ export function TemplateManager({ market }: { market: Market }) {
               </Button>
             ) : null}
           </CardHeader>
-          <CardContent>
+          <CardContent className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 [scrollbar-gutter:stable]">
             <TemplateForm
               form={templateForm}
               setForm={setTemplateForm}
@@ -355,6 +356,47 @@ export function TemplateManager({ market }: { market: Market }) {
         />
       ) : null}
     </section>
+  );
+}
+
+function TemplateKitchensShimmer() {
+  return (
+    <section className="flex h-full min-h-0 flex-col gap-4" aria-hidden>
+      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-stretch">
+        <div className="space-y-4 lg:min-h-0 lg:overflow-hidden">
+          <Shimmer className="h-32 shrink-0 rounded-lg" />
+          <TemplatesListShimmer />
+        </div>
+        <Shimmer className="min-h-[16rem] rounded-lg lg:min-h-0" />
+      </div>
+    </section>
+  );
+}
+
+function TemplatesListShimmer() {
+  return (
+    <ShimmerStack
+      className="grid gap-3"
+      rows={4}
+      renderRow={() => (
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Shimmer className="h-5 w-36" />
+                <Shimmer className="h-5 w-16 rounded-full" />
+                <Shimmer className="h-5 w-16 rounded-full" />
+              </div>
+              <Shimmer className="h-3 w-40" />
+            </div>
+            <div className="flex gap-2">
+              <Shimmer className="h-8 w-16 rounded-md" />
+              <Shimmer className="h-8 w-20 rounded-md" />
+            </div>
+          </div>
+        </div>
+      )}
+    />
   );
 }
 

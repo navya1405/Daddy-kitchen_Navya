@@ -10,6 +10,7 @@ import {
 import { useEtaMs } from "@/lib/use-eta-countdown";
 import { useCartItems, useCartSheetOpen } from "@/stores/cart";
 import { useLiveOrder } from "@/stores/public-orders";
+import { isPublicAuthEntryPath } from "@/lib/public-nav";
 import { cn } from "@/lib/utils";
 import {
   publicBottomDockInsetClass,
@@ -29,7 +30,10 @@ export function PublicBottomDock({
   locale,
   roleNavTargets,
 }: PublicBottomDockProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
+  if (isPublicAuthEntryPath(pathname)) {
+    return null;
+  }
   const items = useCartItems();
   const liveOrder = useLiveOrder();
   const etaLeft = useEtaMs(liveOrder?.etaAt);

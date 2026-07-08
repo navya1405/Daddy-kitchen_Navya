@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 
 import { PublicFooterGate } from "@/components/public/layout/public-footer-gate";
+import { PublicLayoutFrame } from "@/components/public/public-layout-frame";
 import { OutletSelectorMount } from "@/components/public/outlet-selector-mount";
 import { PublicBottomDock } from "@/components/public/public-bottom-dock";
 import type { PublicRoleNavTarget } from "@/components/public/public-bottom-nav";
@@ -56,8 +57,8 @@ export default async function PublicLayout({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <PublicLayoutFrame>
+      <div className="sticky top-0 z-40 shrink-0">
         <PublicTopBar
           initialOutlets={outlets}
           initialSelectedOutlet={selectedOutlet}
@@ -72,7 +73,9 @@ export default async function PublicLayout({
         </Suspense>
       </div>
       <PublicBreadcrumbsBar initialOutlets={outlets} />
-      <main className="flex-1">{children}</main>
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {children}
+      </main>
       {/* Footer shows only on primary-nav tab pages; the gate always renders
           the dock clearance so the floating dock never overlaps content. */}
       <PublicFooterGate />
@@ -82,6 +85,6 @@ export default async function PublicLayout({
       />
       <OutletSelectorMount initialOutlets={outlets} />
       <SelectedOutletValidator />
-    </div>
+    </PublicLayoutFrame>
   );
 }

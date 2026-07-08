@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, PowerOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type {
   AdminPromoCodeDto,
@@ -237,7 +238,7 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
       </div>
 
       {promoQuery.isPending ? (
-        <AdminLoadingSkeleton />
+        <PromoCodesTableShimmer />
       ) : promoQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load promo codes"
@@ -443,6 +444,80 @@ export function PromoCodesManager({ market }: PromoCodesManagerProps) {
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+function PromoCodesTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-hidden rounded-md border border-border bg-card"
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Code</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Discount</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Redemptions</TableHead>
+            <TableHead>Discount given</TableHead>
+            <TableHead>Revenue</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-14" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-8" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <ul className="divide-y divide-border md:hidden">
+          {Array.from({ length: 3 }, (_, index) => (
+            <li key={index} className="space-y-2 px-4 py-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="space-y-1.5">
+                  <Shimmer className="h-4 w-20" />
+                  <Shimmer className="h-3 w-32" />
+                </div>
+                <Shimmer className="h-5 w-16 rounded-full" />
+              </div>
+              <Shimmer className="h-3 w-48" />
+              <div className="flex gap-2">
+                <Shimmer className="h-8 flex-1 rounded-md" />
+                <Shimmer className="h-8 w-24 rounded-md" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      }
+    />
   );
 }
 

@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, PowerOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type {
   AdminListGiftCardsQuery,
@@ -392,7 +393,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
           </div>
 
           {promosQuery.isPending ? (
-            <AdminLoadingSkeleton />
+            <SuperAdminPromosTableShimmer />
           ) : promosQuery.isError ? (
             <PageStatusPanel
               title="Couldn't load promo codes"
@@ -550,7 +551,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
           </div>
 
           {giftsQuery.isPending ? (
-            <AdminLoadingSkeleton />
+            <SuperAdminGiftCardsTableShimmer />
           ) : giftsQuery.isError ? (
             <PageStatusPanel
               title="Couldn't load gift cards"
@@ -640,7 +641,7 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
 
         <TabsContent value="denominations" className="space-y-4">
           {denominationsQuery.isPending ? (
-            <AdminLoadingSkeleton />
+            <DenominationsFormShimmer />
           ) : denominationsQuery.isError ? (
             <PageStatusPanel
               title="Couldn't load denominations"
@@ -780,6 +781,245 @@ export function SuperAdminPromotionsOverview({ market }: Props) {
           if (!open) setSelectedGiftCardId(null);
         }}
       />
+    </section>
+  );
+}
+
+function SuperAdminPromosTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-hidden rounded-md border border-border bg-card"
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Code</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Discount</TableHead>
+            <TableHead>Outlet</TableHead>
+            <TableHead>Redemptions</TableHead>
+            <TableHead>Discount given</TableHead>
+            <TableHead>Revenue</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-14" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-8" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Discount</TableHead>
+                <TableHead>Outlet</TableHead>
+                <TableHead>Redemptions</TableHead>
+                <TableHead>Discount given</TableHead>
+                <TableHead>Revenue</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-14" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-3 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-8" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function SuperAdminGiftCardsTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-hidden rounded-md border border-border bg-card"
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Code</TableHead>
+            <TableHead>Recipient</TableHead>
+            <TableHead>Balance</TableHead>
+            <TableHead>Market</TableHead>
+            <TableHead>Outlet</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-36" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-10" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-14 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Recipient</TableHead>
+                <TableHead>Balance</TableHead>
+                <TableHead>Market</TableHead>
+                <TableHead>Outlet</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-10" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-3 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-8 w-14 rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function DenominationsFormShimmer() {
+  return (
+    <section
+      className="space-y-4 rounded-md border border-border bg-card p-5"
+      aria-hidden
+    >
+      <header className="flex items-center justify-between gap-3">
+        <div className="space-y-2">
+          <Shimmer className="h-5 w-40" />
+          <Shimmer className="h-3 w-56" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Shimmer className="h-6 w-11 rounded-full" />
+          <Shimmer className="h-4 w-14" />
+        </div>
+      </header>
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Shimmer key={index} className="h-7 w-20 rounded-full" />
+        ))}
+      </div>
+      <div className="flex items-end gap-2">
+        <div className="flex-1 space-y-2">
+          <Shimmer className="h-4 w-24" />
+          <Shimmer className="h-10 w-full rounded-md" />
+        </div>
+        <Shimmer className="h-10 w-20 rounded-md" />
+      </div>
+      <div className="flex justify-end">
+        <Shimmer className="h-10 w-36 rounded-md" />
+      </div>
     </section>
   );
 }

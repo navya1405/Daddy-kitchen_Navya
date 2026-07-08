@@ -36,7 +36,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack, ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import {
   Table,
   TableBody,
@@ -313,11 +314,7 @@ export function ReportsManager({ market }: ReportsManagerProps) {
         </CardHeader>
         <CardContent className="p-0">
           {topItems.isPending ? (
-            <div className="space-y-2 p-4">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
+            <TopSoldItemsTableShimmer />
           ) : topItems.isError ? (
             <div className="p-6 text-sm text-destructive">
               Couldn&apos;t load top items.
@@ -391,11 +388,7 @@ export function ReportsManager({ market }: ReportsManagerProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             {byBrand.isPending ? (
-              <div className="space-y-2">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-              </div>
+              <RevenueByBrandShimmer />
             ) : byBrand.isError ? (
               <p className="text-sm text-destructive">
                 Couldn&apos;t load brand revenue.
@@ -430,10 +423,7 @@ export function ReportsManager({ market }: ReportsManagerProps) {
           </CardHeader>
           <CardContent className="space-y-3">
             {itemFeedback.isPending ? (
-              <div className="space-y-2">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
+              <ItemFeedbackOverviewShimmer />
             ) : itemFeedback.isError ? (
               <p className="text-sm text-destructive">
                 Couldn&apos;t load item feedback.
@@ -486,6 +476,127 @@ export function ReportsManager({ market }: ReportsManagerProps) {
   );
 }
 
+function TopSoldItemsTableShimmer() {
+  return (
+    <ShimmerTable
+      className=""
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead>Brand</TableHead>
+            <TableHead className="text-right">Orders</TableHead>
+            <TableHead className="text-right">Qty</TableHead>
+            <TableHead className="text-right">Revenue</TableHead>
+            <TableHead className="text-right">Rating</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-36" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-24" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-12" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead>Brand</TableHead>
+                <TableHead className="text-right">Orders</TableHead>
+                <TableHead className="text-right">Qty</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-36" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-12" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function RevenueByBrandShimmer() {
+  return (
+    <ShimmerStack
+      className="space-y-4"
+      rows={4}
+      renderRow={() => (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <Shimmer className="h-4 w-28" />
+            <Shimmer className="h-4 w-36" />
+          </div>
+          <Shimmer className="h-2 w-full rounded-full" />
+        </div>
+      )}
+    />
+  );
+}
+
+function ItemFeedbackOverviewShimmer() {
+  return (
+    <ShimmerStack
+      className="space-y-3"
+      rows={3}
+      renderRow={() => (
+        <div className="flex w-full items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Shimmer className="h-4 w-40" />
+            <Shimmer className="h-3 w-full max-w-sm" />
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <Shimmer className="h-4 w-12" />
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </div>
+        </div>
+      )}
+    />
+  );
+}
+
 type KpiCardProps = {
   icon: ComponentType<{ className?: string }>;
   label: string;
@@ -513,7 +624,7 @@ function KpiCard({
           <Icon className="size-4 text-primary" />
         </div>
         {isLoading ? (
-          <Skeleton className="h-8 w-24" />
+          <Shimmer className="h-8 w-24" />
         ) : isError ? (
           <p className="text-sm text-destructive">Unavailable</p>
         ) : (

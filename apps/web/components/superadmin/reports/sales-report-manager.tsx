@@ -28,7 +28,8 @@ import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack, ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import {
   Table,
   TableBody,
@@ -155,13 +156,7 @@ function KpiCards({
   const { data, isPending, isError, error } = useSalesReportKpis(market, query);
 
   if (isPending) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Skeleton key={index} className="h-[112px] rounded-lg" />
-        ))}
-      </div>
-    );
+    return <SalesKpiCardsShimmer />;
   }
 
   if (isError || !data) {
@@ -265,7 +260,7 @@ function ByBrand({
       </CardHeader>
       <CardContent className="space-y-4">
         {isPending ? (
-          <SkeletonRows />
+          <SalesByBrandShimmer />
         ) : isError || !data ? (
           <p className="text-sm text-destructive">
             Couldn&apos;t load brand sales.
@@ -318,11 +313,7 @@ function StorePerformance({
       </CardHeader>
       <CardContent className="p-0">
         {isPending ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
+          <StorePerformanceTableShimmer />
         ) : isError || !data ? (
           <p className="p-6 text-sm text-destructive">
             Couldn&apos;t load store performance.
@@ -395,11 +386,7 @@ function TopItems({
       </CardHeader>
       <CardContent className="p-0">
         {isPending ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
+          <TopItemsTableShimmer />
         ) : isError || !data ? (
           <p className="p-6 text-sm text-destructive">
             Couldn&apos;t load top items.
@@ -483,11 +470,7 @@ function FeedbackByBrand({
       </CardHeader>
       <CardContent className="p-0">
         {isPending ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
+          <FeedbackByBrandTableShimmer />
         ) : isError || !data ? (
           <p className="p-6 text-sm text-destructive">
             Couldn&apos;t load feedback.
@@ -561,7 +544,7 @@ function PreorderSummary({
       </CardHeader>
       <CardContent className="space-y-5">
         {isPending ? (
-          <SkeletonRows />
+          <PreorderSummaryShimmer />
         ) : isError || !data ? (
           <p className="text-sm text-destructive">
             Couldn&apos;t load pre-order summary.
@@ -642,12 +625,308 @@ function BreakdownBars({
 
 /* -------------------------------------------------------------- Primitives */
 
-function SkeletonRows() {
+function SalesByBrandShimmer() {
   return (
-    <div className="space-y-2">
-      <Skeleton className="h-8 w-full" />
-      <Skeleton className="h-8 w-full" />
-      <Skeleton className="h-8 w-full" />
+    <ShimmerStack
+      className="space-y-4"
+      rows={4}
+      renderRow={() => (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <Shimmer className="h-4 w-28" />
+            <Shimmer className="h-4 w-48" />
+          </div>
+          <Shimmer className="h-2 w-full rounded-full" />
+        </div>
+      )}
+    />
+  );
+}
+
+function StorePerformanceTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-x-auto"
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Store</TableHead>
+            <TableHead className="text-right">Revenue</TableHead>
+            <TableHead className="text-right">Orders</TableHead>
+            <TableHead className="text-right">Rating</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-32" />
+            <Shimmer className="mt-1 h-3 w-24" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Store</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Orders</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-32" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function TopItemsTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-x-auto"
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12 text-right">#</TableHead>
+            <TableHead>Item</TableHead>
+            <TableHead>Brand</TableHead>
+            <TableHead>Outlet</TableHead>
+            <TableHead className="text-right">Orders</TableHead>
+            <TableHead className="text-right">Revenue</TableHead>
+            <TableHead className="text-right">Rating</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-6" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-36" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-right">#</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Brand</TableHead>
+                <TableHead>Outlet</TableHead>
+                <TableHead className="text-right">Orders</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-6" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-36" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function FeedbackByBrandTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-x-auto"
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Brand</TableHead>
+            <TableHead className="text-right">Rating</TableHead>
+            <TableHead className="text-right">Reviews</TableHead>
+            <TableHead className="text-right">% Positive</TableHead>
+            <TableHead>Top Complaint</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-12" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-40" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Brand</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
+                <TableHead className="text-right">Reviews</TableHead>
+                <TableHead className="text-right">% Positive</TableHead>
+                <TableHead>Top Complaint</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-12" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-40" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function PreorderSummaryShimmer() {
+  return (
+    <div className="space-y-5" aria-hidden>
+      <div className="grid grid-cols-2 gap-4">
+        {Array.from({ length: 2 }, (_, index) => (
+          <div key={index} className="rounded-md border border-border p-3">
+            <Shimmer className="h-3 w-28" />
+            <Shimmer className="mt-2 h-6 w-20" />
+          </div>
+        ))}
+      </div>
+      {Array.from({ length: 2 }, (_, section) => (
+        <div key={section} className="space-y-3">
+          <Shimmer className="h-3 w-32" />
+          {Array.from({ length: 3 }, (_, row) => (
+            <div key={row} className="space-y-1.5">
+              <div className="flex items-center justify-between text-sm">
+                <Shimmer className="h-4 w-24" />
+                <Shimmer className="h-4 w-28" />
+              </div>
+              <Shimmer className="h-2 w-full rounded-full" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SalesKpiCardsShimmer() {
+  return (
+    <div
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
+      aria-hidden
+    >
+      {Array.from({ length: 5 }, (_, index) => (
+        <div
+          key={index}
+          className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5"
+        >
+          <div className="flex items-center justify-between">
+            <Shimmer className="h-3 w-24" />
+            <Shimmer className="size-4 rounded-md" />
+          </div>
+          <Shimmer className="mt-2 h-8 w-28" />
+          {index === 3 || index === 4 ? (
+            <Shimmer className="mt-3 h-3 w-32" />
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }

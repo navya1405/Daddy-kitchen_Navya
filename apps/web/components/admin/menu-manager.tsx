@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack, ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type {
   KitchenDto,
@@ -19,6 +20,7 @@ import {
   MenuItemForm,
   type MenuItemFormPayload,
 } from "@/components/admin/menu-item-form";
+import { MenuItemStatusBadges } from "@/components/admin/menu-item-status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
@@ -299,7 +301,7 @@ export function MenuManager({ market }: MenuManagerProps) {
       </header>
 
       {kitchensQuery.isPending ? (
-        <AdminLoadingSkeleton />
+        <KitchenTabsShimmer />
       ) : kitchensQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load menu setup"
@@ -375,7 +377,7 @@ export function MenuManager({ market }: MenuManagerProps) {
                   </div>
 
                   {menuItemsQuery.isPending ? (
-                    <AdminLoadingSkeleton />
+                    <MenuItemsTableShimmer />
                   ) : menuItemsQuery.isError ? (
                     <div className="p-6">
                       <PageStatusPanel
@@ -471,7 +473,7 @@ export function MenuManager({ market }: MenuManagerProps) {
                             onDelete={() => setDeleteTarget(item)}
                             onToggleStatus={() =>
                               handleToggleStatus(item, {
-                                isActive: !item.isActive,
+                                isAvailable: !item.isAvailable,
                               })
                             }
                             isMutating={
@@ -594,6 +596,84 @@ export function MenuManager({ market }: MenuManagerProps) {
   );
 }
 
+function KitchenTabsShimmer() {
+  return (
+    <div className="-mx-1 flex flex-wrap gap-2 px-1" aria-hidden>
+      {Array.from({ length: 3 }, (_, index) => (
+        <Shimmer key={index} className="h-9 w-28 rounded-full" />
+      ))}
+    </div>
+  );
+}
+
+function MenuItemsTableShimmer() {
+  return (
+    <ShimmerTable
+      className=""
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead>Category</TableHead>
+            <TableHead>Price</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="hidden lg:table-cell">Allergens</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <div className="flex items-center gap-3">
+              <Shimmer className="size-12 shrink-0 rounded-md" />
+              <div className="space-y-1.5">
+                <Shimmer className="h-4 w-32" />
+                <Shimmer className="h-3 w-24" />
+              </div>
+            </div>
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-14" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-20 rounded-full" />
+          </TableCell>
+          <TableCell className="hidden lg:table-cell">
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <ul className="divide-y divide-border md:hidden">
+          {Array.from({ length: 3 }, (_, index) => (
+            <li key={index} className="space-y-3 px-4 py-4">
+              <div className="flex items-start gap-3">
+                <Shimmer className="size-14 shrink-0 rounded-md" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Shimmer className="h-4 w-36" />
+                  <Shimmer className="h-3 w-24" />
+                  <Shimmer className="h-5 w-20 rounded-full" />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Shimmer className="h-8 flex-1 rounded-md" />
+                <Shimmer className="h-8 w-10 rounded-md" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      }
+    />
+  );
+}
+
 function BrandTabs({
   kitchens,
   activeId,
@@ -690,14 +770,11 @@ function MenuItemRow({
       </TableCell>
       <TableCell>{formatMoney(item.priceMinor, currency, locale)}</TableCell>
       <TableCell>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <AvailabilityToggle
-            item={item}
-            onToggleStatus={onToggleStatus}
-            isMutating={isMutating}
-          />
-          {!item.isActive ? <InactiveBadge /> : null}
-        </div>
+        <MenuItemStatusBadges
+          item={item}
+          onToggleAvailability={onToggleStatus}
+          isMutating={isMutating}
+        />
       </TableCell>
       <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
         {item.allergens.length > 0 ? item.allergens.join(", ") : "—"}
@@ -771,12 +848,11 @@ function MenuItemCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <AvailabilityToggle
+        <MenuItemStatusBadges
           item={item}
-          onToggleStatus={onToggleStatus}
+          onToggleAvailability={onToggleStatus}
           isMutating={isMutating}
         />
-        {!item.isActive ? <InactiveBadge /> : null}
         <PreOrderBadges item={item} />
         {item.allergens.length > 0 && (
           <p className="min-w-0 truncate text-xs text-muted-foreground">
@@ -818,52 +894,6 @@ function MenuItemCard({
 
 // Quick toggle for the customer-facing availability flag (in stock vs greyed-out
 // and non-orderable). The active/inactive flag is managed in the edit form.
-function AvailabilityToggle({
-  item,
-  onToggleStatus,
-  isMutating,
-}: {
-  item: MenuItemDto;
-  onToggleStatus: () => void;
-  isMutating: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggleStatus}
-      disabled={isMutating}
-      className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-      aria-label={
-        item.isAvailable ? "Mark item unavailable" : "Mark item available"
-      }
-    >
-      <Badge
-        variant="outline"
-        className={cn(
-          "border-transparent",
-          item.isAvailable
-            ? "bg-emerald-100 text-emerald-700"
-            : "bg-amber-100 text-amber-800",
-        )}
-      >
-        {item.isAvailable ? "Available" : "Unavailable"}
-      </Badge>
-    </button>
-  );
-}
-
-// Surfaced alongside availability so admins still see items hidden from the menu.
-function InactiveBadge() {
-  return (
-    <Badge
-      variant="outline"
-      className="border-transparent bg-muted text-muted-foreground"
-    >
-      Inactive
-    </Badge>
-  );
-}
-
 function PreOrderBadges({ item }: { item: MenuItemDto }) {
   if (!item.isPreOrderOnly && !item.preOrderMode) return null;
 

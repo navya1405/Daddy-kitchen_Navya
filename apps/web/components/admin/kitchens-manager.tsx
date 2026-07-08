@@ -3,7 +3,8 @@
 import { ChefHat } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type { KitchenDto, KitchenStatus, Market } from "@repo/shared";
 
@@ -109,7 +110,7 @@ export function KitchensManager({ market }: KitchensManagerProps) {
         </CardHeader>
         <CardContent className="p-0">
           {kitchensQuery.isPending ? (
-            <AdminLoadingSkeleton className="p-4" rows={4} />
+            <KitchensTableShimmer />
           ) : kitchensQuery.isError ? (
             <div className="p-6">
               <PageStatusPanel
@@ -179,6 +180,89 @@ export function KitchensManager({ market }: KitchensManagerProps) {
         </CardContent>
       </Card>
     </section>
+  );
+}
+
+function KitchensTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-x-auto"
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Kitchen</TableHead>
+            <TableHead>Brand</TableHead>
+            <TableHead className="text-center">Categories</TableHead>
+            <TableHead className="text-center">Menu items</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="w-[200px]">Change status</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-24" />
+          </TableCell>
+          <TableCell className="text-center">
+            <Shimmer className="mx-auto h-4 w-8" />
+          </TableCell>
+          <TableCell className="text-center">
+            <Shimmer className="mx-auto h-4 w-8" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-20 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-10 w-[180px] rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kitchen</TableHead>
+                <TableHead>Brand</TableHead>
+                <TableHead className="text-center">Categories</TableHead>
+                <TableHead className="text-center">Menu items</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Change status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Shimmer className="mx-auto h-4 w-8" />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Shimmer className="mx-auto h-4 w-8" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-20 rounded-full" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-10 w-[180px] rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
   );
 }
 

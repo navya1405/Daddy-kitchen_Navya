@@ -14,6 +14,10 @@ import type {
 } from "@repo/shared";
 
 import { ImageUpload } from "@/components/admin/image-upload";
+import {
+  MenuItemAvailabilityBadge,
+  MenuItemInactiveBadge,
+} from "@/components/admin/menu-item-status-badges";
 import { InfoTooltip } from "@/components/shared/info-tooltip";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -136,6 +140,9 @@ export function MenuItemForm({
       availableToDate: initialItem?.availableToDate ?? "",
     },
   });
+
+  const isActive = form.watch("isActive");
+  const isAvailable = form.watch("isAvailable");
 
   async function handleSubmit(values: MenuItemFormValues) {
     const allergens = values.allergens
@@ -325,6 +332,17 @@ export function MenuItemForm({
               </FormItem>
             )}
           />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            Menu status preview
+          </span>
+          {!isActive ? (
+            <MenuItemInactiveBadge />
+          ) : (
+            <MenuItemAvailabilityBadge isAvailable={isAvailable} />
+          )}
         </div>
 
         <div className="rounded-2xl border border-border bg-surface-warm/50 p-4">

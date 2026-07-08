@@ -16,7 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import {
   Table,
   TableBody,
@@ -208,11 +209,7 @@ export function OrdersManager({ market }: OrdersManagerProps) {
       <Card>
         <CardContent className="p-0">
           {ordersQuery.isPending ? (
-            <div className="space-y-2 p-4">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
+            <OrdersTableShimmer />
           ) : ordersQuery.isError ? (
             <div className="p-6 text-sm text-destructive">
               Couldn&apos;t load orders. Please try again.
@@ -337,5 +334,97 @@ export function OrdersManager({ market }: OrdersManagerProps) {
         }}
       />
     </section>
+  );
+}
+
+function OrdersTableShimmer() {
+  return (
+    <ShimmerTable
+      className=""
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Order</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">Balance</TableHead>
+            <TableHead>Placed</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-24" />
+            <Shimmer className="mt-1 h-3 w-32" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+            <Shimmer className="mt-1 h-3 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-20 rounded-full" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-28" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Order</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-right">Balance</TableHead>
+                <TableHead>Placed</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-20 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-3 w-28" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
   );
 }

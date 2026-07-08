@@ -9,6 +9,14 @@ export type PublicPrimaryNavItem = {
   match: (pathname: string) => boolean;
 };
 
+export const PUBLIC_AUTH_ENTRY_PREFIXES = ["/login", "/signup"] as const;
+
+export function isPublicAuthEntryPath(pathname: string): boolean {
+  return PUBLIC_AUTH_ENTRY_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
+  );
+}
+
 export const PUBLIC_PRIMARY_NAV: readonly PublicPrimaryNavItem[] = [
   {
     href: "/",

@@ -13,7 +13,8 @@ import type {
 } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
-import { TableSkeleton } from "@/components/shared/skeletons/table-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -387,7 +388,7 @@ export function PricingRulesManager({ market }: PricingRulesManagerProps) {
         </CardHeader>
         <CardContent className="px-6">
           {rules.isLoading ? (
-            <TableSkeleton rows={5} columns={4} />
+            <PricingRulesTableShimmer />
           ) : rules.isError ? (
             <p className="text-sm text-destructive">{rules.error.message}</p>
           ) : (rules.data ?? []).length === 0 ? (
@@ -859,5 +860,97 @@ function EditRuleDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PricingRulesTableShimmer() {
+  return (
+    <ShimmerTable
+      className=""
+      rows={5}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Code</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Kind</TableHead>
+            <TableHead>Value</TableHead>
+            <TableHead>Applies to</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-32" />
+            <Shimmer className="mt-1 h-3 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-28" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-20 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Kind</TableHead>
+                <TableHead>Value</TableHead>
+                <TableHead>Applies to</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-32" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-3 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-8 w-20 rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
   );
 }

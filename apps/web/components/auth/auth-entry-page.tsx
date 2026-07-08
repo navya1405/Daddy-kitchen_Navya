@@ -14,7 +14,7 @@ export function AuthEntryPage({
   const isSignIn = mode === "sign-in";
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col px-4 py-6 md:px-8 md:py-12">
+    <div className="auth-entry-surface mx-auto flex w-full max-w-2xl min-h-0 flex-1 flex-col justify-center overflow-hidden px-4 py-4 sm:px-6">
       <div className="w-full">
         <EmailAuthPanel
           areaLabel="Customer Account"
@@ -22,6 +22,7 @@ export function AuthEntryPage({
           signedIn={false}
           mode={mode}
           callbackURL={callbackURL}
+          compact
           title={isSignIn ? "Welcome back" : "Create your account"}
           description={
             isSignIn
@@ -32,6 +33,6 @@ export function AuthEntryPage({
           authenticatedDescription=""
         />
       </div>
-    </main>
+    </div>
   );
 }

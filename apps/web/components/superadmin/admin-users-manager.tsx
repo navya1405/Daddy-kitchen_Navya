@@ -77,7 +77,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
@@ -265,9 +265,7 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
 
         <CardContent className="p-0">
           {adminUsersQuery.isLoading ? (
-            <div className="px-6 py-4">
-              <AdminLoadingSkeleton />
-            </div>
+            <AdminUsersTableShimmer />
           ) : adminUsersQuery.isError ? (
             <div className="p-6">
               <PageStatusPanel
@@ -418,6 +416,89 @@ export function AdminUsersManager({ market }: AdminUsersManagerProps) {
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function AdminUsersTableShimmer() {
+  return (
+    <div aria-hidden>
+      <div className="grid gap-3 p-4 lg:hidden">
+        {Array.from({ length: 3 }, (_, index) => (
+          <article
+            key={index}
+            className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm"
+          >
+            <div className="flex items-start gap-3">
+              <Shimmer className="size-10 shrink-0 rounded-xl" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Shimmer className="h-4 w-36" />
+                <Shimmer className="h-3 w-48" />
+                <div className="flex gap-2">
+                  <Shimmer className="h-5 w-24 rounded-full" />
+                  <Shimmer className="h-5 w-16 rounded-full" />
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-surface-warm/70 hover:bg-surface-warm/70">
+              <TableHead className="px-6 py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
+                User
+              </TableHead>
+              <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
+                Role
+              </TableHead>
+              <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
+                Assigned Outlet
+              </TableHead>
+              <TableHead className="py-3 text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
+                Status
+              </TableHead>
+              <TableHead className="px-6 py-3 text-right text-[0.6875rem] uppercase tracking-[0.16em] text-muted-foreground">
+                Actions
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: 5 }, (_, index) => (
+              <TableRow
+                key={index}
+                className={cn(
+                  "border-border/70",
+                  index % 2 === 0 ? "bg-card" : "bg-surface-cool/45",
+                )}
+              >
+                <TableCell className="px-6 py-4">
+                  <div className="flex items-start gap-3">
+                    <Shimmer className="size-10 rounded-xl" />
+                    <div className="space-y-1.5">
+                      <Shimmer className="h-4 w-32" />
+                      <Shimmer className="h-3 w-40" />
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="py-4">
+                  <Shimmer className="h-5 w-28 rounded-full" />
+                </TableCell>
+                <TableCell className="py-4">
+                  <Shimmer className="h-4 w-36" />
+                </TableCell>
+                <TableCell className="py-4">
+                  <Shimmer className="h-5 w-16 rounded-full" />
+                </TableCell>
+                <TableCell className="px-6 py-4 text-right">
+                  <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

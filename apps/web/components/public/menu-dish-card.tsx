@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import Image from "next/image";
+import { PauseCircle } from "lucide-react";
 
 import { AddToCartButton } from "@/components/public/add-to-cart-button";
 import { MenuItemDetailSheet } from "@/components/public/menu-item-detail-sheet";
@@ -150,7 +151,8 @@ export function MenuDishCard({
                 </span>
               ) : null}
               {unavailable ? (
-                <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground ring-1 ring-inset ring-border">
+                <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wide text-orange-900 ring-1 ring-inset ring-orange-200">
+                  <PauseCircle className="size-3 shrink-0" aria-hidden />
                   Currently unavailable
                 </span>
               ) : null}

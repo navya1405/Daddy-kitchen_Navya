@@ -5,6 +5,7 @@ import { CheckIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { KdsBackReadyLink } from "@/components/kds/kds-back-ready-link";
+import { KdsOrderItemsList } from "@/components/kds/kds-order-items-list";
 import { KdsOrderDetailSkeleton } from "@/components/kds/kds-order-detail-skeleton";
 import { useKdsOrder } from "@/hooks/kds/use-kds-order";
 import { formatMoney } from "@/lib/money";
@@ -69,9 +70,6 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
   }
 
   const totalQty = order.items.reduce((sum, line) => sum + line.quantity, 0);
-  const itemSummary = order.items
-    .map((line) => `${line.quantity}x ${line.name}`)
-    .join(" / ");
 
   return (
     <div className="px-4 pb-16 pt-6 md:px-8 md:pb-24">
@@ -119,17 +117,13 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
             <p className="text-[0.6875rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">
               Order Items ({totalQty})
             </p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {order.items.map((line) => (
-                <li key={line.id} className="flex items-baseline gap-2">
-                  <span className="font-bold">{line.quantity}x</span>
-                  <span className="flex-1">{line.name}</span>
-                  <span className="text-xs capitalize text-muted-foreground">
-                    {line.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <KdsOrderItemsList
+              items={order.items}
+              variant="detailed"
+              showNotes
+              showStatus
+              className="mt-3"
+            />
             {order.customer.note ? (
               <p className="mt-3 text-sm font-medium leading-relaxed text-primary">
                 Note: {order.customer.note}
@@ -268,7 +262,7 @@ export function KdsReadyDetailScreen({ orderId }: Props) {
           </section>
 
           <p className="text-xs text-muted-foreground">
-            Order summary - {itemSummary}
+            {totalQty} item{totalQty === 1 ? "" : "s"} in this order
           </p>
 
           <Button

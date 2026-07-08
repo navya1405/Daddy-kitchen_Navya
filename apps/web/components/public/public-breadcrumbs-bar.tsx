@@ -13,6 +13,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { isPublicAuthEntryPath } from "@/lib/public-nav";
 import { cn } from "@/lib/utils";
 
 function humanizeSegment(slug: string): string {
@@ -194,7 +195,7 @@ export function PublicBreadcrumbsBar({
 }: PublicBreadcrumbsBarProps) {
   const pathname = usePathname() ?? "/";
   if (pathname === "/" || pathname === "") return null;
-  if (pathname.startsWith("/login") || pathname.startsWith("/signup")) {
+  if (isPublicAuthEntryPath(pathname)) {
     return null;
   }
 

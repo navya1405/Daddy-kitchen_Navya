@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertCircle, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
 
 import type { BrandDto, Market } from "@repo/shared";
 
@@ -57,7 +57,7 @@ export function BrandManager({ market }: BrandManagerProps) {
       </header>
 
       {brandsQuery.isPending ? (
-        <AdminLoadingSkeleton variant="cards" rows={4} />
+        <BrandCardsShimmer />
       ) : brandsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load brands"
@@ -87,6 +87,35 @@ export function BrandManager({ market }: BrandManagerProps) {
         </div>
       )}
     </section>
+  );
+}
+
+function BrandCardsShimmer() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {Array.from({ length: 4 }, (_, index) => (
+        <article
+          key={index}
+          className="space-y-4 rounded-lg border border-border bg-card p-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Shimmer className="h-6 w-40" />
+              <Shimmer className="h-4 w-20" />
+            </div>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </div>
+          <Shimmer className="h-32 w-full rounded-md" />
+          <div className="grid gap-3">
+            <Shimmer className="h-10 w-full rounded-md" />
+            <Shimmer className="h-20 w-full rounded-md" />
+          </div>
+          <div className="flex justify-end">
+            <Shimmer className="h-10 w-28 rounded-md" />
+          </div>
+        </article>
+      ))}
+    </div>
   );
 }
 

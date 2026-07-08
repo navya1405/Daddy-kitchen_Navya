@@ -100,7 +100,11 @@ export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
           </span>
         </div>
 
-        <Button asChild className="w-full text-primary-foreground" size="sm">
+        <Button
+          asChild
+          size="lg"
+          className="h-11 w-full rounded-xl bg-primary text-sm font-semibold text-white hover:bg-primary/90"
+        >
           <Link href={`/delivery/orders/${order.id}`}>View Order</Link>
         </Button>
       </CardContent>

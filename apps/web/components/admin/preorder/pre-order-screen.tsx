@@ -18,8 +18,8 @@ import {
  */
 export function PreOrderScreen({ market }: { market: Market }) {
   return (
-    <section className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <section className="flex flex-col gap-6 lg:h-[calc(100dvh-3.5rem)] lg:max-h-[calc(100dvh-3.5rem)] lg:min-h-0">
+      <header className="shrink-0 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
             Admin Console
@@ -35,15 +35,21 @@ export function PreOrderScreen({ market }: { market: Market }) {
         <PreOrderGuideDialog />
       </header>
 
-      <Tabs defaultValue="templates" className="space-y-6">
-        <TabsList>
+      <Tabs
+        defaultValue="templates"
+        className="flex min-h-0 flex-1 flex-col gap-6"
+      >
+        <TabsList className="shrink-0">
           <TabsTrigger value="templates">Templates</TabsTrigger>
           <TabsTrigger value="slots">Published slots</TabsTrigger>
         </TabsList>
-        <TabsContent value="templates">
+        <TabsContent
+          value="templates"
+          className="min-h-0 flex-1 overflow-hidden"
+        >
           <TemplateManager market={market} />
         </TabsContent>
-        <TabsContent value="slots">
+        <TabsContent value="slots" className="min-h-0 overflow-y-auto">
           <PreOrderManager market={market} />
         </TabsContent>
       </Tabs>

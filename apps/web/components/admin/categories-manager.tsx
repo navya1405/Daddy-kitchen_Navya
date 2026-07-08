@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack } from "@/components/shared/skeletons/shimmer-table";
 
 import type { CategoryDto, KitchenDto, Market } from "@repo/shared";
 
@@ -128,7 +129,7 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
         </div>
 
         {categoriesQuery.isPending ? (
-          <AdminLoadingSkeleton />
+          <CategoriesListShimmer />
         ) : categoriesQuery.isError ? (
           <PageStatusPanel
             className="px-4 py-6"
@@ -250,6 +251,27 @@ export function CategoriesManager({ market, kitchen }: CategoriesManagerProps) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function CategoriesListShimmer() {
+  return (
+    <ShimmerStack
+      className="divide-y divide-border rounded-md border border-border bg-card"
+      rows={5}
+      renderRow={() => (
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1 space-y-2">
+            <Shimmer className="h-4 w-32" />
+            <Shimmer className="h-3 w-48" />
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Shimmer className="size-9 rounded-md" />
+            <Shimmer className="size-9 rounded-md" />
+          </div>
+        </div>
+      )}
+    />
   );
 }
 

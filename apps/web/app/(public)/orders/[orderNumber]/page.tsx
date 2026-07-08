@@ -21,6 +21,7 @@ import { OrderFeedbackSection } from "@/components/public/order-feedback-section
 import { OrderStatusRefresh } from "@/components/public/order-status-refresh";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { fetchOrderDetails } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
@@ -201,10 +202,16 @@ export default async function OrderConfirmationPage({
     ? order.paymentInstrument.charAt(0).toUpperCase() +
       order.paymentInstrument.slice(1)
     : null;
+  const isPaymentPending =
+    isOnlinePayment &&
+    (order.paymentStatus === "pending" || order.balanceDueMinor > 0);
+  const onlineMethodLabel = instrumentLabel ?? "Online payment";
   const baseLabel = giftCardCoversAll
     ? "Gift card"
     : isOnlinePayment
-      ? (instrumentLabel ?? "Paid online")
+      ? isPaymentPending
+        ? onlineMethodLabel
+        : (instrumentLabel ?? "Paid online")
       : order.paymentMethod === "pay_at_pickup"
         ? "Pay at pickup"
         : "Cash on delivery";
@@ -576,27 +583,66 @@ export default async function OrderConfirmationPage({
       />
 
       {/* ── Payment + Bill side by side ── */}
-      <section className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
-        <div className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+      <section className="mt-3 grid gap-3 sm:grid-cols-2 sm:items-start lg:gap-4">
+        <div
+          className={cn(
+            "rounded-3xl border bg-card p-5 shadow-xs sm:p-6",
+            isPaymentPending
+              ? "border-amber-300 bg-gradient-to-br from-amber-50/90 via-card to-card ring-1 ring-amber-200/80"
+              : "border-primary-100",
+          )}
+        >
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             Payment
           </p>
-          <div className="mt-3 flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary">
-              <Wallet className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold leading-tight">
+          {isPaymentPending ? (
+            <div className="mt-3 flex flex-col gap-3 sm:mt-4">
+              <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-amber-400/70 bg-amber-100 px-3.5 py-2 text-sm font-bold text-amber-950 shadow-sm sm:px-4 sm:py-2.5 sm:text-base">
+                <Clock className="size-4 shrink-0 sm:size-5" aria-hidden />
+                Payment pending
+              </div>
+              <div className="flex items-baseline gap-2">
+                <p className="text-2xl font-extrabold tabular-nums text-foreground sm:text-3xl">
+                  {fmt(order.balanceDueMinor)}
+                </p>
+                <span className="text-sm font-semibold text-amber-900/80 sm:text-base">
+                  due now
+                </span>
+              </div>
+              <p className="text-sm text-muted-foreground sm:text-base">
                 {paymentLabel}
               </p>
-              <p className="text-[0.6875rem] text-muted-foreground">
-                {paymentSubLabel}
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Complete payment to confirm your order. Your kitchen will start
+                preparing once payment is received.
               </p>
             </div>
-          </div>
+          ) : (
+            <div className="mt-3 flex items-start gap-3 sm:mt-4 sm:gap-3.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary sm:size-11">
+                <Wallet className="size-4 sm:size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold leading-snug text-foreground sm:text-lg md:text-xl">
+                  {paymentLabel}
+                </p>
+                <p
+                  className={cn(
+                    "mt-1 text-xs sm:text-sm",
+                    paymentSubLabel === "Paid" ||
+                      paymentSubLabel === "Paid with gift card"
+                      ? "inline-flex w-fit items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {paymentSubLabel}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs">
+        <div className="rounded-3xl border border-primary-100 bg-card p-5 shadow-xs sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             Bill summary
           </p>

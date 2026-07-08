@@ -1,9 +1,9 @@
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { PageHeaderSkeleton } from "@/components/shared/skeletons/page-header-skeleton";
 
 export default function AdminLoading() {
   return (
     <div className="p-6">
-      <AdminLoadingSkeleton withHeader withStats />
+      <PageHeaderSkeleton />
     </div>
   );
 }

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { ChevronDown, MapPin } from "lucide-react";
+import { ChevronDown, Home, MapPin } from "lucide-react";
 import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
+import { isPublicAuthEntryPath } from "@/lib/public-nav";
 import { getSelectedOutlet } from "@/lib/storage/selected-outlet";
 import { useRuntime } from "@/providers/runtime-provider";
 import { useOutletSelectorStore } from "@/stores/outlet-selector";
@@ -59,9 +60,16 @@ export function PublicTopBar({
     ? (initialOutlets.find((entry) => entry.code === persistedCode) ?? null)
     : null;
 
-  const hidePrefixes = ["/login", "/signup"];
-  if (hidePrefixes.some((prefix) => pathname?.startsWith(prefix))) {
-    return null;
+  if (isPublicAuthEntryPath(pathname ?? "")) {
+    return (
+      <Link
+        href="/"
+        className="absolute left-4 top-4 z-50 inline-flex rounded-[var(--radius-control)] text-primary transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:left-6"
+        aria-label="Home"
+      >
+        <Home className="size-6" strokeWidth={2.25} aria-hidden />
+      </Link>
+    );
   }
 
   const locationLine = outlet

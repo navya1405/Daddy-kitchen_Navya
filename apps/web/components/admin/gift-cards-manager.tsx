@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type {
   AdminGiftCardDto,
@@ -201,7 +202,7 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
       <p className="-mt-2 text-xs text-muted-foreground">{SCOPE_HINTS[scope]}</p>
 
       {giftCardsQuery.isPending ? (
-        <AdminLoadingSkeleton />
+        <GiftCardsTableShimmer />
       ) : giftCardsQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load gift cards"
@@ -333,6 +334,104 @@ export function GiftCardsManager({ market }: GiftCardsManagerProps) {
         }}
       />
     </section>
+  );
+}
+
+function GiftCardsTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-hidden rounded-md border border-border bg-card"
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Code</TableHead>
+            <TableHead>Recipient</TableHead>
+            <TableHead>Balance</TableHead>
+            <TableHead>Initial</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Market</TableHead>
+            <TableHead>Issued</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-36" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-10" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-24" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-14 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Recipient</TableHead>
+                <TableHead>Balance</TableHead>
+                <TableHead>Initial</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Market</TableHead>
+                <TableHead>Issued</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-10" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-3 w-24" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-8 w-14 rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
   );
 }
 

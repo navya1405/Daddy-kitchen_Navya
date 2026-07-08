@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack } from "@/components/shared/skeletons/shimmer-table";
 
 import type {
   AdminPreOrderSlotDto,
@@ -286,7 +287,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
   }
 
   if (kitchensQuery.isPending) {
-    return <AdminLoadingSkeleton variant="form" rows={4} />;
+    return <PreOrderKitchensShimmer />;
   }
 
   if (kitchensQuery.isError) {
@@ -375,7 +376,7 @@ export function PreOrderManager({ market }: PreOrderManagerProps) {
             </CardHeader>
             <CardContent>
               {slotsQuery.isPending ? (
-                <AdminLoadingSkeleton />
+                <PreOrderSlotsShimmer />
               ) : slots.length === 0 ? (
                 <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                   No pre-order slots match the current filters.
@@ -626,6 +627,48 @@ function BookingBreakdown({
           : `${remaining ?? 0} remaining`}
       </p>
     </div>
+  );
+}
+
+function PreOrderKitchensShimmer() {
+  return (
+    <section className="space-y-6" aria-hidden>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="space-y-4">
+          <Shimmer className="h-40 rounded-lg" />
+          <PreOrderSlotsShimmer />
+        </div>
+        <Shimmer className="h-64 rounded-lg" />
+      </div>
+    </section>
+  );
+}
+
+function PreOrderSlotsShimmer() {
+  return (
+    <ShimmerStack
+      className="grid gap-3"
+      rows={4}
+      renderRow={() => (
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Shimmer className="h-5 w-32" />
+                <Shimmer className="h-5 w-16 rounded-full" />
+                <Shimmer className="h-5 w-20 rounded-full" />
+              </div>
+              <Shimmer className="h-3 w-48" />
+              <Shimmer className="h-3 w-56" />
+            </div>
+            <div className="flex gap-2">
+              <Shimmer className="h-8 w-16 rounded-md" />
+              <Shimmer className="h-8 w-20 rounded-md" />
+            </div>
+          </div>
+        </div>
+      )}
+    />
   );
 }
 

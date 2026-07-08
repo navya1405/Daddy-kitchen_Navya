@@ -2,7 +2,8 @@
 
 import { Loader2 } from "lucide-react";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type {
   AdminGiftCardDetailDto,
@@ -36,6 +37,111 @@ type Props = {
   giftCardId: string | null;
   onOpenChange: (open: boolean) => void;
 };
+
+function GiftCardDetailShimmer() {
+  return (
+    <>
+      <div className="grid gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Shimmer className="h-3 w-16" />
+          <Shimmer className="h-8 w-28" />
+          <Shimmer className="h-3 w-24" />
+        </div>
+        <div className="space-y-2">
+          <Shimmer className="h-3 w-14" />
+          <Shimmer className="h-6 w-20 rounded-full" />
+          <Shimmer className="h-3 w-32" />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Shimmer className="h-3 w-20" />
+          <Shimmer className="h-4 w-48" />
+        </div>
+      </div>
+
+      <section>
+        <h3 className="mb-2 text-sm font-semibold">Ledger</h3>
+        <ShimmerTable
+          className="overflow-hidden rounded-md border border-border"
+          rows={4}
+          header={
+            <TableHeader>
+              <TableRow>
+                <TableHead>Type</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Balance after</TableHead>
+                <TableHead>Order</TableHead>
+                <TableHead>Note</TableHead>
+                <TableHead>When</TableHead>
+              </TableRow>
+            </TableHeader>
+          }
+          renderCells={() => (
+            <>
+              <TableCell>
+                <Shimmer className="h-5 w-20 rounded-full" />
+              </TableCell>
+              <TableCell>
+                <Shimmer className="h-4 w-16" />
+              </TableCell>
+              <TableCell>
+                <Shimmer className="h-4 w-16" />
+              </TableCell>
+              <TableCell>
+                <Shimmer className="h-3 w-20" />
+              </TableCell>
+              <TableCell>
+                <Shimmer className="h-3 w-28" />
+              </TableCell>
+              <TableCell>
+                <Shimmer className="h-3 w-32" />
+              </TableCell>
+            </>
+          )}
+          mobile={
+            <div className="overflow-x-auto md:hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Balance after</TableHead>
+                    <TableHead>Order</TableHead>
+                    <TableHead>Note</TableHead>
+                    <TableHead>When</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 3 }, (_, index) => (
+                    <TableRow key={index}>
+                      <TableCell>
+                        <Shimmer className="h-5 w-20 rounded-full" />
+                      </TableCell>
+                      <TableCell>
+                        <Shimmer className="h-4 w-16" />
+                      </TableCell>
+                      <TableCell>
+                        <Shimmer className="h-4 w-16" />
+                      </TableCell>
+                      <TableCell>
+                        <Shimmer className="h-3 w-20" />
+                      </TableCell>
+                      <TableCell>
+                        <Shimmer className="h-3 w-28" />
+                      </TableCell>
+                      <TableCell>
+                        <Shimmer className="h-3 w-32" />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          }
+        />
+      </section>
+    </>
+  );
+}
 
 function entryBadgeClass(entry: AdminGiftCardLedgerDto["entryType"]) {
   switch (entry) {
@@ -74,7 +180,7 @@ export function GiftCardDetailSheet({
 
         <div className="space-y-6 px-4 pb-6">
           {detailQuery.isPending ? (
-            <AdminLoadingSkeleton />
+            <GiftCardDetailShimmer />
           ) : detailQuery.isError ? (
             <p className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
               {detailQuery.error instanceof Error

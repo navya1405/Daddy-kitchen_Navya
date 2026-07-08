@@ -19,6 +19,8 @@ import { PreOrderDashboardWidget } from "@/components/admin/preorder/preorder-da
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -174,11 +176,7 @@ export function AdminDashboard({ market }: AdminDashboardProps) {
         </CardHeader>
         <CardContent>
           {kitchenQuery.isPending ? (
-            <div className="space-y-2">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
+            <KitchenActivityTableShimmer />
           ) : kitchenQuery.isError ? (
             <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
               Couldn&apos;t load kitchen activity.
@@ -319,5 +317,88 @@ function TrendPill({
       <Icon className="size-3.5" />
       {label}
     </span>
+  );
+}
+
+function KitchenActivityTableShimmer() {
+  return (
+    <ShimmerTable
+      className=""
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Kitchen</TableHead>
+            <TableHead className="text-right">Orders</TableHead>
+            <TableHead className="text-right">Revenue</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Avg Prep</TableHead>
+            <TableHead className="text-right">Staff</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-8" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-14" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-8" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kitchen</TableHead>
+                <TableHead className="text-right">Orders</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Avg Prep</TableHead>
+                <TableHead className="text-right">Staff</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-8" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-14" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-8" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
   );
 }

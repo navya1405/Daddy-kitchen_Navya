@@ -5,7 +5,8 @@ import Image from "next/image";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 
 import type { AdminBannerDto, Market } from "@repo/shared";
 
@@ -216,7 +217,7 @@ export function BannerManager({ market }: BannerManagerProps) {
       </header>
 
       {bannersQuery.isPending ? (
-        <AdminLoadingSkeleton />
+        <BannersTableShimmer />
       ) : bannersQuery.isError ? (
         <PageStatusPanel
           title="Couldn't load banners"
@@ -360,6 +361,68 @@ export function BannerManager({ market }: BannerManagerProps) {
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+function BannersTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-hidden rounded-md border border-border bg-card"
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Preview</TableHead>
+            <TableHead>Link</TableHead>
+            <TableHead>Display Order</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Updated</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-14 w-24 rounded-md" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-40" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-8" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-3 w-28" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-24 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <ul className="divide-y divide-border md:hidden">
+          {Array.from({ length: 3 }, (_, index) => (
+            <li key={index} className="space-y-3 px-4 py-4">
+              <div className="flex items-start gap-3">
+                <Shimmer className="h-14 w-24 shrink-0 rounded-md" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Shimmer className="h-5 w-16 rounded-full" />
+                  <Shimmer className="h-3 w-full" />
+                  <Shimmer className="h-3 w-32" />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Shimmer className="h-8 flex-1 rounded-md" />
+                <Shimmer className="h-8 w-10 rounded-md" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      }
+    />
   );
 }
 

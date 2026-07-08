@@ -10,7 +10,8 @@ import type {
   Market,
 } from "@repo/shared";
 
-import { AdminLoadingSkeleton } from "@/components/admin/admin-loading-skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -220,7 +221,7 @@ export function DeliveryZonesManager({
           </CardHeader>
           <CardContent className="p-0">
             {zonesQuery.isPending ? (
-              <AdminLoadingSkeleton className="p-4" rows={4} />
+              <DeliveryZonesTableShimmer />
             ) : zonesQuery.isError ? (
               <div className="p-6">
                 <PageStatusPanel
@@ -496,6 +497,97 @@ export function DeliveryZonesManager({
         </div>
       </div>
     </section>
+  );
+}
+
+function DeliveryZonesTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-x-auto"
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Zone</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Fee</TableHead>
+            <TableHead>Minimum</TableHead>
+            <TableHead>ETA</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="w-[120px] text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-14" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-14" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-8 w-20 rounded-md" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Zone</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Fee</TableHead>
+                <TableHead>Minimum</TableHead>
+                <TableHead>ETA</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-14" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-14" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-8 w-20 rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
   );
 }
 

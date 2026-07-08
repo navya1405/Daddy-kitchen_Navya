@@ -28,7 +28,8 @@ import { StoreStatusBadge } from "@/components/superadmin/analytics/store-status
 import { PageStatusPanel } from "@/components/shared/page-status-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/shared/skeletons/shimmer-block";
+import { ShimmerStack, ShimmerTable } from "@/components/shared/skeletons/shimmer-table";
 import {
   Table,
   TableBody,
@@ -107,13 +108,7 @@ function KpiCards({
   const { data, isPending, isError, error } = useAnalyticsKpis(market, query);
 
   if (isPending) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-[120px] rounded-lg" />
-        ))}
-      </div>
-    );
+    return <AnalyticsKpiCardsShimmer />;
   }
 
   if (isError || !data) {
@@ -217,7 +212,7 @@ function RevenueByRestaurant({
       </CardHeader>
       <CardContent className="space-y-4">
         {isPending ? (
-          <SkeletonRows />
+          <RevenueByRestaurantShimmer />
         ) : isError || !data ? (
           <p className="text-sm text-destructive">
             Couldn&apos;t load restaurant revenue.
@@ -267,7 +262,7 @@ function OrdersByKitchen({
       </CardHeader>
       <CardContent className="space-y-4">
         {isPending ? (
-          <SkeletonRows />
+          <OrdersByKitchenShimmer />
         ) : isError || !data ? (
           <p className="text-sm text-destructive">
             Couldn&apos;t load kitchen orders.
@@ -315,11 +310,7 @@ function BrandPerformance({
       </CardHeader>
       <CardContent className="p-0">
         {isPending ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
+          <BrandPerformanceTableShimmer />
         ) : isError || !data ? (
           <p className="p-6 text-sm text-destructive">
             Couldn&apos;t load brand performance.
@@ -401,11 +392,7 @@ function StoreCards({
       </div>
 
       {isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-[148px] rounded-lg" />
-          ))}
-        </div>
+        <StoresGridShimmer />
       ) : isError || !data ? (
         <PageStatusPanel
           title="Couldn't load stores"
@@ -480,12 +467,187 @@ function DeltaPct({ value }: { value: number | null }) {
   );
 }
 
-function SkeletonRows() {
+function RevenueByRestaurantShimmer() {
   return (
-    <div className="space-y-2">
-      <Skeleton className="h-8 w-full" />
-      <Skeleton className="h-8 w-full" />
-      <Skeleton className="h-8 w-full" />
+    <ShimmerStack
+      className="space-y-4"
+      rows={4}
+      renderRow={() => (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <Shimmer className="h-4 w-32" />
+            <Shimmer className="h-4 w-40" />
+          </div>
+          <Shimmer className="h-2 w-full rounded-full" />
+        </div>
+      )}
+    />
+  );
+}
+
+function OrdersByKitchenShimmer() {
+  return (
+    <ShimmerStack
+      className="space-y-4"
+      rows={4}
+      renderRow={() => (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <Shimmer className="h-4 w-28" />
+            <Shimmer className="h-4 w-36" />
+          </div>
+          <Shimmer className="h-2 w-full rounded-full" />
+        </div>
+      )}
+    />
+  );
+}
+
+function BrandPerformanceTableShimmer() {
+  return (
+    <ShimmerTable
+      className="overflow-x-auto"
+      rows={4}
+      header={
+        <TableHeader>
+          <TableRow>
+            <TableHead>Brand</TableHead>
+            <TableHead className="text-right">Orders</TableHead>
+            <TableHead className="text-right">Revenue</TableHead>
+            <TableHead className="text-right">Avg Order</TableHead>
+            <TableHead>Top Outlet</TableHead>
+            <TableHead className="text-right">Rating</TableHead>
+            <TableHead className="text-right">vs Prev</TableHead>
+          </TableRow>
+        </TableHeader>
+      }
+      renderCells={() => (
+        <>
+          <TableCell>
+            <Shimmer className="h-4 w-28" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-16" />
+          </TableCell>
+          <TableCell>
+            <Shimmer className="h-4 w-32" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-10" />
+          </TableCell>
+          <TableCell className="text-right">
+            <Shimmer className="ml-auto h-4 w-12" />
+          </TableCell>
+        </>
+      )}
+      mobile={
+        <div className="overflow-x-auto md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Brand</TableHead>
+                <TableHead className="text-right">Orders</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Avg Order</TableHead>
+                <TableHead>Top Outlet</TableHead>
+                <TableHead className="text-right">Rating</TableHead>
+                <TableHead className="text-right">vs Prev</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Shimmer className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Shimmer className="h-4 w-32" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-10" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Shimmer className="ml-auto h-4 w-12" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      }
+    />
+  );
+}
+
+function AnalyticsKpiCardsShimmer() {
+  return (
+    <div
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      aria-hidden
+    >
+      {Array.from({ length: 4 }, (_, index) => (
+        <div
+          key={index}
+          className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)] sm:p-5"
+        >
+          <div className="flex items-center justify-between">
+            <Shimmer className="h-3 w-24" />
+            <Shimmer className="size-4 rounded-md" />
+          </div>
+          <Shimmer className="mt-2 h-8 w-28" />
+          {index === 0 || index === 2 || index === 3 ? (
+            <Shimmer className="mt-3 h-3 w-32" />
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StoresGridShimmer() {
+  return (
+    <div
+      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      aria-hidden
+    >
+      {Array.from({ length: 3 }, (_, index) => (
+        <div
+          key={index}
+          className="rounded-lg bg-card p-4 shadow-[0_2px_8px_0_rgba(31,31,31,0.06)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Shimmer className="h-4 w-32" />
+              <Shimmer className="h-3 w-24" />
+            </div>
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </div>
+          <dl className="mt-4 grid grid-cols-3 gap-3">
+            {Array.from({ length: 3 }, (_, statIndex) => (
+              <div key={statIndex} className="space-y-1">
+                <Shimmer className="h-3 w-12" />
+                <Shimmer className="h-4 w-16" />
+              </div>
+            ))}
+          </dl>
+          <Shimmer className="mt-4 h-3 w-24" />
+        </div>
+      ))}
     </div>
   );
 }
