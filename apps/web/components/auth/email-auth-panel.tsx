@@ -645,34 +645,44 @@ export function EmailAuthPanel({
                 autoComplete="one-time-code"
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="123456"
+                placeholder="000000"
                 value={otp}
                 onChange={(event) => setOtp(event.target.value)}
+                className="text-center font-mono text-xl font-semibold tracking-[0.5em] placeholder:font-normal placeholder:tracking-[0.5em] placeholder:text-muted-foreground/50"
               />
+              <span className="text-xs text-muted-foreground">
+                6-digit code from the email above
+              </span>
             </label>
 
-            <label className="grid gap-2 text-sm">
-              <span className="editorial-label">New password</span>
-              <PasswordInput
-                autoComplete="new-password"
-                placeholder="Create a strong password"
-                value={resetPassword}
-                onChange={(event) => setResetPassword(event.target.value)}
-              />
-              <PasswordRequirements password={resetPassword} />
-            </label>
+            <div className="grid gap-4 rounded-[var(--radius-control)] border border-border/60 bg-muted/30 p-4">
+              <span className="editorial-label text-muted-foreground">
+                Set your new password
+              </span>
 
-            <label className="grid gap-2 text-sm">
-              <span className="editorial-label">Confirm password</span>
-              <PasswordInput
-                autoComplete="new-password"
-                placeholder="Re-enter your new password"
-                value={resetConfirmPassword}
-                onChange={(event) =>
-                  setResetConfirmPassword(event.target.value)
-                }
-              />
-            </label>
+              <label className="grid gap-2 text-sm">
+                <span className="editorial-label">New password</span>
+                <PasswordInput
+                  autoComplete="new-password"
+                  placeholder="Create a strong password"
+                  value={resetPassword}
+                  onChange={(event) => setResetPassword(event.target.value)}
+                />
+                <PasswordRequirements password={resetPassword} />
+              </label>
+
+              <label className="grid gap-2 text-sm">
+                <span className="editorial-label">Confirm password</span>
+                <PasswordInput
+                  autoComplete="new-password"
+                  placeholder="Re-enter your new password"
+                  value={resetConfirmPassword}
+                  onChange={(event) =>
+                    setResetConfirmPassword(event.target.value)
+                  }
+                />
+              </label>
+            </div>
 
             <OtpCountdown secondsLeft={otpSecondsLeft} expired={otpExpired} />
 

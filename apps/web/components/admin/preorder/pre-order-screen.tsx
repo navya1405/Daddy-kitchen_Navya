@@ -18,7 +18,7 @@ import {
  */
 export function PreOrderScreen({ market }: { market: Market }) {
   return (
-    <section className="flex flex-col gap-6 lg:h-[calc(100dvh-3.5rem)] lg:max-h-[calc(100dvh-3.5rem)] lg:min-h-0">
+    <section className="flex flex-col gap-6 lg:h-full lg:min-h-0">
       <header className="shrink-0 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">
