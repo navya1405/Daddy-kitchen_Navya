@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { ChevronDown, Home, MapPin } from "lucide-react";
+import { ChevronDown, ChevronRight, Home, MapPin } from "lucide-react";
 import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import { Button } from "@/components/ui/button";
@@ -110,12 +110,35 @@ export function PublicTopBar({
         <div className="flex shrink-0 items-center gap-2.5">
           {user ? (
             <Button
-              variant="outline"
+              variant="ghost"
               asChild
-              className="h-10 max-w-[9rem] rounded-xl border-border bg-card px-4 text-[0.8125rem] font-semibold text-primary shadow-none hover:bg-muted hover:text-primary"
+              className="group h-11 rounded-full border border-primary/30 bg-primary/5 px-2 pr-3 text-primary shadow-none transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
             >
-              <Link href="/account" title={user.email}>
-                <span className="truncate">Hi, {displayName}</span>
+              <Link
+                href="/account"
+                title="Go to your account"
+                aria-label={`Go to your account, signed in as ${displayName}`}
+                className="flex items-center gap-2.5"
+              >
+                <span
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-[0.8125rem] font-bold uppercase text-primary-foreground"
+                  aria-hidden
+                >
+                  {displayName.charAt(0)}
+                </span>
+                <span className="flex min-w-0 flex-col items-start leading-none">
+                  <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-primary/70">
+                    My account
+                  </span>
+                  <span className="max-w-[7rem] truncate text-[0.8125rem] font-bold">
+                    Hi, {displayName}
+                  </span>
+                </span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-primary/70 transition-transform group-hover:translate-x-0.5"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />
               </Link>
             </Button>
           ) : (

@@ -200,7 +200,7 @@ export function AccountDashboard({ accountData }: AccountDashboardProps) {
               disabled={isSigningOut}
               onClick={handleSignOut}
               variant="outline"
-              className="w-full shrink-0 border-primary-200 bg-card/70 text-foreground hover:bg-card sm:w-auto"
+              className="w-full shrink-0 border-destructive/40 bg-destructive/5 font-semibold text-destructive shadow-sm transition-colors hover:border-destructive hover:bg-destructive hover:text-white sm:w-auto"
             >
               <LogOut className="size-4" />
               {isSigningOut ? "Signing out" : "Sign out"}

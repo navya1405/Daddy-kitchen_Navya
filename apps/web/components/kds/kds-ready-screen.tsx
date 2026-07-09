@@ -236,6 +236,7 @@ export function KdsReadyScreen() {
                       items={row.items}
                       variant="compact"
                       maxVisible={4}
+                      expandable
                     />
                   </td>
                   <td className="px-4 py-3 capitalize">

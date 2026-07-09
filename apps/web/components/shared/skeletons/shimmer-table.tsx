@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import {
   Table,
@@ -59,7 +59,9 @@ type ShimmerStackProps = {
 export function ShimmerStack({ className, rows = 4, renderRow }: ShimmerStackProps) {
   return (
     <div className={cn(className)} aria-hidden>
-      {Array.from({ length: rows }, (_, index) => renderRow(index))}
+      {Array.from({ length: rows }, (_, index) => (
+        <Fragment key={index}>{renderRow(index)}</Fragment>
+      ))}
     </div>
   );
 }

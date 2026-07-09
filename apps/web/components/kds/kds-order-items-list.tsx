@@ -1,4 +1,7 @@
+"use client";
+
 import type { KdsOrderItemDto } from "@repo/shared";
+import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -18,6 +21,8 @@ type KdsOrderItemsListProps = {
   clampItemNames?: boolean;
   /** Show "+N more items" row when maxVisible truncates the list */
   showOverflowHint?: boolean;
+  /** Allow clicking the "+N more items" hint to expand the full list */
+  expandable?: boolean;
   className?: string;
 };
 
@@ -50,9 +55,12 @@ export function KdsOrderItemsList({
   showStatus = false,
   clampItemNames = false,
   showOverflowHint = true,
+  expandable = false,
   className,
 }: KdsOrderItemsListProps) {
-  const visible = maxVisible ? items.slice(0, maxVisible) : items;
+  const [expanded, setExpanded] = useState(false);
+  const effectiveMax = expandable && expanded ? undefined : maxVisible;
+  const visible = effectiveMax ? items.slice(0, effectiveMax) : items;
   const hiddenCount = maxVisible ? Math.max(0, items.length - maxVisible) : 0;
 
   return (
@@ -91,9 +99,31 @@ export function KdsOrderItemsList({
           ) : null}
         </li>
       ))}
-      {showOverflowHint && hiddenCount > 0 ? (
-        <li className="pl-7 text-xs font-semibold text-muted-foreground">
-          +{hiddenCount} more item{hiddenCount === 1 ? "" : "s"}
+      {expandable && expanded ? (
+        <li className="pl-7">
+          <button
+            type="button"
+            onClick={() => setExpanded(false)}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Show less
+          </button>
+        </li>
+      ) : showOverflowHint && hiddenCount > 0 ? (
+        <li className="pl-7">
+          {expandable ? (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              +{hiddenCount} more item{hiddenCount === 1 ? "" : "s"}
+            </button>
+          ) : (
+            <span className="text-xs font-semibold text-muted-foreground">
+              +{hiddenCount} more item{hiddenCount === 1 ? "" : "s"}
+            </span>
+          )}
         </li>
       ) : null}
     </ul>

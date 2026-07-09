@@ -1,5 +1,3 @@
-import { CheckCircle2, EyeOff, PauseCircle } from "lucide-react";
-
 import type { MenuItemDto } from "@repo/shared";
 
 import { Badge } from "@/components/ui/badge";
@@ -8,12 +6,27 @@ import { cn } from "@/lib/utils";
 /** Stock / visibility states for admin menu items — keep in sync with menu-item-form copy. */
 export const menuItemStatusStyles = {
   available:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-200",
+    "border-emerald-300 bg-transparent text-emerald-700 dark:border-emerald-800/60 dark:text-emerald-300",
   unavailable:
-    "border-orange-200 bg-orange-50 text-orange-900 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-200",
+    "border-amber-300 bg-transparent text-amber-700 dark:border-amber-800/60 dark:text-amber-300",
   inactive:
-    "border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-800/40 dark:bg-violet-950/40 dark:text-violet-200",
+    "border-slate-300 bg-transparent text-slate-600 dark:border-slate-700 dark:text-slate-400",
 } as const;
+
+const statusDotStyles = {
+  available: "bg-emerald-500",
+  unavailable: "bg-amber-500",
+  inactive: "bg-slate-500",
+} as const;
+
+function StatusDot({ tone }: { tone: keyof typeof statusDotStyles }) {
+  return (
+    <span
+      className={cn("size-2 shrink-0 rounded-full", statusDotStyles[tone])}
+      aria-hidden
+    />
+  );
+}
 
 type MenuItemAvailabilityBadgeProps = {
   isAvailable: boolean;
@@ -32,20 +45,18 @@ export function MenuItemAvailabilityBadge({
   disabled = false,
 }: MenuItemAvailabilityBadgeProps) {
   const label = isAvailable ? "Available" : "Unavailable";
-  const Icon = isAvailable ? CheckCircle2 : PauseCircle;
+  const tone = isAvailable ? "available" : "unavailable";
 
   const badge = (
     <Badge
       variant="outline"
       className={cn(
-        "gap-1 border font-semibold normal-case tracking-normal",
-        isAvailable
-          ? menuItemStatusStyles.available
-          : menuItemStatusStyles.unavailable,
+        "gap-1.5 border font-semibold normal-case tracking-normal",
+        menuItemStatusStyles[tone],
         className,
       )}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden />
+      <StatusDot tone={tone} />
       {label}
     </Badge>
   );
@@ -74,12 +85,12 @@ export function MenuItemInactiveBadge({ className }: { className?: string }) {
     <Badge
       variant="outline"
       className={cn(
-        "gap-1 border font-semibold normal-case tracking-normal",
+        "gap-1.5 border font-semibold normal-case tracking-normal",
         menuItemStatusStyles.inactive,
         className,
       )}
     >
-      <EyeOff className="size-3.5 shrink-0" aria-hidden />
+      <StatusDot tone="inactive" />
       Inactive
     </Badge>
   );

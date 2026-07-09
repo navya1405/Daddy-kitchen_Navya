@@ -34,10 +34,18 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
     let raf2 = 0;
 
     // Reveal targets live inside streamed <Suspense> boundaries that React
-    // hydrates selectively — after this parent effect fires. Writing GSAP's
-    // inline styles onto them before they hydrate makes the server HTML (no
-    // style) mismatch the mutated DOM. Wait two frames so hydration finishes
-    // first; CSS keeps the targets hidden until then, so there's no flash.
+    // hydrates selectively — often after this parent effect fires, and React
+    // hydrates concurrently so it can yield mid-pass. Writing GSAP's inline
+    // styles onto a node before React hydrates it makes the server HTML (no
+    // style) mismatch the mutated DOM.
+    //
+    // `immediateRender: false` is what guarantees safety: GSAP writes no inline
+    // styles at tween-creation time, only when each ScrollTrigger fires — which
+    // is always after hydration. CSS ([data-motion="pending"]) owns the hidden
+    // state until then, so there's no flash. We deliberately keep the root in
+    // "pending": flipping to "ready" would drop the CSS hide from targets whose
+    // trigger hasn't fired yet, revealing them un-animated. GSAP's inline
+    // opacity (written on trigger) overrides the CSS rule as each reveals.
     const start = () => {
       ctx = gsap.context(() => {
         root.querySelectorAll("[data-home-reveal]").forEach((section) => {
@@ -49,6 +57,7 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
               y: 0,
               duration: REVEAL_DURATION,
               ease: REVEAL_EASE,
+              immediateRender: false,
               scrollTrigger: {
                 trigger: section,
                 start: "top 89%",
@@ -73,6 +82,7 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
               duration: 0.88,
               stagger: STAGGER,
               ease: REVEAL_EASE,
+              immediateRender: false,
               scrollTrigger: {
                 trigger: container,
                 start: "top 87%",
@@ -83,7 +93,6 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
         });
       }, root);
 
-      root.dataset.motion = "ready";
       ScrollTrigger.refresh();
     };
 

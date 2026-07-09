@@ -758,17 +758,29 @@ function MenuItemRow({
   isMutating: boolean;
 }) {
   return (
-    <TableRow>
-      <TableCell className="font-medium">
-        <div className="space-y-1">
+    <TableRow className={cn(!item.isActive && "bg-muted/60")}>
+      <TableCell
+        className={cn(
+          "font-medium",
+          !item.isActive && "text-muted-foreground/70",
+        )}
+      >
+        <div className={cn("space-y-1", !item.isActive && "opacity-70")}>
           <p>{item.name}</p>
           <PreOrderBadges item={item} />
         </div>
       </TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell
+        className={cn(
+          "text-muted-foreground",
+          !item.isActive && "text-muted-foreground/60",
+        )}
+      >
         {item.categoryName}
       </TableCell>
-      <TableCell>{formatMoney(item.priceMinor, currency, locale)}</TableCell>
+      <TableCell className={cn(!item.isActive && "text-muted-foreground/70")}>
+        {formatMoney(item.priceMinor, currency, locale)}
+      </TableCell>
       <TableCell>
         <MenuItemStatusBadges
           item={item}
@@ -832,17 +844,27 @@ function MenuItemCard({
   isMutating: boolean;
 }) {
   return (
-    <li className="space-y-3 px-4 py-4">
+    <li className={cn("space-y-3 px-4 py-4", !item.isActive && "bg-muted/30")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground">
+          <p
+            className={cn(
+              "truncate text-sm font-semibold",
+              item.isActive ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
             {item.name}
           </p>
           <p className="truncate text-xs text-muted-foreground">
             {item.categoryName}
           </p>
         </div>
-        <p className="shrink-0 text-sm font-semibold text-foreground">
+        <p
+          className={cn(
+            "shrink-0 text-sm font-semibold",
+            item.isActive ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
           {formatMoney(item.priceMinor, currency, locale)}
         </p>
       </div>
