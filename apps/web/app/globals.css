@@ -523,10 +523,14 @@ a {
     box-shadow: var(--shadow-lg);
   }
 
-  /* Home page motion — hide targets until GSAP initializes (no flash) */
+  /* Home page motion — hide reveal targets only while JS has "armed" the
+     reveal and hasn't processed them yet, so content can never be stranded
+     invisible if GSAP fails to run (see home-page-motion.tsx). */
   @media (prefers-reduced-motion: no-preference) {
-    .home-motion-root[data-motion="pending"] [data-home-reveal],
-    .home-motion-root[data-motion="pending"] [data-home-stagger-item] {
+    .home-motion-root[data-motion="armed"] [data-home-reveal],
+    .home-motion-root[data-motion="armed"]
+      [data-home-stagger]
+      [data-home-stagger-item] {
       opacity: 0;
     }
   }

@@ -31,13 +31,19 @@ export function PublicBottomDock({
   roleNavTargets,
 }: PublicBottomDockProps) {
   const pathname = usePathname() ?? "/";
-  if (isPublicAuthEntryPath(pathname)) {
-    return null;
-  }
   const items = useCartItems();
   const liveOrder = useLiveOrder();
   const etaLeft = useEtaMs(liveOrder?.etaAt);
   const sheetOpen = useCartSheetOpen();
+
+  // Hooks must run on every render (Rules of Hooks) — the persistent public
+  // layout keeps this instance mounted across navigations, so an early return
+  // above these hooks would change the hook count when moving to/from
+  // /login and /signup and crash the whole layout.
+  if (isPublicAuthEntryPath(pathname)) {
+    return null;
+  }
+
   const hasActiveLive = Boolean(liveOrder && etaLeft > 0);
   const hasCart = items.length > 0;
   const hideOnCheckout = /^\/outlets\/[^/]+\/checkout$/.test(pathname ?? "");

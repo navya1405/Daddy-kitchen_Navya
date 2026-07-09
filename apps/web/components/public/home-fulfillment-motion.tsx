@@ -17,11 +17,11 @@ import {
 } from "@/lib/public-quick-mode";
 
 export const FULFILLMENT_MOTION = {
-  indicatorDuration: 0.72,
-  indicatorEase: "power4.inOut",
-  copyDuration: 0.42,
-  copyStagger: 0.05,
-  copyDrift: 12,
+  indicatorDuration: 0.38,
+  indicatorEase: "power3.out",
+  copyDuration: 0.28,
+  copyStagger: 0.035,
+  copyDrift: 10,
   copyEase: "power3.out",
 } as const;
 
@@ -108,7 +108,7 @@ export function HomeFulfillmentMotionProvider({
         color: active
           ? "var(--primary-foreground)"
           : "var(--muted-foreground)",
-        duration: 0.42,
+        duration: 0.25,
         ease: "power2.out",
         overwrite: "auto",
       });
@@ -170,6 +170,12 @@ export function HomeFulfillmentMotionProvider({
       currentModeRef.current = target;
       updateTabLabels(target);
 
+      // Navigate/load the new mode's content immediately — it must NEVER wait on
+      // the indicator animation. Gating the swap behind onComplete made tab
+      // switches feel dead (and could drop the swap entirely if the tween was
+      // interrupted). The indicator slides alongside as pure decoration.
+      onSwap();
+
       const indicator = indicatorRef.current;
       const metrics = measureIndicator(target);
 
@@ -190,18 +196,15 @@ export function HomeFulfillmentMotionProvider({
           force3D: true,
           onComplete: () => {
             isIndicatorAnimatingRef.current = false;
-            onSwap();
           },
           onInterrupt: () => {
             isIndicatorAnimatingRef.current = false;
-            onSwap();
           },
         });
         return;
       }
 
       positionIndicator(target, false);
-      onSwap();
     },
     [measureIndicator, positionIndicator, updateTabLabels],
   );
