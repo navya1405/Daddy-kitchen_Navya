@@ -45,7 +45,7 @@ export function PublicSearchBar() {
           router.push(buildTarget(value), { scroll: false });
         });
       }}
-      className="mx-auto flex w-full max-w-6xl items-center px-4 pb-2 sm:px-6"
+      className="mx-auto flex w-full max-w-6xl items-center px-4 pb-2 pt-2 sm:px-6"
       role="search"
     >
       <label className="flex h-11 w-full items-center gap-3 rounded-full border border-border bg-muted/40 px-4 shadow-sm transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/20">

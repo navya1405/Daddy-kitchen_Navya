@@ -58,7 +58,7 @@ export default async function PublicLayout({
 
   return (
     <PublicLayoutFrame>
-      <div className="sticky top-0 z-40 shrink-0">
+      <div className="sticky top-0 z-40 shrink-0 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <PublicTopBar
           initialOutlets={outlets}
           initialSelectedOutlet={selectedOutlet}

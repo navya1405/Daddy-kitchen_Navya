@@ -19,6 +19,7 @@ import {
 
 import { OrderFeedbackSection } from "@/components/public/order-feedback-section";
 import { OrderStatusRefresh } from "@/components/public/order-status-refresh";
+import { PaymentPendingBadge } from "@/components/public/payment-pending-badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -225,6 +226,13 @@ export default async function OrderConfirmationPage({
       : isOnlinePayment
         ? "Payment pending"
         : "Due at handoff";
+  const balanceDueLabel = isPaymentPending
+    ? "balance due"
+    : order.paymentMethod === "pay_at_pickup"
+      ? "due at pickup"
+      : order.fulfillmentType === "delivery"
+        ? "due on delivery"
+        : "due at handoff";
   const placedDate = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -270,7 +278,8 @@ export default async function OrderConfirmationPage({
       {/* ── Hero ── */}
       <section className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-primary-50 via-card to-card p-5 shadow-xs">
         <div className="absolute -right-12 -top-12 size-40 rounded-full bg-primary-100/60 blur-2xl" />
-        <div className="relative">
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {preOrder ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-teal-800">
@@ -328,6 +337,26 @@ export default async function OrderConfirmationPage({
               ) : null}
             </div>
           </div>
+          </div>
+
+          {order.balanceDueMinor > 0 ? (
+            <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end sm:text-right">
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tabular-nums text-yellow-600 sm:text-4xl">
+                  {fmt(order.balanceDueMinor)}
+                </span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-yellow-700">
+                  {balanceDueLabel}
+                </span>
+              </div>
+              {isPaymentPending ? (
+                <PaymentPendingBadge
+                  provider={order.paymentProvider}
+                  className="mt-1"
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -597,24 +626,24 @@ export default async function OrderConfirmationPage({
           </p>
           {isPaymentPending ? (
             <div className="mt-3 flex flex-col gap-3 sm:mt-4">
-              <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-amber-400/70 bg-amber-100 px-3.5 py-2 text-sm font-bold text-amber-950 shadow-sm sm:px-4 sm:py-2.5 sm:text-base">
-                <Clock className="size-4 shrink-0 sm:size-5" aria-hidden />
-                Payment pending
-              </div>
+              <PaymentPendingBadge provider={order.paymentProvider} />
               <div className="flex items-baseline gap-2">
                 <p className="text-2xl font-extrabold tabular-nums text-foreground sm:text-3xl">
                   {fmt(order.balanceDueMinor)}
                 </p>
                 <span className="text-sm font-semibold text-amber-900/80 sm:text-base">
-                  due now
+                  balance due
                 </span>
               </div>
               <p className="text-sm text-muted-foreground sm:text-base">
                 {paymentLabel}
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Complete payment to confirm your order. Your kitchen will start
-                preparing once payment is received.
+                You&rsquo;ve paid &mdash; we&rsquo;re just waiting for
+                confirmation from{" "}
+                {order.paymentProvider === "razorpay" ? "Razorpay" : "Stripe"}.
+                This usually clears within 5&ndash;10 minutes, and your kitchen
+                starts preparing as soon as it&rsquo;s confirmed.
               </p>
             </div>
           ) : (
