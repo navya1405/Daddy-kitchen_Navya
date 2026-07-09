@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/money";
 import type { KdsOrderCardDto } from "@repo/shared";
 
 import { KdsCollectBalanceDialog } from "@/components/kds/kds-collect-balance-dialog";
+import { KdsOrderDetailSheet } from "@/components/kds/kds-order-detail-sheet";
 import { CardListSkeleton } from "@/components/shared/skeletons/card-list-skeleton";
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 import { useHandoverKdsOrder } from "@/hooks/kds/use-kds-counter-actions";
@@ -51,6 +52,7 @@ export function KdsCounterScreen() {
   const [collectTarget, setCollectTarget] = useState<KdsOrderCardDto | null>(
     null,
   );
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   const query = useKdsList({ station: "counter", view: tab, search });
   const handover = useHandoverKdsOrder();
@@ -67,6 +69,10 @@ export function KdsCounterScreen() {
 
   function onHandoverClick(order: KdsOrderCardDto) {
     handover.mutate({ orderId: order.id, body: {} });
+  }
+
+  function onOpenDetail(order: KdsOrderCardDto) {
+    setDetailOrderId(order.id);
   }
 
   return (
@@ -129,6 +135,7 @@ export function KdsCounterScreen() {
             loading={query.isLoading}
             onCollect={onCollectClick}
             onHandover={onHandoverClick}
+            onOpenDetail={onOpenDetail}
             handoverPendingId={
               handover.isPending ? handover.variables?.orderId : undefined
             }
@@ -141,6 +148,7 @@ export function KdsCounterScreen() {
             loading={query.isLoading}
             onCollect={onCollectClick}
             onHandover={onHandoverClick}
+            onOpenDetail={onOpenDetail}
             balanceDueTotal={balanceDueTotal}
             preOrdersCount={query.data?.summary.preordersToday}
             handoverPendingId={
@@ -150,7 +158,11 @@ export function KdsCounterScreen() {
         ) : null}
 
         {tab === "in-progress" || tab === "history" ? (
-          <GenericList orders={orders} loading={query.isLoading} />
+          <GenericList
+            orders={orders}
+            loading={query.isLoading}
+            onOpenDetail={onOpenDetail}
+          />
         ) : null}
       </div>
 
@@ -172,6 +184,14 @@ export function KdsCounterScreen() {
           currencyCode={collectTarget.currencyCode}
         />
       ) : null}
+
+      <KdsOrderDetailSheet
+        orderId={detailOrderId}
+        open={!!detailOrderId}
+        onOpenChange={(open) => {
+          if (!open) setDetailOrderId(null);
+        }}
+      />
     </div>
   );
 }
@@ -181,12 +201,14 @@ function ReadyList({
   loading,
   onCollect,
   onHandover,
+  onOpenDetail,
   handoverPendingId,
 }: {
   orders: KdsOrderCardDto[];
   loading: boolean;
   onCollect: (order: KdsOrderCardDto) => void;
   onHandover: (order: KdsOrderCardDto) => void;
+  onOpenDetail: (order: KdsOrderCardDto) => void;
   handoverPendingId?: string;
 }) {
   if (loading) {
@@ -211,7 +233,16 @@ function ReadyList({
           return (
             <li
               key={order.id}
-              className="flex flex-col rounded-2xl border border-[#E4D9C8] bg-white p-4 shadow-sm ring-1 ring-sky-100/60"
+              role="button"
+              tabIndex={0}
+              onClick={() => onOpenDetail(order)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpenDetail(order);
+                }
+              }}
+              className="flex cursor-pointer flex-col rounded-2xl border border-[#E4D9C8] bg-white p-4 shadow-sm ring-1 ring-sky-100/60 transition hover:ring-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
               <div className="border-t-4 border-sky-400 pt-1">
                 <p className="text-xl font-black tracking-tight text-foreground">
@@ -254,7 +285,10 @@ function ReadyList({
                 <Button
                   type="button"
                   className="mt-2 h-11 w-full rounded-xl bg-sky-500 text-sm font-bold text-white hover:bg-sky-600"
-                  onClick={() => onCollect(order)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCollect(order);
+                  }}
                 >
                   Collect balance →
                 </Button>
@@ -263,7 +297,10 @@ function ReadyList({
                   type="button"
                   className="mt-2 h-11 w-full rounded-xl bg-sky-500 text-sm font-bold text-white hover:bg-sky-600"
                   disabled={handoverPendingId === order.id}
-                  onClick={() => onHandover(order)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onHandover(order);
+                  }}
                 >
                   {handoverPendingId === order.id
                     ? "Handing over…"
@@ -283,6 +320,7 @@ function PreOrdersList({
   loading,
   onCollect,
   onHandover,
+  onOpenDetail,
   balanceDueTotal,
   preOrdersCount,
   handoverPendingId,
@@ -291,6 +329,7 @@ function PreOrdersList({
   loading: boolean;
   onCollect: (order: KdsOrderCardDto) => void;
   onHandover: (order: KdsOrderCardDto) => void;
+  onOpenDetail: (order: KdsOrderCardDto) => void;
   balanceDueTotal: number;
   preOrdersCount?: number;
   handoverPendingId?: string;
@@ -327,7 +366,16 @@ function PreOrdersList({
           return (
             <li
               key={row.id}
-              className="flex flex-col gap-3 rounded-2xl border border-[#E4D9C8] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+              role="button"
+              tabIndex={0}
+              onClick={() => onOpenDetail(row)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpenDetail(row);
+                }
+              }}
+              className="flex cursor-pointer flex-col gap-3 rounded-2xl border border-[#E4D9C8] bg-white p-4 shadow-sm transition hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="text-lg font-black text-foreground">
@@ -368,7 +416,10 @@ function PreOrdersList({
                   <Button
                     type="button"
                     className="h-10 min-w-[8.5rem] rounded-xl bg-sky-500 font-bold text-white hover:bg-sky-600"
-                    onClick={() => onCollect(row)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onCollect(row);
+                    }}
                   >
                     Collect balance →
                   </Button>
@@ -377,7 +428,10 @@ function PreOrdersList({
                     type="button"
                     className="h-10 min-w-[8.5rem] rounded-xl bg-sky-500 font-bold text-white hover:bg-sky-600"
                     disabled={handoverPendingId === row.id}
-                    onClick={() => onHandover(row)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onHandover(row);
+                    }}
                   >
                     {handoverPendingId === row.id
                       ? "Handing over…"
@@ -401,9 +455,11 @@ function PreOrdersList({
 function GenericList({
   orders,
   loading,
+  onOpenDetail,
 }: {
   orders: KdsOrderCardDto[];
   loading: boolean;
+  onOpenDetail: (order: KdsOrderCardDto) => void;
 }) {
   if (loading) {
     return <CardListSkeleton count={3} height="h-36" className="mt-6" />;
@@ -418,7 +474,16 @@ function GenericList({
       {orders.map((order) => (
         <li
           key={order.id}
-          className="rounded-2xl border border-[#E4D9C8] bg-white p-4 shadow-sm"
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpenDetail(order)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onOpenDetail(order);
+            }
+          }}
+          className="cursor-pointer rounded-2xl border border-[#E4D9C8] bg-white p-4 shadow-sm transition hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         >
           <p className="text-lg font-black">
             {formatOrderRef(order.displayReference)}

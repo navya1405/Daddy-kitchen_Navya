@@ -9,6 +9,7 @@ import type { KdsOrderCardDto } from "@repo/shared";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
 import { KdsOrderCardsSkeleton } from "@/components/kds/kds-order-cards-skeleton";
+import { KdsOrderDetailSheet } from "@/components/kds/kds-order-detail-sheet";
 import { formatDuration } from "@/components/kds/kds-live-clock";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
@@ -61,6 +62,7 @@ export function KdsQueueScreen() {
     fulfillmentType,
   });
   const startPrep = useUpdateKdsOrderStatus();
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   function toggle<T>(
     setter: (fn: (prev: Set<T>) => Set<T>) => void,
@@ -183,7 +185,16 @@ export function KdsQueueScreen() {
             return (
               <article
                 key={order.id}
-                className="min-w-[240px] max-w-[280px] flex-1 rounded-2xl border border-[#E0D5C5] bg-white p-4 shadow-sm"
+                role="button"
+                tabIndex={0}
+                onClick={() => setDetailOrderId(order.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setDetailOrderId(order.id);
+                  }
+                }}
+                className="min-w-[240px] max-w-[280px] flex-1 cursor-pointer rounded-2xl border border-[#E0D5C5] bg-white p-4 shadow-sm transition hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
@@ -215,7 +226,10 @@ export function KdsQueueScreen() {
                   className="mt-5 w-full rounded-xl border-primary py-6 text-base font-bold text-primary hover:bg-primary/10"
                   type="button"
                   variant="outline"
-                  onClick={() => startOrder(order)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startOrder(order);
+                  }}
                   disabled={
                     startPrep.isPending &&
                     startPrep.variables?.orderId === order.id
@@ -237,6 +251,14 @@ export function KdsQueueScreen() {
           ) : null}
         </div>
       </div>
+
+      <KdsOrderDetailSheet
+        orderId={detailOrderId}
+        open={!!detailOrderId}
+        onOpenChange={(open) => {
+          if (!open) setDetailOrderId(null);
+        }}
+      />
     </>
   );
 }

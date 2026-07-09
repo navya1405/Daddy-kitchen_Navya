@@ -19,6 +19,7 @@ import { KdsOrderItemsList } from "@/components/kds/kds-order-items-list";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
 import { KdsOrderCardsSkeleton, KDS_INCOMING_CARDS_GRID } from "@/components/kds/kds-order-cards-skeleton";
+import { KdsOrderDetailSheet } from "@/components/kds/kds-order-detail-sheet";
 
 import { useKdsList } from "@/hooks/kds/use-kds-list";
 import {
@@ -99,6 +100,7 @@ export function KdsIncomingScreen() {
   const [rejectReason, setRejectReason] = useState<CantFulfilReason | "">("");
   const [rejectNotes, setRejectNotes] = useState("");
   const [rejectError, setRejectError] = useState<string | null>(null);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   function toggleTiming(value: TimingFilter) {
     setTimingFilters((prev) => {
@@ -265,6 +267,7 @@ export function KdsIncomingScreen() {
                   isAccepting={
                     accept.isPending && accept.variables?.orderId === order.id
                   }
+                  onOpenDetail={() => setDetailOrderId(order.id)}
                   onAccept={() => {
                     setAcceptError(null);
                     setAcceptTarget(order);
@@ -479,6 +482,14 @@ export function KdsIncomingScreen() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <KdsOrderDetailSheet
+        orderId={detailOrderId}
+        open={!!detailOrderId}
+        onOpenChange={(open) => {
+          if (!open) setDetailOrderId(null);
+        }}
+      />
     </>
   );
 }
@@ -488,11 +499,13 @@ const INCOMING_CARD_MAX_ITEMS = 3;
 function IncomingCard({
   order,
   isAccepting,
+  onOpenDetail,
   onAccept,
   onCantFulfil,
 }: {
   order: KdsOrderCardDto;
   isAccepting: boolean;
+  onOpenDetail: () => void;
   onAccept: () => void;
   onCantFulfil: () => void;
 }) {
@@ -502,7 +515,18 @@ function IncomingCard({
 
   return (
     <>
-      <article className="flex h-[292px] w-full flex-col rounded-2xl border-2 border-sky-600/40 bg-white p-4 shadow-sm">
+      <article
+        role="button"
+        tabIndex={0}
+        onClick={onOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpenDetail();
+          }
+        }}
+        className="flex h-[292px] w-full cursor-pointer flex-col rounded-2xl border-2 border-sky-600/40 bg-white p-4 shadow-sm transition hover:border-sky-600/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+      >
         <header className="shrink-0">
           <span className="text-base font-bold sm:text-lg">
             {formatOrderRef(order.displayReference)}
@@ -524,7 +548,10 @@ function IncomingCard({
             <button
               type="button"
               className="mt-1.5 text-xs font-semibold text-primary underline-offset-2 hover:underline"
-              onClick={() => setItemsOpen(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setItemsOpen(true);
+              }}
             >
               View more
             </button>
@@ -539,7 +566,10 @@ function IncomingCard({
               className="h-11 rounded-xl px-2 text-xs font-semibold sm:px-3 sm:text-sm"
               size="lg"
               type="button"
-              onClick={onAccept}
+              onClick={(e) => {
+                e.stopPropagation();
+                onAccept();
+              }}
               disabled={isAccepting}
             >
               {isAccepting ? "Accepting…" : "Accept"}
@@ -548,7 +578,10 @@ function IncomingCard({
               className="h-11 rounded-xl px-2 text-xs font-semibold sm:px-3 sm:text-sm"
               variant="outline"
               type="button"
-              onClick={onCantFulfil}
+              onClick={(e) => {
+                e.stopPropagation();
+                onCantFulfil();
+              }}
             >
               Can&apos;t Fulfil
             </Button>

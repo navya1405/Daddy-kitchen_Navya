@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { CheckIcon, PlayIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -11,6 +10,7 @@ import type { KdsOrderCardDto, KdsOrderItemDto } from "@repo/shared";
 
 import { ChannelPill, TimingPill } from "@/components/kds/kds-tags";
 import { KdsOrderCardsSkeleton } from "@/components/kds/kds-order-cards-skeleton";
+import { KdsOrderDetailSheet } from "@/components/kds/kds-order-detail-sheet";
 import {
   formatDuration,
   useLiveSeconds,
@@ -91,6 +91,7 @@ export function KdsActiveScreen() {
 
   const [itemError, setItemError] = useState<string | null>(null);
   const [bulkPendingId, setBulkPendingId] = useState<string | null>(null);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   function toggle<T>(
     setter: (fn: (prev: Set<T>) => Set<T>) => void,
@@ -251,6 +252,7 @@ export function KdsActiveScreen() {
                 onAdvanceItem={(item) => advanceItem(order, item)}
                 onAllReady={() => markAllReady(order)}
                 onMarkReady={() => markReady(order)}
+                onOpenDetail={() => setDetailOrderId(order.id)}
               />
             ))
           )}
@@ -261,6 +263,14 @@ export function KdsActiveScreen() {
           ) : null}
         </div>
       </div>
+
+      <KdsOrderDetailSheet
+        orderId={detailOrderId}
+        open={!!detailOrderId}
+        onOpenChange={(open) => {
+          if (!open) setDetailOrderId(null);
+        }}
+      />
     </>
   );
 }
@@ -272,6 +282,7 @@ function ActiveOrderCard({
   onAdvanceItem,
   onAllReady,
   onMarkReady,
+  onOpenDetail,
 }: {
   order: KdsOrderCardDto;
   busy: boolean;
@@ -279,6 +290,7 @@ function ActiveOrderCard({
   onAdvanceItem: (item: KdsOrderItemDto) => void;
   onAllReady: () => void;
   onMarkReady: () => void;
+  onOpenDetail: () => void;
 }) {
   const initialElapsed = elapsedSeconds(order);
   const live = useLiveSeconds(initialElapsed);
@@ -287,18 +299,24 @@ function ActiveOrderCard({
 
   return (
     <article
+      role="button"
+      tabIndex={0}
+      onClick={onOpenDetail}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpenDetail();
+        }
+      }}
       className={cn(
-        "flex min-w-[260px] max-w-[310px] flex-1 flex-col rounded-2xl border-2 bg-white p-4 shadow-sm",
+        "flex min-w-[260px] max-w-[310px] flex-1 cursor-pointer flex-col rounded-2xl border-2 bg-white p-4 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         tone.split(" ")[0],
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <Link
-          className="text-lg font-bold hover:underline"
-          href={`/kds/order/${order.id}`}
-        >
+        <span className="text-lg font-bold">
           {formatOrderRef(order.displayReference)}
-        </Link>
+        </span>
         <div className="text-right">
           <p
             className={cn(
@@ -337,7 +355,10 @@ function ActiveOrderCard({
                     ? "bg-amber-100 text-amber-800 hover:bg-amber-200 active:bg-amber-300"
                     : "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
               )}
-              onClick={() => onAdvanceItem(line)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onAdvanceItem(line);
+              }}
             >
               {line.status === "pending" ? (
                 <>
@@ -361,7 +382,10 @@ function ActiveOrderCard({
             variant="outline"
             className="w-full rounded-xl py-5 text-base font-semibold"
             disabled={bulkBusy}
-            onClick={onAllReady}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAllReady();
+            }}
           >
             <CheckIcon className="size-5 shrink-0" aria-hidden />
             {bulkBusy ? "Marking all…" : "All ready"}
@@ -371,7 +395,10 @@ function ActiveOrderCard({
           type="button"
           className="w-full rounded-xl py-6 text-base font-bold"
           disabled={busy || !ready}
-          onClick={onMarkReady}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMarkReady();
+          }}
         >
           {ready ? <CheckIcon className="size-5 shrink-0" aria-hidden /> : null}
           {busy ? "Updating…" : ready ? "Mark Ready" : "Awaiting items"}
