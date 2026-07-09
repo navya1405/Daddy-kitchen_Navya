@@ -1,5 +1,3 @@
-import { Suspense } from "react";
-
 import { HomeDiscoverShell } from "@/components/public/home-discover-shell";
 import { HomePageContent } from "@/components/public/home-page-content";
 import { HomePageMotion } from "@/components/public/home-page-motion";

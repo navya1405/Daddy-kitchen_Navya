@@ -16,7 +16,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 
 type SuperadminShellProps = {
   authState: AdminAuthState;
@@ -101,7 +100,6 @@ export function SuperadminShell({ authState, children }: SuperadminShellProps) {
   }
 
   const initial = authState.user.name?.trim().charAt(0).toUpperCase() ?? "U";
-  const displayName = authState.user.name?.split(" ")[0] ?? "Owner";
   const title = PAGE_TITLES[pathname] ?? "Owner Dashboard";
 
   return (

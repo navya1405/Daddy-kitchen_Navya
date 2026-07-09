@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
+import { RefreshButton } from "@/components/shared/refresh-button";
 import { StaffProfileMenu } from "@/components/kds/staff-profile-menu";
 import { useKdsSession } from "@/lib/kds/kds-outlet";
 
@@ -46,6 +47,7 @@ export function CounterShell({ children }: CounterShellProps) {
                   : "No outlet assigned"}
               </p>
             </div>
+            <RefreshButton queryKey={["kds"]} label="Refresh orders" />
             <StaffProfileMenu />
           </div>
         </div>

@@ -6,15 +6,14 @@ export type DeliveryAssignmentStatus = z.infer<typeof kdsDeliveryStatusSchema>;
 export function deliveryStatusLabel(status: DeliveryAssignmentStatus): string {
   switch (status) {
     case "pending":
-      return "Pending";
     case "assigned":
-      return "New Assignment";
+      return "New";
     case "accepted":
       return "Accepted";
     case "picked_up":
-      return "Picked Up";
+      return "Picked up";
     case "en_route":
-      return "En Route";
+      return "On the way";
     case "delivered":
       return "Delivered";
     case "failed":
@@ -23,6 +22,23 @@ export function deliveryStatusLabel(status: DeliveryAssignmentStatus): string {
       return "Cancelled";
     default:
       return status;
+  }
+}
+
+/** The verb for the rider's next step, used on card and detail CTAs. */
+export function deliveryNextActionLabel(
+  status: DeliveryAssignmentStatus,
+): string | null {
+  switch (status) {
+    case "pending":
+    case "assigned":
+    case "accepted":
+      return "Go to pickup";
+    case "picked_up":
+    case "en_route":
+      return "On the way to customer";
+    default:
+      return null;
   }
 }
 

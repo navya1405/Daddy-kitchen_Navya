@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bike, History, Home, User } from "lucide-react";
+import { History, Package, User } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
+import { RefreshButton } from "@/components/shared/refresh-button";
 import { StaffProfileMenu } from "@/components/kds/staff-profile-menu";
 import { useKdsSession } from "@/lib/kds/kds-outlet";
 import { cn } from "@/lib/utils";
@@ -16,13 +16,7 @@ type DeliveryShellProps = {
 };
 
 const NAV_ITEMS = [
-  { href: "/delivery", label: "Home", icon: Home, match: "exact" as const },
-  {
-    href: "/delivery/active",
-    label: "Active",
-    icon: Bike,
-    match: "prefix" as const,
-  },
+  { href: "/delivery", label: "Orders", icon: Package, match: "exact" as const },
   {
     href: "/delivery/history",
     label: "History",
@@ -56,61 +50,42 @@ export function DeliveryShell({ children }: DeliveryShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-warm text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="flex items-start justify-between gap-4 px-4 py-4 md:px-8">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className="mt-1 w-1 shrink-0 self-stretch rounded-full bg-primary md:mt-0 md:w-1.5 md:self-auto md:py-6" />
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <p className="text-base font-bold tracking-tight text-foreground md:text-lg">
-                  Daddy&apos;s Delivery
-                </p>
-                <Badge className="rounded-full px-3 py-0.5 font-bold">
-                  Delivery
-                </Badge>
-              </div>
-              <p className="max-w-xl text-sm font-semibold leading-snug text-primary">
-                Pickups, runs, and drop-offs
+      <header className="sticky top-0 z-40 border-b border-border bg-card">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="h-8 w-1 shrink-0 rounded-full bg-primary" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold tracking-tight text-foreground">
+                Daddy&apos;s Delivery
+              </p>
+              <p className="truncate text-xs font-medium text-muted-foreground">
+                {session?.outlet
+                  ? session.outlet.name || `Outlet ${session.outlet.code}`
+                  : "No outlet assigned"}
               </p>
             </div>
           </div>
 
-          {!hideNav ? (
-            <nav className="hidden flex-wrap items-center justify-center gap-4 lg:flex xl:gap-8">
-              {NAV_ITEMS.map((item) => (
-                <DeliveryTopNavLink
-                  key={item.href}
-                  item={item}
-                  pathname={pathname}
-                />
-              ))}
-            </nav>
-          ) : null}
-
-          <div className="flex shrink-0 items-start gap-3 pt-1">
-            <div className="flex flex-col items-end gap-1">
-              <p className="text-xl font-bold tabular-nums tracking-tight">
-                <KdsLiveClock />
-              </p>
-              <p className="text-xs font-semibold text-muted-foreground">
-                {session?.outlet
-                  ? `Outlet · ${session.outlet.code}`
-                  : "No outlet assigned"}
-              </p>
-            </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <p className="text-sm font-semibold tabular-nums text-muted-foreground">
+              <KdsLiveClock />
+            </p>
+            <RefreshButton queryKey={["delivery"]} label="Refresh orders" />
             <StaffProfileMenu />
           </div>
         </div>
       </header>
 
-      <main className="flex-1 pb-24 lg:pb-8">{children}</main>
+      <main className="flex-1 pb-24 lg:pb-24">
+        <div className="mx-auto w-full max-w-md">{children}</div>
+      </main>
 
       {!hideNav ? (
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <ul className="mx-auto grid max-w-3xl grid-cols-4">
+          <ul className="mx-auto grid max-w-md grid-cols-3">
             {NAV_ITEMS.map((item) => (
               <li key={item.href}>
                 <DeliveryBottomNavLink item={item} pathname={pathname} />
@@ -120,29 +95,6 @@ export function DeliveryShell({ children }: DeliveryShellProps) {
         </nav>
       ) : null}
     </div>
-  );
-}
-
-function DeliveryTopNavLink({
-  item,
-  pathname,
-}: {
-  item: (typeof NAV_ITEMS)[number];
-  pathname: string;
-}) {
-  const active = isItemActive(pathname, item);
-  return (
-    <Link
-      className={cn(
-        "relative pb-1 text-sm font-semibold transition-colors",
-        active
-          ? "text-primary after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:bg-primary"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-      href={item.href}
-    >
-      {item.label}
-    </Link>
   );
 }
 

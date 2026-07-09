@@ -7,6 +7,7 @@ import { CircleDot } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { KdsLiveClock } from "@/components/kds/kds-live-clock";
+import { RefreshButton } from "@/components/shared/refresh-button";
 import { StaffProfileMenu } from "@/components/kds/staff-profile-menu";
 import { useKdsTabCounts } from "@/hooks/kds/use-kds-tab-counts";
 import { useKdsSession } from "@/lib/kds/kds-outlet";
@@ -81,6 +82,7 @@ export function KdsShell({ children }: KdsShellProps) {
                   : "No outlet assigned"}
               </p>
             </div>
+            <RefreshButton queryKey={["kds"]} label="Refresh orders" />
             <StaffProfileMenu />
           </div>
         </div>

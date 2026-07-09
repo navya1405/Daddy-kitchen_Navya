@@ -5,6 +5,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { prefersReducedMotion } from "@/lib/motion/prefers-reduced-motion";
+import {
+  HOME_CATALOG_READY_EVENT,
+  HOME_CATALOG_READY_SELECTOR,
+} from "@/components/public/home-catalog-motion-ready";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -32,6 +36,7 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
     let ctx: gsap.Context | undefined;
     let raf1 = 0;
     let raf2 = 0;
+    let didStart = false;
 
     // Reveal targets live inside streamed <Suspense> boundaries that React
     // hydrates selectively — often after this parent effect fires, and React
@@ -47,6 +52,9 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
     // trigger hasn't fired yet, revealing them un-animated. GSAP's inline
     // opacity (written on trigger) overrides the CSS rule as each reveals.
     const start = () => {
+      if (didStart) return;
+      didStart = true;
+
       ctx = gsap.context(() => {
         root.querySelectorAll("[data-home-reveal]").forEach((section) => {
           gsap.fromTo(
@@ -96,11 +104,22 @@ export function HomePageMotion({ children }: HomePageMotionProps) {
       ScrollTrigger.refresh();
     };
 
-    raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(start);
-    });
+    const scheduleStart = () => {
+      if (!root.querySelector(HOME_CATALOG_READY_SELECTOR)) {
+        return;
+      }
+
+      window.removeEventListener(HOME_CATALOG_READY_EVENT, scheduleStart);
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(start);
+      });
+    };
+
+    window.addEventListener(HOME_CATALOG_READY_EVENT, scheduleStart);
+    scheduleStart();
 
     return () => {
+      window.removeEventListener(HOME_CATALOG_READY_EVENT, scheduleStart);
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       ctx?.revert();

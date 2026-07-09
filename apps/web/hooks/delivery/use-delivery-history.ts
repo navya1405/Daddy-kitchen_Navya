@@ -9,6 +9,7 @@ export type UseDeliveryHistoryOptions = {
   from?: string;
   to?: string;
   outletCode?: string;
+  limit?: number;
   enabled?: boolean;
   refetchInterval?: number;
 };
@@ -18,13 +19,14 @@ export function useDeliveryHistory(options: UseDeliveryHistoryOptions = {}) {
     from,
     to,
     outletCode,
+    limit,
     enabled = true,
     refetchInterval = DELIVERY_HISTORY_REFRESH_INTERVAL,
   } = options;
 
   return useQuery({
-    queryKey: deliveryKeys.history({ from, to, outletCode }),
-    queryFn: () => listDeliveryHistory({ from, to, outletCode }),
+    queryKey: deliveryKeys.history({ from, to, outletCode, limit }),
+    queryFn: () => listDeliveryHistory({ from, to, outletCode, limit }),
     enabled,
     refetchInterval,
     refetchIntervalInBackground: true,

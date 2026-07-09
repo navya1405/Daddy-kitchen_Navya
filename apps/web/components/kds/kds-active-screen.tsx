@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CheckIcon, PlayIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -318,7 +319,7 @@ function ActiveOrderCard({
       </div>
       <ul className="mt-4 space-y-2 text-sm">
         {order.items.map((line) => (
-          <li key={line.id} className="flex items-baseline gap-2">
+          <li key={line.id} className="flex items-center gap-2">
             <span className="font-semibold">{line.quantity}×</span>
             <span className="flex-1">{line.name}</span>
             <button
@@ -329,20 +330,26 @@ function ActiveOrderCard({
                 bulkBusy
               }
               className={cn(
-                "rounded-full px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide",
+                "inline-flex min-h-11 min-w-24 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold uppercase tracking-wide transition-colors",
                 line.status === "ready"
                   ? "bg-emerald-100 text-emerald-800"
                   : line.status === "preparing"
-                    ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
-                    : "bg-muted text-muted-foreground hover:bg-muted/70",
+                    ? "bg-amber-100 text-amber-800 hover:bg-amber-200 active:bg-amber-300"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
               )}
               onClick={() => onAdvanceItem(line)}
             >
-              {line.status === "ready"
-                ? "Ready"
-                : line.status === "preparing"
-                  ? "Prep → Ready"
-                  : "Start"}
+              {line.status === "pending" ? (
+                <>
+                  <PlayIcon className="size-4 shrink-0 fill-current" aria-hidden />
+                  Start
+                </>
+              ) : (
+                <>
+                  <CheckIcon className="size-4 shrink-0" aria-hidden />
+                  Ready
+                </>
+              )}
             </button>
           </li>
         ))}
@@ -352,10 +359,11 @@ function ActiveOrderCard({
           <Button
             type="button"
             variant="outline"
-            className="w-full rounded-xl"
+            className="w-full rounded-xl py-5 text-base font-semibold"
             disabled={bulkBusy}
             onClick={onAllReady}
           >
+            <CheckIcon className="size-5 shrink-0" aria-hidden />
             {bulkBusy ? "Marking all…" : "All ready"}
           </Button>
         ) : null}
@@ -365,7 +373,8 @@ function ActiveOrderCard({
           disabled={busy || !ready}
           onClick={onMarkReady}
         >
-          {busy ? "Updating…" : ready ? "Mark Ready ✓" : "Awaiting items"}
+          {ready ? <CheckIcon className="size-5 shrink-0" aria-hidden /> : null}
+          {busy ? "Updating…" : ready ? "Mark Ready" : "Awaiting items"}
         </Button>
       </div>
     </article>

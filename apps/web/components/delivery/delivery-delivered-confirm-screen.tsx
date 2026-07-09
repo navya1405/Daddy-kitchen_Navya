@@ -28,8 +28,8 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
 
   if (query.isLoading || !query.data) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 md:px-8">
-        <Skeleton className="h-7 w-40" />
+      <div className="space-y-4 px-4 py-5">
+        <Skeleton className="h-6 w-20" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
@@ -38,7 +38,13 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
   const order = query.data;
   const ref = formatRef(order.displayReference);
   const amountToCollect = order.paymentSummary.balanceDueMinor;
-  const needsCodCollection = order.paymentMethod === "cod" && amountToCollect > 0;
+  const needsCodCollection =
+    order.paymentMethod === "cod" && amountToCollect > 0;
+  const collectedAmount = formatMoney(
+    amountToCollect,
+    order.currencyCode,
+    "en-GB",
+  );
   const dropAddress =
     [order.drop.line1, order.drop.line2, order.drop.city, order.drop.postalCode]
       .filter((p): p is string => Boolean(p && p.trim().length > 0))
@@ -62,8 +68,10 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
     }
   }
 
+  const busy = mutation.isPending || collectMutation.isPending;
+
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 md:px-8">
+    <div className="space-y-4 px-4 pb-28 pt-5">
       <Link
         href={`/delivery/orders/${orderId}`}
         className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
@@ -72,90 +80,107 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
       </Link>
 
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Confirm Delivery</h1>
+        <h1 className="text-xl font-bold tracking-tight">Mark as delivered</h1>
         <p className="text-sm text-muted-foreground">
-          Please confirm before finalising
+          Confirm you&apos;ve handed over {ref}.
         </p>
       </header>
 
       <Card className="border-border">
         <CardContent className="space-y-3 p-4 text-sm">
-          <Row label="Order" value={ref} />
           <Row label="Customer" value={order.drop.recipientName} />
-          <Row label="Delivering to" value={dropAddress} />
-          <Row
-            label={order.paymentMethod === "cod" ? "Collect COD" : "To collect"}
-            value={
-              amountToCollect > 0
-                ? formatMoney(amountToCollect, order.currencyCode, "en-GB")
-                : "Nothing due"
-            }
-          />
+          <Row label="Address" value={dropAddress} />
         </CardContent>
       </Card>
 
       <Card className="border-border">
-        <CardContent className="space-y-4 p-5">
-          <p className="text-base font-semibold text-foreground">
-            Confirm delivery to this address?
+        <CardContent className="space-y-2 p-4">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
+            Items handed over
           </p>
-          {mutation.isError ? (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
-              {needsCodCollection
-                ? "Confirm COD collection before marking delivered."
-                : "Couldn't mark as delivered. Try again."}
-            </p>
-          ) : null}
-          {collectMutation.isError ? (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
-              Couldn&apos;t confirm money collected. Try again.
-            </p>
-          ) : null}
-          {needsCodCollection ? (
+          <ul className="space-y-1.5">
+            {order.items.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-baseline gap-2 text-sm text-foreground"
+              >
+                <span className="font-semibold text-primary">
+                  {item.quantity}×
+                </span>
+                <span>{item.name}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
+      {needsCodCollection ? (
+        <Card className="border-warning/40 bg-warning/10">
+          <CardContent className="space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-foreground">
+                Collect cash
+              </span>
+              <span className="text-lg font-bold text-foreground">
+                {collectedAmount}
+              </span>
+            </div>
+            {collectMutation.isError ? (
+              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
+                Couldn&apos;t confirm collection. Try again.
+              </p>
+            ) : null}
             <Button
-              className="w-full"
+              className="h-12 w-full"
               size="lg"
               variant="secondary"
               onClick={handleCollectPayment}
-              disabled={collectMutation.isPending || mutation.isPending}
+              disabled={busy || collectMutation.isSuccess}
             >
               {collectMutation.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <CheckCircle2 className="size-4" />
               )}
-              Confirm Money Collected
+              {collectMutation.isSuccess
+                ? "Cash collected"
+                : "Confirm cash collected"}
             </Button>
-          ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {mutation.isError ? (
+        <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
+          {needsCodCollection
+            ? "Confirm cash collection first."
+            : "Couldn't mark as delivered. Try again."}
+        </p>
+      ) : null}
+
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 py-3"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
+      >
+        <div className="mx-auto w-full max-w-md space-y-2">
           <Button
-            className="w-full"
+            className="h-12 w-full text-base"
             size="lg"
             onClick={handleConfirm}
-            disabled={
-              mutation.isPending || collectMutation.isPending || needsCodCollection
-            }
+            disabled={busy || (needsCodCollection && !collectMutation.isSuccess)}
           >
             {mutation.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-5 animate-spin" />
             ) : (
-              <CheckCircle2 className="size-4" />
+              <CheckCircle2 className="size-5" />
             )}
-            Yes, Delivered
+            Mark as delivered
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="w-full"
-            size="lg"
-            disabled={mutation.isPending}
-          >
-            <Link href={`/delivery/orders/${orderId}`}>Go Back</Link>
-          </Button>
-          <p className="text-center text-xs font-medium text-success">
-            Customer will be notified automatically
+          <p className="text-center text-xs font-medium text-muted-foreground">
+            The customer is notified automatically.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

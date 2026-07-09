@@ -9,6 +9,7 @@ import {
 import type { PublicHomeCategoryDto, PublicMenuItemDto } from "@repo/shared";
 
 import { HomeCategoryStrip } from "@/components/public/home-category-strip";
+import { HomeCatalogMotionReady } from "@/components/public/home-catalog-motion-ready";
 import { HomeDishRail } from "@/components/public/home-dish-rail";
 import { HomeFeaturedDeal } from "@/components/public/home-featured-deal";
 import { HomeOffersCarousel } from "@/components/public/home-offers-carousel";
@@ -282,6 +283,7 @@ export async function HomeCatalogContent({
       {featuredDeal ? <HomeFeaturedDeal offer={featuredDeal} /> : null}
 
       <HomeOffersCarousel offers={carouselOffers} />
+      <HomeCatalogMotionReady />
     </>
   );
 }

@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ChevronRight, MapPin, Store } from "lucide-react";
 
 import type { DeliveryOrderCardDto } from "@repo/shared";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-import { deliveryStatusLabel, deliveryStatusTone } from "./delivery-status";
+import {
+  deliveryNextActionLabel,
+  deliveryStatusLabel,
+  deliveryStatusTone,
+} from "./delivery-status";
 
 type DeliveryOrderCardProps = {
   order: DeliveryOrderCardDto;
@@ -21,49 +23,35 @@ function formatRef(value: string) {
   return value.startsWith("#") ? value : `#${value}`;
 }
 
-function paymentLabel(order: DeliveryOrderCardDto) {
-  const amount = formatMoney(
-    order.paymentSummary.balanceDueMinor,
-    order.currencyCode,
-    "en-GB",
-  );
-  if (order.paymentSummary.balanceDueMinor > 0) {
-    return order.paymentMethod === "cod" ? `Collect COD ${amount}` : `Collect ${amount}`;
-  }
-  return `Paid ${formatMoney(order.paymentSummary.paidMinor, order.currencyCode, "en-GB")}`;
-}
-
-function durationLabel(seconds: number | null) {
-  if (seconds == null) return null;
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
-  if (minutes === 0) return `${remainder}s`;
-  return `${minutes}m ${remainder}s`;
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
   const ref = formatRef(order.displayReference);
   const tone = deliveryStatusTone(order.assignmentStatus);
+  const nextAction = deliveryNextActionLabel(order.assignmentStatus);
+  const collectMinor = order.paymentSummary.balanceDueMinor;
+  const collectCod = order.paymentMethod === "cod" && collectMinor > 0;
+  const cardDate = order.deliveredAt ?? order.placedAt;
 
   return (
-    <Card className="overflow-hidden border-border">
-      <CardContent className="space-y-4 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
+    <Link href={`/delivery/orders/${order.id}`} className="block">
+      <Card className="overflow-hidden border-border transition-colors active:bg-muted/40">
+        <div className="flex items-start justify-between gap-3 px-4 pt-4">
+          <div className="min-w-0">
             <p className="text-sm font-bold tracking-tight text-foreground">
               {ref}
             </p>
-            {order.kitchenName ? (
-              <p className="truncate text-sm font-semibold text-foreground">
-                {order.kitchenName}
-              </p>
-            ) : null}
-            <Badge
-              className="rounded-full px-2 py-0.5 text-[0.625rem] font-semibold"
-              variant="secondary"
-            >
-              Delivery
-            </Badge>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              {formatDateTime(cardDate)}
+            </p>
           </div>
           <span
             className={cn(
@@ -75,39 +63,69 @@ export function DeliveryOrderCard({ order }: DeliveryOrderCardProps) {
           </span>
         </div>
 
-        <div className="space-y-1.5 text-sm text-muted-foreground">
-          <p className="flex items-start gap-2">
-            <ArrowUp className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            <span className="truncate text-foreground">
-              {order.pickupAddressShort ?? "Pickup location"}
-            </span>
-          </p>
-          <p className="flex items-start gap-2">
-            <ArrowDown className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            <span className="truncate text-foreground">
-              {order.dropAddressShort ?? "Drop location"}
-            </span>
-          </p>
+        <div className="space-y-3 px-4 py-4">
+          <RouteRow
+            icon={<Store className="size-4" />}
+            label="Pick up from"
+            value={
+              order.kitchenName ??
+              order.pickupAddressShort ??
+              "Kitchen"
+            }
+          />
+          <div className="ml-2 h-3 border-l-2 border-dashed border-border" />
+          <RouteRow
+            icon={<MapPin className="size-4" />}
+            label="Deliver to"
+            value={order.dropAddressShort ?? order.customerNameShort}
+          />
         </div>
 
-        <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs font-semibold text-foreground sm:grid-cols-3">
-          <span>{paymentLabel(order)}</span>
-          <span>
-            ETA {order.estimatedDeliveryMinutes ? `${order.estimatedDeliveryMinutes} min` : "not set"}
-          </span>
-          <span>
-            Time {durationLabel(order.deliveryDurationSeconds) ?? "in progress"}
+        <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/30 px-4 py-3">
+          {collectCod ? (
+            <span className="text-sm font-bold text-foreground">
+              Collect{" "}
+              {formatMoney(collectMinor, order.currencyCode, "en-GB")}
+            </span>
+          ) : (
+            <span className="text-sm font-medium text-muted-foreground">
+              {order.estimatedDeliveryMinutes
+                ? `${order.estimatedDeliveryMinutes} min to customer`
+                : "Prepaid order"}
+            </span>
+          )}
+          <span className="flex items-center gap-1 text-sm font-semibold text-primary">
+            {nextAction ?? "View"}
+            <ChevronRight className="size-4" />
           </span>
         </div>
+      </Card>
+    </Link>
+  );
+}
 
-        <Button
-          asChild
-          size="lg"
-          className="h-11 w-full rounded-xl bg-primary text-sm font-semibold text-white hover:bg-primary/90"
-        >
-          <Link href={`/delivery/orders/${order.id}`}>View Order</Link>
-        </Button>
-      </CardContent>
-    </Card>
+function RouteRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
+        <p className="text-sm font-semibold leading-snug text-foreground">
+          {value}
+        </p>
+      </div>
+    </div>
   );
 }

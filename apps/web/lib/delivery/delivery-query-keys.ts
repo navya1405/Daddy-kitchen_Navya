@@ -8,6 +8,10 @@ export const deliveryKeys = {
     [...deliveryKeys.orders(), bucket, outletCode ?? null] as const,
   order: (orderId: string) =>
     [...deliveryKeys.orders(), "detail", orderId] as const,
-  history: (params: { from?: string; to?: string; outletCode?: string }) =>
-    [...deliveryKeys.all, "history", params] as const,
+  history: (params: {
+    from?: string;
+    to?: string;
+    outletCode?: string;
+    limit?: number;
+  }) => [...deliveryKeys.all, "history", params] as const,
 };
