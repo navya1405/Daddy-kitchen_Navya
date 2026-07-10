@@ -69,6 +69,13 @@ import {
   StripePaymentPanel,
   stripeElementsOptions,
 } from "@/components/public/stripe-payment-panel";
+import {
+  MapsProvider,
+  hasGoogleMapsBrowserKey,
+} from "@/components/maps/maps-provider";
+import { LocationMapPicker } from "@/components/maps/location-map-picker";
+import { PlaceAutocomplete } from "@/components/maps/place-autocomplete";
+import type { MapCoords, ParsedMapAddress } from "@/lib/maps/address-components";
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey
@@ -240,6 +247,10 @@ export function CheckoutForm({
   const [deliveryPinStatus, setDeliveryPinStatus] = useState<
     "idle" | "locating" | "captured" | "unsupported" | "denied" | "error"
   >("idle");
+  const mapsEnabled = hasGoogleMapsBrowserKey();
+  // When the map autofills address fields we must not let the
+  // "address edited -> drop the pin" effect below wipe the pin we just set.
+  const skipPinClearRef = useRef(false);
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<
     string | null
@@ -303,6 +314,10 @@ export function CheckoutForm({
   const inlineAddressHasCoordinates =
     typeof deliveryLatitude === "number" &&
     typeof deliveryLongitude === "number";
+  const deliveryPinCoords: MapCoords | null =
+    deliveryLatitude != null && deliveryLongitude != null
+      ? { lat: deliveryLatitude, lng: deliveryLongitude }
+      : null;
   const deliveryRequestLatitude = selectedSavedAddressId
     ? selectedSavedAddressLatitude
     : inlineAddressHasCoordinates
@@ -358,6 +373,39 @@ export function CheckoutForm({
     );
   }
 
+  /**
+   * Apply a map pin / selected place: set delivery coordinates and autofill the
+   * main address fields. `overwrite` is true for an explicit address search
+   * (fill everything) and false for an incidental pin drag (only fill blanks so
+   * we never clobber what the user typed).
+   */
+  function applyDeliveryLocation(
+    coords: MapCoords,
+    address: ParsedMapAddress | null,
+    { overwrite }: { overwrite: boolean },
+  ) {
+    const nextLine1 = address?.line1;
+    const nextCity = address?.city || address?.locality;
+    const nextPostal = address?.postalCode;
+    const willSetLine1 = Boolean(nextLine1) && (overwrite || !addressLine1);
+    const willSetCity = Boolean(nextCity) && (overwrite || !city);
+    const willSetPostal = Boolean(nextPostal) && (overwrite || !postalCode);
+
+    // A tracked field is about to change; keep the pin instead of clearing it.
+    if (willSetLine1 || willSetCity || willSetPostal) {
+      skipPinClearRef.current = true;
+    }
+    if (willSetLine1 && nextLine1) setAddressLine1(nextLine1);
+    if (willSetCity && nextCity) setCity(nextCity);
+    if (willSetPostal && nextPostal) {
+      setPostalCode(formatPostalCodeInput(nextPostal, market));
+    }
+
+    setDeliveryLatitude(coords.lat);
+    setDeliveryLongitude(coords.lng);
+    setDeliveryPinStatus("captured");
+  }
+
   useEffect(() => {
     if (cartMode.orderTiming === "instant") {
       setFulfillmentType(cartMode.fulfillmentType);
@@ -409,6 +457,12 @@ export function CheckoutForm({
 
   useEffect(() => {
     if (selectedSavedAddressId !== null) {
+      return;
+    }
+
+    // Skip once when the change came from the map autofilling fields.
+    if (skipPinClearRef.current) {
+      skipPinClearRef.current = false;
       return;
     }
 
@@ -1969,32 +2023,68 @@ export function CheckoutForm({
               )}
 
               {selectedSavedAddressId === null ? (
-                <div className="rounded-2xl border border-primary-100 bg-background p-4 text-sm">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="font-semibold text-foreground">
-                        Delivery pin
-                      </p>
-                      <p className="mt-1 text-muted-foreground">
-                        {deliveryPinMessage}
-                      </p>
+                mapsEnabled ? (
+                  <MapsProvider>
+                    <div className="space-y-3 rounded-2xl border border-primary-100 bg-background p-4 text-sm">
+                      <div>
+                        <p className="font-semibold text-foreground">
+                          Delivery location
+                        </p>
+                        <p className="mt-1 text-muted-foreground">
+                          Search your address or drop a pin so your driver knows
+                          exactly where to go.
+                        </p>
+                      </div>
+                      <PlaceAutocomplete
+                        placeholder={
+                          market === "IN"
+                            ? "Search your address or area"
+                            : "Search your address or postcode"
+                        }
+                        onSelect={(coords, address) =>
+                          applyDeliveryLocation(coords, address, {
+                            overwrite: true,
+                          })
+                        }
+                      />
+                      <LocationMapPicker
+                        value={deliveryPinCoords}
+                        onChange={(coords, address) =>
+                          applyDeliveryLocation(coords, address, {
+                            overwrite: false,
+                          })
+                        }
+                      />
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="shrink-0 rounded-2xl"
-                      onClick={captureDeliveryPin}
-                      disabled={deliveryPinStatus === "locating"}
-                    >
-                      <LocateFixed className="mr-2 size-4" />
-                      {deliveryPinStatus === "locating"
-                        ? "Finding pin..."
-                        : deliveryRequestHasCoordinates
-                          ? "Update pin"
-                          : "Use my location"}
-                    </Button>
+                  </MapsProvider>
+                ) : (
+                  <div className="rounded-2xl border border-primary-100 bg-background p-4 text-sm">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="font-semibold text-foreground">
+                          Delivery pin
+                        </p>
+                        <p className="mt-1 text-muted-foreground">
+                          {deliveryPinMessage}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="shrink-0 rounded-2xl"
+                        onClick={captureDeliveryPin}
+                        disabled={deliveryPinStatus === "locating"}
+                      >
+                        <LocateFixed className="mr-2 size-4" />
+                        {deliveryPinStatus === "locating"
+                          ? "Finding pin..."
+                          : deliveryRequestHasCoordinates
+                            ? "Update pin"
+                            : "Use my location"}
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                )
               ) : null}
             </div>
           </section>

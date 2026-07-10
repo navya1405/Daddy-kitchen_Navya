@@ -16,6 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  MapsProvider,
+  hasGoogleMapsBrowserKey,
+} from "@/components/maps/maps-provider";
+import { StaticDestinationMap } from "@/components/maps/static-destination-map";
 import { useDeliveryOrder } from "@/hooks/delivery/use-delivery-order";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -165,6 +170,17 @@ export function DeliveryOrderDetailScreen({
           />
         </CardContent>
       </Card>
+
+      {hasGoogleMapsBrowserKey() &&
+      order.drop.latitude != null &&
+      order.drop.longitude != null ? (
+        <MapsProvider>
+          <StaticDestinationMap
+            lat={order.drop.latitude}
+            lng={order.drop.longitude}
+          />
+        </MapsProvider>
+      ) : null}
 
       <Card className="border-border">
         <CardContent className="space-y-3 p-4">

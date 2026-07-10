@@ -78,6 +78,17 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().min(1).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /**
+   * Google Maps browser key exposed to the web client for the interactive map,
+   * Places autocomplete, and reverse geocoding. Lock it down with HTTP-referrer
+   * restrictions + API restrictions (Maps JavaScript, Places New, Geocoding).
+   */
+  NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().min(1).optional(),
+  /**
+   * Google Maps server key for backend/CI use only (e.g. the availability check
+   * script). Never sent to the browser; keep it IP-restricted where possible.
+   */
+  GOOGLE_MAPS_SERVER_KEY: z.string().min(1).optional(),
   AWS_S3_BUCKET: z.string().min(1).optional(),
   AWS_S3_REGION: z.string().min(1).default("eu-west-2"),
   AWS_ACCESS_KEY_ID: z.string().min(1).optional(),

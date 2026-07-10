@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { LocateFixed, MapPin, Search } from "lucide-react";
+import { Loader2, MapPin, Search, Store } from "lucide-react";
 import type { PublicOutletMetadataDto } from "@repo/shared";
 
 import { OutletListSkeleton } from "@/components/public/outlet-list-skeleton";
@@ -18,6 +18,12 @@ import { Input } from "@/components/ui/input";
 import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useServiceability } from "@/hooks/use-serviceability";
+import {
+  MapsProvider,
+  hasGoogleMapsBrowserKey,
+} from "@/components/maps/maps-provider";
+import { LocationMapPicker } from "@/components/maps/location-map-picker";
+import type { MapCoords, ParsedMapAddress } from "@/lib/maps/address-components";
 import { formatPostalCodeInput } from "@/lib/postal-code";
 import {
   clearFieldError,
@@ -56,10 +62,16 @@ export function OutletSelectorDialog({
   const runtime = useRuntime();
   const outletsQuery = useOutlets({ enabled: open, initialData: initialOutlets });
   const serviceability = useServiceability();
+  const mapsEnabled = hasGoogleMapsBrowserKey();
   const [locationAttempted, setLocationAttempted] = useState(false);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
   const [postalCode, setPostalCode] = useState("");
   const [showManualList, setShowManualList] = useState(false);
+  const [coords, setCoords] = useState<MapCoords | null>(null);
+  const [serviceableOutlet, setServiceableOutlet] = useState<{
+    code: string;
+    name: string | null;
+  } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
     Record<string, string | undefined>
   >({});
@@ -80,50 +92,77 @@ export function OutletSelectorDialog({
     [onSelected, outletsQuery.data, runtime.market],
   );
 
-  useEffect(() => {
-    if (!open || locationAttempted) return;
-    setLocationAttempted(true);
+  /**
+   * Runs a serviceability check. When the map is enabled we surface the result
+   * for an explicit confirm step (so the user can refine the pin); otherwise we
+   * keep the original fast path of auto-selecting the matched outlet.
+   */
+  const runServiceability = useCallback(
+    async (
+      input: {
+        latitude?: number;
+        longitude?: number;
+        postalCode?: string;
+      },
+      { autoPick }: { autoPick: boolean },
+    ) => {
+      try {
+        const result = await serviceability.mutateAsync(input);
+        if (result.serviceable && result.outlet?.code) {
+          if (autoPick) {
+            handlePick(result.outlet.code, { name: result.outlet.name });
+            return;
+          }
+          setServiceableOutlet({
+            code: result.outlet.code,
+            name: result.outlet.name,
+          });
+          setLocationStatus("idle");
+          return;
+        }
+        setServiceableOutlet(null);
+        setLocationStatus("not-serviceable");
+        setShowManualList(true);
+      } catch {
+        setLocationStatus("error");
+      }
+    },
+    [handlePick, serviceability],
+  );
 
+  const requestGeolocation = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setLocationStatus("unsupported");
       return;
     }
 
-    let cancelled = false;
     setLocationStatus("locating");
-
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        serviceability
-          .mutateAsync({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          })
-          .then((result) => {
-            if (cancelled) return;
-            if (result.serviceable && result.outlet?.code) {
-              handlePick(result.outlet.code, { name: result.outlet.name });
-              return;
-            }
-            setLocationStatus("not-serviceable");
-          })
-          .catch(() => {
-            if (!cancelled) setLocationStatus("error");
-          });
+        const nextCoords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        if (mapsEnabled) setCoords(nextCoords);
+        void runServiceability(
+          { latitude: nextCoords.lat, longitude: nextCoords.lng },
+          { autoPick: !mapsEnabled },
+        );
       },
       (error) => {
-        if (cancelled) return;
         setLocationStatus(
           error.code === error.PERMISSION_DENIED ? "denied" : "unavailable",
         );
       },
       { enableHighAccuracy: true, maximumAge: 60_000, timeout: 10_000 },
     );
+  }, [mapsEnabled, runServiceability]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [handlePick, locationAttempted, open, serviceability]);
+  useEffect(() => {
+    if (!open || locationAttempted) return;
+    setLocationAttempted(true);
+    requestGeolocation();
+  }, [locationAttempted, open, requestGeolocation]);
 
   async function handlePostalCodeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,22 +182,33 @@ export function OutletSelectorDialog({
     setFieldErrors({});
     setPostalCode(trimmedPostalCode);
 
-    try {
-      const result = await serviceability.mutateAsync({
-        postalCode: trimmedPostalCode,
-      });
-      if (result.serviceable && result.outlet?.code) {
-        handlePick(result.outlet.code, { name: result.outlet.name });
-        return;
-      }
-      setLocationStatus("not-serviceable");
-    } catch {
-      setLocationStatus("error");
-    }
+    await runServiceability(
+      { postalCode: trimmedPostalCode },
+      { autoPick: !mapsEnabled },
+    );
   }
 
-  const isCheckingPostalCode =
-    serviceability.isPending && locationStatus !== "locating";
+  const handleMapChange = useCallback(
+    (nextCoords: MapCoords, address: ParsedMapAddress | null) => {
+      setCoords(nextCoords);
+      if (address?.postalCode) {
+        setPostalCode(formatPostalCodeInput(address.postalCode, runtime.market));
+      }
+      void runServiceability(
+        {
+          latitude: nextCoords.lat,
+          longitude: nextCoords.lng,
+          postalCode: address?.postalCode,
+        },
+        { autoPick: false },
+      );
+    },
+    [runServiceability, runtime.market],
+  );
+
+  const postalLabel = runtime.market === "IN" ? "pincode" : "postcode";
+  const isLocating = locationStatus === "locating";
+  const isCheckingPostalCode = serviceability.isPending && !isLocating;
   const statusMessage = getLocationStatusMessage(locationStatus, runtime.market);
 
   return (
@@ -170,25 +220,57 @@ export function OutletSelectorDialog({
             Find your nearest outlet
           </DialogTitle>
           <DialogDescription>
-            We&apos;ll use your location or postal code to pick the right outlet.
+            Share your location or enter your {postalLabel}
+            {", "}and we&apos;ll match you with the right outlet.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-muted/40 p-4">
-            <div className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <LocateFixed className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-semibold text-foreground">
-                  Use your current location
-                </p>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {statusMessage}
-                </p>
+          {locationStatus === "denied" ||
+          locationStatus === "unavailable" ||
+          locationStatus === "unsupported" ||
+          locationStatus === "error" ? (
+            <p className="text-xs leading-5 text-muted-foreground">
+              {statusMessage}
+            </p>
+          ) : null}
+
+          {mapsEnabled ? (
+            <MapsProvider>
+              <div className="space-y-3">
+                <LocationMapPicker value={coords} onChange={handleMapChange} />
+                {serviceableOutlet ? (
+                  <div className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-4">
+                    <p className="text-sm leading-6 text-foreground">
+                      Good news — we deliver here from{" "}
+                      <span className="font-semibold">
+                        {serviceableOutlet.name ?? "your nearest outlet"}
+                      </span>
+                      .
+                    </p>
+                    <Button
+                      type="button"
+                      className="w-full"
+                      onClick={() =>
+                        handlePick(serviceableOutlet.code, {
+                          name: serviceableOutlet.name,
+                        })
+                      }
+                    >
+                      Deliver to this location
+                    </Button>
+                  </div>
+                ) : null}
               </div>
-            </div>
+            </MapsProvider>
+          ) : null}
+
+          <div className="flex items-center gap-3">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              or
+            </span>
+            <span className="h-px flex-1 bg-border" />
           </div>
 
           <form className="space-y-2" onSubmit={handlePostalCodeSubmit}>
@@ -196,7 +278,7 @@ export function OutletSelectorDialog({
               htmlFor="outlet-postal-code"
               className="text-sm font-medium text-foreground"
             >
-              Or enter your {runtime.market === "IN" ? "pincode" : "postcode"}
+              Enter your {postalLabel}
             </label>
             <div className="flex gap-2">
               <Input
@@ -214,20 +296,24 @@ export function OutletSelectorDialog({
                 aria-invalid={Boolean(fieldErrors.postalCode)}
                 className={fieldErrorInputClass(Boolean(fieldErrors.postalCode))}
               />
-              <Button
-                type="submit"
-                disabled={isCheckingPostalCode}
-              >
-                <Search className="size-4" />
-                <span className="sr-only">Check serviceability</span>
+              <Button type="submit" disabled={isCheckingPostalCode}>
+                {isCheckingPostalCode ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Search className="size-4" />
+                )}
+                <span className="sr-only">Check availability</span>
               </Button>
             </div>
             <FieldError message={fieldErrors.postalCode} />
             {locationStatus === "not-serviceable" ? (
-              <p className="text-sm text-destructive">
-                We&apos;re not delivering to that area yet. You can still choose an
-                outlet manually for pickup.
-              </p>
+              <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/50 p-3">
+                <Store className="mt-0.5 size-4 shrink-0 text-primary" />
+                <p className="text-sm leading-5 text-muted-foreground">
+                  We don&apos;t deliver to this area just yet — but you can still
+                  order for collection at one of the outlets below.
+                </p>
+              </div>
             ) : null}
           </form>
 
@@ -237,12 +323,16 @@ export function OutletSelectorDialog({
             className="w-full"
             onClick={() => setShowManualList((value) => !value)}
           >
-            {showManualList ? "Hide outlet list" : "Choose manually for pickup"}
+            <Store className="size-4" />
+            {showManualList ? "Hide outlets" : "Choose an outlet manually"}
           </Button>
         </div>
 
         {showManualList ? (
           <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Pick an outlet for collection
+            </p>
             {outletsQuery.isLoading ? (
               <OutletListSkeleton />
             ) : outletsQuery.isError ? (
@@ -293,19 +383,19 @@ function getLocationStatusMessage(status: LocationStatus, market: "UK" | "IN") {
 
   switch (status) {
     case "locating":
-      return "Checking your location for a serviceable outlet...";
+      return "Finding the outlets closest to you…";
     case "denied":
-      return `Location access was denied. Enter your ${postalLabel} instead.`;
+      return `Location access is turned off. Enter your ${postalLabel} below instead.`;
     case "unsupported":
-      return `Your browser cannot share location. Enter your ${postalLabel} instead.`;
+      return `Your browser can't share location. Enter your ${postalLabel} below instead.`;
     case "unavailable":
-      return `We couldn't read your location. Enter your ${postalLabel} instead.`;
+      return `We couldn't pinpoint your location. Enter your ${postalLabel} below instead.`;
     case "not-serviceable":
-      return "We don't deliver to this area yet.";
+      return "We're not in your area yet. Try another location or order for pickup.";
     case "error":
-      return `We couldn't check serviceability. Enter your ${postalLabel} or choose manually.`;
+      return `Something went wrong. Enter your ${postalLabel} below or pick an outlet for pickup.`;
     case "idle":
     default:
-      return "Allow location access so we can select the best outlet automatically.";
+      return "Tap to detect your location and match you with the nearest outlet.";
   }
 }

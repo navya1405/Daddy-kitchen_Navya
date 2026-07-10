@@ -10,9 +10,18 @@ type PlacesAutocompleteCheckResult = CheckResult & {
 };
 
 const browserKey =
-  process.env.GOOGLE_MAPS_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY;
+  process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ||
+  process.env.GOOGLE_MAPS_BROWSER_KEY ||
+  process.env.GOOGLE_MAPS_API_KEY;
+// Prefer a dedicated server key, but fall back to the browser key so a
+// single-key setup can still run the full check. Note: a referrer-restricted
+// key will fail the server-side Geocoding/Places calls below — that's a real
+// signal you need an IP-restricted server key for backend use.
 const serverKey =
-  process.env.GOOGLE_MAPS_SERVER_KEY || process.env.GOOGLE_MAPS_API_KEY;
+  process.env.GOOGLE_MAPS_SERVER_KEY ||
+  process.env.GOOGLE_MAPS_API_KEY ||
+  process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ||
+  process.env.GOOGLE_MAPS_BROWSER_KEY;
 const httpReferer = process.env.GOOGLE_MAPS_HTTP_REFERER;
 
 main().catch((error) => {
@@ -23,7 +32,7 @@ main().catch((error) => {
 async function main() {
   if (!browserKey && !serverKey) {
     throw new Error(
-      "Set GOOGLE_MAPS_API_KEY, or set GOOGLE_MAPS_BROWSER_KEY and GOOGLE_MAPS_SERVER_KEY.",
+      "Set GOOGLE_MAPS_API_KEY, or set NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY and GOOGLE_MAPS_SERVER_KEY.",
     );
   }
 
@@ -53,6 +62,37 @@ async function main() {
     const marker = result.ok ? "PASS" : "FAIL";
     const status = result.status ? ` (${result.status})` : "";
     console.log(`${marker} ${result.name}${status}: ${result.message}`);
+  }
+
+  const referrerBlocked = results.some((result) =>
+    /referer restrictions|referer <empty>|UrlAuthenticationCommonError/i.test(
+      result.message,
+    ),
+  );
+  const usingBrowserKeyForServer =
+    !process.env.GOOGLE_MAPS_SERVER_KEY &&
+    !process.env.GOOGLE_MAPS_API_KEY &&
+    Boolean(
+      process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ||
+        process.env.GOOGLE_MAPS_BROWSER_KEY,
+    );
+
+  if (referrerBlocked && usingBrowserKeyForServer) {
+    console.log(
+      "\nNote: your key is HTTP-referrer-restricted (correct for a browser key).",
+    );
+    console.log(
+      "This server-side script cannot validate it — Google blocks referrer-restricted",
+    );
+    console.log(
+      "keys from no-referer requests. The app uses this key client-side, where it will",
+    );
+    console.log(
+      "work. To make this script pass, set a separate GOOGLE_MAPS_SERVER_KEY (IP- or",
+    );
+    console.log(
+      "unrestricted), or verify Maps JS / Places / Geocoding directly in the browser.",
+    );
   }
 
   if (results.some((result) => !result.ok)) {
@@ -250,6 +290,14 @@ function placesFailure(
 }
 
 function readMapsJsError(body: string): string | null {
+  // A referrer-restricted browser key returns this when fetched server-side
+  // without a matching Referer — usually a false negative, not a real problem.
+  if (body.includes("UrlAuthenticationCommonError")) {
+    return httpReferer
+      ? "UrlAuthenticationCommonError. Confirm the Maps JavaScript API is enabled and the key permits this referrer."
+      : "UrlAuthenticationCommonError. Expected for a referrer-restricted browser key checked server-side. Set GOOGLE_MAPS_HTTP_REFERER to a permitted origin (e.g. https://uk.daddyskitchen.localhost) and re-run; if it still fails, enable the Maps JavaScript API.";
+  }
+
   const match = body.match(/Google Maps JavaScript API error: ([^\s]+)/);
   if (match?.[1]) return match[1];
 

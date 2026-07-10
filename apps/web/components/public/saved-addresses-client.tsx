@@ -29,6 +29,13 @@ import {
   type DeliveryAddressDraft,
 } from "@/lib/delivery-address-draft";
 import { formatPostalCodeInput } from "@/lib/postal-code";
+import {
+  MapsProvider,
+  hasGoogleMapsBrowserKey,
+} from "@/components/maps/maps-provider";
+import { LocationMapPicker } from "@/components/maps/location-map-picker";
+import { PlaceAutocomplete } from "@/components/maps/place-autocomplete";
+import type { MapCoords, ParsedMapAddress } from "@/lib/maps/address-components";
 import { cn } from "@/lib/utils";
 import { useRuntime } from "@/providers/runtime-provider";
 import {
@@ -51,6 +58,8 @@ type AccountAddressDraft = {
   postalCode: string;
   deliveryInstructions: string;
   isDefault: boolean;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 function uid() {
@@ -75,6 +84,8 @@ function emptyAccountAddressDraft(market: "UK" | "IN"): AccountAddressDraft {
     postalCode: "",
     deliveryInstructions: "",
     isDefault: false,
+    latitude: null,
+    longitude: null,
   };
 }
 
@@ -97,7 +108,44 @@ function addressToDraft(address: AccountSavedAddressDto): AccountAddressDraft {
     postalCode: address.postalCode,
     deliveryInstructions: address.deliveryInstructions ?? "",
     isDefault: address.isDefault,
+    latitude: address.latitude,
+    longitude: address.longitude,
   };
+}
+
+/**
+ * Merge a map pin / selected place into the draft: always set coordinates, and
+ * fill the main address fields. `overwrite` is true for an explicit address
+ * search and false for a pin drag (only fill blank fields).
+ */
+function applyMapAddressToDraft(
+  draft: AccountAddressDraft,
+  coords: MapCoords,
+  address: ParsedMapAddress | null,
+  market: "UK" | "IN",
+  overwrite: boolean,
+): AccountAddressDraft {
+  const next: AccountAddressDraft = {
+    ...draft,
+    latitude: coords.lat,
+    longitude: coords.lng,
+  };
+  const fill = (key: keyof AccountAddressDraft, value?: string) => {
+    if (value && (overwrite || !draft[key])) {
+      (next[key] as string) = value;
+    }
+  };
+  fill("addressLine1", address?.line1);
+  fill("locality", address?.locality);
+  fill("city", address?.city);
+  fill("state", address?.region);
+  if (address?.postalCode && (overwrite || !draft.postalCode)) {
+    next.postalCode = formatPostalCodeInput(address.postalCode, market);
+  }
+  if (address?.country && (overwrite || !draft.countryCode)) {
+    next.countryCode = address.country.toUpperCase();
+  }
+  return next;
 }
 
 function draftToRequest(
@@ -117,6 +165,8 @@ function draftToRequest(
     postalCode: formatPostalCodeInput(draft.postalCode, market).trim(),
     deliveryInstructions: nullable(draft.deliveryInstructions),
     isDefault: draft.isDefault,
+    latitude: draft.latitude,
+    longitude: draft.longitude,
   };
 }
 
@@ -154,6 +204,38 @@ function AccountAddressFormFields({
           {editing ? "Edit address" : "Add address"}
         </h2>
       </div>
+
+      {hasGoogleMapsBrowserKey() ? (
+        <MapsProvider>
+          <div className="space-y-3">
+            <PlaceAutocomplete
+              disabled={disabled}
+              placeholder={
+                market === "IN"
+                  ? "Search your address or area"
+                  : "Search your address or postcode"
+              }
+              onSelect={(coords, address) =>
+                onChange(
+                  applyMapAddressToDraft(draft, coords, address, market, true),
+                )
+              }
+            />
+            <LocationMapPicker
+              value={
+                draft.latitude != null && draft.longitude != null
+                  ? { lat: draft.latitude, lng: draft.longitude }
+                  : null
+              }
+              onChange={(coords, address) =>
+                onChange(
+                  applyMapAddressToDraft(draft, coords, address, market, false),
+                )
+              }
+            />
+          </div>
+        </MapsProvider>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
