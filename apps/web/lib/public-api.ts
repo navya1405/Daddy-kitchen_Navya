@@ -1,6 +1,5 @@
 import type { AppRuntimeConfig } from "@repo/config";
 import {
-  apiErrorSchema,
   ClubOfferListDtoSchema,
   PublicCatalogHomeDtoSchema,
   PublicHomepageBootstrapDtoSchema,
@@ -194,6 +193,19 @@ type PublicApiCachePolicy =
   | { mode: "revalidate"; seconds: number }
   | { mode: "no-store" };
 
+/**
+ * Transient network/server failures on these idempotent GETs must not surface
+ * to the user as a full-page error. We retry a couple of times with a short
+ * backoff before giving up; deterministic failures (4xx, schema mismatch) are
+ * not retried. Every failure is logged so we're not blind to the cause.
+ */
+const PUBLIC_API_MAX_ATTEMPTS = 3;
+const PUBLIC_API_RETRY_BASE_DELAY_MS = 150;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function fetchPublicApiData<T>(options: {
   runtime: PublicApiRuntimeConfig;
   path: string;
@@ -202,45 +214,82 @@ async function fetchPublicApiData<T>(options: {
   cache?: PublicApiCachePolicy;
   tags?: string[];
 }): Promise<T | null> {
-  try {
-    const apiUrl = new URL(
-      `${options.runtime.apiBasePath}${options.path}`,
-      options.runtime.publicApiUrl,
-    );
-    const cachePolicy = options.cache ?? { mode: "no-store" };
-    const cacheOptions =
-      cachePolicy.mode === "revalidate"
-        ? { next: { revalidate: cachePolicy.seconds, tags: options.tags } }
-        : { cache: "no-store" as const };
+  const apiUrl = new URL(
+    `${options.runtime.apiBasePath}${options.path}`,
+    options.runtime.publicApiUrl,
+  );
+  const cachePolicy = options.cache ?? { mode: "no-store" };
+  const cacheOptions =
+    cachePolicy.mode === "revalidate"
+      ? { next: { revalidate: cachePolicy.seconds, tags: options.tags } }
+      : { cache: "no-store" as const };
 
-    const response = await fetch(apiUrl, {
-      method: "GET",
-      ...cacheOptions,
-      headers: {
-        "x-dk-market": options.runtime.market.market,
-        ...options.headers,
-      },
-    });
+  for (let attempt = 1; attempt <= PUBLIC_API_MAX_ATTEMPTS; attempt += 1) {
+    const isLastAttempt = attempt === PUBLIC_API_MAX_ATTEMPTS;
+    try {
+      const response = await fetch(apiUrl, {
+        method: "GET",
+        ...cacheOptions,
+        headers: {
+          "x-dk-market": options.runtime.market.market,
+          ...options.headers,
+        },
+      });
 
-    const payload = (await response.json()) as unknown;
+      const payload = (await response.json()) as unknown;
 
-    if (!response.ok) {
-      const parsedError = apiErrorSchema.safeParse(payload);
-
-      if (!parsedError.success) {
+      if (!response.ok) {
+        // 5xx is likely transient (API restart, upstream blip) → retry.
+        // 4xx is deterministic → give up immediately.
+        if (response.status >= 500 && !isLastAttempt) {
+          console.warn("public api request failed, retrying", {
+            path: options.path,
+            status: response.status,
+            attempt,
+          });
+          await sleep(PUBLIC_API_RETRY_BASE_DELAY_MS * attempt);
+          continue;
+        }
+        console.error("public api request failed", {
+          path: options.path,
+          status: response.status,
+          attempt,
+        });
         return null;
       }
 
+      const parsed = options.schema.safeParse(
+        (payload as { data?: unknown }).data,
+      );
+      if (!parsed.success) {
+        console.error("public api response failed schema validation", {
+          path: options.path,
+          issues: parsed.error.issues,
+        });
+        return null;
+      }
+      return parsed.data;
+    } catch (error) {
+      // Network error / connection reset / timeout → retry when possible.
+      if (!isLastAttempt) {
+        console.warn("public api request errored, retrying", {
+          path: options.path,
+          attempt,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        await sleep(PUBLIC_API_RETRY_BASE_DELAY_MS * attempt);
+        continue;
+      }
+      console.error("public api request errored", {
+        path: options.path,
+        attempt,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return null;
     }
-
-    const parsed = options.schema.safeParse(
-      (payload as { data?: unknown }).data,
-    );
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
   }
+
+  return null;
 }
 
 export async function fetchActiveOutlets(

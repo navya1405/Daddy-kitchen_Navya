@@ -24,7 +24,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { FieldError, fieldErrorInputClass } from "@/components/shared/field-error";
 import { authClient } from "@/lib/auth-client";
+import { validateEmail } from "@/lib/form-validation";
 import { signOut } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -185,6 +187,9 @@ export function EmailAuthPanel({
     confirmPassword: "",
   });
   const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotEmailError, setForgotEmailError] = useState<
+    string | undefined
+  >();
   const [resetPassword, setResetPassword] = useState("");
   const [resetConfirmPassword, setResetConfirmPassword] = useState("");
 
@@ -306,6 +311,17 @@ export function EmailAuthPanel({
     });
 
     if (signUpError) {
+      if (signUpError.code === "USER_ALREADY_EXISTS") {
+        setSignInForm((current) => ({
+          ...current,
+          email: signUpForm.email.trim(),
+        }));
+        setStep("credentials");
+        setError("An account already exists for this email. Please sign in.");
+        setIsBusy(false);
+        return;
+      }
+
       setError(signUpError.message ?? "Unable to create the account.");
       setIsBusy(false);
       return;
@@ -390,11 +406,17 @@ export function EmailAuthPanel({
 
   async function handleForgotRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setIsBusy(true);
     resetMessages();
 
+    const trimmedEmail = forgotEmail.trim();
+    const emailError = validateEmail(trimmedEmail);
+    setForgotEmailError(emailError);
+    if (emailError) return;
+
+    setIsBusy(true);
+
     const { error: requestError } = await authClient.forgetPassword.emailOtp({
-      email: forgotEmail,
+      email: trimmedEmail,
     });
 
     if (requestError) {
@@ -412,11 +434,12 @@ export function EmailAuthPanel({
       return;
     }
 
-    setPendingEmail(forgotEmail);
+    setForgotEmail(trimmedEmail);
+    setPendingEmail(trimmedEmail);
     setStep("forgot-reset");
     startOtpCountdown();
     setNotice(
-      `We sent a password reset code to ${forgotEmail}. Enter it below with your new password.`,
+      `We sent a password reset code to ${trimmedEmail}. Enter it below with your new password.`,
     );
     setIsBusy(false);
   }
@@ -485,6 +508,7 @@ export function EmailAuthPanel({
   function goToCredentials() {
     resetMessages();
     clearOtpCountdown();
+    setForgotEmailError(undefined);
     setStep("credentials");
     setOtp("");
     setResetPassword("");
@@ -605,7 +629,19 @@ export function EmailAuthPanel({
                 placeholder="name@example.com"
                 type="email"
                 value={forgotEmail}
-                onChange={(event) => setForgotEmail(event.target.value)}
+                aria-invalid={Boolean(forgotEmailError)}
+                aria-describedby={
+                  forgotEmailError ? "forgot-password-email-error" : undefined
+                }
+                className={fieldErrorInputClass(Boolean(forgotEmailError))}
+                onChange={(event) => {
+                  setForgotEmail(event.target.value);
+                  setForgotEmailError(undefined);
+                }}
+              />
+              <FieldError
+                id="forgot-password-email-error"
+                message={forgotEmailError}
               />
             </label>
 

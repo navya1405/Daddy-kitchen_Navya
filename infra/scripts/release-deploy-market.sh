@@ -18,6 +18,9 @@ Environment:
   AWS_PROFILE          Local AWS CLI profile. Defaults to ajay-dk.
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
                        Optional override for the web build publishable key.
+  NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY
+                       Google Maps browser key baked into the web build for the
+                       interactive map, Places autocomplete, and reverse geocoding.
 EOF
 }
 
@@ -33,6 +36,8 @@ release_tag=""
 skip_typecheck="false"
 skip_smoke="false"
 stripe_publishable_key="${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}"
+# Shared across UK + IN; public browser key, restricted by HTTP referrer + API.
+google_maps_browser_key="${NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY:-AIzaSyAccBb214CeC8pUCTdEtmG7_Pz_ALsDizo}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -145,6 +150,7 @@ web_build_args=(
   --build-arg "NEXT_PUBLIC_API_URL=${public_url}"
   --build-arg "NEXT_PUBLIC_API_BASE_PATH=/api/v1"
   --build-arg "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${stripe_publishable_key}"
+  --build-arg "NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY=${google_maps_browser_key}"
 )
 
 docker buildx build \

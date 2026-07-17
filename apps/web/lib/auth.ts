@@ -27,6 +27,16 @@ function collectTrustedOrigins() {
 
 const env = readEnv();
 
+async function findActiveUserByEmail(email: string) {
+  return prisma.user.findFirst({
+    where: {
+      email: { equals: email, mode: "insensitive" },
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -51,14 +61,20 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
   },
   hooks: {
-    // On password sign-in and password-reset requests, surface a distinct
-    // `USER_NOT_FOUND` code when no (non-deleted) account exists for the email.
-    // Better Auth's default is to succeed silently (reset) or return a generic
-    // "invalid email or password" (sign-in) to avoid account enumeration; this
-    // is a deliberate product decision to trade that protection for a clearer
-    // "no account — please sign up" experience.
+    // On sign-up, password sign-in, and password-reset requests, surface
+    // product-specific account existence errors for active accounts.
+    //
+    // For sign-in/reset, Better Auth's default is to avoid account enumeration
+    // by succeeding silently (reset) or returning a generic auth error. This is
+    // a deliberate product decision to trade that protection for clearer UX.
+    // For sign-up, make the check case-insensitive so `Name@x.com` and
+    // `name@x.com` cannot be treated as different customer accounts.
     before: createAuthMiddleware(async (ctx) => {
-      const guardedPaths = ["/sign-in/email", "/forget-password/email-otp"];
+      const guardedPaths = [
+        "/sign-up/email",
+        "/sign-in/email",
+        "/forget-password/email-otp",
+      ];
       if (!guardedPaths.includes(ctx.path)) {
         return;
       }
@@ -70,10 +86,17 @@ export const auth = betterAuth({
         return;
       }
 
-      const existing = await prisma.user.findFirst({
-        where: { email, deletedAt: null },
-        select: { id: true },
-      });
+      const existing = await findActiveUserByEmail(email);
+
+      if (ctx.path === "/sign-up/email") {
+        if (existing) {
+          throw new APIError("BAD_REQUEST", {
+            code: "USER_ALREADY_EXISTS",
+            message: "An account already exists for this email.",
+          });
+        }
+        return;
+      }
 
       if (!existing) {
         throw new APIError("UNAUTHORIZED", {
