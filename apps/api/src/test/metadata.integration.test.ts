@@ -10,6 +10,16 @@ const dbMocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
 }));
 
+const operatingHours = {
+  monday: ["00:00-23:59"],
+  tuesday: ["00:00-23:59"],
+  wednesday: ["00:00-23:59"],
+  thursday: ["00:00-23:59"],
+  friday: ["00:00-23:59"],
+  saturday: ["00:00-23:59"],
+  sunday: ["00:00-23:59"],
+};
+
 vi.mock("@/modules/auth/authorization.service.js", () => ({
   readAuthorizationContext: authorizationMocks.readAuthorizationContext,
 }));
@@ -53,7 +63,7 @@ describe("metadata routes", () => {
         latitude: { toNumber: () => 12.9716 },
         longitude: { toNumber: () => 77.5946 },
         defaultDeliveryRadiusKm: { toNumber: () => 7.5 },
-        operatingHours: { monday: ["09:00-22:00"] },
+        operatingHours,
         paymentSettings: null,
         deliveryZones: [
           {
@@ -132,9 +142,7 @@ describe("metadata routes", () => {
           latitude: 12.9716,
           longitude: 77.5946,
           defaultDeliveryRadiusKm: 7.5,
-          operatingHours: {
-            monday: ["09:00-22:00"],
-          },
+          operatingHours,
           paymentSettings: {
             online: { enabled: true, guestsEnabled: true },
             cod: { enabled: false, guestsEnabled: false },
@@ -188,7 +196,7 @@ describe("metadata routes", () => {
       latitude: { toNumber: () => 12.9716 },
       longitude: { toNumber: () => 77.5946 },
       defaultDeliveryRadiusKm: { toNumber: () => 7.5 },
-      operatingHours: { monday: ["09:00-22:00"] },
+      operatingHours,
       paymentSettings: {
         online: { enabled: true, guestsEnabled: false },
       },
@@ -253,9 +261,7 @@ describe("metadata routes", () => {
         latitude: 12.9716,
         longitude: 77.5946,
         defaultDeliveryRadiusKm: 7.5,
-        operatingHours: {
-          monday: ["09:00-22:00"],
-        },
+        operatingHours,
         paymentSettings: {
           online: { enabled: true, guestsEnabled: false },
           cod: { enabled: false, guestsEnabled: false },
@@ -270,6 +276,10 @@ describe("metadata routes", () => {
     dbMocks.findFirst.mockResolvedValue({
       code: "BLR-01",
       isActive: true,
+      timezone: "Asia/Kolkata",
+      operatingHours,
+      orderingOverride: null,
+      orderingOverrideUntil: null,
       updatedAt: new Date("2026-05-17T09:00:00.000Z"),
       deliveryZones: [{ id: "44444444-4444-4444-4444-444444444444" }],
       kitchens: [
@@ -291,11 +301,16 @@ describe("metadata routes", () => {
       .set("x-dk-market", "IN");
 
     expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
     expect(dbMocks.findFirst).toHaveBeenCalledWith({
       where: { code: "BLR-01", market: "IN" },
       select: {
         code: true,
         isActive: true,
+        timezone: true,
+        operatingHours: true,
+        orderingOverride: true,
+        orderingOverrideUntil: true,
         updatedAt: true,
         deliveryZones: {
           where: { isActive: true },
@@ -323,14 +338,22 @@ describe("metadata routes", () => {
       },
     });
     expect(response.body).toEqual({
-      data: {
+      data: expect.objectContaining({
         code: "BLR-01",
         active: true,
         open: true,
         deliveryAvailable: true,
         pickupAvailable: false,
         updatedAt: "2026-05-17T09:00:00.000Z",
-      },
+        availability: expect.objectContaining({
+          open: true,
+          instantOrderingOpen: true,
+          preorderOrderingOpen: true,
+          reason: "open",
+          source: "schedule",
+          timezone: "Asia/Kolkata",
+        }),
+      }),
     });
   });
 });

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { OutletKitchenListView } from "@/components/public/outlet-kitchen-list-view";
 import {
   fetchOutletHome,
+  fetchOutletStatus,
   fetchPreorderHome,
   resolvePublicCatalogOptions,
 } from "@/lib/public-api";
@@ -43,13 +44,15 @@ export default async function OutletMenuPage({
   const preorderSlot =
     catalogOpts.orderTiming === "pre_order" ? slot : undefined;
 
-  const home =
+  const [home, status] = await Promise.all([
     catalogOpts.orderTiming === "pre_order"
       ? await fetchPreorderHome(runtime, outletCode, {
           ...catalogOpts,
           ...(preorderSlot ? { slot: preorderSlot } : {}),
         })
-      : await fetchOutletHome(runtime, outletCode, catalogOpts);
+      : await fetchOutletHome(runtime, outletCode, catalogOpts),
+    fetchOutletStatus(runtime, outletCode),
+  ]);
 
   if (!home) {
     notFound();
@@ -69,6 +72,7 @@ export default async function OutletMenuPage({
   return (
     <OutletKitchenListView
       home={home}
+      availability={status?.availability ?? null}
       locale={runtime.market.locale}
       modeQuery={modeParams.toString()}
       preorderSummary={

@@ -21,6 +21,82 @@ const optionalNullableTrimmedString = (max: number) =>
 
 const optionalNullableNumber = z.number().finite().nullable().optional();
 
+export const IanaTimezoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: value }).format();
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Timezone must be a valid IANA timezone.");
+
+export const OutletOperatingHoursIntervalSchema = z
+  .string()
+  .regex(
+    /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/,
+    "Intervals must use HH:mm-HH:mm.",
+  )
+  .refine(
+    (value) => value.slice(0, 5) !== value.slice(6),
+    "Interval start and end must differ.",
+  );
+
+export const OutletOperatingHoursSchema = z.object({
+  monday: z.array(OutletOperatingHoursIntervalSchema),
+  tuesday: z.array(OutletOperatingHoursIntervalSchema),
+  wednesday: z.array(OutletOperatingHoursIntervalSchema),
+  thursday: z.array(OutletOperatingHoursIntervalSchema),
+  friday: z.array(OutletOperatingHoursIntervalSchema),
+  saturday: z.array(OutletOperatingHoursIntervalSchema),
+  sunday: z.array(OutletOperatingHoursIntervalSchema),
+});
+export const OutletOrderingOverrideSchema = z.enum(["open", "closed"]);
+export const EffectiveOutletAvailabilityDtoSchema = z.object({
+  open: z.boolean(),
+  instantOrderingOpen: z.boolean(),
+  preorderOrderingOpen: z.boolean(),
+  reason: z.enum([
+    "open",
+    "scheduled_closed",
+    "manual_closed",
+    "inactive",
+    "no_schedule",
+  ]),
+  source: z.enum(["schedule", "manual_override"]),
+  nextOpenAt: z.string().datetime().nullable(),
+  nextTransitionAt: z.string().datetime().nullable(),
+  timezone: z.string(),
+});
+export const AdminOutletAvailabilityDtoSchema = z.object({
+  operatingHours: OutletOperatingHoursSchema.nullable(),
+  timezone: z.string(),
+  orderingOverride: OutletOrderingOverrideSchema.nullable(),
+  orderingOverrideUntil: z.string().datetime().nullable(),
+  orderingOverrideReason: z.string().nullable(),
+  effective: EffectiveOutletAvailabilityDtoSchema,
+});
+export const AdminUpdateOutletAvailabilitySchema = z
+  .object({
+    operatingHours: OutletOperatingHoursSchema.nullable().optional(),
+    timezone: IanaTimezoneSchema.optional(),
+    orderingOverride: OutletOrderingOverrideSchema.nullable().optional(),
+    orderingOverrideUntil: z
+      .string()
+      .datetime({ offset: true })
+      .nullable()
+      .optional(),
+    orderingOverrideReason: z.string().trim().max(500).nullable().optional(),
+  })
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "At least one field is required.",
+  );
+
 export const OutletPaymentMethodSettingsSchema = z.object({
   enabled: z.boolean(),
   guestsEnabled: z.boolean(),
@@ -93,7 +169,10 @@ export function isOutletPaymentMethodAllowed(input: {
   fulfillmentType: "delivery" | "pickup" | "walk_in";
   isGuest: boolean;
 }): boolean {
-  if (input.fulfillmentType === "delivery" && input.method === "pay_at_pickup") {
+  if (
+    input.fulfillmentType === "delivery" &&
+    input.method === "pay_at_pickup"
+  ) {
     return false;
   }
 
@@ -134,11 +213,11 @@ export const AdminCreateOutletSchema = z.object({
   postalCode: optionalNullableTrimmedString(32),
   phone: optionalNullableTrimmedString(32),
   email: z.string().trim().email().nullable().optional(),
-  timezone: optionalNullableTrimmedString(80),
+  timezone: IanaTimezoneSchema.nullable().optional(),
   latitude: optionalNullableNumber,
   longitude: optionalNullableNumber,
   defaultDeliveryRadiusKm: z.number().finite().min(0).nullable().optional(),
-  operatingHours: z.unknown().nullable().optional(),
+  operatingHours: OutletOperatingHoursSchema.nullable().optional(),
   isActive: z.boolean(),
 });
 
@@ -175,6 +254,19 @@ export type OutletPaymentSettings = z.infer<typeof OutletPaymentSettingsSchema>;
 export type AdminUpdateOutletPaymentSettingsInput = z.infer<
   typeof AdminUpdateOutletPaymentSettingsSchema
 >;
+export type OutletOperatingHours = z.infer<typeof OutletOperatingHoursSchema>;
+export type OutletOrderingOverride = z.infer<
+  typeof OutletOrderingOverrideSchema
+>;
+export type EffectiveOutletAvailabilityDto = z.infer<
+  typeof EffectiveOutletAvailabilityDtoSchema
+>;
+export type AdminOutletAvailabilityDto = z.infer<
+  typeof AdminOutletAvailabilityDtoSchema
+>;
+export type AdminUpdateOutletAvailabilityInput = z.infer<
+  typeof AdminUpdateOutletAvailabilitySchema
+>;
 
 export const OutletDtoSchema = z.object({
   id: z.string().uuid(),
@@ -190,7 +282,7 @@ export const OutletDtoSchema = z.object({
   latitude: z.number().finite().nullable(),
   longitude: z.number().finite().nullable(),
   defaultDeliveryRadiusKm: z.number().finite().nullable(),
-  operatingHours: z.unknown().nullable(),
+  operatingHours: OutletOperatingHoursSchema.nullable(),
   isActive: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -288,9 +380,8 @@ function validateDeliveryZoneInput(
   }
 }
 
-export const AdminCreateDeliveryZoneSchema = adminDeliveryZoneBaseSchema.superRefine(
-  validateDeliveryZoneInput,
-);
+export const AdminCreateDeliveryZoneSchema =
+  adminDeliveryZoneBaseSchema.superRefine(validateDeliveryZoneInput);
 
 export const AdminUpdateDeliveryZoneSchema = adminDeliveryZoneBaseSchema
   .partial()

@@ -33,6 +33,20 @@ vi.mock("@/modules/superadmin/superadmin.service.js", () => ({
   updateOutlet: superAdminServiceMocks.updateOutlet,
 }));
 
+const operatingHours = {
+  monday: ["09:00-22:00"],
+  tuesday: ["09:00-22:00"],
+  wednesday: ["09:00-22:00"],
+  thursday: ["09:00-22:00"],
+  friday: ["09:00-22:00"],
+  saturday: ["09:00-22:00"],
+  sunday: [],
+};
+const sundayOperatingHours = {
+  ...operatingHours,
+  sunday: ["10:00-20:00"],
+};
+
 describe("superadmin routes", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -119,9 +133,7 @@ describe("superadmin routes", () => {
       latitude: 19.0596,
       longitude: 72.8295,
       defaultDeliveryRadiusKm: 7.5,
-      operatingHours: {
-        monday: [{ open: "09:00", close: "22:00" }],
-      },
+      operatingHours,
       isActive: true,
       createdAt: "2026-04-16T00:00:00.000Z",
       updatedAt: "2026-04-16T00:00:00.000Z",
@@ -145,9 +157,7 @@ describe("superadmin routes", () => {
         latitude: 19.0596,
         longitude: 72.8295,
         defaultDeliveryRadiusKm: 7.5,
-        operatingHours: {
-          monday: [{ open: "09:00", close: "22:00" }],
-        },
+        operatingHours,
         isActive: true,
       });
 
@@ -167,9 +177,7 @@ describe("superadmin routes", () => {
       latitude: 19.0596,
       longitude: 72.8295,
       defaultDeliveryRadiusKm: 7.5,
-      operatingHours: {
-        monday: [{ open: "09:00", close: "22:00" }],
-      },
+      operatingHours,
       isActive: true,
     });
   });
@@ -189,9 +197,7 @@ describe("superadmin routes", () => {
       latitude: 19.0596,
       longitude: 72.8295,
       defaultDeliveryRadiusKm: 10,
-      operatingHours: {
-        sunday: [{ open: "10:00", close: "20:00" }],
-      },
+      operatingHours: sundayOperatingHours,
       isActive: false,
       createdAt: "2026-04-16T00:00:00.000Z",
       updatedAt: "2026-04-17T00:00:00.000Z",
@@ -208,9 +214,7 @@ describe("superadmin routes", () => {
         phone: "+91 99887 76655",
         email: "flagship@example.com",
         defaultDeliveryRadiusKm: 10,
-        operatingHours: {
-          sunday: [{ open: "10:00", close: "20:00" }],
-        },
+        operatingHours: sundayOperatingHours,
         isActive: false,
       });
 
@@ -226,9 +230,7 @@ describe("superadmin routes", () => {
         phone: "+91 99887 76655",
         email: "flagship@example.com",
         defaultDeliveryRadiusKm: 10,
-        operatingHours: {
-          sunday: [{ open: "10:00", close: "20:00" }],
-        },
+        operatingHours: sundayOperatingHours,
         isActive: false,
       },
     );

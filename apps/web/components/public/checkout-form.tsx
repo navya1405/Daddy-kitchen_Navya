@@ -48,6 +48,7 @@ import {
   normalizeCartMode,
 } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
+import { orderingAvailable } from "@/lib/outlet-availability";
 import { formatPostalCodeInput } from "@/lib/postal-code";
 import {
   useCartMode,
@@ -828,9 +829,16 @@ export function CheckoutForm({
       },
     ]),
   );
-  const checkoutUnavailableIds = new Set(
-    (quote.data?.cart.unavailableItems ?? []).map((item) => item.menuItemId),
-  );
+  const outletOrderingClosed = quote.data
+    ? !orderingAvailable(quote.data.cart.availability, cartMode)
+    : false;
+  const checkoutUnavailableIds = outletOrderingClosed
+    ? new Set<string>()
+    : new Set(
+        (quote.data?.cart.unavailableItems ?? []).map(
+          (item) => item.menuItemId,
+        ),
+      );
   const modeDisplayLabel = cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
   const quoteRefreshing = quote.isFetching;
@@ -925,6 +933,15 @@ export function CheckoutForm({
         return {
           message:
             "Order total exceeds the maximum allowed. Reduce item quantities to continue.",
+          tone: "warning",
+        };
+      }
+      if (outletOrderingClosed) {
+        return {
+          message:
+            cartMode.orderTiming === "pre_order"
+              ? "Preordering is currently unavailable for this outlet."
+              : "This outlet is closed for instant orders. Choose preorder or try again later.",
           tone: "warning",
         };
       }
@@ -1680,7 +1697,7 @@ export function CheckoutForm({
           </div>
         ) : null}
 
-        {quote.data?.cart.unavailableItems.length ? (
+        {quote.data?.cart.unavailableItems.length && !outletOrderingClosed ? (
           <section className="rounded-3xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
             <p className="font-semibold">
               Some items must be removed before checkout can continue.

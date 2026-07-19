@@ -6,16 +6,17 @@ import {
   type AuditActorType,
   type Market,
 } from "@repo/db";
-import type {
-  AdminCreateOutletInput,
-  AdminGrantOutletAccessInput,
-  AdminUpdateOutletInput,
-  AdminUserSearchQuery,
-  AdminUserSearchResponseDto,
-  BasicUserDto,
-  OutletDto,
-  OutletMembershipDto,
-  ProtectedSuperAdminData,
+import {
+  OutletOperatingHoursSchema,
+  type AdminCreateOutletInput,
+  type AdminGrantOutletAccessInput,
+  type AdminUpdateOutletInput,
+  type AdminUserSearchQuery,
+  type AdminUserSearchResponseDto,
+  type BasicUserDto,
+  type OutletDto,
+  type OutletMembershipDto,
+  type ProtectedSuperAdminData,
 } from "@repo/shared";
 
 import { ConflictError } from "@/errors/conflict-error.js";
@@ -56,7 +57,7 @@ function toOutletDto(outlet: {
     latitude: outlet.latitude?.toNumber() ?? null,
     longitude: outlet.longitude?.toNumber() ?? null,
     defaultDeliveryRadiusKm: outlet.defaultDeliveryRadiusKm?.toNumber() ?? null,
-    operatingHours: outlet.operatingHours,
+    operatingHours: OutletOperatingHoursSchema.safeParse(outlet.operatingHours).data ?? null,
     isActive: outlet.isActive,
     createdAt: outlet.createdAt.toISOString(),
     updatedAt: outlet.updatedAt.toISOString(),

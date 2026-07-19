@@ -123,7 +123,12 @@ export const loadHomeCatalogData = cache(
     const { runtime, defaultOutletCode, isPreorder, catalogOptions } = ctx;
 
     if (!defaultOutletCode) {
-      return { ...ctx, preorderHome: null, catalogHome: null, home: null };
+      return {
+        ...ctx,
+        preorderHome: null,
+        catalogHome: null,
+        home: null,
+      };
     }
 
     if (isPreorder) {

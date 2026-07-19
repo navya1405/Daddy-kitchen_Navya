@@ -37,6 +37,7 @@ import { useUpdateAdminKitchenStatus } from "@/hooks/admin/catalog/use-kitchen-m
 import { useAdminKitchens } from "@/hooks/admin/catalog/use-kitchens";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
+import { OutletAvailabilityCard } from "@/components/admin/outlet-availability-card";
 
 type KitchensManagerProps = {
   market: Market;
@@ -79,6 +80,8 @@ export function KitchensManager({ market }: KitchensManagerProps) {
           the customer menu within 30 seconds.
         </p>
       </header>
+
+      <OutletAvailabilityCard market={market} />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <SummaryCard

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, Clock, Sparkles, UtensilsCrossed } from "lucide-react";
 import type { PublicCatalogHomeDto, PublicPreorderHomeDto } from "@repo/shared";
+import type { EffectiveOutletAvailabilityDto } from "@repo/shared";
+import { OutletClosedNotice } from "@/components/public/outlet-closed-notice";
 
 import { KitchenShowcaseCard } from "@/components/public/kitchen-showcase-card";
 import { formatMoney } from "@/lib/money";
@@ -11,6 +13,7 @@ type OutletKitchenListViewProps = {
   locale: string;
   modeQuery: string;
   preorderSummary?: string | null;
+  availability: EffectiveOutletAvailabilityDto | null;
 };
 
 function kitchenHref(
@@ -27,6 +30,7 @@ export function OutletKitchenListView({
   locale,
   modeQuery,
   preorderSummary,
+  availability,
 }: OutletKitchenListViewProps) {
   const featuredItems = "featuredItems" in home ? home.featuredItems : [];
   const kitchenSlugById = new Map(
@@ -35,6 +39,9 @@ export function OutletKitchenListView({
   return (
     <div className="min-h-full bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-6">
+        {availability && !availability.instantOrderingOpen ? (
+          <div className="mb-5"><OutletClosedNotice availability={availability} locale={locale} /></div>
+        ) : null}
         <section className="overflow-hidden rounded-2xl border-2 border-primary bg-card sm:rounded-3xl">
           <div className="relative bg-primary px-5 pb-12 pt-5 sm:px-8 sm:pb-14 sm:pt-7 md:pb-16">
             <div className="flex items-start justify-between gap-4">

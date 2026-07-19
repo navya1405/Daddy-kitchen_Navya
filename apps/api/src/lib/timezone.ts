@@ -68,6 +68,52 @@ export function resolveZonedDateTime(
 }
 
 /**
+ * Resolve a wall-clock date and time only when that local time exists.
+ * Ambiguous fall-back times resolve to the later occurrence. Nonexistent
+ * spring-forward times return null instead of shifting the schedule.
+ */
+export function resolveZonedDateTimeStrict(
+  date: string,
+  timeOfDay: string,
+  timeZone: string,
+): Date | null {
+  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
+  const [hour = 0, minute = 0] = timeOfDay.split(":").map(Number);
+  const naiveUtc = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  const firstOffset = timeZoneOffsetMs(new Date(naiveUtc), timeZone);
+  let resolvedMs = naiveUtc - firstOffset;
+  const refinedOffset = timeZoneOffsetMs(new Date(resolvedMs), timeZone);
+
+  if (refinedOffset !== firstOffset) {
+    resolvedMs = naiveUtc - refinedOffset;
+  }
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(new Date(resolvedMs));
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+
+  if (
+    value("year") !== year ||
+    value("month") !== month ||
+    value("day") !== day ||
+    value("hour") !== hour ||
+    value("minute") !== minute
+  ) {
+    return null;
+  }
+
+  return new Date(resolvedMs);
+}
+
+/**
  * Format an instant as the "YYYY-MM-DD" calendar date it falls on in
  * `timeZone`. When `timeZone` is null/empty the date is read in UTC.
  */

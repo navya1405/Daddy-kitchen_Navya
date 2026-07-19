@@ -32,6 +32,7 @@ import type {
 
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { logger, type AppLogger } from "@/lib/logger.js";
+import { evaluateOutletAvailability } from "@/modules/outlet-availability/outlet-availability.js";
 import { toPublicOutletMetadataDto } from "@/modules/metadata/metadata.schemas";
 
 const publicKitchenStatuses = ["open", "pre_order_only"] as const;
@@ -84,6 +85,8 @@ const publicOutletMetadataArgs = {
     longitude: true,
       defaultDeliveryRadiusKm: true,
       operatingHours: true,
+      orderingOverride: true,
+      orderingOverrideUntil: true,
       paymentSettings: true,
       deliveryZones: {
       where: { isActive: true },
@@ -415,7 +418,7 @@ async function requirePublicOutlet(market: Market, outletCode: string) {
 async function requirePublicOutletMetadata(
   market: Market,
   outletCode: string,
-): Promise<PublicOutletMetadataDto> {
+): Promise<PublicOutletMetadataDto & Pick<PublicOutletMetadataRecord, "orderingOverride" | "orderingOverrideUntil">> {
   const outlet = await prisma.outlet.findFirst({
     where: {
       code: outletCode,
@@ -429,7 +432,12 @@ async function requirePublicOutletMetadata(
     throw new NotFoundError("Outlet not found.");
   }
 
-  return toPublicOutletMetadataDto(outlet as PublicOutletMetadataRecord);
+  const dto = toPublicOutletMetadataDto(outlet as PublicOutletMetadataRecord) as PublicOutletMetadataDto & Pick<PublicOutletMetadataRecord, "orderingOverride" | "orderingOverrideUntil">;
+  Object.defineProperties(dto, {
+    orderingOverride: { value: outlet.orderingOverride, enumerable: false },
+    orderingOverrideUntil: { value: outlet.orderingOverrideUntil, enumerable: false },
+  });
+  return dto;
 }
 
 async function listPublicOutletMetadata(
@@ -1256,6 +1264,16 @@ export async function validatePublicCart(
   const preOrderDate = isPreOrderCart ? body.date : undefined;
   const preOrderSlotCode = isPreOrderCart ? body.slot : undefined;
   const preOrderMode = isPreOrderCart ? body.preOrderMode : undefined;
+  const availability = evaluateOutletAvailability({
+    isActive: true,
+    timezone: outlet.timezone,
+    operatingHours: outlet.operatingHours,
+    orderingOverride: outlet.orderingOverride,
+    orderingOverrideUntil: outlet.orderingOverrideUntil,
+  });
+  const orderingAllowed = isPreOrderCart
+    ? availability.preorderOrderingOpen
+    : availability.instantOrderingOpen;
 
   const selectedSlot =
     isPreOrderCart && preOrderDate && preOrderSlotCode
@@ -1308,7 +1326,7 @@ export async function validatePublicCart(
     }
   }
 
-  const menuItems = itemIds.length
+  const menuItems = itemIds.length && orderingAllowed
     ? await prisma.menuItem.findMany({
         where: {
           id: { in: itemIds },
@@ -1344,8 +1362,19 @@ export async function validatePublicCart(
   const menuItemsById = new Map(menuItems.map((item) => [item.id, item]));
   const lines: PublicCartValidatedLineDto[] = [];
   const unavailableItems: PublicCartValidationDto["unavailableItems"] = [];
+  const availabilityIssue = orderingAllowed
+    ? null
+    : availability.reason === "manual_closed"
+      ? "Ordering is temporarily closed by the outlet."
+      : isPreOrderCart
+        ? "Preordering is currently unavailable for this outlet."
+        : "The outlet is currently closed for instant orders.";
 
   for (const item of normalizedItems) {
+    if (availabilityIssue) {
+      unavailableItems.push({ menuItemId: item.menuItemId, reason: availabilityIssue });
+      continue;
+    }
     const menuItem = menuItemsById.get(item.menuItemId);
 
     if (!menuItem) {
@@ -1404,6 +1433,7 @@ export async function validatePublicCart(
       name: outlet.name,
       paymentSettings: outlet.paymentSettings,
     },
+    availability,
     currencyCode: lines[0]?.currencyCode ?? marketCurrencyCode(market),
     lines,
     unavailableItems,

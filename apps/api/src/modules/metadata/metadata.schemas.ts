@@ -1,4 +1,5 @@
 import {
+  OutletOperatingHoursSchema,
   normalizeOutletPaymentSettings,
   type PublicOutletMetadataDto,
 } from "@repo/shared";
@@ -71,7 +72,7 @@ export function toPublicOutletMetadataDto(
     latitude: outlet.latitude?.toNumber() ?? null,
     longitude: outlet.longitude?.toNumber() ?? null,
     defaultDeliveryRadiusKm: outlet.defaultDeliveryRadiusKm?.toNumber() ?? null,
-    operatingHours: outlet.operatingHours,
+    operatingHours: OutletOperatingHoursSchema.safeParse(outlet.operatingHours).data ?? null,
     paymentSettings: normalizeOutletPaymentSettings(outlet.paymentSettings),
     deliveryZones: outlet.deliveryZones.map(toDeliveryZoneDto),
   };

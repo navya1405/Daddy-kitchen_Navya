@@ -18,6 +18,7 @@ import {
 
 import {
   AdminGrantOutletAccessSchema,
+  OutletOperatingHoursSchema,
   type AdminCreateOutletInput,
   type AdminGrantOutletAccessInput,
   type BasicUserDto,
@@ -197,11 +198,19 @@ function createDefaultOutletFormValues(outlet?: OutletDto): OutletFormValues {
 
 function normalizeOutletPayload(values: OutletFormValues, market: Market) {
   const operatingHoursInput = values.operatingHours.trim();
-  let operatingHours: unknown | null = null;
+  let operatingHours: AdminCreateOutletInput["operatingHours"] = null;
 
   if (operatingHoursInput) {
     try {
-      operatingHours = JSON.parse(operatingHoursInput);
+      const parsed = OutletOperatingHoursSchema.safeParse(
+        JSON.parse(operatingHoursInput),
+      );
+      if (!parsed.success) {
+        return {
+          error: "Operating hours must contain valid HH:mm-HH:mm intervals for all seven days.",
+        } as const;
+      }
+      operatingHours = parsed.data;
     } catch {
       return {
         error: "Operating hours must be valid JSON.",

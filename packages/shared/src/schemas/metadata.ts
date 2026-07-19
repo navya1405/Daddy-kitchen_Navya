@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { OutletPaymentSettingsSchema } from "./organization";
+import {
+  EffectiveOutletAvailabilityDtoSchema,
+  OutletOperatingHoursSchema,
+  OutletPaymentSettingsSchema,
+} from "./organization";
 
 const marketSchema = z.enum(["UK", "IN"]);
 const publicOutletCodeSchema = z
@@ -38,7 +42,7 @@ export const PublicOutletMetadataDtoSchema = z.object({
   latitude: z.number().finite().nullable(),
   longitude: z.number().finite().nullable(),
   defaultDeliveryRadiusKm: z.number().finite().nullable(),
-  operatingHours: z.unknown().nullable(),
+  operatingHours: OutletOperatingHoursSchema.nullable(),
   paymentSettings: OutletPaymentSettingsSchema,
   deliveryZones: z.array(PublicDeliveryZoneDtoSchema),
 });
@@ -49,6 +53,7 @@ export const PublicOutletStatusDtoSchema = z.object({
   open: z.boolean(),
   deliveryAvailable: z.boolean(),
   pickupAvailable: z.boolean(),
+  availability: EffectiveOutletAvailabilityDtoSchema,
   updatedAt: z.string(),
 });
 

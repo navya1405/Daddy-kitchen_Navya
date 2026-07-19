@@ -126,6 +126,15 @@ const userId = "11111111-1111-4111-8111-111111111111";
 const savedAddressId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const preOrderSlotId = "12121212-1212-4121-8121-121212121212";
 const preOrderSlotItemId = "34343434-3434-4343-8343-343434343434";
+const operatingHours = {
+  monday: ["00:00-23:59"],
+  tuesday: ["00:00-23:59"],
+  wednesday: ["00:00-23:59"],
+  thursday: ["00:00-23:59"],
+  friday: ["00:00-23:59"],
+  saturday: ["00:00-23:59"],
+  sunday: ["00:00-23:59"],
+};
 
 function decimal(value: number) {
   return { toNumber: () => value };
@@ -147,7 +156,9 @@ function outletMetadata(
     latitude: decimal(17.6868),
     longitude: decimal(83.2185),
     defaultDeliveryRadiusKm: decimal(5),
-    operatingHours: null,
+    operatingHours,
+    orderingOverride: null,
+    orderingOverrideUntil: null,
     paymentSettings: {
       online: { enabled: true, guestsEnabled: true },
       cod: { enabled: true, guestsEnabled: true },
@@ -643,13 +654,16 @@ describe("public guest order creation route", () => {
 
   it("rejects guest COD when the outlet policy disables guest COD", async () => {
     dbMocks.outletFindFirst.mockResolvedValue(
-      outletMetadata({}, {
-        paymentSettings: {
-          online: { enabled: true, guestsEnabled: true },
-          cod: { enabled: true, guestsEnabled: false },
-          payAtPickup: { enabled: true, guestsEnabled: true },
+      outletMetadata(
+        {},
+        {
+          paymentSettings: {
+            online: { enabled: true, guestsEnabled: true },
+            cod: { enabled: true, guestsEnabled: false },
+            payAtPickup: { enabled: true, guestsEnabled: true },
+          },
         },
-      }),
+      ),
     );
     dbMocks.outletFindMany.mockResolvedValue([serviceabilityOutlet()]);
     dbMocks.menuItemFindMany.mockResolvedValueOnce([menuItem()]);
@@ -684,9 +698,7 @@ describe("public guest order creation route", () => {
       .send(orderBody({ paymentMethod: "online" }));
 
     expect(response.status).toBe(422);
-    expect(response.body.data).toEqual(
-      undefined,
-    );
+    expect(response.body.data).toEqual(undefined);
     expect(dbMocks.orderCreate).not.toHaveBeenCalled();
   });
 

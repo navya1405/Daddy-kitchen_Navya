@@ -77,13 +77,14 @@ export function useOutletStatus(
     staleTime: OUTLET_STATUS_STALE_MS,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: 5 * 60 * 1000,
+    refetchInterval: 30 * 1000,
     refetchIntervalInBackground: false,
     queryFn: ({ signal }) =>
       requestPublicApi({
         runtime,
         path: `/metadata/outlets/${encodeURIComponent(code!)}/status`,
         schema: PublicOutletStatusDtoSchema,
+        cache: "no-store",
         signal,
       }),
   });

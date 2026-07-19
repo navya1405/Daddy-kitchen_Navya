@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CheckoutForm } from "@/components/public/checkout-form";
+import { OutletClosedNotice } from "@/components/public/outlet-closed-notice";
 import { fetchOutletByCode, fetchOutletStatus } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
@@ -18,6 +19,17 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
 
   if (!outlet || !status?.active) {
     notFound();
+  }
+
+  if (!status.availability.preorderOrderingOpen) {
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6">
+        <OutletClosedNotice
+          availability={status.availability}
+          locale={runtime.market.locale}
+        />
+      </div>
+    );
   }
 
   return (

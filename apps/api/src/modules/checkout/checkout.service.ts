@@ -398,6 +398,9 @@ export async function quoteCheckoutForOrder(
     appliedCoupon: pricing.appliedCoupon,
     warnings,
     canPlaceOrder:
+      (body.orderTiming === "pre_order"
+        ? cart.availability.preorderOrderingOpen
+        : cart.availability.instantOrderingOpen) &&
       cart.unavailableItems.length === 0 &&
       minimumOrderMet &&
       totals.maximumOrderMet &&

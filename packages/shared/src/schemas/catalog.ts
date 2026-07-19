@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import { PublicOutletMetadataDtoSchema } from "./metadata";
-import { OutletPaymentSettingsSchema } from "./organization";
+import {
+  EffectiveOutletAvailabilityDtoSchema,
+  OutletPaymentSettingsSchema,
+} from "./organization";
 
 export const kitchenStatusSchema = z.enum(["open", "closed", "pre_order_only"]);
 export type KitchenStatus = z.infer<typeof kitchenStatusSchema>;
@@ -623,6 +626,7 @@ export const PublicCartValidationDtoSchema = z.object({
     name: z.string(),
     paymentSettings: OutletPaymentSettingsSchema,
   }),
+  availability: EffectiveOutletAvailabilityDtoSchema,
   currencyCode: z.string(),
   lines: z.array(PublicCartValidatedLineDtoSchema),
   unavailableItems: z.array(PublicCartUnavailableItemDtoSchema),
@@ -1158,9 +1162,7 @@ export type PublicHomepageBootstrapQuery = z.infer<
 export type PublicCatalogHomeDto = z.infer<typeof PublicCatalogHomeDtoSchema>;
 export type PublicHomeBannerDto = z.infer<typeof PublicHomeBannerDtoSchema>;
 export type PublicHomeOfferDto = z.infer<typeof PublicHomeOfferDtoSchema>;
-export type PublicHomeCategoryDto = z.infer<
-  typeof PublicHomeCategoryDtoSchema
->;
+export type PublicHomeCategoryDto = z.infer<typeof PublicHomeCategoryDtoSchema>;
 export type PublicKitchenMenuDto = z.infer<typeof PublicKitchenMenuDtoSchema>;
 export type PublicPreorderHomeDto = z.infer<typeof PublicPreorderHomeDtoSchema>;
 export type PublicUpcomingPreOrderSlotsDto = z.infer<

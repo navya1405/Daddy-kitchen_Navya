@@ -5,6 +5,7 @@ import type {
 } from "@repo/shared";
 
 import { NotFoundError } from "@/errors/not-found-error.js";
+import { evaluateOutletAvailability } from "@/modules/outlet-availability/outlet-availability.js";
 
 import { toPublicOutletMetadataDto } from "./metadata.schemas";
 
@@ -93,6 +94,10 @@ export async function getOutletStatusByCode(
     select: {
       code: true,
       isActive: true,
+      timezone: true,
+      operatingHours: true,
+      orderingOverride: true,
+      orderingOverrideUntil: true,
       updatedAt: true,
       deliveryZones: {
         where: { isActive: true },
@@ -128,22 +133,25 @@ export async function getOutletStatusByCode(
     (kitchen) => kitchen.acceptsInstant,
   );
   const hasDeliveryZone = outlet.deliveryZones.length > 0;
+  const availability = evaluateOutletAvailability(outlet);
+  const instantOpen = availability.instantOrderingOpen;
 
   return {
     code: outlet.code,
     active: outlet.isActive,
-    open: outlet.isActive && openKitchens.length > 0,
+    open: instantOpen && openKitchens.length > 0,
     deliveryAvailable:
-      outlet.isActive &&
+      instantOpen &&
       hasDeliveryZone &&
       openKitchens.some((kitchen) =>
         kitchen.menuItems.some((item) => item.isDeliveryAvailable),
       ),
     pickupAvailable:
-      outlet.isActive &&
+      instantOpen &&
       openKitchens.some((kitchen) =>
         kitchen.menuItems.some((item) => item.isPickupAvailable),
       ),
+    availability,
     updatedAt: outlet.updatedAt.toISOString(),
   };
 }

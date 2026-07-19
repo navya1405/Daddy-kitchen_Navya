@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthorizationContext } from "@/test/fixtures.js";
 
@@ -98,6 +98,8 @@ describe("publishAdminPreOrderTemplate", () => {
   };
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-01T00:00:00.000Z"));
     vi.resetModules();
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
     dbMocks.templateFindFirst.mockResolvedValue(template);
@@ -105,6 +107,10 @@ describe("publishAdminPreOrderTemplate", () => {
       timezone: "Asia/Kolkata",
     });
     dbMocks.slotFindMany.mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("creates a slot per date with timezone-resolved cutoffs, slot time, and resolved items", async () => {

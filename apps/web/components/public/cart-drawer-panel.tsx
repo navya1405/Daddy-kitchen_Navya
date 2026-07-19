@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { OutletClosedNotice } from "@/components/public/outlet-closed-notice";
+import { orderingAvailable } from "@/lib/outlet-availability";
 
 import { useAuth } from "@/hooks/use-auth";
 
@@ -144,14 +146,19 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
     [validation.data?.lines],
   );
 
+  const outletOrderingClosed = validation.data
+    ? !orderingAvailable(validation.data.availability, cartMode)
+    : false;
   const unavailableIds = useMemo(
     () =>
-      new Set(
-        (validation.data?.unavailableItems ?? []).map(
-          (item) => item.menuItemId,
-        ),
-      ),
-    [validation.data?.unavailableItems],
+      outletOrderingClosed
+        ? new Set<string>()
+        : new Set(
+            (validation.data?.unavailableItems ?? []).map(
+              (item) => item.menuItemId,
+            ),
+          ),
+    [outletOrderingClosed, validation.data?.unavailableItems],
   );
 
   const currency = validation.data?.currencyCode ?? items[0]?.currency ?? "INR";
@@ -161,6 +168,7 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
     !validation.isFetching &&
     !hasUnavailableItems &&
     validation.data?.minimumOrderMet !== false &&
+    !outletOrderingClosed &&
     (!isPreorderCart ||
       Boolean(cartMode.date && cartMode.slot && cartMode.preOrderMode));
   const modeLabel = cartModeLabel(cartMode);
@@ -204,6 +212,16 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
           <div className="mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
             Some items are no longer available for this order type. Remove them
             to continue.
+          </div>
+        ) : null}
+
+        {outletOrderingClosed && validation.data ? (
+          <div className="mb-3">
+            <OutletClosedNotice
+              availability={validation.data.availability}
+              locale={locale}
+              compact
+            />
           </div>
         ) : null}
 

@@ -60,6 +60,9 @@ vi.mock("@repo/db", () => ({
 const outletId = "33333333-3333-4333-8333-333333333333";
 const zoneId = "44444444-4444-4444-8444-444444444444";
 const itemId = "77777777-7777-4777-8777-777777777777";
+const alwaysOpenSchedule = Object.fromEntries(
+  ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((day) => [day, ["00:00-23:59"]]),
+);
 
 function decimal(value: number) {
   return { toNumber: () => value };
@@ -78,7 +81,9 @@ function outletMetadata(zoneOverrides: Record<string, unknown> = {}) {
     latitude: decimal(17.6868),
     longitude: decimal(83.2185),
     defaultDeliveryRadiusKm: decimal(5),
-    operatingHours: null,
+    operatingHours: alwaysOpenSchedule,
+    orderingOverride: null,
+    orderingOverrideUntil: null,
     deliveryZones: [
       {
         id: zoneId,
@@ -242,6 +247,16 @@ describe("public checkout quote route", () => {
       },
     });
     expect(response.body.data.canPlaceOrder).toBe(true);
+    expect(response.body.data.cart.availability).toEqual(
+      expect.objectContaining({
+        open: true,
+        instantOrderingOpen: true,
+        preorderOrderingOpen: true,
+        reason: "open",
+        source: "schedule",
+        timezone: "Asia/Kolkata",
+      }),
+    );
   });
 
   it("quotes a delivery checkout with a serviceable postal code and no coordinates", async () => {

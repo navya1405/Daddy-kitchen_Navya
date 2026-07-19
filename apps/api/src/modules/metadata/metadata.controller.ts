@@ -36,10 +36,7 @@ export async function getOutletByCodeController(req: Request, res: Response) {
 export async function getOutletStatusController(req: Request, res: Response) {
   const { code } = requireValidatedParams<{ code: string }>(req);
   const data = await getOutletStatusByCode(readRequestMarket(req), code);
-  setPublicCacheHeaders(res, {
-    maxAgeSeconds: 60,
-    staleWhileRevalidateSeconds: 5 * 60,
-  });
+  res.setHeader("Cache-Control", "no-store");
 
   return sendSuccess(res, data);
 }

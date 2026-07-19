@@ -75,6 +75,34 @@ vi.mock("@repo/db", () => ({
   },
 }));
 
+const alwaysOpenSchedule = Object.fromEntries(
+  ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((day) => [day, ["00:00-23:59"]]),
+);
+const alwaysClosedSchedule = Object.fromEntries(
+  ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((day) => [day, []]),
+);
+
+function cartOutlet(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "33333333-3333-4333-8333-333333333333",
+    code: "VIZAG-01",
+    name: "Vizag Outlet",
+    market: "IN",
+    city: "Visakhapatnam",
+    address: "Beach Road",
+    postalCode: "530001",
+    timezone: "Asia/Kolkata",
+    latitude: { toNumber: () => 17.6868 },
+    longitude: { toNumber: () => 83.2185 },
+    defaultDeliveryRadiusKm: { toNumber: () => 5 },
+    operatingHours: alwaysOpenSchedule,
+    orderingOverride: null,
+    orderingOverrideUntil: null,
+    deliveryZones: [],
+    ...overrides,
+  };
+}
+
 describe("public catalog routes", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -231,7 +259,9 @@ describe("public catalog routes", () => {
       latitude: { toNumber: () => 17.6868 },
       longitude: { toNumber: () => 83.2185 },
       defaultDeliveryRadiusKm: { toNumber: () => 5 },
-      operatingHours: null,
+      operatingHours: alwaysOpenSchedule,
+      orderingOverride: null,
+      orderingOverrideUntil: null,
       deliveryZones: [],
     });
     dbMocks.kitchenFindMany.mockResolvedValue([
@@ -331,7 +361,7 @@ describe("public catalog routes", () => {
           latitude: 17.6868,
           longitude: 83.2185,
           defaultDeliveryRadiusKm: 5,
-          operatingHours: null,
+          operatingHours: alwaysOpenSchedule,
           paymentSettings: {
             online: { enabled: true, guestsEnabled: true },
             cod: { enabled: false, guestsEnabled: false },
@@ -481,7 +511,9 @@ describe("public catalog routes", () => {
       latitude: { toNumber: () => 17.6868 },
       longitude: { toNumber: () => 83.2185 },
       defaultDeliveryRadiusKm: { toNumber: () => 5 },
-      operatingHours: null,
+      operatingHours: alwaysOpenSchedule,
+      orderingOverride: null,
+      orderingOverrideUntil: null,
       deliveryZones: [
         {
           id: "44444444-4444-4444-8444-444444444444",
@@ -582,6 +614,14 @@ describe("public catalog routes", () => {
     });
     expect(response.body).toEqual({
       data: {
+        availability: expect.objectContaining({
+          open: true,
+          instantOrderingOpen: true,
+          preorderOrderingOpen: true,
+          reason: "open",
+          source: "schedule",
+          timezone: "Asia/Kolkata",
+        }),
         outlet: {
           id: "33333333-3333-4333-8333-333333333333",
           code: "VIZAG-01",
@@ -634,7 +674,9 @@ describe("public catalog routes", () => {
       latitude: { toNumber: () => 17.6868 },
       longitude: { toNumber: () => 83.2185 },
       defaultDeliveryRadiusKm: { toNumber: () => 5 },
-      operatingHours: null,
+      operatingHours: alwaysClosedSchedule,
+      orderingOverride: null,
+      orderingOverrideUntil: null,
       deliveryZones: [],
     });
     dbMocks.preOrderSlotFindFirst.mockResolvedValue({
@@ -736,6 +778,15 @@ describe("public catalog routes", () => {
       }),
     ]);
     expect(response.body.data.unavailableItems).toEqual([]);
+    expect(response.body.data.availability).toEqual(
+      expect.objectContaining({
+        open: false,
+        instantOrderingOpen: false,
+        preorderOrderingOpen: true,
+        reason: "scheduled_closed",
+        source: "schedule",
+      }),
+    );
   });
 
   it("marks preorder carts unavailable when selected mode capacity is full", async () => {
@@ -751,7 +802,9 @@ describe("public catalog routes", () => {
       latitude: { toNumber: () => 17.6868 },
       longitude: { toNumber: () => 83.2185 },
       defaultDeliveryRadiusKm: { toNumber: () => 5 },
-      operatingHours: null,
+      operatingHours: alwaysOpenSchedule,
+      orderingOverride: null,
+      orderingOverrideUntil: null,
       deliveryZones: [],
     });
     dbMocks.preOrderSlotFindFirst.mockResolvedValue({
@@ -865,7 +918,9 @@ describe("public catalog routes", () => {
       latitude: { toNumber: () => 17.6868 },
       longitude: { toNumber: () => 83.2185 },
       defaultDeliveryRadiusKm: { toNumber: () => 5 },
-      operatingHours: null,
+      operatingHours: alwaysOpenSchedule,
+      orderingOverride: null,
+      orderingOverrideUntil: null,
       deliveryZones: [
         {
           id: "44444444-4444-4444-8444-444444444444",
@@ -897,6 +952,14 @@ describe("public catalog routes", () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       data: {
+        availability: expect.objectContaining({
+          open: true,
+          instantOrderingOpen: true,
+          preorderOrderingOpen: true,
+          reason: "open",
+          source: "schedule",
+          timezone: "Asia/Kolkata",
+        }),
         outlet: {
           id: "33333333-3333-4333-8333-333333333333",
           code: "VIZAG-01",
@@ -915,5 +978,63 @@ describe("public catalog routes", () => {
         minimumOrderMet: true,
       },
     });
+  });
+
+  it("blocks an instant cart during a scheduled closure", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(
+      cartOutlet({ operatingHours: alwaysClosedSchedule }),
+    );
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/catalog/outlets/VIZAG-01/cart/validate")
+      .set("x-dk-market", "IN")
+      .send({
+        orderTiming: "instant",
+        fulfillmentType: "pickup",
+        items: [{ menuItemId: "77777777-7777-4777-8777-777777777777", quantity: 1 }],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.availability).toEqual(
+      expect.objectContaining({ reason: "scheduled_closed", instantOrderingOpen: false }),
+    );
+    expect(response.body.data.unavailableItems).toEqual([
+      {
+        menuItemId: "77777777-7777-4777-8777-777777777777",
+        reason: "The outlet is currently closed for instant orders.",
+      },
+    ]);
+    expect(dbMocks.menuItemFindMany).not.toHaveBeenCalled();
+  });
+
+  it("blocks instant and preorder carts during a manual closure", async () => {
+    dbMocks.outletFindFirst.mockResolvedValue(
+      cartOutlet({ orderingOverride: "closed" }),
+    );
+    dbMocks.preOrderSlotFindFirst.mockResolvedValue({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      orderCutoffAt: new Date("2099-01-04T18:00:00.000Z"),
+      advanceCapacity: 2,
+      payLaterCapacity: 2,
+    });
+
+    const { createApp } = await import("@/app.js");
+    const app = createApp();
+    const item = { menuItemId: "77777777-7777-4777-8777-777777777777", quantity: 1 };
+    const [instant, preorder] = await Promise.all([
+      request(app).post("/api/v1/catalog/outlets/VIZAG-01/cart/validate").set("x-dk-market", "IN").send({ orderTiming: "instant", fulfillmentType: "pickup", items: [item] }),
+      request(app).post("/api/v1/catalog/outlets/VIZAG-01/cart/validate").set("x-dk-market", "IN").send({ orderTiming: "pre_order", date: "2099-01-05", slot: "EVENING", preOrderMode: "advance", items: [item] }),
+    ]);
+
+    expect([instant.status, preorder.status]).toEqual([200, 200]);
+    for (const response of [instant, preorder]) {
+      expect(response.body.data.availability).toEqual(
+        expect.objectContaining({ reason: "manual_closed", instantOrderingOpen: false, preorderOrderingOpen: false }),
+      );
+      expect(response.body.data.unavailableItems[0].reason).toBe(
+        "Ordering is temporarily closed by the outlet.",
+      );
+    }
   });
 });

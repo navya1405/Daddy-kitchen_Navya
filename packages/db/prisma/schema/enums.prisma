@@ -9,6 +9,11 @@ enum OutletStatus {
   pilot
 }
 
+enum OrderingOverride {
+  open
+  closed
+}
+
 enum KitchenStatus {
   open
   closed

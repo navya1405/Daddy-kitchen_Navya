@@ -26,6 +26,10 @@ import type { CartMode } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type {
+  EffectiveOutletAvailabilityDto,
+} from "@repo/shared";
+import { OutletClosedNotice } from "@/components/public/outlet-closed-notice";
+import type {
   Kitchen,
   MarketSnapshot,
   MenuItem,
@@ -100,6 +104,7 @@ type KitchenDetailViewProps = {
   market: MarketSnapshot;
   locale: string;
   cartMode: CartMode;
+  availability: EffectiveOutletAvailabilityDto | null;
 };
 
 function scrollToMenuItemAnchor(anchorId: string) {
@@ -114,6 +119,7 @@ export function KitchenDetailView({
   kitchen,
   locale,
   cartMode,
+  availability,
 }: KitchenDetailViewProps) {
   const [menuSearch, setMenuSearch] = useState("");
   const [food, setFood] = useState<FoodFilter>("all");
@@ -187,6 +193,11 @@ export function KitchenDetailView({
   return (
     <div className="min-h-full bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-6">
+        {availability && !availability.instantOrderingOpen ? (
+          <div className="mb-5">
+            <OutletClosedNotice availability={availability} locale={locale} />
+          </div>
+        ) : null}
         <section
           className="overflow-hidden rounded-2xl border-2 border-border bg-card sm:rounded-3xl"
           aria-label="Kitchen"

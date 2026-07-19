@@ -4,6 +4,7 @@ import { KitchenDetailView } from "@/components/public/kitchen-detail-view";
 import { cartModeFromCatalogOptions } from "@/lib/cart-mode";
 import {
   fetchKitchenMenu,
+  fetchOutletStatus,
   resolvePublicCatalogOptions,
 } from "@/lib/public-api";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
@@ -39,7 +40,7 @@ export default async function KitchenMenuPage({
   const preorderSlot =
     catalogOpts.orderTiming === "pre_order" ? slot : undefined;
 
-  const outletMenu = await fetchKitchenMenu(
+  const [outletMenu, status] = await Promise.all([fetchKitchenMenu(
     runtime,
     outletCode,
     kitchenSlug,
@@ -47,7 +48,7 @@ export default async function KitchenMenuPage({
       ...catalogOpts,
       ...(preorderSlot ? { slot: preorderSlot } : {}),
     },
-  );
+  ), fetchOutletStatus(runtime, outletCode)]);
 
   if (!outletMenu) {
     notFound();
@@ -69,6 +70,7 @@ export default async function KitchenMenuPage({
         ...catalogOpts,
         slot: preorderSlot,
       })}
+      availability={status?.availability ?? null}
     />
   );
 }
