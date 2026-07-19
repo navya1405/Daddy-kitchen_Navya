@@ -20,6 +20,7 @@ import {
 import { OrderFeedbackSection } from "@/components/public/order-feedback-section";
 import { OrderStatusRefresh } from "@/components/public/order-status-refresh";
 import { PaymentPendingBadge } from "@/components/public/payment-pending-badge";
+import { PreorderCancelButton } from "@/components/public/preorder-cancel-button";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -251,6 +252,8 @@ export default async function OrderConfirmationPage({
     ? `${order.deliveryEtaMinutes} min`
     : null;
   const preOrder = order.preOrder;
+  const canCancelPreOrder =
+    preOrder !== null && ["placed", "confirmed"].includes(order.status);
   const cancellationReason = order.cancellationReason;
   const refundSummary = orderDetails.refunds;
   const showRefunds = refundSummary.lines.length > 0;
@@ -264,6 +267,7 @@ export default async function OrderConfirmationPage({
         return preOrder.slotTime ? `${date}, ${preOrder.slotTime}` : date;
       })()
     : null;
+  const showPreOrderSchedule = preOrderSchedule && !isCancelled;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pt-2 sm:px-6 sm:pt-4">
@@ -322,7 +326,7 @@ export default async function OrderConfirmationPage({
               <p className="text-xs text-muted-foreground">
                 {outlet.city} · Placed {placedDate}
               </p>
-              {preOrderSchedule ? (
+              {showPreOrderSchedule ? (
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-teal-700">
                   <CalendarClock className="size-3.5 shrink-0" />
                   Scheduled for {preOrderSchedule}
@@ -380,7 +384,7 @@ export default async function OrderConfirmationPage({
           </span>
         </div>
 
-        {preOrderSchedule ? (
+        {showPreOrderSchedule ? (
           <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5">
             <CalendarClock className="mt-0.5 size-4 shrink-0 text-teal-700" />
             <p className="text-xs leading-5 text-teal-800">
@@ -388,6 +392,17 @@ export default async function OrderConfirmationPage({
               <span className="font-semibold">{preOrderSchedule}</span>.
               Preparation begins closer to your fulfilment date.
             </p>
+          </div>
+        ) : null}
+
+        {canCancelPreOrder ? (
+          <div className="mt-3 flex justify-end">
+            <PreorderCancelButton
+              publicId={order.orderNumber}
+              currency={order.currency}
+              locale={locale}
+              preOrder={preOrder}
+            />
           </div>
         ) : null}
 

@@ -533,12 +533,16 @@ function SlotForm({
           <TextField
             label="Order cutoff"
             type="datetime-local"
+            placeholder="No cutoff"
+            description="Blank = customers can book until the slot closes manually."
             value={form.orderCutoffAt}
             onChange={(orderCutoffAt) => setForm({ ...form, orderCutoffAt })}
           />
           <TextField
             label="Amendment cutoff"
             type="datetime-local"
+            placeholder="No cutoff"
+            description="Blank = no amendment cutoff is set."
             value={form.amendmentCutoffAt}
             onChange={(amendmentCutoffAt) =>
               setForm({ ...form, amendmentCutoffAt })
@@ -547,6 +551,8 @@ function SlotForm({
           <TextField
             label="Cancellation window hours"
             type="number"
+            placeholder="Free cancellation anytime"
+            description="Blank = no non-refundable window; paid advance amounts remain refundable when customers cancel."
             value={form.cancellationWindowHours}
             onChange={(cancellationWindowHours) =>
               setForm({ ...form, cancellationWindowHours })
@@ -555,12 +561,16 @@ function SlotForm({
           <TextField
             label="Advance capacity"
             type="number"
+            placeholder="Unlimited"
+            description="Blank = unlimited advance bookings."
             value={form.advanceCapacity}
             onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
           />
           <TextField
             label="Pay-later capacity"
             type="number"
+            placeholder="Unlimited"
+            description="Blank = unlimited pay-later bookings."
             value={form.payLaterCapacity}
             onChange={(payLaterCapacity) =>
               setForm({ ...form, payLaterCapacity })

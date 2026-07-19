@@ -36,6 +36,7 @@ type PreOrderCheckoutContext = {
   slotId: string;
   slotCode: string;
   slotName: string;
+  slotTime: string | null;
   fulfillmentDate: string;
   cancellationWindowHours: number | null;
   cancellationLabel: string | null;
@@ -105,6 +106,7 @@ async function resolvePreOrderCheckoutContext(
     id: true,
     code: true,
     name: true,
+    slotTime: true,
     fulfillmentDate: true,
     cancellationWindowHours: true,
   };
@@ -155,6 +157,7 @@ async function resolvePreOrderCheckoutContext(
     slotId: slot.id,
     slotCode: slot.code,
     slotName: slot.name,
+    slotTime: slot.slotTime,
     fulfillmentDate: toIsoDate(slot.fulfillmentDate),
     cancellationWindowHours: slot.cancellationWindowHours,
     cancellationLabel: formatCancellationLabel(slot.cancellationWindowHours),
@@ -174,6 +177,7 @@ function buildPreOrderQuote(input: {
       slotId: input.context.slotId,
       slotCode: input.context.slotCode,
       slotName: input.context.slotName,
+      slotTime: input.context.slotTime,
       fulfillmentDate: input.context.fulfillmentDate,
       mode: input.mode,
       payNowMinor: 0,
@@ -204,6 +208,7 @@ function buildPreOrderQuote(input: {
     slotId: input.context.slotId,
     slotCode: input.context.slotCode,
     slotName: input.context.slotName,
+    slotTime: input.context.slotTime,
     fulfillmentDate: input.context.fulfillmentDate,
     mode: input.mode,
     payNowMinor,

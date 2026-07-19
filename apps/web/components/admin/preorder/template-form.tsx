@@ -67,12 +67,16 @@ export function TemplateForm({
           <TextField
             label="Advance capacity"
             type="number"
+            placeholder="Unlimited"
+            description="Blank = unlimited advance bookings."
             value={form.advanceCapacity}
             onChange={(advanceCapacity) => setForm({ ...form, advanceCapacity })}
           />
           <TextField
             label="Pay-later capacity"
             type="number"
+            placeholder="Unlimited"
+            description="Blank = unlimited pay-later bookings."
             value={form.payLaterCapacity}
             onChange={(payLaterCapacity) =>
               setForm({ ...form, payLaterCapacity })
@@ -81,6 +85,8 @@ export function TemplateForm({
           <TextField
             label="Booking cutoff (hours before)"
             type="number"
+            placeholder="No cutoff"
+            description="Blank = customers can book until the slot closes manually."
             value={form.bookingCutoffHoursBefore}
             onChange={(bookingCutoffHoursBefore) =>
               setForm({ ...form, bookingCutoffHoursBefore })
@@ -89,6 +95,8 @@ export function TemplateForm({
           <TextField
             label="Amendment cutoff (hours before)"
             type="number"
+            placeholder="No cutoff"
+            description="Blank = no amendment cutoff is set."
             value={form.amendmentCutoffHoursBefore}
             onChange={(amendmentCutoffHoursBefore) =>
               setForm({ ...form, amendmentCutoffHoursBefore })
@@ -97,6 +105,8 @@ export function TemplateForm({
           <TextField
             label="Cancellation window (hours)"
             type="number"
+            placeholder="Free cancellation anytime"
+            description="Blank = no non-refundable window; paid advance amounts remain refundable when customers cancel."
             value={form.cancellationWindowHours}
             onChange={(cancellationWindowHours) =>
               setForm({ ...form, cancellationWindowHours })

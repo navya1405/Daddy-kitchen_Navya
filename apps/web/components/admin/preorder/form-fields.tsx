@@ -26,12 +26,16 @@ export function TextField({
   onChange,
   type = "text",
   required = false,
+  placeholder,
+  description,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   type?: string;
   required?: boolean;
+  placeholder?: string;
+  description?: string;
 }) {
   return (
     <div className="space-y-1.5">
@@ -40,9 +44,15 @@ export function TextField({
         type={type}
         value={value}
         required={required}
+        placeholder={placeholder}
         min={type === "number" ? 0 : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
+      {description ? (
+        <p className="text-xs leading-snug text-muted-foreground">
+          {description}
+        </p>
+      ) : null}
     </div>
   );
 }

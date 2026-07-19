@@ -63,7 +63,11 @@ type PublicOrderRow = Prisma.OrderGetPayload<{
       select: { estimatedDeliveryMinutes: true };
     };
     statusLogs: { orderBy: { createdAt: "desc" }; take: 10 };
-    preOrder: { include: { slot: { select: { slotTime: true } } } };
+    preOrder: {
+      include: {
+        slot: { select: { slotTime: true; cancellationWindowHours: true } };
+      };
+    };
   };
 }>;
 
@@ -89,7 +93,11 @@ type GuestTrackedOrderRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     _count: { select: { items: true } };
-    preOrder: { include: { slot: { select: { slotTime: true } } } };
+    preOrder: {
+      include: {
+        slot: { select: { slotTime: true; cancellationWindowHours: true } };
+      };
+    };
   };
 }>;
 
@@ -333,12 +341,23 @@ function toPreOrderSummary(
         Prisma.PreOrderGetPayload<object>,
         "mode" | "fulfillmentDate"
       > & {
-        slot: { slotTime: string | null } | null;
+        slot: {
+          slotTime: string | null;
+          cancellationWindowHours: number | null;
+        } | null;
       })
     | null,
   order: Pick<PublicOrderRow, "paidMinor" | "balanceDueMinor">,
 ): PublicOrderDetailDto["preOrder"] {
   if (!preOrder) return null;
+  const cancellationWindowHours = preOrder.slot?.cancellationWindowHours ?? null;
+  const cancellationCutoffAt =
+    cancellationWindowHours == null
+      ? null
+      : new Date(
+          preOrder.fulfillmentDate.getTime() -
+            cancellationWindowHours * 60 * 60 * 1000,
+        ).toISOString();
 
   return {
     fulfillmentDate: toDateOnly(preOrder.fulfillmentDate),
@@ -346,6 +365,8 @@ function toPreOrderSummary(
     mode: preOrder.mode === "advance" ? "advance" : "pay_later",
     depositPaidMinor: order.paidMinor,
     balanceDueMinor: order.balanceDueMinor,
+    cancellationWindowHours,
+    cancellationCutoffAt,
   };
 }
 
@@ -1284,7 +1305,11 @@ export async function getPublicOrderDetail(input: {
       },
       deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
       statusLogs: { orderBy: { createdAt: "desc" }, take: 10 },
-      preOrder: { include: { slot: { select: { slotTime: true } } } },
+      preOrder: {
+        include: {
+          slot: { select: { slotTime: true, cancellationWindowHours: true } },
+        },
+      },
     },
   });
 
@@ -1324,7 +1349,11 @@ export async function listGuestTrackedOrders(input: {
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       _count: { select: { items: true } },
-      preOrder: { include: { slot: { select: { slotTime: true } } } },
+      preOrder: {
+        include: {
+          slot: { select: { slotTime: true, cancellationWindowHours: true } },
+        },
+      },
     },
     orderBy: { placedAt: "desc" },
     take: maxGuestTrackedOrders,

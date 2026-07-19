@@ -1616,7 +1616,7 @@ describe("public guest order creation route", () => {
         preOrder: {
           mode: "advance",
           fulfillmentDate: new Date("2026-06-20T00:00:00.000Z"),
-          slot: { slotTime: "19:00" },
+          slot: { slotTime: "19:00", cancellationWindowHours: 24 },
         },
       }),
     );
@@ -1633,6 +1633,8 @@ describe("public guest order creation route", () => {
       mode: "advance",
       depositPaidMinor: 200,
       balanceDueMinor: 3880,
+      cancellationWindowHours: 24,
+      cancellationCutoffAt: "2026-06-19T00:00:00.000Z",
     });
   });
 

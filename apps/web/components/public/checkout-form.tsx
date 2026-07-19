@@ -839,7 +839,10 @@ export function CheckoutForm({
           (item) => item.menuItemId,
         ),
       );
-  const modeDisplayLabel = cartModeDisplayLabel(cartMode);
+  const modeDisplayLabel =
+    cartMode.orderTiming === "pre_order"
+      ? "Preorder"
+      : cartModeDisplayLabel(cartMode);
   const quoteReady = quote.data?.canPlaceOrder === true;
   const quoteRefreshing = quote.isFetching;
   const deliveryServiceabilityResult =
@@ -1044,19 +1047,57 @@ export function CheckoutForm({
   const maskCode = (code: string) =>
     code.length <= 4 ? code : `••••${code.slice(-4)}`;
   const preOrderSummary = quote.data?.preOrder ?? null;
-  const preOrderModeLabel =
-    cartMode.preOrderMode === "advance"
-      ? "Advance booking"
-      : cartMode.preOrderMode === "pay_later"
-        ? "Pay later booking"
-        : "Preorder booking";
+  const formatPreOrderDate = (value: string | null | undefined) => {
+    if (!value) return null;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime())) return value;
+
+    const day = date.getUTCDate();
+    const suffix =
+      day % 100 >= 11 && day % 100 <= 13
+        ? "th"
+        : day % 10 === 1
+          ? "st"
+          : day % 10 === 2
+            ? "nd"
+            : day % 10 === 3
+              ? "rd"
+              : "th";
+    const month = new Intl.DateTimeFormat(locale, {
+      month: "long",
+      timeZone: "UTC",
+    }).format(date);
+    const weekday = new Intl.DateTimeFormat(locale, {
+      weekday: "long",
+      timeZone: "UTC",
+    }).format(date);
+
+    return `${day}${suffix} ${month} ${date.getUTCFullYear()}, ${weekday}`;
+  };
+  const formatPreOrderSlotTime = (value: string | null | undefined) => {
+    if (!value) return null;
+    const [hoursText = "0", minutes = "00"] = value.split(":");
+    const hours = Number.parseInt(hoursText, 10);
+    if (Number.isNaN(hours)) return value;
+    const period = hours >= 12 ? "pm" : "am";
+    const displayHours = hours % 12 || 12;
+    return `${displayHours}:${minutes} ${period}`;
+  };
+  const preOrderSlotTimeLabel = formatPreOrderSlotTime(
+    preOrderSummary?.slotTime,
+  );
+  const preOrderDateLabel = preOrderSummary
+    ? formatPreOrderDate(preOrderSummary.fulfillmentDate)
+    : formatPreOrderDate(cartMode.date);
+  const preOrderSlotLabel = preOrderSummary?.slotName ?? cartMode.slot ?? null;
+  const preOrderDueNowLabel = displayedPayNowMinor > 0
+    ? "Advance amount"
+    : "No advance amount";
   const onlinePaymentAmountMinor =
     quote.data?.preOrder?.payNowMinor ?? quote.data?.totals.balanceDueMinor ?? 0;
-  const preOrderFulfillmentLabel = preOrderSummary
-    ? `${preOrderSummary.fulfillmentDate} · ${preOrderSummary.slotName}`
-    : cartMode.date && cartMode.slot
-      ? `${cartMode.date} · ${cartMode.slot}`
-      : "Fulfilment window not selected";
+  const preOrderSlotSummaryLabel = [preOrderSlotLabel, preOrderSlotTimeLabel]
+    .filter(Boolean)
+    .join(" · ");
   const paymentReturnUrl = onlinePayment
     ? `${
         typeof window === "undefined" ? "" : window.location.origin
@@ -1741,29 +1782,21 @@ export function CheckoutForm({
               Preorder details
             </p>
             <h2 className="mt-1 text-xl font-extrabold text-violet-950">
-              {preOrderFulfillmentLabel}
+              {preOrderDateLabel ?? "Fulfilment date not selected"}
             </h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-violet-200 bg-white/75 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">
-                  Booking mode
-                </p>
-                <p className="mt-1 font-semibold">{preOrderModeLabel}</p>
-              </div>
-              <div className="rounded-2xl border border-violet-200 bg-white/75 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">
-                  Cancellation
-                </p>
-                <p className="mt-1 font-semibold">
-                  {preOrderSummary?.cancellationLabel ??
-                    "Cancellation window will be confirmed with the slot."}
-                </p>
-              </div>
-            </div>
+            {preOrderSlotSummaryLabel ? (
+              <p className="mt-2 text-base font-semibold text-violet-950">
+                Slot: {preOrderSlotSummaryLabel}
+              </p>
+            ) : null}
+            {preOrderSummary?.cancellationLabel ? (
+              <p className="mt-2 text-sm font-medium text-violet-900">
+                {preOrderSummary.cancellationLabel}
+              </p>
+            ) : null}
             {!preOrderContextComplete ? (
               <p className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 font-medium text-amber-950">
-                Choose a fulfilment date, slot, and booking mode before quoting
-                this preorder.
+                Choose a fulfilment date and slot before quoting this preorder.
               </p>
             ) : null}
           </section>
@@ -2258,8 +2291,13 @@ export function CheckoutForm({
                 </div>
               ) : null}
               {isPreorderCart ? (
-                <div className="flex items-center justify-between text-base">
-                  <span className="font-semibold">Due now</span>
+                <div className="flex items-start justify-between gap-4 text-base">
+                  <span>
+                    <span className="block font-semibold">Due now</span>
+                    <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                      {preOrderDueNowLabel}
+                    </span>
+                  </span>
                   <span className="text-lg font-extrabold">
                     {formatMoney(displayedPayNowMinor, currency, locale)}
                   </span>

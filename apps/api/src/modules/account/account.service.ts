@@ -26,7 +26,11 @@ type AccountOrderListRow = Prisma.OrderGetPayload<{
   include: {
     outlet: { select: { id: true; code: true; name: true; city: true } };
     _count: { select: { items: true } };
-    preOrder: { include: { slot: { select: { slotTime: true } } } };
+    preOrder: {
+      include: {
+        slot: { select: { slotTime: true; cancellationWindowHours: true } };
+      };
+    };
   };
 }>;
 
@@ -41,7 +45,11 @@ type AccountOrderDetailRow = Prisma.OrderGetPayload<{
     };
     deliveryAssignment: { select: { estimatedDeliveryMinutes: true } };
     statusLogs: { orderBy: { createdAt: "desc" }; take: 10 };
-    preOrder: { include: { slot: { select: { slotTime: true } } } };
+    preOrder: {
+      include: {
+        slot: { select: { slotTime: true; cancellationWindowHours: true } };
+      };
+    };
   };
 }>;
 
@@ -58,12 +66,23 @@ function toIso(value: Date): string {
 function toPreOrderSummary(
   preOrder:
     | (Pick<Prisma.PreOrderGetPayload<object>, "mode" | "fulfillmentDate"> & {
-        slot: { slotTime: string | null } | null;
+        slot: {
+          slotTime: string | null;
+          cancellationWindowHours: number | null;
+        } | null;
       })
     | null,
   order: { paidMinor: number; balanceDueMinor: number },
 ): AccountOrderDetailDto["preOrder"] {
   if (!preOrder) return null;
+  const cancellationWindowHours = preOrder.slot?.cancellationWindowHours ?? null;
+  const cancellationCutoffAt =
+    cancellationWindowHours == null
+      ? null
+      : new Date(
+          preOrder.fulfillmentDate.getTime() -
+            cancellationWindowHours * 60 * 60 * 1000,
+        ).toISOString();
 
   return {
     fulfillmentDate: preOrder.fulfillmentDate.toISOString().slice(0, 10),
@@ -71,6 +90,8 @@ function toPreOrderSummary(
     mode: preOrder.mode === "advance" ? "advance" : "pay_later",
     depositPaidMinor: order.paidMinor,
     balanceDueMinor: order.balanceDueMinor,
+    cancellationWindowHours,
+    cancellationCutoffAt,
   };
 }
 
@@ -336,7 +357,11 @@ export async function listAccountOrders(
     include: {
       outlet: { select: { id: true, code: true, name: true, city: true } },
       _count: { select: { items: true } },
-      preOrder: { include: { slot: { select: { slotTime: true } } } },
+      preOrder: {
+        include: {
+          slot: { select: { slotTime: true, cancellationWindowHours: true } },
+        },
+      },
     },
     orderBy: { placedAt: "desc" },
   });
@@ -563,7 +588,11 @@ export async function getAccountOrder(
       },
       deliveryAssignment: { select: { estimatedDeliveryMinutes: true } },
       statusLogs: { orderBy: { createdAt: "desc" }, take: 10 },
-      preOrder: { include: { slot: { select: { slotTime: true } } } },
+      preOrder: {
+        include: {
+          slot: { select: { slotTime: true, cancellationWindowHours: true } },
+        },
+      },
     },
   });
 

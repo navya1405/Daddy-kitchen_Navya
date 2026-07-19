@@ -247,6 +247,7 @@ export const PublicCheckoutPreOrderDtoSchema = z.object({
   slotId: z.string().uuid(),
   slotCode: z.string(),
   slotName: z.string(),
+  slotTime: z.string().nullable(),
   fulfillmentDate: checkoutFulfillmentDateSchema,
   mode: publicPreOrderModeSchema,
   payNowMinor: z.number().int().nonnegative(),
@@ -262,6 +263,8 @@ export const PublicOrderPreOrderSummaryDtoSchema = z.object({
   mode: publicPreOrderModeSchema,
   depositPaidMinor: z.number().int().nonnegative(),
   balanceDueMinor: z.number().int().nonnegative(),
+  cancellationWindowHours: z.number().int().nonnegative().nullable(),
+  cancellationCutoffAt: z.string().datetime().nullable(),
 });
 
 export const PublicCheckoutQuoteDtoSchema = z.object({
