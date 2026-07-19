@@ -2,6 +2,7 @@ import {
   publicQuickModeToUrlMode,
   type PublicQuickMode,
 } from "@/lib/public-quick-mode";
+import { cartModeToQuickMode, type CartMode } from "@/lib/cart-mode";
 
 type PublicCatalogModeParams = {
   orderTiming?: "instant" | "pre_order";
@@ -25,6 +26,13 @@ export function buildPublicModeQuery(
     params.set("preOrderMode", catalogOptions.preOrderMode ?? "advance");
   }
   return params.toString();
+}
+
+export function buildPublicModeQueryFromCartMode(
+  cartMode: CartMode | null | undefined,
+): string {
+  if (!cartMode) return "";
+  return buildPublicModeQuery(cartModeToQuickMode(cartMode), cartMode);
 }
 
 export function slugifyMenuAnchor(value: string) {

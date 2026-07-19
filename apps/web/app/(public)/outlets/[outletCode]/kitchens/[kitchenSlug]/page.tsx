@@ -2,11 +2,15 @@ import { notFound } from "next/navigation";
 
 import { KitchenDetailView } from "@/components/public/kitchen-detail-view";
 import { cartModeFromCatalogOptions } from "@/lib/cart-mode";
+import { buildPublicModeQuery } from "@/lib/public-menu-links";
 import {
   fetchKitchenMenu,
   fetchOutletStatus,
   resolvePublicCatalogOptions,
 } from "@/lib/public-api";
+import {
+  parsePublicQuickMode,
+} from "@/lib/public-quick-mode";
 import { getRequestRuntimeConfig } from "@/lib/runtime";
 
 type KitchenMenuPageProps = {
@@ -60,6 +64,12 @@ export default async function KitchenMenuPage({
     notFound();
   }
 
+  const modeQuery = buildPublicModeQuery(parsePublicQuickMode(mode ?? quick), {
+    ...catalogOpts,
+    slot: preorderSlot,
+  });
+  const allKitchensHref = `/outlets/${encodeURIComponent(outletCode)}${modeQuery ? `?${modeQuery}` : ""}`;
+
   return (
     <KitchenDetailView
       outlet={outletMenu.outlet}
@@ -70,6 +80,7 @@ export default async function KitchenMenuPage({
         ...catalogOpts,
         slot: preorderSlot,
       })}
+      allKitchensHref={allKitchensHref}
       availability={status?.availability ?? null}
     />
   );

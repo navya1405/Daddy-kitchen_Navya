@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import {
+  ArrowLeft,
   ArrowUpDown,
   Clock,
   MapPin,
@@ -104,6 +106,7 @@ type KitchenDetailViewProps = {
   market: MarketSnapshot;
   locale: string;
   cartMode: CartMode;
+  allKitchensHref: string;
   availability: EffectiveOutletAvailabilityDto | null;
 };
 
@@ -119,6 +122,7 @@ export function KitchenDetailView({
   kitchen,
   locale,
   cartMode,
+  allKitchensHref,
   availability,
 }: KitchenDetailViewProps) {
   const [menuSearch, setMenuSearch] = useState("");
@@ -226,6 +230,13 @@ export function KitchenDetailView({
                   </p>
                 </div>
               </div>
+              <Link
+                href={allKitchensHref}
+                className="inline-flex shrink-0 items-center gap-2 rounded-2xl border-2 border-primary/25 bg-card px-3 py-2 text-xs font-extrabold text-primary transition-colors hover:bg-primary/5 sm:px-4 sm:py-2.5 sm:text-sm"
+              >
+                <ArrowLeft className="size-4" strokeWidth={2.5} aria-hidden />
+                All kitchens
+              </Link>
             </div>
 
             <div className="mt-6 border-l-4 border-primary pl-4 sm:mt-8">

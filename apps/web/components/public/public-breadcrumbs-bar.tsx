@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Fragment } from "react";
 import type { PublicOutletMetadataDto } from "@repo/shared";
 
@@ -14,7 +14,19 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { isPublicAuthEntryPath } from "@/lib/public-nav";
+import { buildPublicModeQueryFromCartMode } from "@/lib/public-menu-links";
 import { cn } from "@/lib/utils";
+import { useCartMode, useCartOutletCode } from "@/stores/cart";
+
+const MODE_QUERY_KEYS = [
+  "mode",
+  "quick",
+  "orderTiming",
+  "fulfillmentType",
+  "date",
+  "slot",
+  "preOrderMode",
+] as const;
 
 function humanizeSegment(slug: string): string {
   return slug
@@ -35,7 +47,10 @@ export type RouteSegment =
     }
   | { key: string; kind: "current"; label: string };
 
-export function segmentsForPath(pathname: string): RouteSegment[] | null {
+export function segmentsForPath(
+  pathname: string,
+  modeQuery = "",
+): RouteSegment[] | null {
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return null;
 
@@ -105,6 +120,7 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
   if (head === "outlets" && parts[1]) {
     const code = parts[1];
     const base = `/outlets/${code}`;
+    const outletHref = modeQuery ? `${base}?${modeQuery}` : base;
     const third = parts[2];
 
     if (!third) {
@@ -112,7 +128,7 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
         key: `out-${code}`,
         kind: "outlet",
         code,
-        href: base,
+        href: outletHref,
         isCurrent: true,
       });
       return out;
@@ -122,7 +138,7 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
       key: `out-${code}`,
       kind: "outlet",
       code,
-      href: base,
+      href: outletHref,
       isCurrent: false,
     });
 
@@ -155,6 +171,15 @@ export function segmentsForPath(pathname: string): RouteSegment[] | null {
   }
 
   return null;
+}
+
+function publicModeQueryFromSearch(searchParams: URLSearchParams): string {
+  const query = new URLSearchParams();
+  for (const key of MODE_QUERY_KEYS) {
+    const value = searchParams.get(key);
+    if (value) query.set(key, value);
+  }
+  return query.toString();
 }
 
 function OutletCrumb({
@@ -194,12 +219,21 @@ export function PublicBreadcrumbsBar({
   initialOutlets,
 }: PublicBreadcrumbsBarProps) {
   const pathname = usePathname() ?? "/";
+  const searchParams = useSearchParams();
+  const cartMode = useCartMode();
+  const cartOutletCode = useCartOutletCode();
   if (pathname === "/" || pathname === "") return null;
   if (isPublicAuthEntryPath(pathname)) {
     return null;
   }
 
-  const segments = segmentsForPath(pathname);
+  const outletCode = pathname.split("/").filter(Boolean)[1];
+  const modeQuery =
+    publicModeQueryFromSearch(searchParams) ||
+    (outletCode && outletCode === cartOutletCode
+      ? buildPublicModeQueryFromCartMode(cartMode)
+      : "");
+  const segments = segmentsForPath(pathname, modeQuery);
   if (!segments || segments.length === 0) return null;
 
   return (

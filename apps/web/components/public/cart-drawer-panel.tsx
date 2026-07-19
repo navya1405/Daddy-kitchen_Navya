@@ -21,6 +21,7 @@ import {
   normalizeCartMode,
 } from "@/lib/cart-mode";
 import { formatMoney } from "@/lib/money";
+import { buildPublicModeQueryFromCartMode } from "@/lib/public-menu-links";
 import {
   useCartMode,
   useCartOutletCode,
@@ -63,7 +64,8 @@ export function CartDrawerPanel({ locale }: CartDrawerPanelProps) {
   const router = useRouter();
   const { isAuthenticated, isPending: authPending } = useAuth();
 
-  const checkoutHref = `/outlets/${outletCode}/checkout`;
+  const checkoutModeQuery = buildPublicModeQueryFromCartMode(cartMode);
+  const checkoutHref = `/outlets/${outletCode}/checkout${checkoutModeQuery ? `?${checkoutModeQuery}` : ""}`;
 
   // Guests get a soft nudge to sign in before checking out; authenticated
   // users (and users whose session is still loading) go straight through.

@@ -76,7 +76,9 @@ export default async function PublicLayout({
           <PublicOutletClosedBanner />
         </Suspense>
       </div>
-      <PublicBreadcrumbsBar initialOutlets={outlets} />
+      <Suspense fallback={null}>
+        <PublicBreadcrumbsBar initialOutlets={outlets} />
+      </Suspense>
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {children}
       </main>
