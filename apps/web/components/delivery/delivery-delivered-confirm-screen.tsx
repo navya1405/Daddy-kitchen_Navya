@@ -1,11 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeliveryOrder } from "@/hooks/delivery/use-delivery-order";
 import {
@@ -25,6 +34,10 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
   const query = useDeliveryOrder(orderId);
   const mutation = useMarkDeliveryDelivered();
   const collectMutation = useCollectDeliveryPayment();
+  const [collectConfirmOpen, setCollectConfirmOpen] = useState(false);
+  const [confirmedCashMinor, setConfirmedCashMinor] = useState<number | null>(
+    null,
+  );
 
   if (query.isLoading || !query.data) {
     return (
@@ -38,10 +51,22 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
   const order = query.data;
   const ref = formatRef(order.displayReference);
   const amountToCollect = order.paymentSummary.balanceDueMinor;
+  const collectedCashMinor =
+    confirmedCashMinor ??
+    (order.paymentMethod === "cod" &&
+    amountToCollect === 0 &&
+    order.paymentSummary.paidMinor > 0
+      ? order.paymentSummary.paidMinor
+      : null);
   const needsCodCollection =
-    order.paymentMethod === "cod" && amountToCollect > 0;
-  const collectedAmount = formatMoney(
+    order.paymentMethod === "cod" && amountToCollect > 0 && !collectedCashMinor;
+  const amountToCollectLabel = formatMoney(
     amountToCollect,
+    order.currencyCode,
+    "en-GB",
+  );
+  const collectedAmountLabel = formatMoney(
+    collectedCashMinor ?? amountToCollect,
     order.currencyCode,
     "en-GB",
   );
@@ -63,6 +88,8 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
   async function handleCollectPayment() {
     try {
       await collectMutation.mutateAsync({ orderId });
+      setConfirmedCashMinor(amountToCollect);
+      setCollectConfirmOpen(false);
     } catch {
       // shown below
     }
@@ -122,7 +149,7 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
                 Collect cash
               </span>
               <span className="text-lg font-bold text-foreground">
-                {collectedAmount}
+                {amountToCollectLabel}
               </span>
             </div>
             {collectMutation.isError ? (
@@ -134,7 +161,7 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
               className="h-12 w-full"
               size="lg"
               variant="secondary"
-              onClick={handleCollectPayment}
+              onClick={() => setCollectConfirmOpen(true)}
               disabled={busy || collectMutation.isSuccess}
             >
               {collectMutation.isPending ? (
@@ -146,6 +173,33 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
                 ? "Cash collected"
                 : "Confirm cash collected"}
             </Button>
+            <p className="text-xs font-medium text-muted-foreground">
+              Confirm only after collecting {amountToCollectLabel} in cash from the
+              customer.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {!needsCodCollection && collectedCashMinor ? (
+        <Card className="border-success/40 bg-success/10">
+          <CardContent className="flex items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success text-primary-foreground">
+                <CheckCircle2 className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  Cash collected
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  You can now mark this order as delivered.
+                </p>
+              </div>
+            </div>
+            <span className="text-lg font-bold text-foreground">
+              {collectedAmountLabel}
+            </span>
           </CardContent>
         </Card>
       ) : null}
@@ -181,6 +235,45 @@ export function DeliveryDeliveredConfirmScreen({ orderId }: Props) {
           </p>
         </div>
       </div>
+
+      <Dialog open={collectConfirmOpen} onOpenChange={setCollectConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm cash collected?</DialogTitle>
+            <DialogDescription>
+              Please confirm you collected {amountToCollectLabel} in cash from the
+              customer before marking this order as delivered.
+            </DialogDescription>
+          </DialogHeader>
+          {collectMutation.isError ? (
+            <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs font-medium text-destructive">
+              Couldn&apos;t confirm collection. Try again.
+            </p>
+          ) : null}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              className="h-12 w-full text-base sm:flex-1"
+              onClick={() => setCollectConfirmOpen(false)}
+              disabled={collectMutation.isPending}
+            >
+              Not yet
+            </Button>
+            <Button
+              className="h-12 w-full text-base sm:flex-1"
+              onClick={handleCollectPayment}
+              disabled={collectMutation.isPending}
+            >
+              {collectMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="size-4" />
+              )}
+              Yes, collected
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

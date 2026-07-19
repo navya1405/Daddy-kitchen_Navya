@@ -6,6 +6,7 @@ const dbMocks = vi.hoisted(() => ({
   refundFindFirst: vi.fn(),
   giftCardFindFirst: vi.fn(),
   userMembershipFindFirst: vi.fn(),
+  deliveryAssignmentFindFirst: vi.fn(),
   userFindFirst: vi.fn(),
   customerFeedbackFindFirst: vi.fn(),
 }));
@@ -38,6 +39,9 @@ vi.mock("@repo/db", () => ({
     userMembership: {
       findFirst: dbMocks.userMembershipFindFirst,
     },
+    deliveryAssignment: {
+      findFirst: dbMocks.deliveryAssignmentFindFirst,
+    },
     user: {
       findFirst: dbMocks.userFindFirst,
     },
@@ -69,6 +73,7 @@ describe("notification events", () => {
     dbMocks.refundFindFirst.mockReset();
     dbMocks.giftCardFindFirst.mockReset();
     dbMocks.userMembershipFindFirst.mockReset();
+    dbMocks.deliveryAssignmentFindFirst.mockReset();
     dbMocks.userFindFirst.mockReset();
     dbMocks.customerFeedbackFindFirst.mockReset();
     configMocks.readEnv.mockReset();
@@ -256,6 +261,53 @@ describe("notification events", () => {
         subject: "Your order is on the way",
         idempotencyKey: "delivery.en_route:order-1:email:customer@example.com",
       }),
+    );
+  });
+
+  it("sends delivery assignment emails to the assigned driver", async () => {
+    dbMocks.deliveryAssignmentFindFirst.mockResolvedValue(
+      deliveryAssignmentRow(),
+    );
+
+    const { notifyDeliveryDriverAssigned } = await import(
+      "@/modules/notifications/notification-events.js"
+    );
+
+    await notifyDeliveryDriverAssigned({
+      market: "UK",
+      orderId: "order-1",
+      partnerUserId: "driver-user-1",
+    });
+
+    expect(dbMocks.deliveryAssignmentFindFirst).toHaveBeenCalledWith({
+      where: {
+        partnerUserId: "driver-user-1",
+        order: {
+          market: "UK",
+          id: "order-1",
+          publicId: undefined,
+        },
+      },
+      include: expect.any(Object),
+    });
+    expect(notificationMocks.sendEmailNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "driver@example.com",
+        templateKey: "delivery.driver_assigned",
+        subject: "New delivery assigned: #123456",
+        idempotencyKey:
+          "delivery.driver_assigned:assignment-1:2026-06-01T10:00:00.000Z:email:driver@example.com",
+        userId: "driver-user-1",
+        orderId: "order-1",
+      }),
+    );
+    const call = notificationMocks.sendEmailNotification.mock.calls[0]![0];
+    expect(call.text).toContain("Hi Delivery Driver,");
+    expect(call.text).toContain("Pickup: Daddy's Kitchen Central");
+    expect(call.text).toContain("Drop address: 12 Baker Street, London, NW1 6XE");
+    expect(call.text).toContain("Cash to collect: £34.19");
+    expect(call.text).toContain(
+      "Open delivery: https://uk.example.com/delivery/orders/order-1",
     );
   });
 
@@ -925,6 +977,37 @@ function staffMembershipRow() {
     },
     outlet: {
       name: "Daddy's Kitchen Central",
+    },
+  };
+}
+
+function deliveryAssignmentRow() {
+  return {
+    id: "assignment-1",
+    orderId: "order-1",
+    partnerUserId: "driver-user-1",
+    assignedAt: new Date("2026-06-01T10:00:00.000Z"),
+    updatedAt: new Date("2026-06-01T10:00:00.000Z"),
+    partnerUser: {
+      name: "Delivery Driver",
+      email: "driver@example.com",
+    },
+    order: {
+      id: "order-1",
+      publicId: "clorder123456",
+      customerName: "Priya",
+      deliveryRecipient: "Ajay Chandra Vaddi",
+      addressLine1: "12 Baker Street",
+      addressLine2: null,
+      city: "London",
+      postalCode: "NW1 6XE",
+      totalMinor: 3419,
+      balanceDueMinor: 3419,
+      currencyCode: "GBP",
+      outlet: {
+        name: "Daddy's Kitchen Central",
+        address: "22 Baker Street, London",
+      },
     },
   };
 }

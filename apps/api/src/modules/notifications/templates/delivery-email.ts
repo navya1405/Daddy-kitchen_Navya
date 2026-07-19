@@ -7,6 +7,18 @@ import {
 } from "@/modules/notifications/templates/layout.js";
 import type { OrderEmailPayload } from "@/modules/notifications/templates/order-email.js";
 
+export type DeliveryDriverAssignedEmailPayload = {
+  templateKey: string;
+  driverName: string;
+  orderReference: string;
+  outletName: string;
+  pickupAddress: string | null;
+  customerName: string;
+  dropAddress: string;
+  cashToCollect: string | null;
+  deliveryUrl: string;
+};
+
 const deliveryCopy: Partial<
   Record<DeliveryStatus, { subject: string; headline: string; body: string }>
 > = {
@@ -44,6 +56,56 @@ export function renderDeliveryStatusEmail(
   const copy = deliveryCopy[status];
 
   return copy ? renderDeliveryEmail(payload, copy) : null;
+}
+
+export function renderDeliveryDriverAssignedEmail(
+  payload: DeliveryDriverAssignedEmailPayload,
+): RenderedEmailTemplate {
+  const cashLine = payload.cashToCollect
+    ? `Cash to collect: ${payload.cashToCollect}`
+    : "Cash to collect: none";
+  const lines = [
+    `Hi ${payload.driverName},`,
+    "",
+    "You have a new delivery assignment.",
+    "Please head to the restaurant and confirm pickup after collecting the order.",
+    "",
+    `Order: ${payload.orderReference}`,
+    `Pickup: ${payload.outletName}`,
+    payload.pickupAddress ? `Pickup address: ${payload.pickupAddress}` : null,
+    `Customer: ${payload.customerName}`,
+    `Drop address: ${payload.dropAddress}`,
+    cashLine,
+    "",
+    `Open delivery: ${payload.deliveryUrl}`,
+  ].filter((line): line is string => line !== null);
+
+  const details: EmailDetail[] = [
+    { label: "Order", value: payload.orderReference },
+    { label: "Pickup", value: payload.outletName },
+    ...(payload.pickupAddress
+      ? [{ label: "Pickup address", value: payload.pickupAddress }]
+      : []),
+    { label: "Customer", value: payload.customerName },
+    { label: "Drop address", value: payload.dropAddress },
+    { label: "Cash to collect", value: payload.cashToCollect ?? "None" },
+  ];
+
+  return renderBrandedEmail(
+    {
+      subject: `New delivery assigned: ${payload.orderReference}`,
+      sectionLabel: "Delivery assignment",
+      preheader: "You have a new delivery assignment.",
+      greeting: `Hi ${payload.driverName},`,
+      headline: "You have a new delivery assignment.",
+      paragraphs: [
+        "Please head to the restaurant and confirm pickup after collecting the order.",
+      ],
+      details,
+      button: { label: "Open delivery", url: payload.deliveryUrl },
+    },
+    lines.join("\n"),
+  );
 }
 
 function renderDeliveryEmail(

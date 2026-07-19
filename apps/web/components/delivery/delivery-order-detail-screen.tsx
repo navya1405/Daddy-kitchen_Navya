@@ -237,14 +237,14 @@ export function DeliveryOrderDetailScreen({
               <Button asChild size="lg" className="h-12 w-full text-base">
                 <Link href={`/delivery/orders/${order.id}/delivered`}>
                   <CheckCircle2 className="size-5" />
-                  Mark as delivered
+                  Reached destination
                 </Link>
               </Button>
             ) : (
               <Button asChild size="lg" className="h-12 w-full text-base">
                 <Link href={`/delivery/orders/${order.id}/picked-up`}>
                   <CheckCircle2 className="size-5" />
-                  Confirm pickup
+                  Arrived at restaurant
                 </Link>
               </Button>
             )}

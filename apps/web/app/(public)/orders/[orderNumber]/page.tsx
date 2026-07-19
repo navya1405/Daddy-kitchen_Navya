@@ -193,6 +193,7 @@ export default async function OrderConfirmationPage({
     (line) => line.kind === "donation",
   );
   const shortId = shortOrderNumber(order.orderNumber);
+  const isCancelled = order.status === "cancelled";
   const isOnlinePayment = order.paymentMethod === "online";
   const hasGiftCard = order.giftCardMinor > 0;
   const giftCardCoversAll =
@@ -204,8 +205,10 @@ export default async function OrderConfirmationPage({
       order.paymentInstrument.slice(1)
     : null;
   const isPaymentPending =
+    !isCancelled &&
     isOnlinePayment &&
     (order.paymentStatus === "pending" || order.balanceDueMinor > 0);
+  const showBalanceDue = !isCancelled && order.balanceDueMinor > 0;
   const onlineMethodLabel = instrumentLabel ?? "Online payment";
   const baseLabel = giftCardCoversAll
     ? "Gift card"
@@ -219,7 +222,9 @@ export default async function OrderConfirmationPage({
   const paymentLabel =
     hasGiftCard && !giftCardCoversAll ? `${baseLabel} + gift card` : baseLabel;
   const paymentSubLabel =
-    order.balanceDueMinor <= 0
+    isCancelled
+      ? "Order cancelled"
+      : order.balanceDueMinor <= 0
       ? giftCardCoversAll
         ? "Paid with gift card"
         : "Paid"
@@ -339,7 +344,7 @@ export default async function OrderConfirmationPage({
           </div>
           </div>
 
-          {order.balanceDueMinor > 0 ? (
+          {showBalanceDue ? (
             <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end sm:text-right">
               <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-extrabold tabular-nums text-yellow-600 sm:text-4xl">
@@ -409,10 +414,14 @@ export default async function OrderConfirmationPage({
 
         <ol className="mt-5 flex items-start">
           {statusSteps.map((step, index) => {
-            const Icon = STEP_ICONS[step];
             const isActive = index <= currentStepIndex;
             const isCurrent = index === currentStepIndex;
             const isLast = index === statusSteps.length - 1;
+            const isCancelledFinalStep = order.status === "cancelled" && isLast;
+            const Icon = isCancelledFinalStep ? XCircle : STEP_ICONS[step];
+            const stepLabel = isCancelledFinalStep
+              ? STATUS_CONFIG.cancelled.label
+              : STATUS_CONFIG[step].label;
 
             return (
               <li key={step} className="flex flex-1 flex-col items-center">
@@ -435,7 +444,9 @@ export default async function OrderConfirmationPage({
                   ) : null}
                   <span
                     className={`relative z-10 flex size-9 items-center justify-center rounded-full transition-colors sm:size-10 ${
-                      isCurrent
+                      isCancelledFinalStep && isCurrent
+                        ? "bg-red-600 text-white shadow-[0_0_0_6px] shadow-red-600/15"
+                        : isCurrent
                         ? "bg-primary text-white shadow-[0_0_0_6px] shadow-primary/15"
                         : isActive
                           ? "bg-primary-100 text-primary"
@@ -450,7 +461,7 @@ export default async function OrderConfirmationPage({
                     isActive ? "text-foreground" : "text-muted-foreground"
                   }`}
                 >
-                  {STATUS_CONFIG[step].label}
+                  {stepLabel}
                 </span>
               </li>
             );

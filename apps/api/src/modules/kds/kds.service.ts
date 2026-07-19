@@ -28,6 +28,7 @@ import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
 import {
+  notifyDeliveryDriverAssigned,
   notifyDeliveryStatusChanged,
   notifyOrderStatusChanged,
 } from "@/modules/notifications/notification-events.js";
@@ -726,7 +727,7 @@ export async function cancelKdsOrder(input: {
     const cancelled = await tx.order.updateMany({
       where: {
         id: order.id,
-        status: { in: allowedOrderTransitions[order.status] ?? [] },
+        status: order.status,
       },
       data: {
         status: "cancelled",
@@ -1038,7 +1039,11 @@ export async function setKdsDeliveryAssignment(input: {
       include: kdsOrderDetailInclude,
     });
 
-    return { updated, assignmentStatus: assignment.status };
+    return {
+      updated,
+      assignmentStatus: assignment.status,
+      partnerUserId: assignment.partnerUserId,
+    };
   });
 
   if (!result.updated) {
@@ -1050,6 +1055,14 @@ export async function setKdsDeliveryAssignment(input: {
     orderId: result.updated.id,
     status: result.assignmentStatus,
   });
+
+  if (result.assignmentStatus === "assigned" && result.partnerUserId) {
+    void notifyDeliveryDriverAssigned({
+      market: input.market,
+      orderId: result.updated.id,
+      partnerUserId: result.partnerUserId,
+    });
+  }
 
   return toOrderDetailDto(result.updated);
 }

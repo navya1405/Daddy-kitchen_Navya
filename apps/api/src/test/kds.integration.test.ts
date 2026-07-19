@@ -5,6 +5,12 @@ const authorizationMocks = vi.hoisted(() => ({
   readAuthorizationContext: vi.fn(),
 }));
 
+const notificationMocks = vi.hoisted(() => ({
+  notifyDeliveryDriverAssigned: vi.fn(),
+  notifyDeliveryStatusChanged: vi.fn(),
+  notifyOrderStatusChanged: vi.fn(),
+}));
+
 const dbMocks = vi.hoisted(() => ({
   outletFindFirst: vi.fn(),
   orderFindMany: vi.fn(),
@@ -41,6 +47,12 @@ const mockPrisma = vi.hoisted(() => ({
 
 vi.mock("@/modules/auth/authorization.service.js", () => ({
   readAuthorizationContext: authorizationMocks.readAuthorizationContext,
+}));
+
+vi.mock("@/modules/notifications/notification-events.js", () => ({
+  notifyDeliveryDriverAssigned: notificationMocks.notifyDeliveryDriverAssigned,
+  notifyDeliveryStatusChanged: notificationMocks.notifyDeliveryStatusChanged,
+  notifyOrderStatusChanged: notificationMocks.notifyOrderStatusChanged,
 }));
 
 vi.mock("@repo/db", () => ({
@@ -189,6 +201,7 @@ describe("KDS routes", () => {
       staffAuthorization("kitchen_staff"),
     );
     Object.values(dbMocks).forEach((mock) => mock.mockReset());
+    Object.values(notificationMocks).forEach((mock) => mock.mockReset());
     dbMocks.transaction.mockImplementation(async (callback) =>
       callback(mockPrisma),
     );
@@ -437,6 +450,10 @@ describe("KDS routes", () => {
     expect(response.body.data.status).toBe("cancelled");
     expect(dbMocks.orderUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({
+          id: orderId,
+          status: "placed",
+        }),
         data: expect.objectContaining({
           status: "cancelled",
         }),
@@ -630,6 +647,64 @@ describe("KDS routes", () => {
         }),
       }),
     );
+  });
+
+  it("notifies the assigned delivery driver", async () => {
+    const partnerUserId = "55555555-5555-4555-8555-555555555555";
+    dbMocks.orderFindFirst
+      .mockResolvedValueOnce(
+        orderRow({
+          id: deliveryOrderId,
+          status: "ready",
+          fulfillmentType: "delivery",
+          readyAt: new Date("2026-05-14T12:10:00.000Z"),
+        }),
+      )
+      .mockResolvedValueOnce(
+        orderRow({
+          id: deliveryOrderId,
+          status: "ready",
+          fulfillmentType: "delivery",
+          readyAt: new Date("2026-05-14T12:10:00.000Z"),
+          deliveryAssignment: {
+            id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+            partnerUserId,
+            status: "assigned",
+            notes: "Take this run",
+            assignedAt: new Date("2026-05-14T12:11:00.000Z"),
+            acceptedAt: null,
+            pickedUpAt: null,
+            deliveredAt: null,
+            failedAt: null,
+          },
+        }),
+      );
+    dbMocks.deliveryAssignmentUpsert.mockResolvedValue({
+      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+      partnerUserId,
+      status: "assigned",
+    });
+
+    const { createApp } = await import("@/app.js");
+    const response = await request(createApp())
+      .post(
+        `/api/v1/kds/outlets/VIZAG-01/orders/${deliveryOrderId}/delivery-assignment`,
+      )
+      .set("x-dk-market", "IN")
+      .send({ partnerUserId, notes: "Take this run" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.deliveryAssignment.status).toBe("assigned");
+    expect(notificationMocks.notifyDeliveryStatusChanged).toHaveBeenCalledWith({
+      market: "IN",
+      orderId: deliveryOrderId,
+      status: "assigned",
+    });
+    expect(notificationMocks.notifyDeliveryDriverAssigned).toHaveBeenCalledWith({
+      market: "IN",
+      orderId: deliveryOrderId,
+      partnerUserId,
+    });
   });
 
   it("moves delivery orders from ready to dispatched when picked up", async () => {

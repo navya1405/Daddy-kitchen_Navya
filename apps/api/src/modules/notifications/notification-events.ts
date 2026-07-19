@@ -42,7 +42,11 @@ import {
   renderStaffRoleDeactivatedEmail,
   type StaffEmailPayload,
 } from "@/modules/notifications/templates/staff-email.js";
-import { renderDeliveryStatusEmail } from "@/modules/notifications/templates/delivery-email.js";
+import {
+  renderDeliveryDriverAssignedEmail,
+  renderDeliveryStatusEmail,
+  type DeliveryDriverAssignedEmailPayload,
+} from "@/modules/notifications/templates/delivery-email.js";
 import {
   renderEmailVerificationOtpEmail,
   renderPasswordResetOtpEmail,
@@ -70,6 +74,10 @@ type NotifyOrderStatusChangedInput = NotifyOrderInput & {
 
 type NotifyDeliveryStatusChangedInput = NotifyOrderInput & {
   status: DeliveryStatus;
+};
+
+type NotifyDeliveryDriverAssignedInput = NotifyOrderInput & {
+  partnerUserId: string;
 };
 
 type NotifyPaymentInput = {
@@ -195,6 +203,10 @@ type StaffMembershipNotificationRow = NonNullable<
   Awaited<ReturnType<typeof loadStaffMembershipForNotification>>
 >;
 
+type DeliveryAssignmentNotificationRow = NonNullable<
+  Awaited<ReturnType<typeof loadDeliveryAssignmentForNotification>>
+>;
+
 type FeedbackReplyNotificationPayload = {
   feedback: {
     rating: number;
@@ -274,6 +286,16 @@ export async function notifyDeliveryStatusChanged(
 
   await sendOrderNotification(input, templateKey, async (payload) =>
     renderDeliveryStatusEmail(input.status, payload),
+  );
+}
+
+export async function notifyDeliveryDriverAssigned(
+  input: NotifyDeliveryDriverAssignedInput,
+) {
+  await sendDeliveryDriverNotification(
+    input,
+    "delivery.driver_assigned",
+    async (payload) => renderDeliveryDriverAssignedEmail(payload),
   );
 }
 
@@ -791,6 +813,56 @@ async function sendStaffNotification(
   }
 }
 
+async function sendDeliveryDriverNotification(
+  input: NotifyDeliveryDriverAssignedInput,
+  templateKey: string,
+  render: (
+    payload: DeliveryDriverAssignedEmailPayload,
+  ) =>
+    | ReturnType<typeof renderDeliveryDriverAssignedEmail>
+    | null
+    | Promise<ReturnType<typeof renderDeliveryDriverAssignedEmail> | null>,
+) {
+  try {
+    const assignment = await loadDeliveryAssignmentForNotification(input);
+
+    if (!assignment?.partnerUser?.email) {
+      return;
+    }
+
+    const payload = toDeliveryDriverAssignedEmailPayload(
+      input.market,
+      templateKey,
+      assignment,
+    );
+    const rendered = await render(payload);
+
+    if (!rendered) {
+      return;
+    }
+
+    await sendEmailNotification({
+      to: assignment.partnerUser.email,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      templateKey,
+      idempotencyKey: `${templateKey}:${assignment.id}:${assignment.assignedAt?.toISOString() ?? assignment.updatedAt.toISOString()}:email:${assignment.partnerUser.email}`,
+      userId: assignment.partnerUserId,
+      orderId: assignment.orderId,
+      payload: payload as unknown as Prisma.InputJsonObject,
+    });
+  } catch (error) {
+    logNotificationWorkflowFailed(
+      {
+        templateKey,
+        idempotencyKey: `${input.orderId ?? input.publicId ?? "order"}:${input.partnerUserId}`,
+      },
+      error,
+    );
+  }
+}
+
 async function loadStaffMembershipForNotification(input: NotifyStaffRoleInput) {
   return prisma.userMembership.findFirst({
     where: {
@@ -801,6 +873,40 @@ async function loadStaffMembershipForNotification(input: NotifyStaffRoleInput) {
     include: {
       user: { select: { name: true, email: true } },
       outlet: { select: { name: true } },
+    },
+  });
+}
+
+async function loadDeliveryAssignmentForNotification(
+  input: NotifyDeliveryDriverAssignedInput,
+) {
+  return prisma.deliveryAssignment.findFirst({
+    where: {
+      partnerUserId: input.partnerUserId,
+      order: {
+        market: input.market,
+        id: input.orderId,
+        publicId: input.publicId,
+      },
+    },
+    include: {
+      partnerUser: { select: { name: true, email: true } },
+      order: {
+        select: {
+          id: true,
+          publicId: true,
+          customerName: true,
+          deliveryRecipient: true,
+          addressLine1: true,
+          addressLine2: true,
+          city: true,
+          postalCode: true,
+          totalMinor: true,
+          balanceDueMinor: true,
+          currencyCode: true,
+          outlet: { select: { name: true, address: true } },
+        },
+      },
     },
   });
 }
@@ -946,6 +1052,41 @@ function toStaffEmailPayload(
   };
 }
 
+function toDeliveryDriverAssignedEmailPayload(
+  market: Market,
+  templateKey: string,
+  assignment: DeliveryAssignmentNotificationRow,
+): DeliveryDriverAssignedEmailPayload {
+  const env = readEnv();
+  const runtime = resolveMarketRuntimeConfig(market, env);
+  const cashToCollect = assignment.order.balanceDueMinor > 0
+    ? formatMoney(
+        assignment.order.balanceDueMinor,
+        assignment.order.currencyCode,
+        runtime.locale,
+      )
+    : null;
+
+  return {
+    templateKey,
+    driverName: assignment.partnerUser?.name ?? "there",
+    orderReference: displayReference(assignment.order.publicId),
+    outletName: assignment.order.outlet.name,
+    pickupAddress: assignment.order.outlet.address,
+    customerName:
+      assignment.order.deliveryRecipient ?? assignment.order.customerName,
+    dropAddress:
+      formatAddress([
+        assignment.order.addressLine1,
+        assignment.order.addressLine2,
+        assignment.order.city,
+        assignment.order.postalCode,
+      ]) ?? "Drop address not set",
+    cashToCollect,
+    deliveryUrl: `${runtime.publicUrl}/delivery/orders/${assignment.order.id}`,
+  };
+}
+
 function toFeedbackReplyEmailPayload(
   market: Market,
   templateKey: string,
@@ -976,6 +1117,14 @@ function displayReference(publicId: string) {
 
 function label(value: string) {
   return value.replaceAll("_", " ");
+}
+
+function formatAddress(parts: Array<string | null>) {
+  const address = parts
+    .filter((part): part is string => Boolean(part && part.trim().length > 0))
+    .join(", ");
+
+  return address || null;
 }
 
 function formatMoney(
