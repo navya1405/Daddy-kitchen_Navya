@@ -63,6 +63,32 @@ function formatSlotDate(value: string) {
   }).format(new Date(`${value}T00:00:00.000Z`));
 }
 
+function formatSlotTime(value: string | null) {
+  if (!value) return "Time to be confirmed";
+  const [hoursText = "0", minutes = "00"] = value.split(":");
+  const hours = Number.parseInt(hoursText, 10);
+  if (Number.isNaN(hours)) return value;
+  const period = hours >= 12 ? "pm" : "am";
+  const displayHours = hours % 12 || 12;
+  return `${displayHours}:${minutes} ${period}`;
+}
+
+function formatSlotTiming(slot: PublicPreOrderSlotDto) {
+  const dateLabel = formatSlotDate(slot.fulfillmentDate);
+  return slot.slotTime
+    ? `${dateLabel} at ${formatSlotTime(slot.slotTime)}`
+    : dateLabel;
+}
+
+function sortSlotsByDateTime(slots: PublicPreOrderSlotDto[]) {
+  return [...slots].sort(
+    (a, b) =>
+      a.fulfillmentDate.localeCompare(b.fulfillmentDate) ||
+      (a.slotTime ?? "99:99").localeCompare(b.slotTime ?? "99:99") ||
+      a.name.localeCompare(b.name),
+  );
+}
+
 export function PreorderScheduleDialog({
   open,
   onOpenChange,
@@ -99,16 +125,20 @@ export function PreorderScheduleDialog({
         runtime,
         path: `/preorder/outlets/${encodeURIComponent(outletCode!)}/upcoming-slots?${search.toString()}`,
         schema: PublicUpcomingPreOrderSlotsDtoSchema,
+        cache: "no-store",
         signal,
       });
     },
-    staleTime: 30_000,
+    refetchOnMount: "always",
+    staleTime: 0,
   });
 
   const upcomingSlots = useMemo(
     () =>
-      upcomingSlotsQuery.data?.slots ??
-      (selectedDate === date ? initialSlots : []),
+      sortSlotsByDateTime(
+        upcomingSlotsQuery.data?.slots ??
+          (selectedDate === date ? initialSlots : []),
+      ),
     [date, initialSlots, selectedDate, upcomingSlotsQuery.data?.slots],
   );
   const selectedDateSlots = useMemo(
@@ -140,22 +170,25 @@ export function PreorderScheduleDialog({
           setSlot(entry.code);
         }}
         className={cn(
-          "rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
+          "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
           active
             ? "border-primary bg-primary text-primary-foreground shadow-sm"
             : "border-border bg-background hover:border-primary/50 hover:bg-primary/5",
         )}
       >
-        <span className="flex items-start justify-between gap-3 text-sm font-extrabold">
-          <span>{entry.name}</span>
-          <span className="shrink-0 text-xs font-bold opacity-75">
-            {formatSlotDate(entry.fulfillmentDate)}
-          </span>
+        <span className="min-w-0 text-sm font-extrabold leading-tight">
+          {entry.name}
         </span>
-        <span className="mt-0.5 block text-xs font-semibold opacity-80">
+        <span className="row-span-2 text-right text-base font-extrabold leading-tight">
+          {formatSlotTime(entry.slotTime)}
+        </span>
+        <span className="text-xs font-bold opacity-75">
+          {formatSlotDate(entry.fulfillmentDate)}
+        </span>
+        <span className="text-xs font-semibold opacity-80">
           {formatRemaining(entry)}
         </span>
-        <span className="mt-0.5 block text-[0.6875rem] font-medium opacity-75">
+        <span className="text-right text-[0.6875rem] font-medium opacity-75">
           {entry.bookingClosedReason ?? entry.cutoffLabel ?? "Booking open"}
         </span>
       </button>
@@ -207,18 +240,15 @@ export function PreorderScheduleDialog({
             ) : upcomingSlots.length > 0 ? (
               <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                    Selected date · {formatSlotDate(date)}
-                  </p>
                   {selectedDateSlots.length > 0 ? (
                     <div className="grid gap-2">
                       {selectedDateSlots.map(renderSlotButton)}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-border bg-background px-3 py-3 text-sm text-muted-foreground">
+                    <p className="px-1 text-sm text-muted-foreground">
                       No slots left for this date. Pick one below or try another
                       day.
-                    </div>
+                    </p>
                   )}
                 </div>
 
@@ -234,12 +264,23 @@ export function PreorderScheduleDialog({
                 ) : null}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-border bg-background px-3 py-3 text-sm text-muted-foreground">
+              <p className="px-1 text-sm text-muted-foreground">
                 No upcoming preorder slots are available right now. Try again
                 later.
-              </div>
+              </p>
             )}
           </div>
+
+          {selectedSlotDto ? (
+            <div className="rounded-xl border border-primary/25 bg-primary/8 px-3 py-2.5 text-sm text-primary">
+              <span className="block text-xs font-bold uppercase tracking-wide opacity-80">
+                Selected preorder slot
+              </span>
+              <span className="mt-0.5 block font-extrabold">
+                {selectedSlotDto.name} · {formatSlotTiming(selectedSlotDto)}
+              </span>
+            </div>
+          ) : null}
 
         </div>
 

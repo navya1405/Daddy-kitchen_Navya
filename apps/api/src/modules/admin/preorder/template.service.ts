@@ -15,7 +15,11 @@ import type {
 import { ConflictError } from "@/errors/conflict-error.js";
 import { NotFoundError } from "@/errors/not-found-error.js";
 import { ValidationError } from "@/errors/validation-error.js";
-import { resolveZonedDateTime, subtractHours } from "@/lib/timezone.js";
+import {
+  formatZonedDateOnly,
+  resolveZonedDateTime,
+  subtractHours,
+} from "@/lib/timezone.js";
 import type { AuthorizationContext } from "@/modules/auth/authorization.service.js";
 import {
   catalogAvailabilityUpdate,
@@ -518,6 +522,14 @@ export async function publishAdminPreOrderTemplate(
     where: { id: outletId },
     select: { timezone: true },
   });
+  const today = formatZonedDateOnly(new Date(), outlet.timezone);
+  const pastDate = input.dates.find((entry) => entry.fulfillmentDate < today);
+
+  if (pastDate) {
+    throw new ValidationError(
+      "Pre-order slots can only be published for today or a future date.",
+    );
+  }
 
   // Resolve every code up front, then look up all collisions in one query
   // instead of a findFirst per date.

@@ -82,7 +82,8 @@ export async function listPublicUpcomingPreOrderSlotsController(
     outletCode,
     query,
   );
-  setPreorderCacheHeaders(res, outletCode);
+  res.setHeader("Cache-Control", "no-store");
+  res.vary("x-dk-market");
   req.requestLogger.debug(
     {
       event: "preorder.upcoming_slots.total",

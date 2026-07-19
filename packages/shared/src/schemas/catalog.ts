@@ -435,6 +435,7 @@ export const PublicPreOrderSlotDtoSchema = z.object({
   kitchenId: z.string().uuid().nullable(),
   code: z.string(),
   name: z.string(),
+  slotTime: z.string().nullable(),
   fulfillmentDate: z.string(),
   orderCutoffAt: z.string().nullable(),
   amendmentCutoffAt: z.string().nullable(),

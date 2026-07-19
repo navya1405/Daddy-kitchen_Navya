@@ -700,6 +700,7 @@ function toPublicPreOrderSlotDto(
     kitchenId: slot.kitchenId,
     code: slot.code,
     name: slot.name,
+    slotTime: slot.slotTime,
     fulfillmentDate: toIsoDate(slot.fulfillmentDate) ?? "",
     orderCutoffAt: toIsoDateTime(slot.orderCutoffAt),
     amendmentCutoffAt: toIsoDateTime(slot.amendmentCutoffAt),

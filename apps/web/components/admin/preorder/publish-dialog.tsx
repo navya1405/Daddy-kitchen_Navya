@@ -58,6 +58,28 @@ function newStaged(fulfillmentDate: string, slotTime: string): StagedDate {
   };
 }
 
+function todayDateInputValue() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function stagedKey(entry: Pick<StagedDate, "fulfillmentDate" | "slotTime">) {
+  return `${entry.fulfillmentDate}-${entry.slotTime}`;
+}
+
+function hasDuplicateStagedDates(dates: StagedDate[]) {
+  const seen = new Set<string>();
+  for (const entry of dates) {
+    const key = stagedKey(entry);
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
 /** Build the publish payload, attaching an overrides object only when set. */
 function toPublishInput(
   dates: StagedDate[],
@@ -111,11 +133,20 @@ export function PublishDialog({
   const [fieldErrors, setFieldErrors] = useState<
     Record<string, string | undefined>
   >({});
+  const todayDate = todayDateInputValue();
 
   function addSingle() {
     if (!singleDate) return;
-    if (dates.some((d) => d.fulfillmentDate === singleDate)) {
-      setSingleDate("");
+    if (singleDate < todayDate) {
+      setFieldErrors({
+        dates:
+          "Pre-order slots can only be published for today or a future date.",
+      });
+      return;
+    }
+    const nextDate = newStaged(singleDate, defaultTime);
+    if (dates.some((d) => stagedKey(d) === stagedKey(nextDate))) {
+      setFieldErrors({ dates: "This date and time is already staged." });
       return;
     }
     if (dates.length >= FIELD_LIMITS.preOrderPublishDates) {
@@ -125,8 +156,10 @@ export function PublishDialog({
       return;
     }
     setDates((prev) =>
-      [...prev, newStaged(singleDate, defaultTime)].sort((a, b) =>
-        a.fulfillmentDate.localeCompare(b.fulfillmentDate),
+      [...prev, nextDate].sort(
+        (a, b) =>
+          a.fulfillmentDate.localeCompare(b.fulfillmentDate) ||
+          a.slotTime.localeCompare(b.slotTime),
       ),
     );
     setSingleDate("");
@@ -138,24 +171,40 @@ export function PublishDialog({
       recurStart,
       Number.parseInt(recurWeekday, 10),
       Number.parseInt(recurCount, 10) || 0,
-    );
-    setDates((prev) => {
-      const existing = new Set(prev.map((d) => d.fulfillmentDate));
-      const merged = [...prev];
-      for (const date of generated) {
-        if (merged.length >= FIELD_LIMITS.preOrderPublishDates) break;
-        if (!existing.has(date)) merged.push(newStaged(date, defaultTime));
-      }
+    ).filter((date) => date >= todayDate);
+    if (generated.length === 0) {
+      setFieldErrors({
+        dates:
+          "Recurrence must start today or later and include at least one eligible date.",
+      });
+      return;
+    }
+    const existing = new Set(dates.map(stagedKey));
+    const merged = [...dates];
+    let stoppedAtLimit = false;
+    for (const date of generated) {
       if (merged.length >= FIELD_LIMITS.preOrderPublishDates) {
-        setFieldErrors({
-          dates: `You can publish up to ${FIELD_LIMITS.preOrderPublishDates} dates at once.`,
-        });
+        stoppedAtLimit = true;
+        break;
       }
-      return merged.sort((a, b) =>
-        a.fulfillmentDate.localeCompare(b.fulfillmentDate),
-      );
-    });
-    setFieldErrors((prev) => clearFieldError(prev, "dates"));
+      const nextDate = newStaged(date, defaultTime);
+      if (!existing.has(stagedKey(nextDate))) merged.push(nextDate);
+    }
+    setDates(
+      merged.sort(
+        (a, b) =>
+          a.fulfillmentDate.localeCompare(b.fulfillmentDate) ||
+          a.slotTime.localeCompare(b.slotTime),
+      ),
+    );
+    setFieldErrors((prev) =>
+      stoppedAtLimit
+        ? {
+            ...prev,
+            dates: `You can publish up to ${FIELD_LIMITS.preOrderPublishDates} dates at once.`,
+          }
+        : clearFieldError(prev, "dates"),
+    );
   }
 
   function patchDate(index: number, patch: Partial<StagedDate>) {
@@ -163,7 +212,9 @@ export function PublishDialog({
       prev.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)),
     );
     if ("slotTime" in patch) {
-      setFieldErrors((prev) => clearFieldError(prev, "slotTimes"));
+      setFieldErrors((prev) =>
+        clearFieldError(clearFieldError(prev, "slotTimes"), "dates"),
+      );
     }
   }
 
@@ -178,9 +229,14 @@ export function PublishDialog({
           ? "Add at least one date to publish."
           : dates.length > FIELD_LIMITS.preOrderPublishDates
             ? `You can publish up to ${FIELD_LIMITS.preOrderPublishDates} dates at once.`
+            : hasDuplicateStagedDates(dates)
+              ? "Each staged row needs a unique date and time."
             : undefined,
       slotTimes: dates.some((d) => !d.slotTime)
         ? "Every date needs a slot time."
+        : undefined,
+      pastDates: dates.some((d) => d.fulfillmentDate < todayDate)
+        ? "Remove past dates before publishing."
         : undefined,
     };
     setFieldErrors(nextErrors);
@@ -232,8 +288,12 @@ export function PublishDialog({
                 <div className="flex gap-2">
                   <Input
                     type="date"
+                    min={todayDate}
                     value={singleDate}
-                    onChange={(event) => setSingleDate(event.target.value)}
+                    onChange={(event) => {
+                      setSingleDate(event.target.value);
+                      setFieldErrors((prev) => clearFieldError(prev, "dates"));
+                    }}
                   />
                   <Button
                     type="button"
@@ -251,8 +311,12 @@ export function PublishDialog({
                 <div className="grid grid-cols-2 gap-2">
                   <Input
                     type="date"
+                    min={todayDate}
                     value={recurStart}
-                    onChange={(event) => setRecurStart(event.target.value)}
+                    onChange={(event) => {
+                      setRecurStart(event.target.value);
+                      setFieldErrors((prev) => clearFieldError(prev, "dates"));
+                    }}
                   />
                   <Select value={recurWeekday} onValueChange={setRecurWeekday}>
                     <SelectTrigger>
@@ -314,7 +378,7 @@ export function PublishDialog({
                     <tbody>
                       {dates.map((entry, index) => (
                         <tr
-                          key={entry.fulfillmentDate}
+                          key={stagedKey(entry)}
                           className="border-t border-border"
                         >
                           <td className="px-3 py-2 font-medium">
@@ -394,6 +458,7 @@ export function PublishDialog({
                   </table>
                 </div>
                 <FieldError message={fieldErrors.slotTimes} />
+                <FieldError message={fieldErrors.pastDates} />
               </div>
             )}
             <FieldError message={fieldErrors.dates} />

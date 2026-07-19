@@ -22,6 +22,7 @@ type RequestOptions<T> = {
   method?: "GET" | "POST";
   body?: unknown;
   headers?: Record<string, string>;
+  cache?: RequestCache;
   signal?: AbortSignal;
 };
 
@@ -35,12 +36,14 @@ export async function requestPublicApi<T>(
     method = "GET",
     body,
     headers,
+    cache,
     signal,
   } = options;
   const apiUrl = new URL(`${runtime.apiBasePath}${path}`, runtime.apiUrl);
 
   const response = await fetch(apiUrl, {
     method,
+    cache,
     signal,
     credentials: "include",
     headers: {
